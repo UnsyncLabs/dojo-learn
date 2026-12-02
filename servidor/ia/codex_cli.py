@@ -28,7 +28,7 @@ def complete(prompt, system, schema, model, timeout_s, _key):
         config += ["-c", "features.prefer_mxc=true"]
 
     # Codex always declares its shell tool, so an empty tool catalog cannot be
-    # required (y0sh, DOJO-005h: accept Codex with layered limits). The limits
+    # required; instead Codex runs behind layered limits. The limits
     # are: read-only sandbox, an empty working folder, no user config, rules,
     # MCP or web search, and on Linux bwrap with the home hidden except ~/.codex.
 

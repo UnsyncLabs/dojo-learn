@@ -1,0 +1,42 @@
+<!--
+SPDX-License-Identifier: MIT
+Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+Escrito con Codex (gpt-6.2-sol)
+-->
+
+# Install Dojo
+
+[Leer en español](INSTALL.es.md) · [Dojo README](README.md)
+
+## Windows
+
+1. Open [Dojo Releases](https://github.com/UnsyncLabs/dojo-learn/releases), expand **Assets** and download either the 64-bit `-setup.exe` or the `.msi`.
+2. Double-click the installer. If SmartScreen says **Windows protected your PC**, check that you downloaded it from Dojo Releases. The first installers are unsigned. Select **More info → Run anyway** if Windows offers that option.
+3. Finish the installer and open **Dojo** from the Start menu. Choose **Python from Zero** to start.
+
+## macOS
+
+1. Open the Apple menu and choose **About This Mac**. A Mac with an Apple chip such as M1 needs the Apple Silicon build. A Mac with an Intel processor needs the Intel build.
+2. Open [Dojo Releases](https://github.com/UnsyncLabs/dojo-learn/releases), expand **Assets** and download the matching `.dmg`.
+3. Open the disk image, drag **Dojo** into **Applications** and open it from that folder.
+4. If Gatekeeper blocks the unsigned app, check that it came from Dojo Releases. In **Applications**, right-click **Dojo → Open** and confirm if that option appears. If macOS still blocks it, attempt to open it once, then go to **System Settings → Privacy & Security → Open Anyway** beside the Dojo warning and confirm. [Apple's guide](https://support.apple.com/en-us/102445)
+
+## Linux
+
+1. Open [Dojo Releases](https://github.com/UnsyncLabs/dojo-learn/releases), expand **Assets** and download the x86-64 `.AppImage`.
+2. In your file manager, right-click the download and open **Properties → Permissions**. Enable **Allow executing file as program** or the equivalent option.
+3. Double-click the AppImage. If your system reports a FUSE error, install the FUSE compatibility package recommended by your distribution or use [browser mode](README.md#for-developers).
+
+## Rust exercises
+
+Rust exercises need Linux, a Rust compiler that supports edition 2024 (Rust 1.85 or later), a system linker, Bubblewrap and `prlimit` (from util-linux). Dojo shows what's missing on the welcome screen. On Linux, install the missing tools through your distribution. If your distribution's Rust compiler is too old, use the [official Rust installer](https://www.rust-lang.org/tools/install). Reopen Dojo after installing the tools and select **Retry** in the Rust exercise.
+
+If Rust or the sandbox is unavailable, you can still read the Rust lessons, save your progress and run the Python exercises. On Windows or macOS, use a Linux system with working Bubblewrap to run the Rust exercises.
+
+## PDF import and generated challenges
+
+PDF import needs Linux with Bubblewrap and `prlimit`, plus `qpdf` and `pdftotext` (provided by Poppler). Install the missing tools through your distribution and [connect AI](README.md#connect-ai). Generating challenges also needs AI and working isolation on Linux. The included courses are available without these extras.
+
+## Update Dojo
+
+Download the new installer from [Dojo Releases](https://github.com/UnsyncLabs/dojo-learn/releases). Run the installer on Windows, replace the app in **Applications** on macOS or replace the AppImage on Linux. Your progress and books are stored in a separate local data folder.

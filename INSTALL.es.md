@@ -1,0 +1,42 @@
+<!--
+SPDX-License-Identifier: MIT
+Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+Escrito con Codex (gpt-6.2-sol)
+-->
+
+# Instalar Dojo
+
+[Read in English](INSTALL.md) · [README de Dojo](README.es.md)
+
+## Windows
+
+1. Abre [Dojo Releases](https://github.com/UnsyncLabs/dojo-learn/releases), despliega **Assets** y descarga el archivo de 64 bits `-setup.exe` o el `.msi`.
+2. Haz doble clic en el instalador. Si SmartScreen muestra **Windows protegió su PC**, comprueba que descargaste el archivo desde Dojo Releases. Los primeros instaladores no están firmados. Pulsa **Más información → Ejecutar de todas formas** si Windows ofrece esa opción.
+3. Termina la instalación y abre **Dojo** desde el menú Inicio. Elige **Python desde cero** para empezar.
+
+## macOS
+
+1. Abre el menú Apple y elige **Acerca de esta Mac**. Si tu Mac tiene un chip de Apple como el M1, descarga la versión para Apple Silicon. Si tiene un procesador Intel, descarga la versión para Intel.
+2. Abre [Dojo Releases](https://github.com/UnsyncLabs/dojo-learn/releases), despliega **Assets** y descarga el `.dmg` correspondiente.
+3. Abre la imagen de disco, arrastra **Dojo** a **Aplicaciones** y ábrelo desde esa carpeta.
+4. Si Gatekeeper bloquea la app sin firmar, comprueba que la descargaste desde Dojo Releases. En **Aplicaciones**, haz clic derecho en **Dojo → Abrir** y confirma si aparece esa opción. Si macOS sigue bloqueándola, intenta abrirla una vez y luego ve a **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**, junto al aviso de Dojo, y confirma. [Guía de Apple](https://support.apple.com/es-es/102445)
+
+## Linux
+
+1. Abre [Dojo Releases](https://github.com/UnsyncLabs/dojo-learn/releases), despliega **Assets** y descarga el archivo `.AppImage` para x86-64.
+2. En el gestor de archivos, haz clic derecho sobre la descarga y abre **Propiedades → Permisos**. Activa **Permitir ejecutar el archivo como programa** o la opción equivalente.
+3. Haz doble clic en el AppImage. Si el sistema muestra un error de FUSE, instala el paquete de compatibilidad con FUSE que recomiende tu distribución o usa el [modo navegador](README.es.md#para-desarrolladores).
+
+## Retos de Rust
+
+Para ejecutar los retos de Rust necesitas Linux, un compilador compatible con la edición 2024 (Rust 1.85 o posterior), un enlazador del sistema, Bubblewrap y `prlimit` (de util-linux). Dojo muestra qué falta en la bienvenida. En Linux, instala las herramientas que falten con el gestor de paquetes de tu distribución. Si el compilador de tu distribución es demasiado antiguo, usa el [instalador oficial de Rust](https://www.rust-lang.org/tools/install). Vuelve a abrir Dojo después de instalarlas y pulsa **Reintentar** en el reto de Rust.
+
+Si Rust o el entorno aislado no está disponible, puedes seguir leyendo las lecciones de Rust, guardar el progreso y ejecutar retos de Python. En Windows o macOS, usa un sistema Linux con Bubblewrap operativo para ejecutar los retos de Rust.
+
+## Importar PDF y generar retos
+
+Para importar un PDF necesitas Linux con Bubblewrap y `prlimit`, además de `qpdf` y `pdftotext` (incluido en Poppler). Instala las herramientas que falten con el gestor de paquetes de tu distribución y [conecta la IA](README.es.md#conectar-la-ia). Generar retos también requiere IA y aislamiento operativo en Linux. Puedes seguir las rutas incluidas sin estas herramientas adicionales.
+
+## Actualizar Dojo
+
+Descarga el nuevo instalador desde [Dojo Releases](https://github.com/UnsyncLabs/dojo-learn/releases). Ejecuta el instalador en Windows, sustituye la app en **Aplicaciones** en macOS o sustituye el AppImage en Linux. Tu progreso y tus libros se guardan en una carpeta local aparte.

@@ -1,0 +1,55 @@
+<!--
+SPDX-License-Identifier: MIT
+Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+Escrito con Codex (gpt-6.2-sol)
+-->
+
+# Third-party software
+
+Dojo's [MIT license](LICENSE) covers the project's own work. Dependencies retain their upstream licenses.
+
+## Browser assets
+
+The [vendor downloader](herramientas/descargar_vendor.sh) prepares `web/vendor/`. Pyodide includes its WebAssembly runtime and Python standard library. The two wheels are listed in the local Pyodide lock file.
+
+| Component | Version | License | Upstream |
+| --- | --- | --- | --- |
+| Pyodide | 314.0.8 | MPL-2.0 | [Pyodide](https://github.com/pyodide/pyodide) |
+| CPython (in Pyodide) | 3.14.2 | PSF-2.0 and historical notices | [CPython 3.14.2 and its license notices](https://github.com/python/cpython/blob/v3.14.2/LICENSE) |
+| CodeMirror 5 (core, Python and Rust modes, three addons and Material Darker theme) | 5.65.21 | MIT | [CodeMirror 5](https://github.com/codemirror/codemirror5) |
+| Jedi | 0.19.2 | MIT | [Jedi](https://github.com/davidhalter/jedi) |
+| Parso | 0.8.6 | MIT | [Parso](https://github.com/davidhalter/parso) |
+
+## Python packages
+
+These are the direct requirements in [pyproject.toml](pyproject.toml). The desktop build uses PyInstaller to package the server and a native Python interpreter.
+
+| Component | Version | License | Upstream |
+| --- | --- | --- | --- |
+| FastAPI | 0.165.0 | MIT | [FastAPI](https://github.com/fastapi/fastapi) |
+| Uvicorn | 0.54.0 | BSD-3-Clause | [Uvicorn](https://github.com/Kludex/uvicorn) |
+| PyYAML | 6.0.4 | MIT | [PyYAML](https://github.com/yaml/pyyaml) |
+| HTTPX | 0.28.1 | BSD-3-Clause | [HTTPX](https://github.com/encode/httpx) |
+| pytest (tests) | 9.2.0 | MIT | [pytest](https://github.com/pytest-dev/pytest) |
+| setuptools (build only, not shipped) | 77 or later, resolved at build time | MIT | [setuptools](https://github.com/pypa/setuptools) |
+| PyInstaller (desktop build) | 6.22.3 | GPL-2.0-or-later with the PyInstaller bootloader exception, which allows distributing the packaged program under its own license | [PyInstaller](https://github.com/pyinstaller/pyinstaller) |
+| CPython (desktop sidecar) | latest 3.11.x from `actions/setup-python` at release time | PSF-2.0 and historical notices | [CPython](https://github.com/python/cpython) |
+
+## Desktop Rust packages
+
+Direct dependency versions come from [Cargo.lock](escritorio/src-tauri/Cargo.lock).
+
+| Component | Version | License | Upstream |
+| --- | --- | --- | --- |
+| Tauri | 2.13.0 | MIT OR Apache-2.0 | [Tauri](https://github.com/tauri-apps/tauri) |
+| tauri-build | 2.8.0 | MIT OR Apache-2.0 | [Tauri build crate](https://github.com/tauri-apps/tauri/tree/dev/crates/tauri-build) |
+| tauri-plugin-opener | 2.7.3 | MIT OR Apache-2.0 | [Tauri opener plugin](https://github.com/tauri-apps/plugins-workspace/tree/v2/plugins/opener) |
+| tauri-plugin-single-instance | 2.5.5 | MIT OR Apache-2.0 | [Tauri single-instance plugin](https://github.com/tauri-apps/plugins-workspace/tree/v2/plugins/single-instance) |
+| libc (Unix) | 0.2.191 | MIT OR Apache-2.0 | [Rust libc](https://github.com/rust-lang/libc) |
+
+## Distribution
+
+- The desktop sidecar also bundles these transitive Python packages (versions as resolved on 2026-12-02): annotated-doc 0.0.7 (MIT), annotated-types 0.8.0 (MIT), anyio 4.16.0 (MIT), certifi 2026.11.20 (MPL-2.0), click 8.5.1 (BSD-3-Clause), h11 0.16.0 (MIT), httpcore 1.0.9 (BSD-3-Clause), idna 3.20 (BSD-3-Clause), opentelemetry-api 1.45.3 (Apache-2.0), pydantic 2.14.4 (MIT), pydantic-core 2.50.5 (MIT), starlette 1.10.0 (BSD-3-Clause), typing-inspection 0.4.5 (MIT), typing-extensions 4.16.0 (PSF-2.0).
+- Pyodide is distributed unmodified under MPL-2.0; its source code is available from the upstream link in the table above.
+- The vendor downloader copies selected runtime files. Check that distributed archives include the upstream copyright and license notices and satisfy any applicable source availability requirements.
+- AI command-line clients and the optional Linux practice and PDF tools are installed separately.
