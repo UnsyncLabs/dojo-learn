@@ -165,6 +165,9 @@ def system_mounts(usr=("/usr",)):
             mounts += ["--symlink", os.readlink(path), name]
         elif path.is_dir():
             mounts += ["--ro-bind", name, name]
+    # Debian and Ubuntu point /usr/bin/cc and friends at /etc/alternatives.
+    if Path("/etc/alternatives").is_dir():
+        mounts += ["--ro-bind", "/etc/alternatives", "/etc/alternatives"]
     return mounts
 
 
