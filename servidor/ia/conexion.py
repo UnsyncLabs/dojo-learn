@@ -14,9 +14,10 @@ from time import monotonic
 import httpx
 
 from servidor.ia import cli, instaladores
+from servidor.ia.errors import ErrorIA
 from servidor.processes import kill_group
 
-AUTH_STATUS = {"claude_cli": ("auth", "status"), "codex_cli": ("login", "status")}
+AUTH_STATUS = {"claude_cli": ("auth", "status")}
 AUTH_LOGIN = {"claude_cli": ("auth", "login"), "codex_cli": ("login",)}
 AGY_LOGIN = "https://antigravity.google/docs/install?tab=cli"
 POLL_SECONDS = 2
@@ -25,6 +26,8 @@ JOB_TIMEOUT = 5 * 60
 
 
 def session_status(provider, *, binary=None, timeout=STATUS_TIMEOUT):
+    if provider == "codex_cli":
+        return "signed_in" if cli.codex_auth_file() else "signed_out"
     if provider not in AUTH_STATUS:
         return "unknown"
     binary = binary or cli.executable(provider)
@@ -52,6 +55,9 @@ def stop(process):
 
 
 def describe(provider):
+    if reason := cli.unavailable_reason(provider):
+        return {"installed": False, "session": "unknown", "installer": None,
+                "download_page": None, "login_page": None, "unavailable": reason}
     binary = cli.executable(provider)
     installer = instaladores.INSTALLERS[provider]
     script = instaladores.source(provider)
@@ -88,6 +94,8 @@ def status():
 
 def start(provider, action):
     global _job
+    if reason := cli.unavailable_reason(provider):
+        raise ErrorIA(reason)
     with _lock:
         if _job is not None and not _job.finished.is_set():
             return False
@@ -166,7 +174,11 @@ def login(job, root, env, deadline):
         return "failed"
     if job.cancelled.is_set():
         return "cancelled"
-    with background([binary, *AUTH_LOGIN[job.provider]], root, env) as process:
+    flags = []
+    if job.provider == "codex_cli":
+        env["CODEX_HOME"] = str(Path.home().resolve() / ".codex")
+        flags = ["-c", cli.CODEX_FILE_AUTH]
+    with background([binary, *flags, *AUTH_LOGIN[job.provider]], root, env) as process:
         try:
             while True:
                 remaining = deadline - monotonic()

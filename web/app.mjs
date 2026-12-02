@@ -78,6 +78,9 @@ function renderAIButtons() {
   $("btn-revisar").title = aiLabel("reviewWhen");
   $("practica-ia").hidden = ai.disponible || !mapa?.con_retos;
   $("lector-ia").hidden = ai.disponible || !mapa?.con_retos;
+  $("ruta-pdf-privacidad").textContent = ai.disponible
+    ? t("pdfProviderDisclosure", { provider: t(`aiProvider.${ai.proveedor}`) })
+    : t("pdfProviderRequired");
 }
 
 async function refreshAI() {

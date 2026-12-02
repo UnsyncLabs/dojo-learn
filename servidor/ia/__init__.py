@@ -33,6 +33,8 @@ def configure(provider, key=None):
         raise ValueError("Invalid AI provider")
     if key is not None and (provider not in KEY_NAMES or not valid_key(key)):
         raise ValueError("Invalid AI key")
+    if reason := cli.unavailable_reason(provider):
+        raise ErrorIA(reason)
     with _config_lock:
         perfil.save_ai(provider, (lambda: save_key(provider, key)) if key is not None else None)
         _config_revision += 1
@@ -46,6 +48,8 @@ def _settings():
         provider = config.get("proveedor")
         if provider not in PROVIDERS:
             return None, {}, None, "sin_proveedor"
+        if reason := cli.unavailable_reason(provider):
+            return None, {}, None, reason
         overrides = config.get("modelos", {})
         models = {tier: overrides.get(tier, model) for tier, model in
                   MODELS.get(provider, dict.fromkeys(("rapido", "listo"))).items()}
@@ -59,8 +63,8 @@ def _settings():
             return provider, models, key, None if key else "sin_clave"
         if provider in cli.BINARIES and cli.executable(provider) is None:
             return provider, models, None, "sin_proveedor"
-        if provider == "antigravity_cli" and not antigravity_cli.ready():
-            return provider, models, None, "configuracion_cli"
+        if provider == "codex_cli" and cli.codex_auth_file() is None:
+            return provider, models, None, "ai_codex_sign_in"
         return provider, models, None, None
     except (OSError, ValueError, TypeError, AttributeError):
         return provider if isinstance(provider, str) and provider in PROVIDERS else None, {}, None, "proveedor"
@@ -82,7 +86,7 @@ def completar(prompt: str, sistema: str, *, esquema: dict | None,
         with _config_lock:
             provider, models, key, reason = _settings()
         if reason is not None:
-            raise ErrorIA(reason if reason in {"sin_proveedor", "sin_clave"} else "proveedor")
+            raise ErrorIA("proveedor" if reason == "configura_modelos" else reason)
         try:
             result = PROVIDERS[provider](prompt, sistema + "\n" + i18n.instruction(idioma),
                                          esquema, models[nivel], timeout_s, key)

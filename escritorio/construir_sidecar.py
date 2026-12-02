@@ -31,6 +31,8 @@ def main():
     required = (
         ROOT / "web/vendor/pyodide/pyodide.asm.wasm",
         ROOT / "web/vendor/codemirror/codemirror.js",
+        *(ROOT / "web/vendor/LICENSES" / f"{name}.txt"
+          for name in ("Pyodide", "CodeMirror", "jedi", "parso")),
         ROOT / "ejemplos/rutas/python-start/ruta.yaml",
     )
     for file in required:
@@ -58,6 +60,8 @@ def main():
                 "--hidden-import", "uvicorn.protocols.websockets.auto",
                 "--add-data", f"{ROOT / 'web'}:servidor/web_assets",
                 "--add-data", f"{ROOT / 'ejemplos'}:servidor/examples",
+                "--add-data", f"{ROOT / 'LICENSE'}:.",
+                "--add-data", f"{ROOT / 'THIRD_PARTY.md'}:.",
                 str(DESKTOP / "sidecar.py"),
             ],
             cwd=ROOT,

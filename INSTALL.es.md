@@ -8,6 +8,8 @@ Escrito con Codex (gpt-6.2-sol)
 
 [Read in English](INSTALL.md) · [README de Dojo](README.es.md)
 
+Los borradores sin enviar y el chat pueden perderse al cerrar la app de escritorio. Tu progreso sí se guarda.
+
 ## Windows
 
 1. Abre [Dojo Releases](https://github.com/UnsyncLabs/dojo-learn/releases), despliega **Assets** y descarga el archivo de 64 bits `-setup.exe` o el `.msi`.

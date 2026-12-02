@@ -8,6 +8,8 @@ Escrito con Codex (gpt-6.2-sol)
 
 [Leer en español](INSTALL.es.md) · [Dojo README](README.md)
 
+Unsent drafts and chat may be lost when you close the desktop app. Your progress is saved.
+
 ## Windows
 
 1. Open [Dojo Releases](https://github.com/UnsyncLabs/dojo-learn/releases), expand **Assets** and download either the 64-bit `-setup.exe` or the `.msi`.

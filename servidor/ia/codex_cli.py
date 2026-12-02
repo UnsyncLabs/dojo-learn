@@ -3,7 +3,6 @@
 """Codex CLI adapter with integrations and shell features disabled."""
 
 import json
-import sys
 from time import monotonic
 
 from servidor.ia import cli
@@ -21,16 +20,10 @@ def complete(prompt, system, schema, model, timeout_s, _key):
     deadline = monotonic() + timeout_s
     config = ["-c", 'approval_policy="never"', "-c", 'web_search="disabled"',
               "-c", "project_doc_max_bytes=0", "-c", "mcp_servers={}",
-              "-c", "allow_login_shell=false", "-c", "agents.enabled=false"]
+              "-c", "allow_login_shell=false", "-c", "agents.enabled=false", "-c", cli.CODEX_FILE_AUTH]
     for feature in DISABLED_FEATURES:
         config += ["-c", f"features.{feature}=false"]
-    if sys.platform == "win32":
-        config += ["-c", "features.prefer_mxc=true"]
-
-    # Codex always declares its shell tool, so an empty tool catalog cannot be
-    # required; instead Codex runs behind layered limits. The limits
-    # are: read-only sandbox, an empty working folder, no user config, rules,
-    # MCP or web search, and on Linux bwrap with the home hidden except ~/.codex.
+    # The outer Linux sandbox exposes only auth.json from the user's Codex home.
 
     def build(root, prompt):
         flags = ["exec", "--sandbox", "read-only", "--skip-git-repo-check",
