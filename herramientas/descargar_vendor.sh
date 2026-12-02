@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Claude
+# Escrito con Claude (Opus 5.5)
 #
 # Descarga las librerías de terceros a web/vendor/ (Pyodide y CodeMirror 5).
 # Así la página no depende de ningún CDN cuando está abierta.

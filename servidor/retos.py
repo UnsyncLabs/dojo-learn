@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Claude
+# Escrito con Claude (Opus 5.5)
 """Retos: carga desde ejemplos y datos, comparación de salidas, validación y guardado.
 
 Un reto es un archivo YAML. Aquí se leen todos al arrancar y se guardan en un

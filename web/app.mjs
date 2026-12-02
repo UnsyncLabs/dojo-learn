@@ -1,6 +1,6 @@
 // @ts-check
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Claude y Codex
+// Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 //
 // Lógica de la página. Tres vistas:
 // - Mapa: la ruta de aprendizaje (unidades, estado, retos, puntos débiles).
@@ -621,8 +621,8 @@ async function renderReading(unit, reading, restore = null) {
     } else if (reading.mode === "lesson") {
       const lesson = await api(`${base}${encodeURIComponent(unit.id)}/leccion`);
       if (lector !== reading) return;
-      const markdown = lesson.markdown.replace(/^<!-- Copyright Joshua Garcia Nieves \(Y0shm4st3r\)\nEscrito con Codex -->\n/, "");
-      article.innerHTML = aHtml(markdown, { runnable: mapa.lenguaje });
+      // aHtml drops the leading author comment of the lesson file.
+      article.innerHTML = aHtml(lesson.markdown, { runnable: mapa.lenguaje });
       if (lesson.traduccion_faltante) {
         const note = document.createElement("p");
         note.className = "nota";

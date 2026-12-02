@@ -70,7 +70,7 @@ Navegador ──► FastAPI (127.0.0.1:8810) ──► ejemplos/ + DOJO_DATOS
 ```
 
 - **Run** (o Ctrl+Enter): Python corre en Pyodide en otro origen (`localhost`). Cada caso
-  tiene 5 segundos. Rust compila una vez por Run con la edición 2021 y ejecuta cada caso por
+  tiene 5 segundos. Rust compila una vez por Run con la edición 2024 y ejecuta cada caso por
   separado con bubblewrap. Los retos Rust usan un archivo, biblioteca estándar y entrada estándar.
 - **Autocompletado** (Jedi): al escribir un punto (`spam.`) o dos letras (`pr`) sale la lista de
   nombres posibles con su firma, como en VS Code; Ctrl+Espacio la abre a mano, Enter o Tab elige,

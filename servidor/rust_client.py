@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex, Claude
+# Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 """Invoke the Rust worker and check availability using a real compilation."""
 
 import json

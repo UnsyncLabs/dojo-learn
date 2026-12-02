@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Claude
+# Escrito con Claude (Opus 5.5)
 """Tests de retos: carga, casos, comparación, ejecutor aislado, validación y guardado."""
 import json
 import shutil

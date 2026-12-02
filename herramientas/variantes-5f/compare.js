@@ -1,4 +1,4 @@
-// Escrito con Codex. SPDX-License-Identifier: MIT
+// Escrito con Codex (gpt-6.2-astra). SPDX-License-Identifier: MIT
 const state = { lang: 'es', view: 'header', variant: 1, width: 1600, route: 'Python', tab: 'map', menu: false };
 const t = (es, en) => state.lang === 'es' ? es : en;
 const el = id => document.getElementById(id);

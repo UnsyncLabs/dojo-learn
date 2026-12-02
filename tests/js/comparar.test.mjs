@@ -1,5 +1,5 @@
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Claude
+// Escrito con Claude (Opus 5.5)
 // Mismos casos que tests/test_retos.py: la regla de comparación es igual en JS y Python.
 import { test } from "node:test";
 import assert from "node:assert/strict";

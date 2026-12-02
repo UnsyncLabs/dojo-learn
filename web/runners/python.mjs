@@ -1,6 +1,6 @@
 // @ts-check
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Claude y Codex
+// Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 //
 // The iframe and its workers use the dedicated localhost origin.
 

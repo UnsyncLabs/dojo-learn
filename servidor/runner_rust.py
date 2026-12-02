@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex, Claude
+# Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 """Compile and run single-file Rust jobs in a separate Linux process."""
 
 import json
@@ -21,7 +21,7 @@ MAX_CODE = 40_000
 MAX_CASE_INPUT = 8_192
 
 # GNU ld avoids the default LLD thread pool exceeding the compiler limits.
-COMPILE_FLAGS = ("--edition", "2021", "-O", "--crate-name", "dojo", "--crate-type", "bin",
+COMPILE_FLAGS = ("--edition", "2024", "-O", "--crate-name", "dojo", "--crate-type", "bin",
                  "-C", "linker=/usr/bin/cc", "-C", "link-arg=-fuse-ld=bfd")
 HELLO = 'fn main() { println!("dojo-sandbox"); }'
 # /usr/libexec holds the GCC linker plugins on Debian and Ubuntu.

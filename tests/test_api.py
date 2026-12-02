@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Claude y Codex
+# Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 """Tests del servidor: secretos que no salen, Host y Origin, y Claude (falso) en
 Ask AI, Revisar y Generar."""
 import json

@@ -1,7 +1,7 @@
 // @ts-check
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Codex
+// Escrito con Codex (gpt-6.2-sol)
 
 import { t } from "./i18n.mjs";
 

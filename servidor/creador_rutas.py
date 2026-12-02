@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Claude
+# Escrito con Claude (Opus 5.5)
 """Crear rutas de aprendizaje: desde un libro en PDF o con la IA.
 
 Desde un libro:

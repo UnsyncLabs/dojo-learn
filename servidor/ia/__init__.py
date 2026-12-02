@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex
+# Escrito con Codex (gpt-6.2-sol)
 """Provider selection and the shared text/structured completion contract."""
 
 import re

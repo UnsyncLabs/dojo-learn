@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex
+# Escrito con Codex (gpt-6.2-sol)
 """Provider defaults for each completion tier."""
 
 # Free tier, verified 2026-12-02: https://ai.google.dev/gemini-api/docs/pricing#gemini-4-hydrogen

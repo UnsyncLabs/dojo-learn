@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Claude
+# Escrito con Claude (Opus 5.5)
 """Rutas de aprendizaje (roadmaps): una por tema o libro, en archivos YAML.
 
 Una ruta tiene unidades en orden (capítulos de un libro o módulos que propone
