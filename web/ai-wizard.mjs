@@ -156,6 +156,7 @@ export class AIWizard {
         && ["failed", "timeout"].includes(this.job.state);
       card.title.textContent = t("aiCard." + provider);
       card.account.textContent = t("aiAccount." + provider);
+      card.steps.hidden = Boolean(info?.unavailable);
       steps(card.steps, [
         ["aiStepInstalled", !info ? "aiUnknown" : installed ? "aiYes" : "aiNo", installed],
         ["aiStepSignedIn", signed ? "aiYes" : info?.session === "signed_out" ? "aiNo" : "aiUnknown", signed],
@@ -164,9 +165,9 @@ export class AIWizard {
       card.install.hidden = !info || installed || !info.installer;
       card.install.textContent = t("aiInstall");
       card.install.disabled = busy;
-      card.download.hidden = !info || installed || (Boolean(info.installer) && !installFailed);
+      card.download.hidden = !info?.download_page || installed || (Boolean(info.installer) && !installFailed);
       card.download.textContent = t("aiDownload");
-      if (info) card.download.href = info.download_page;
+      if (info?.download_page) card.download.href = info.download_page;
       card.login.hidden = !installed || Boolean(info.login_page) || signed;
       card.login.disabled = busy;
       card.login.textContent = t("aiSignIn");
@@ -179,11 +180,11 @@ export class AIWizard {
       card.cancel.hidden = !ownJob || !running;
       card.cancel.disabled = this.pending;
       card.cancel.textContent = t("cancel");
-      const help = ownJob && ["running", "failed", "cancelled", "timeout"].includes(this.job.state)
+      const help = info?.unavailable ?? (ownJob && ["running", "failed", "cancelled", "timeout"].includes(this.job.state)
         ? `aiJob.${this.job.action}.${this.job.state}`
         : installed && info.login_page && !signed ? "aiAgyLogin"
           : info && !installed && !info.installer ? "aiManualInstall"
-            : current.proveedor === provider ? "aiActive" : null;
+            : current.proveedor === provider ? "aiActive" : null);
       const helpText = help ? t(help) : "";
       if (card.help.textContent !== helpText) card.help.textContent = helpText;
       card.help.hidden = !help;
@@ -245,7 +246,7 @@ export class AIWizard {
   }
 
   agree(provider) {
-    const storageKey = `dojo:ai-disclosure-v1:${provider}`;
+    const storageKey = `dojo:ai-disclosure-v2:${provider}`;
     try { if (localStorage.getItem(storageKey) === "yes") return true; } catch { /* optional */ }
     if (this.accepted.has(provider)) return true;
     const claude = provider === "claude_cli" ? "\n\n" + t("aiClaudeTerms") : "";

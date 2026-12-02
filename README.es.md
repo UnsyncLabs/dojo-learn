@@ -1,0 +1,62 @@
+<!--
+SPDX-License-Identifier: MIT
+Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
+-->
+
+# Dojo
+
+[Read in English](README.md)
+
+Dojo es una aplicación para aprender programación con lecciones cortas y retos. Ejecuta tu código y mira qué casos de prueba supera. Puedes seguir las rutas incluidas sin una cuenta de IA o conectar un tutor cuando necesites una pista.
+
+![Resolver un reto en Dojo: escribir el código, pulsar Run y ver todos los casos en verde](docs/capturas/en-solve-challenge.gif)
+
+![Bienvenida con las rutas y el entorno local](docs/capturas/es-01-welcome.png)
+
+[Más capturas](docs/capturas/README.md)
+
+## Descargar
+
+Abre [GitHub Releases](https://github.com/UnsyncLabs/dojo-learn/releases), despliega **Assets** y elige el instalador para tu equipo. Puedes empezar a practicar Python en cuanto abras Dojo.
+
+| Sistema | Descarga |
+| --- | --- |
+| Windows (64 bits) | `-setup.exe` o `.msi` |
+| macOS | `.dmg` para Apple Silicon o Intel |
+| Linux (x86-64) | `.AppImage` |
+
+Sigue la [guía de instalación](INSTALL.es.md) para abrir la app y manejar los avisos de seguridad. Para ejecutar retos de Rust, importar PDF y generar retos hacen falta herramientas adicionales en Linux.
+
+## Conectar la IA
+
+Pulsa **Conectar IA** en la bienvenida y elige una opción. Puedes volver a **Sin IA** en cualquier momento.
+
+- **Gemini con una cuenta de Google gratuita (18+).** Abre Google AI Studio desde la primera tarjeta, inicia sesión, crea una clave API, pégala en Dojo y pulsa **Guardar y probar**. El nivel gratuito tiene límites de uso y de región. Google puede usar lo que envías, incluido tu código, para mejorar sus productos. [Términos de Gemini API](https://ai.google.dev/gemini-api/terms)
+- **Gemini con Antigravity (18+, por ahora sólo en Linux).** Antigravity requiere aislamiento activo con Bubblewrap. Su configuración está deshabilitada hasta que el inicio de sesión pueda aislarse. [Preguntas frecuentes de Antigravity](https://antigravity.google/docs/faq/)
+- **Claude o ChatGPT.** Elige **Claude** para Claude Code (Claude Pro o Max) o **ChatGPT** para Codex (ChatGPT Plus o Pro, por ahora sólo en Linux, con aislamiento activo mediante Bubblewrap). Si hace falta, pulsa **Instalar** o abre la descarga oficial y sigue sus instrucciones. Vuelve a Dojo, pulsa **Iniciar sesión**, termina en el navegador y pulsa **Probar**. Las solicitudes consumen el cupo de tu suscripción. Anthropic recomienda su API para aplicaciones. [Términos de Claude Code](https://code.claude.com/docs/en/legal-and-compliance)
+- **Tu propia clave API.** Pulsa **Tengo una clave API**, elige Anthropic, OpenAI o Gemini, pega tu clave y prueba la conexión. El uso y los posibles cobros dependen de tu plan de API. OpenAI requiere [configurar los modelos](docs/desarrollo.md#configuración-avanzada-de-ia).
+
+Revisa lo que piensas compartir antes de pedir ayuda al tutor. Consulta [Privacidad y seguridad](#privacidad-y-seguridad) para saber qué envía Dojo.
+
+## Rutas incluidas
+
+**Python desde cero** y **Rust desde cero** tienen 12 unidades y 48 retos cada una, con lecciones en español e inglés. Elige una ruta, abre **Mapa** y empieza por la primera unidad. Puedes cambiar el idioma con **ES / EN** y conservar el progreso. Los retos de Python se ejecutan en Windows, macOS y Linux. Puedes leer las lecciones de Rust en los tres sistemas y [ejecutar los retos de Rust en Linux](INSTALL.es.md#retos-de-rust).
+
+## Importar tu libro PDF
+
+En Linux, instala las [herramientas para PDF](INSTALL.es.md#importar-pdf-y-generar-retos) y conecta un proveedor de IA. Elige **Nueva ruta**, luego **Desde un libro (PDF)**, selecciona el archivo y elige un lenguaje si quieres retos de programación. Dojo copia el PDF en tu carpeta de datos y usa el índice y fragmentos de capítulos para crear la ruta. Si el PDF tiene marcadores, puedes abrir los capítulos directamente desde el mapa. Para aprender Python con un libro, prueba [Automate the Boring Stuff with Python](https://automatetheboringstuff.com/).
+
+## Privacidad y seguridad
+
+Tu progreso, tu perfil y los libros que importes se guardan en tu equipo. Con la IA apagada, las lecciones y la práctica funcionan en local. Python se ejecuta en un entorno aislado del navegador. Rust y la validación del código generado usan Bubblewrap en Linux. La API de Dojo sólo escucha en tu equipo.
+
+Cuando usas la IA, Dojo envía al proveedor elegido el contexto de la función que pediste. Las pistas y revisiones pueden incluir tu código, entradas y salidas de prueba, errores, chat reciente y la solución de referencia del reto. Al generar una ruta o un reto, Dojo puede enviar el tema, intereses del perfil, puntos débiles y fragmentos de tu PDF, según la petición. Los términos del proveedor rigen el tratamiento de esas solicitudes. Consulta la [política de seguridad](SECURITY.md) para más detalles.
+
+## Para desarrolladores
+
+- **Modo navegador.** Con Python 3.11 o posterior, ejecuta `bash herramientas/descargar_vendor.sh`, instala el proyecto en un entorno virtual con `python -m pip install ".[test]"` y ejecuta `dojo`. Usa Git Bash en Windows. La [referencia de desarrollo](docs/desarrollo.md#modo-navegador-windows-macos-y-linux) incluye los comandos de instalación.
+- **Compilar la app de escritorio.** Sigue los [pasos de compilación con Tauri](docs/desarrollo.md#compilar-la-app-de-escritorio).
+- **Pruebas.** Ejecuta `python -m pytest` y `node --test tests/js/*.test.mjs`. Consulta la [guía de contribución](CONTRIBUTING.md) para validar el contenido y abrir un pull request.
+
+Dojo se distribuye bajo la [licencia MIT](LICENSE). Consulta el [inventario de terceros](THIRD_PARTY.md) para ver las licencias de las dependencias.

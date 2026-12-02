@@ -1,0 +1,17 @@
+<!--
+SPDX-License-Identifier: MIT
+Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+Escrito con Codex (gpt-6.2-sol)
+-->
+
+# Security policy
+
+## Reporting a vulnerability
+
+Report security issues privately through [GitHub Security Advisories](https://github.com/UnsyncLabs/dojo-learn/security/advisories/new). Include the Dojo version, operating system, affected feature and observed impact. Remove credentials and personal data from attachments. Keep vulnerability details out of public issues.
+
+## Threat model
+
+- **Local API.** In both desktop and browser modes, the server binds to `127.0.0.1` and checks the HTTP Host and Origin. Dojo is designed for a single user on their own computer.
+- **Student code and PDFs.** Python runs in a Web Worker under a separate browser origin. Rust runs in a separate local runner that compiles and executes in Bubblewrap on Linux. Linux also isolates generated-code validation and PDF extraction. These features require working isolation to run.
+- **AI.** The tutor is designed to return text without tools. API requests expose no tools. Claude Code is started with tools disabled, and Antigravity uses a dedicated agent with an empty tool list. Codex still declares a shell tool, so Dojo uses its read-only sandbox, disables integrations and web search, and runs it in an empty directory. On Linux, Dojo adds Bubblewrap to CLI invocations when available. The chosen provider receives task-specific content as described in [Privacy and security](README.md#privacy-and-security).

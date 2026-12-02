@@ -2,15 +2,17 @@
 # Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 """Execute a logged-in CLI with a separate workspace and a small environment."""
 
+from functools import lru_cache
 import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
 
-from servidor.ejecutor import system_mounts
+from servidor.ejecutor import capture, system_mounts
 from servidor.ia.errors import ErrorIA
 from servidor.processes import group_options, kill_group
 
@@ -25,11 +27,45 @@ DESKTOP_ENVIRONMENT = {"DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_
 WINDOWS_ENVIRONMENT = {"SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "TEMP", "TMP",
                        "USERPROFILE", "APPDATA", "LOCALAPPDATA", "HOMEDRIVE", "HOMEPATH",
                        "PROGRAMFILES", "PROGRAMFILES(X86)", "PROGRAMDATA", "USERNAME"}
-AUTH_PATHS = {
-    "codex_cli": (".codex",),
-    "claude_cli": (".claude", ".claude.json"),
-    "antigravity_cli": (".gemini",),
-}
+ISOLATED_CLIS = {"codex_cli", "antigravity_cli"}
+CODEX_FILE_AUTH = 'cli_auth_credentials_store="file"'
+
+
+def sandbox_base(bwrap):
+    return [
+        bwrap, "--unshare-user", "--unshare-pid", "--unshare-ipc", "--unshare-uts",
+        "--die-with-parent", "--cap-drop", "ALL", "--dev", "/dev", "--proc", "/proc",
+        *system_mounts(), "--tmpfs", "/tmp",
+    ]
+
+
+@lru_cache(maxsize=8)
+def bwrap_works(bwrap):
+    try:
+        return capture([*sandbox_base(bwrap), "--new-session", "--", "/usr/bin/true"], timeout=3).ok
+    except OSError:
+        return False
+
+
+def unavailable_reason(provider):
+    if provider not in ISOLATED_CLIS:
+        return None
+    if sys.platform != "linux":
+        return "ai_cli_linux_only"
+    bwrap = shutil.which("bwrap")
+    if not bwrap or not bwrap_works(bwrap):
+        return "ai_cli_needs_bwrap"
+    if provider == "antigravity_cli":
+        return "ai_antigravity_unavailable"
+    return None
+
+
+def codex_auth_file():
+    config = Path.home().resolve() / ".codex"
+    auth = config / "auth.json"
+    if not config.is_symlink() and not auth.is_symlink() and auth.is_file():
+        return auth
+    return None
 
 
 def executable(provider):
@@ -73,18 +109,19 @@ def process_options():
     return options
 
 
-def sandbox_command(provider, binary, flags, env, root, *, offline=False):
+def sandbox_command(provider, binary, flags, env, root):
+    if reason := unavailable_reason(provider):
+        raise ErrorIA(reason)
     bwrap = shutil.which("bwrap") if sys.platform == "linux" else None
     if not bwrap:
+        if provider in ISOLATED_CLIS:
+            raise ErrorIA("ai_cli_needs_bwrap")
         return [binary, *flags]
 
-    home = Path.home().resolve()
     binary = str(Path(binary).resolve())
     workspace = root / "workspace"
     command = [
-        bwrap, "--unshare-user", "--unshare-pid", "--unshare-ipc", "--unshare-uts",
-        "--die-with-parent", "--cap-drop", "ALL", "--dev", "/dev", "--proc", "/proc",
-        *system_mounts(), "--tmpfs", "/tmp", "--dir", str(home),
+        *sandbox_base(bwrap),
         "--bind", str(root), str(root),
         "--chdir", str(workspace),
     ]
@@ -94,35 +131,55 @@ def sandbox_command(provider, binary, flags, env, root, *, offline=False):
                      "/etc/ssl", "/etc/ca-certificates", "/etc/pki"):
         command += ["--ro-bind-try", filename, filename]
 
-    # The provider manages its sign-in files. Dojo never parses or copies them.
-    if not offline:
-        for name in AUTH_PATHS[provider]:
+    if provider == "codex_cli":
+        auth = codex_auth_file()
+        if auth is None:
+            raise ErrorIA("ai_codex_sign_in")
+        home = root / "home"
+        config = workspace / ".codex"
+        home.mkdir()
+        config.mkdir()
+        env["CODEX_HOME"] = str(config)
+        command += ["--new-session", "--ro-bind", str(auth), str(config / "auth.json")]
+    else:
+        home = Path.home().resolve()
+        command += ["--dir", str(home)]
+        for name in (".claude", ".claude.json"):
             path = home / name
             if path.exists() and not path.is_symlink():
                 command += ["--bind", str(path), str(path)]
+        env.pop("CODEX_HOME", None)
     env.update(HOME=str(home), PATH="/usr/bin:/bin", TMPDIR="/tmp")
     env.pop("CLAUDE_CONFIG_DIR", None)
-    if not offline:
-        env.pop("CODEX_HOME", None)
     return [*command, "--ro-bind", binary, binary, "--", binary, *flags]
 
 
-def run(provider, build, prompt, timeout_s, *, output_file=None, offline_codex_config=False):
+def codex_answer(path):
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ErrorIA("respuesta_invalida")
+        with os.fdopen(fd, encoding="utf-8", closefd=False) as answer:
+            return answer.read()
+    finally:
+        os.close(fd)
+
+
+def run(provider, build, prompt, timeout_s, *, output_file=None):
+    if reason := unavailable_reason(provider):
+        raise ErrorIA(reason)
     binary = executable(provider)
     if binary is None:
         raise ErrorIA("sin_proveedor")
     env = environment()
     try:
-        with tempfile.TemporaryDirectory(prefix=f"dojo-{BINARIES[provider]}-") as temp:
+        directory = "/tmp" if provider == "codex_cli" else None
+        with tempfile.TemporaryDirectory(prefix=f"dojo-{BINARIES[provider]}-", dir=directory) as temp:
             root = Path(temp).resolve()
             workspace = root / "workspace"
             workspace.mkdir()
-            if offline_codex_config:
-                config_dir = root / "codex"
-                config_dir.mkdir()
-                env["CODEX_HOME"] = str(config_dir)
             flags, stdin = build(root, prompt)
-            command = sandbox_command(provider, binary, flags, env, root, offline=offline_codex_config)
+            command = sandbox_command(provider, binary, flags, env, root)
             with subprocess.Popen(command, cwd=workspace, env=env,
                                   stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
@@ -138,8 +195,8 @@ def run(provider, build, prompt, timeout_s, *, output_file=None, offline_codex_c
                 if output_file is None:
                     return stdout
                 try:
-                    return (root / output_file).read_text(encoding="utf-8")
-                except FileNotFoundError:
+                    return codex_answer(root / output_file)
+                except OSError:
                     raise ErrorIA("respuesta_invalida") from None
     except FileNotFoundError:
         raise ErrorIA("sin_proveedor") from None

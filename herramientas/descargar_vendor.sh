@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Claude (Opus 5.5)
+# Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 #
 # Descarga las librerías de terceros a web/vendor/ (Pyodide y CodeMirror 5).
 # Así la página no depende de ningún CDN cuando está abierta.
@@ -10,9 +10,11 @@
 set -euo pipefail
 
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
-VENDOR="$RAIZ/web/vendor"
+DESTINO="$RAIZ/web/vendor"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
+VENDOR="$TMP/vendor"
+LICENSES="$VENDOR/LICENSES"
 
 PYODIDE_VER="314.0.8"
 PYODIDE_SHA="74Wq1kXOC+CCEzAfxuRAO701nAcCMLjf8NrwvWpu8S41dVMXwXmLQ05dYB+F4e46AdnGo0oq7YHSVUpHsoarLQ=="
@@ -36,13 +38,22 @@ bajar "https://registry.npmjs.org/pyodide/-/pyodide-$PYODIDE_VER.tgz" "$TMP/pyod
 echo "Descargando CodeMirror $CM_VER..."
 bajar "https://registry.npmjs.org/codemirror/-/codemirror-$CM_VER.tgz" "$TMP/cm.tgz" "$CM_SHA"
 
-rm -rf "$VENDOR"
-mkdir -p "$VENDOR/pyodide" "$VENDOR/codemirror"
+mkdir -p "$VENDOR/pyodide" "$VENDOR/codemirror" "$LICENSES"
 
 # Pyodide: el paquete npm trae el intérprete (wasm), la librería estándar y el cargador.
 tar -xzf "$TMP/pyodide.tgz" -C "$TMP"
 cp "$TMP"/package/pyodide.js "$TMP"/package/pyodide.mjs "$TMP"/package/pyodide.asm.* \
    "$TMP"/package/python_stdlib.zip "$TMP"/package/pyodide-lock.json "$VENDOR/pyodide/"
+if [[ -s "$TMP/package/LICENSE" ]]; then
+  cp "$TMP/package/LICENSE" "$LICENSES/Pyodide.txt"
+elif [[ -s "$TMP/package/LICENSE.txt" ]]; then
+  cp "$TMP/package/LICENSE.txt" "$LICENSES/Pyodide.txt"
+else
+  # The npm package may omit the license. Fetch it from the matching source release.
+  curl -fsSL "https://raw.githubusercontent.com/pyodide/pyodide/$PYODIDE_VER/LICENSE" -o "$LICENSES/Pyodide.txt" ||
+    curl -fsSL "https://raw.githubusercontent.com/pyodide/pyodide/v$PYODIDE_VER/LICENSE" -o "$LICENSES/Pyodide.txt"
+fi
+test -s "$LICENSES/Pyodide.txt"
 
 # CodeMirror 5: núcleo, modos Python y Rust cubiertos por el checksum del paquete, addons de paréntesis y sugerencias, tema oscuro.
 mkdir "$TMP/cm" && tar -xzf "$TMP/cm.tgz" -C "$TMP/cm"
@@ -51,6 +62,7 @@ cp "$TMP/cm/package/lib/codemirror.js" "$TMP/cm/package/lib/codemirror.css" \
    "$TMP/cm/package/addon/mode/simple.js" "$TMP/cm/package/addon/edit/matchbrackets.js" \
    "$TMP/cm/package/addon/hint/show-hint.js" "$TMP/cm/package/addon/hint/show-hint.css" \
    "$TMP/cm/package/theme/material-darker.css" "$VENDOR/codemirror/"
+cp "$TMP/cm/package/LICENSE" "$LICENSES/CodeMirror.txt"
 
 # Jedi y parso (autocompletado): ruedas de Python puro que Pyodide carga con
 # loadPackage("jedi"). No vienen en el paquete npm, se bajan de la CDN de
@@ -68,6 +80,21 @@ print(p["file_name"], p["sha256"])' "$VENDOR/pyodide/pyodide-lock.json" "$paquet
     echo "ERROR: la suma de $archivo no coincide" >&2
     exit 1
   fi
+  "$vendor_python" - "$VENDOR/pyodide/$archivo" "$LICENSES/$paquete.txt" <<'PY'
+from pathlib import Path
+import re
+import sys
+from zipfile import ZipFile
+
+with ZipFile(sys.argv[1]) as wheel:
+    licenses = [name for name in wheel.namelist()
+                if re.fullmatch(r"[^/]+\.dist-info/(?:licenses/)?LICENSE(?:\.txt)?", name)]
+    if len(licenses) != 1:
+        raise SystemExit(f"Expected one distribution license in {sys.argv[1]}")
+    Path(sys.argv[2]).write_bytes(wheel.read(licenses[0]))
+PY
 done
 
-echo "Listo: $VENDOR"
+rm -rf "$DESTINO"
+mv "$VENDOR" "$DESTINO"
+echo "Listo: $DESTINO"

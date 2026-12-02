@@ -235,6 +235,8 @@ async def configure_ai(request: Request):
     try:
         settings = AISettings.model_validate_json(body)
         await run_in_threadpool(ia.configure, settings.proveedor, settings.clave)
+    except ia.ErrorIA as exc:
+        raise HTTPException(422, exc.codigo) from None
     except ValueError:
         raise HTTPException(422, "invalid_request") from None
     except OSError:
@@ -277,7 +279,11 @@ def start_ai_connection(provider: SubscriptionCLI, action: Literal["install", "l
     exigir_origen(request)
     if action == "login" and provider not in conexion.AUTH_LOGIN:
         raise HTTPException(422, "invalid_request")
-    if not conexion.start(provider, action):
+    try:
+        started = conexion.start(provider, action)
+    except ia.ErrorIA as exc:
+        raise HTTPException(422, exc.codigo) from None
+    if not started:
         raise HTTPException(409, "ai_connection_busy")
     return {"ok": True}
 
@@ -562,7 +568,7 @@ async def ruta_desde_libro(request: Request, lenguaje: str = "", titulo: str = "
     settings = await run_in_threadpool(ia.status)
     if not settings["disponible"]:
         reason = settings["motivo"]
-        return error_ai(request, ia.ErrorIA(reason if reason in {"sin_proveedor", "sin_clave"} else "proveedor"))
+        return error_ai(request, ia.ErrorIA("proveedor" if reason == "configura_modelos" else reason))
     books = data_dir() / "libros"
     books.mkdir(parents=True, exist_ok=True)
     pdf = books / f"{hashlib.sha256(datos).hexdigest()[:16]}.pdf"

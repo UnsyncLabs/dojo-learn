@@ -1,0 +1,28 @@
+<!--
+SPDX-License-Identifier: MIT
+Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+Escrito con Codex (gpt-6.2-sol)
+-->
+
+# Changelog
+
+This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Dojo uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0]
+
+### Added
+
+- Desktop app with installers for Windows, macOS and Linux, plus the `dojo` command for browser mode.
+- Original beginner courses for Python and Rust, each with 12 units, 48 challenges, and lessons in English and Spanish.
+- Course map, lesson and PDF reader, practice editor, test-case results, saved progress and weak spots.
+- Optional AI for hints, reviews, custom courses and generated challenges. Connect with a Gemini, Anthropic or OpenAI API key, Claude Code, Codex or Antigravity.
+- Installation guides in English and Spanish, a security policy and a third-party inventory.
+
+### Changed
+
+- Moved personal learning data out of the distributed examples and added stable unit IDs for saved progress.
+- Isolated Python execution on a separate browser origin and added a dedicated Bubblewrap runner for Rust edition 2024 on Linux.
+- Added the language switcher, sidebar navigation and welcome-screen checks for optional tools.
+- Licensed Dojo under MIT.

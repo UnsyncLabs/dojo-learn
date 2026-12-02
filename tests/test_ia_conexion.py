@@ -9,6 +9,7 @@ import subprocess
 import sys
 from threading import Event
 from time import monotonic, sleep
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -16,6 +17,7 @@ import pytest
 from servidor.ia import cli, conexion, instaladores
 
 FAKE_AUTH = """
+import os
 from pathlib import Path
 import sys
 from time import sleep
@@ -31,6 +33,11 @@ if sys.argv[-1] == "login":
     binary.with_suffix(".started").touch()
     while not allowed.exists():
         sleep(0.02)
+    if binary.stem == "codex":
+        assert sys.argv[1:3] == ["-c", 'cli_auth_credentials_store="file"']
+        config = Path(os.environ["CODEX_HOME"])
+        config.mkdir()
+        (config / "auth.json").write_text("{}")
     sys.exit(0)
 sys.exit(2)
 """
@@ -51,6 +58,7 @@ def fake_home(tmp_path, monkeypatch):
 @pytest.fixture
 def fake_auth(fake_home, monkeypatch):
     popen = subprocess.Popen
+    monkeypatch.setattr(cli, "unavailable_reason", lambda _: None)
     monkeypatch.setattr(conexion, "_job", None)
     monkeypatch.setattr(conexion, "POLL_SECONDS", 0.08)
     if os.name == "nt":
@@ -72,13 +80,16 @@ def fake_auth(fake_home, monkeypatch):
 
 
 @pytest.mark.parametrize("provider", ("claude_cli", "codex_cli", "antigravity_cli"))
-def test_status_from_native_user_install_path(provider, fake_auth):
+def test_status_from_native_user_install_path(provider, fake_auth, fake_home):
     assert conexion.describe(provider)["installed"] is False
     binary = fake_auth(provider)
     info = conexion.describe(provider)
     assert info["installed"] is True
     assert info["session"] == ("unknown" if provider == "antigravity_cli" else "signed_out")
     binary.with_suffix(".allow").touch()
+    if provider == "codex_cli":
+        (fake_home / ".codex").mkdir()
+        (fake_home / ".codex/auth.json").touch()
     info = conexion.describe(provider)
     assert info["session"] == ("unknown" if provider == "antigravity_cli" else "signed_in")
     assert str(binary) not in repr(info)
@@ -93,14 +104,15 @@ def wait_for(predicate):
         sleep(0.02)
 
 
-@pytest.mark.parametrize("provider, cancel", (("codex_cli", True), ("claude_cli", False)))
+@pytest.mark.parametrize("provider, cancel", (("codex_cli", True), ("codex_cli", False), ("claude_cli", False)))
 def test_login_polls_and_can_cancel(provider, cancel, fake_auth):
     binary = fake_auth(provider)
     assert conexion.start(provider, "login")
     assert not conexion.start(provider, "login")
     wait_for(lambda: binary.with_suffix(".started").exists())
-    checks = binary.with_suffix(".checks")
-    wait_for(lambda: checks.exists() and checks.read_text().count("status") >= 2)
+    if provider == "claude_cli":
+        checks = binary.with_suffix(".checks")
+        wait_for(lambda: checks.exists() and checks.read_text().count("status") >= 2)
     if cancel:
         conexion.cancel(wait=True)
         assert conexion.status()["state"] == "cancelled"
@@ -148,16 +160,45 @@ def test_reject_installer_redirect_official_host_boundary(tmp_path, monkeypatch)
     assert not list(tmp_path.iterdir())
 
 
-@pytest.mark.parametrize("provider", cli.BINARIES)
-def test_linux_bwrap_keeps_network_and_mounts_only_provider_home(provider, fake_home, tmp_path, monkeypatch):
+@pytest.mark.parametrize(("platform", "bwrap", "works", "codex_reason", "agy_reason"), (
+    ("win32", None, False, "ai_cli_linux_only", "ai_cli_linux_only"),
+    ("darwin", None, False, "ai_cli_linux_only", "ai_cli_linux_only"),
+    ("linux", None, False, "ai_cli_needs_bwrap", "ai_cli_needs_bwrap"),
+    ("linux", "/usr/bin/bwrap", False, "ai_cli_needs_bwrap", "ai_cli_needs_bwrap"),
+    ("linux", "/usr/bin/bwrap", True, None, "ai_antigravity_unavailable"),
+))
+def test_cli_availability(platform, bwrap, works, codex_reason, agy_reason, monkeypatch):
+    monkeypatch.setattr(cli, "sys", SimpleNamespace(platform=platform))
+    monkeypatch.setattr(cli.shutil, "which", lambda name: bwrap if name == "bwrap" else None)
+    monkeypatch.setattr(cli, "bwrap_works", lambda _: works)
+    assert cli.unavailable_reason("claude_cli") is None
+    for provider, reason in (("codex_cli", codex_reason), ("antigravity_cli", agy_reason)):
+        assert cli.unavailable_reason(provider) == reason
+        if reason:
+            info = conexion.describe(provider)
+            assert info["unavailable"] == reason
+            assert not info["installed"]
+            assert info["installer"] is info["download_page"] is info["login_page"] is None
+            with pytest.raises(cli.ErrorIA, match=reason):
+                cli.run(provider, None, "", 1)
+
+
+@pytest.mark.parametrize("provider", ("codex_cli", "claude_cli"))
+def test_linux_bwrap_keeps_network_and_mounts_only_provider_files(provider, fake_home, tmp_path, monkeypatch):
     monkeypatch.setattr(cli.sys, "platform", "linux")
     monkeypatch.setattr(cli.shutil, "which", lambda name: "/usr/bin/bwrap" if name == "bwrap" else None)
-    for home_paths in cli.AUTH_PATHS.values():
-        for name in home_paths:
-            (fake_home / name).touch()
+    monkeypatch.setattr(cli, "bwrap_works", lambda _: True)
+    (fake_home / ".codex").mkdir()
+    auth = fake_home / ".codex/auth.json"
+    auth.touch()
+    for name in (".codex/config.toml", ".codex/history.jsonl", ".claude.json"):
+        (fake_home / name).touch()
+    for name in (".codex/sessions", ".claude", ".gemini"):
+        (fake_home / name).mkdir()
     (fake_home / ".ssh").mkdir()
     root = tmp_path / "request"
-    root.mkdir()
+    workspace = root / "workspace"
+    workspace.mkdir(parents=True)
     binary = str(tmp_path / "binary")
     env = {"HOME": str(fake_home), "CODEX_HOME": "/custom/config"}
     command = cli.sandbox_command(provider, binary, ["mock"], env, root)
@@ -165,10 +206,16 @@ def test_linux_bwrap_keeps_network_and_mounts_only_provider_home(provider, fake_
     assert command[-3:] == ["--", binary, "mock"]
     assert command[command.index("--chdir") + 1] == str(root / "workspace")
     assert "--unshare-net" not in command and "--unshare-all" not in command
-    assert env["HOME"] == str(fake_home) and "CODEX_HOME" not in env
-    assert not any(".ssh" in part for part in command)
-    for home_paths in cli.AUTH_PATHS.values():
-        for name in home_paths:
-            assert (str(fake_home / name) in command) == (name in cli.AUTH_PATHS[provider])
-    offline = cli.sandbox_command(provider, binary, ["mock"], env, root, offline=True)
-    assert not any(str(fake_home / name) in offline for name in cli.AUTH_PATHS[provider])
+    binds = [(flag, command[index + 1], command[index + 2])
+             for index, flag in enumerate(command) if flag in {"--bind", "--ro-bind", "--ro-bind-try"}]
+    user_binds = [mount for mount in binds if Path(mount[1]).is_relative_to(fake_home)]
+    if provider == "codex_cli":
+        config = workspace / ".codex"
+        assert env["HOME"] == str(root / "home")
+        assert env["CODEX_HOME"] == str(config)
+        assert not list(config.iterdir())
+        assert user_binds == [("--ro-bind", str(auth), str(config / "auth.json"))]
+    else:
+        assert env["HOME"] == str(fake_home) and "CODEX_HOME" not in env
+        assert user_binds == [("--bind", str(fake_home / name), str(fake_home / name))
+                              for name in (".claude", ".claude.json")]

@@ -242,15 +242,15 @@ else:
 def fake_cli(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("PATH", str(tmp_path) + os.pathsep + os.environ.get("PATH", ""))
-    which = cli.shutil.which
-    monkeypatch.setattr(cli.shutil, "which", lambda name, **kw: (
-        None if name == "bwrap" else which(name, **kw)
-    ))
+    monkeypatch.setattr(cli, "unavailable_reason", lambda _: None)
+    monkeypatch.setattr(cli, "codex_auth_file", lambda: tmp_path / "auth.json")
+    monkeypatch.setattr(cli, "sandbox_command", lambda _, binary, flags, env, root: [binary, *flags])
 
     if os.name == "nt":
         # A Windows Python process does not dispatch a script by its shebang.
         popen = cli.subprocess.Popen
         monkeypatch.setattr(cli, "executable", lambda provider: str(tmp_path / cli.BINARIES[provider]))
+        monkeypatch.setattr(cli, "codex_answer", lambda path: path.read_text(encoding="utf-8"))
 
         def run_script(argv, **options):
             return popen([sys.executable, *argv], **options)
@@ -272,7 +272,15 @@ def fake_cli(tmp_path, monkeypatch):
     return make
 
 
-@pytest.mark.parametrize("provider", cli.BINARIES)
+# ChatGPT (Codex CLI) is offered only on Linux inside bwrap (DOJO-005g2).
+CLI_PROVIDERS = [
+    pytest.param(name, marks=pytest.mark.skipif(
+        name == "codex_cli" and sys.platform != "linux", reason="Codex CLI is Linux only"))
+    for name in cli.BINARIES
+]
+
+
+@pytest.mark.parametrize("provider", CLI_PROVIDERS)
 def test_cli_flags_private_environment_and_empty_workspace(provider, profile, fake_cli):
     profile(provider, "test-model")
     log = fake_cli(provider)
@@ -287,7 +295,7 @@ def test_cli_flags_private_environment_and_empty_workspace(provider, profile, fa
         assert args[:4] == ["exec", "--sandbox", "read-only", "--skip-git-repo-check"]
         assert {"--ignore-user-config", "--output-schema", "--ephemeral", "test-model",
                 "features.shell_tool=false", "features.plugins=false", 'web_search="disabled"',
-                "mcp_servers={}"} <= set(args)
+                "mcp_servers={}", 'cli_auth_credentials_store="file"'} <= set(args)
         assert args[args.index("-C") + 1] == event["workspace"]
         assert event["stdin"] == "Prompt"
         assert any(arg.startswith("developer_instructions=") and "System" in arg for arg in args)
@@ -305,7 +313,7 @@ def test_cli_flags_private_environment_and_empty_workspace(provider, profile, fa
         assert "System\nWrite all prose in English" in event["agent"]
 
 
-@pytest.mark.parametrize("provider", cli.BINARIES)
+@pytest.mark.parametrize("provider", CLI_PROVIDERS)
 def test_cli_timeout(provider, profile, fake_cli):
     profile(provider)
     log = fake_cli(provider, slow=True)
@@ -318,6 +326,7 @@ def test_cli_timeout(provider, profile, fake_cli):
 
 def test_cli_missing(profile, monkeypatch, tmp_path):
     profile("codex_cli")
+    monkeypatch.setattr(cli, "unavailable_reason", lambda _: None)
     monkeypatch.setenv("PATH", "")
     monkeypatch.setattr(cli.Path, "home", staticmethod(lambda: tmp_path))
     monkeypatch.setenv("MISE_DATA_DIR", str(tmp_path))
