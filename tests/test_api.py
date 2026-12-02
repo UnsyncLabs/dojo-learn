@@ -530,7 +530,10 @@ def test_runner_host_can_only_serve_its_static_assets():
     assert "worker-src 'self'" in csp
     worker = client.get("/runner/python.worker.mjs")
     assert worker.status_code == 200
-    assert "worker-src 'none'" in worker.headers["Content-Security-Policy"]
+    worker_csp = worker.headers["Content-Security-Policy"]
+    # WebKit checks a module worker's imports against worker-src (DOJO-005h3).
+    assert "worker-src 'self'" in worker_csp
+    assert "'unsafe-eval' 'wasm-unsafe-eval'" in worker_csp
 
 
 def test_app_rejects_cross_origin_api_reads(cliente):

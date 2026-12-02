@@ -14,6 +14,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     env:
       PYTHONUTF8: "1"
     steps:
@@ -41,7 +42,8 @@ jobs:
           dojo --help
           python -c "from herramientas.doctor import report; from servidor.paths import EXAMPLES; import servidor.app; assert report()['comprobaciones']['vendor']['estado'] == 'ok'; assert (EXAMPLES / 'rutas' / 'python-start' / 'ruta.yaml').is_file()"
       - name: Python tests
-        run: python -m pytest
+        # Print a traceback if one test hangs longer than 5 minutes.
+        run: python -m pytest -v -o faulthandler_timeout=300
       - name: JavaScript tests
         shell: bash
         run: node --test tests/js/*.test.mjs

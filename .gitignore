@@ -10,3 +10,6 @@ __pycache__/
 build/
 *.egg-info/
 dist/
+/escritorio/src-tauri/binaries/
+/escritorio/src-tauri/gen/
+/escritorio/src-tauri/target/

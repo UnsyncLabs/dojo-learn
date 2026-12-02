@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con IA, Codex
+# Escrito con IA, Codex, Claude
 """Servidor del Dojo (FastAPI): plataforma local de aprendizaje con rutas y retos.
 
 Rutas de la API:
@@ -71,9 +71,10 @@ RUNNER_CSP = (
     f"frame-ancestors {APP_ORIGIN}; form-action 'none'"
 )
 # The vendored Pyodide builds JavaScript helpers with eval inside its own worker.
-WORKER_CSP = RUNNER_CSP.replace("worker-src 'self'", "worker-src 'none'").replace(
-    "'wasm-unsafe-eval'", "'unsafe-eval'"
-)
+# worker-src stays 'self': WebKit (the Tauri app on Linux and macOS) checks a
+# module worker's own imports against worker-src, so 'none' breaks Pyodide there
+# with "Importing a module script failed" while Chromium allows it.
+WORKER_CSP = RUNNER_CSP.replace("'wasm-unsafe-eval'", "'unsafe-eval' 'wasm-unsafe-eval'")
 MAX_CUERPO = 100_000              # bytes de una petición normal
 MAX_PDF = 80 * 1024 * 1024        # bytes de un libro en PDF
 MAX_TEXTO = 20_000                # caracteres de código, salida o error que se mandan al proveedor
