@@ -7,6 +7,7 @@ import os
 import shutil
 from pathlib import Path
 
+import httpx
 import pytest
 import yaml
 from fastapi import Request
@@ -14,7 +15,7 @@ from fastapi.testclient import TestClient
 
 from servidor import app as modulo_app
 from servidor import ia, ejecutor, generador, i18n, progreso, rutas, rust_client
-from servidor.ia import conexion
+from servidor.ia import conexion, rest
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -731,6 +732,39 @@ def test_ai_probe_uses_the_selected_backend(cliente, ia_falsa):
     assert cliente.post("/api/ia/probar", headers=ORIGEN).json() == {"ok": True}
     [call] = llamadas(ia_falsa)
     assert call["stdin"] == "Reply OK."
+
+
+@pytest.mark.parametrize(("language", "message"), [
+    ("es", "Se acabó el cupo gratis de hoy; vuelve mañana o conecta otra IA."),
+    ("en", "Today's free quota is used up. Try again tomorrow or connect another AI."),
+])
+def test_gemini_default_and_daily_free_quota(cliente, monkeypatch, language, message):
+    key = "test-gemini-daily-quota"
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    requests = []
+
+    def provider(request):
+        requests.append(request)
+        assert request.url.path == "/v1beta/models/gemini-4-hydrogen:generateContent"
+        assert request.headers["x-goog-api-key"] == key
+        return httpx.Response(429, json={"error": {"message": key, "details": [{
+            "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+            "violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier",
+                            "quotaValue": "30"}],
+        }]}})
+
+    client = httpx.Client
+    monkeypatch.setattr(rest.httpx, "Client", lambda **kwargs: client(
+        transport=httpx.MockTransport(provider), **kwargs))
+    monkeypatch.setattr(rest.time, "sleep", lambda _seconds: None)
+    saved = cliente.post("/api/ia", json={"proveedor": "gemini_api", "clave": key}, headers=ORIGEN)
+    assert saved.json() == {"clave_guardada": True}
+    models = cliente.get("/api/estado").json()["ia"]["nivel_modelos"]
+    assert models == {"rapido": "gemini-4-hydrogen", "listo": "gemini-4-hydrogen"}
+    result = cliente.post(f"/api/ia/probar?lang={language}", headers=ORIGEN)
+    assert result.status_code == 502
+    assert result.json() == {"codigo": "gemini_cupo_diario", "detail": message}
+    assert len(requests) == 2
 
 
 @pytest.mark.parametrize("language", ["es", "en"])

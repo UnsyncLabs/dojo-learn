@@ -1,3 +1,4 @@
+// @ts-check
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
 // Escrito con Codex
 
@@ -24,7 +25,7 @@ export function t(key, values = {}) {
 export function translatePage(language) {
   document.documentElement.lang = language;
   for (const element of document.querySelectorAll("[data-i18n]")) {
-    element.textContent = t(element.dataset.i18n);
+    element.textContent = t(element.getAttribute("data-i18n"));
   }
   for (const attribute of ["placeholder", "title", "aria-label"]) {
     for (const element of document.querySelectorAll(`[data-i18n-${attribute}]`)) {

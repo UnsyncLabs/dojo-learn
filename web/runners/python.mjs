@@ -1,3 +1,4 @@
+// @ts-check
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
 // Escrito con Claude y Codex
 //
@@ -10,6 +11,11 @@ export const TIMEOUT_COMPLETAR_MS = 4000;
 const LOAD_TIMEOUT_MS = 45_000;
 
 class WorkerFrame {
+  /**
+   * @param {string} mode
+   * @param {() => void} [onReady]
+   * @param {(error: Error) => void} [onFailure]
+   */
   constructor(mode, onReady = () => {}, onFailure = () => {}) {
     this.frame = document.createElement("iframe");
     this.frame.hidden = true;
@@ -18,7 +24,7 @@ class WorkerFrame {
     const url = new URL("/runner/runner.html", location.href);
     url.hostname = "localhost";
     url.hash = mode;
-    this.frame.src = url;
+    this.frame.src = url.href;
     this.origin = url.origin;
 
     this.ready = new Promise((resolve, reject) => {
@@ -87,6 +93,7 @@ class WorkerFrame {
 class RequestTimeout extends Error {}
 
 export class Runner {
+  /** @param {RunnerStatus} alCambiarEstado */
   constructor(alCambiarEstado) {
     this.alCambiarEstado = alCambiarEstado;
     this.createFrame();

@@ -47,3 +47,7 @@ jobs:
       - name: JavaScript tests
         shell: bash
         run: node --test tests/js/*.test.mjs
+      - name: JavaScript type check
+        run: |
+          npm install --no-save typescript@5.9.3
+          npx tsc -p web --noEmit

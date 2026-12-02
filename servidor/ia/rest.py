@@ -19,7 +19,7 @@ def contains_secret(value, key):
     return False
 
 
-def post(url, headers, body, timeout_s, key):
+def post(url, headers, body, timeout_s, key, *, rate_limit_code=None):
     try:
         with httpx.Client(timeout=timeout_s, trust_env=False) as client:
             for attempt in range(2):
@@ -29,7 +29,9 @@ def post(url, headers, body, timeout_s, key):
                     if attempt == 0:
                         time.sleep(0.25)
                         continue
-                    raise ErrorIA("limite" if status == 429 else "proveedor")
+                    if status == 429:
+                        raise ErrorIA(rate_limit_code(response) if rate_limit_code else "limite")
+                    raise ErrorIA("proveedor")
                 # Gemini answers a bad key with 400 and reason API_KEY_INVALID.
                 if status in (401, 403) or (status == 400 and "API_KEY_INVALID" in response.text):
                     raise ErrorIA("sin_clave")

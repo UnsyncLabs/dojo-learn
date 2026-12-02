@@ -1,10 +1,17 @@
+// @ts-check
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
 // Escrito con Codex
 
 import { t } from "./i18n.mjs";
 
-const byId = (id) => document.getElementById(id);
+/**
+ * @template {string} K
+ * @param {K} id
+ * @returns {K extends keyof DojoElements ? DojoElements[K] : HTMLElement}
+ */
+const byId = (id) => /** @type {K extends keyof DojoElements ? DojoElements[K] : HTMLElement} */ (
+  document.getElementById(id));
 const base = "/api/ia/conexion";
 const providers = ["claude_cli", "codex_cli", "antigravity_cli"];
 
@@ -30,10 +37,13 @@ export class AIWizard {
     this.dialog = byId("dialogo-ia");
     this.provider = byId("ia-proveedor");
     this.key = byId("ia-clave");
+    this.geminiKey = byId("ia-clave-gemini");
     this.message = byId("ia-estado");
+    this.geminiMessage = byId("ia-estado-gemini");
     this.cards = {};
     this.details = {};
     this.notice = null;
+    this.geminiAction = false;
     this.accepted = new Set();
     this.job = null;
     this.tested = null;
@@ -41,7 +51,7 @@ export class AIWizard {
     this.loading = false;
 
     for (const provider of providers) {
-      const card = byId("ia-tarjeta").content.firstElementChild.cloneNode(true);
+      const card = /** @type {HTMLElement} */ (byId("ia-tarjeta").content.firstElementChild.cloneNode(true));
       const title = card.querySelector("h3");
       title.id = `ia-${provider}`;
       card.setAttribute("aria-labelledby", title.id);
@@ -61,11 +71,13 @@ export class AIWizard {
     byId("ia-cerrar").onclick = () => this.dialog.close();
     byId("ia-detectar").onclick = () => {
       this.notice = null;
+      this.geminiAction = false;
       this.load(true);
     };
     this.dialog.onclose = () => {
       clearTimeout(this.timer);
       this.key.value = "";
+      this.geminiKey.value = "";
     };
     this.provider.onchange = () => {
       this.key.value = "";
@@ -74,6 +86,10 @@ export class AIWizard {
     byId("form-ia").onsubmit = (event) => {
       event.preventDefault();
       this.use(this.provider.value, false);
+    };
+    byId("form-ia-gemini").onsubmit = (event) => {
+      event.preventDefault();
+      this.use("gemini_api", true, this.geminiKey);
     };
     byId("ia-probar").onclick = () => this.use(this.provider.value, true);
     byId("ia-apagar").onclick = () => this.use(null, false);
@@ -84,6 +100,7 @@ export class AIWizard {
     const active = this.current().proveedor;
     if (active?.endsWith("_api")) this.provider.value = active;
     this.notice = null;
+    if (!this.pending) this.geminiAction = false;
     this.dialog.showModal();
     this.load(true);
   }
@@ -179,17 +196,24 @@ export class AIWizard {
       ["aiStepSignedIn", apiActive && current.disponible ? "aiKeyReady" : "aiKeyOption", apiActive && current.disponible],
       ["aiStepTested", apiTested ? "aiYes" : "aiNo", apiTested],
     ]);
-    for (const id of ["ia-proveedor", "ia-clave", "ia-guardar", "ia-probar", "ia-apagar"]) {
+    for (const id of /** @type {const} */ ([
+      "ia-proveedor", "ia-clave", "ia-guardar", "ia-probar", "ia-apagar", "ia-clave-gemini", "ia-guardar-gemini",
+    ])) {
       byId(id).disabled = busy;
     }
     byId("ia-apagar").disabled ||= !current.proveedor;
     const message = this.notice?.error || t(this.notice?.key || current.motivo || "ai_ready");
-    if (this.message.textContent !== message) this.message.textContent = message;
+    const localNotice = this.geminiAction && this.notice;
+    const footerText = localNotice ? "" : message;
+    const geminiText = localNotice ? message : "";
+    if (this.message.textContent !== footerText) this.message.textContent = footerText;
+    if (this.geminiMessage.textContent !== geminiText) this.geminiMessage.textContent = geminiText;
   }
 
-  async act(operation, key) {
+  async act(operation, key, geminiAction = false) {
     if (this.pending) return;
     this.pending = true;
+    this.geminiAction = geminiAction;
     this.notice = key ? { key } : null;
     this.render();
     try {
@@ -231,11 +255,11 @@ export class AIWizard {
     return true;
   }
 
-  use(provider, probe) {
+  use(provider, probe, input = this.key) {
     const subscription = providers.includes(provider);
     if (subscription && !this.agree(provider)) return;
-    const key = subscription ? "" : this.key.value.trim();
-    this.key.value = "";
+    const key = subscription ? "" : input.value.trim();
+    input.value = "";
     return this.act(async () => {
       const previous = this.current().proveedor;
       if (previous !== provider || key) {
@@ -260,6 +284,6 @@ export class AIWizard {
       } else {
         this.notice = null;
       }
-    }, probe ? "aiTesting" : "aiSaving");
+    }, probe ? "aiTesting" : "aiSaving", input === this.geminiKey);
   }
 }

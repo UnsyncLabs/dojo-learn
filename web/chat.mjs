@@ -1,3 +1,4 @@
+// @ts-check
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
 // Escrito con Claude
 //
