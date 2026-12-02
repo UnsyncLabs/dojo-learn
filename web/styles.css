@@ -487,3 +487,9 @@ li.CodeMirror-hint-active .pista-firma, li.CodeMirror-hint-active .pista-icono {
   .ai-wizard { padding: 14px; }
   .ai-cards { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Headings receive focus from code after navigation so screen readers announce
+   them; they are not controls, so they show no focus ring. */
+[tabindex="-1"]:focus {
+  outline: none;
+}

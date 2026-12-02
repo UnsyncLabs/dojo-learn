@@ -1,7 +1,7 @@
 <!--
 SPDX-License-Identifier: MIT
 Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-Escrito con Codex (gpt-6.2-sol)
+Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 -->
 
 # Dojo
@@ -10,7 +10,11 @@ Escrito con Codex (gpt-6.2-sol)
 
 Dojo is an app for learning programming by reading short lessons and solving challenges. Run your code and see which test cases pass. You can work through the included courses without an AI account or connect a tutor when you want a hint.
 
-[Dojo screenshots](docs/capturas/README.md)
+![Solving a challenge in Dojo: write the code, press Run and see every case pass](docs/capturas/en-solve-challenge.gif)
+
+![Welcome screen with the courses and the local environment](docs/capturas/en-01-welcome.png)
+
+[More screenshots](docs/capturas/README.md)
 
 ## Download
 

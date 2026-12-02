@@ -1,7 +1,7 @@
 <!--
 SPDX-License-Identifier: MIT
 Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-Escrito con Codex (gpt-6.2-sol)
+Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 -->
 
 # Dojo
@@ -10,7 +10,11 @@ Escrito con Codex (gpt-6.2-sol)
 
 Dojo es una aplicación para aprender programación con lecciones cortas y retos. Ejecuta tu código y mira qué casos de prueba supera. Puedes seguir las rutas incluidas sin una cuenta de IA o conectar un tutor cuando necesites una pista.
 
-[Capturas de Dojo](docs/capturas/README.md)
+![Resolver un reto en Dojo: escribir el código, pulsar Run y ver todos los casos en verde](docs/capturas/en-solve-challenge.gif)
+
+![Bienvenida con las rutas y el entorno local](docs/capturas/es-01-welcome.png)
+
+[Más capturas](docs/capturas/README.md)
 
 ## Descargar
 
