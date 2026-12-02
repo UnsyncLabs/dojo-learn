@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex
+# Escrito con Codex (gpt-6.2-sol)
 
 import json
 import os
@@ -116,6 +116,56 @@ def browser(tmp_path):
             return answer.get("value")
 
         yield origin, navigate, evaluate
+
+
+def test_free_gemini_is_first_and_saves_before_testing(browser):
+    _, navigate, evaluate = browser
+    navigate("/")
+    result = evaluate("""
+        const wait = async (predicate) => {
+            for (let i = 0; i < 200; i++) {
+                if (predicate()) return;
+                await new Promise(resolve => setTimeout(resolve, 25));
+            }
+            throw new Error("Gemini wizard did not reach the expected state");
+        };
+        await wait(() => document.getElementById("btn-bienvenida-ia").onclick);
+        const fetchActual = window.fetch;
+        const posts = [];
+        window.fetch = async (url, options) => {
+            const path = new URL(url, location.origin).pathname;
+            if (path === "/api/ia" && options?.method === "POST") {
+                posts.push([path, JSON.parse(options.body)]);
+                return new Response(JSON.stringify({ clave_guardada: true }));
+            }
+            if (path === "/api/estado" && posts.length) {
+                const state = await fetchActual(url, options).then(response => response.json());
+                return new Response(JSON.stringify({ ...state, ia: { proveedor: "gemini_api", disponible: true } }));
+            }
+            if (path === "/api/ia/probar" && options?.method === "POST") {
+                posts.push([path]);
+                return new Response(JSON.stringify({ ok: true }));
+            }
+            return fetchActual(url, options);
+        };
+        document.getElementById("btn-bienvenida-ia").click();
+        const card = document.getElementById("ia-tarjetas").firstElementChild;
+        const link = card.querySelector("a");
+        const input = card.querySelector("input");
+        input.value = "test-dojo-gemini-key";
+        card.querySelector("form").requestSubmit();
+        await wait(() => document.getElementById("ia-estado-gemini").textContent === "El proveedor respondió OK.");
+        return {
+            card: card.id, title: card.querySelector("h3").textContent,
+            link: link.href, target: link.target, input: input.value, posts,
+        };
+    """)
+    assert result == {
+        "card": "ia-tarjeta-gemini", "title": "Gratis con tu cuenta de Google",
+        "link": "https://aistudio.google.com/apikey", "target": "_blank", "input": "",
+        "posts": [["/api/ia", {"proveedor": "gemini_api", "clave": "test-dojo-gemini-key"}],
+                  ["/api/ia/probar"]],
+    }
 
 
 def test_python_run_fetch_and_jedi_in_the_browser(browser):

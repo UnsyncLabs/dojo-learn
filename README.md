@@ -70,7 +70,7 @@ Navegador ──► FastAPI (127.0.0.1:8810) ──► ejemplos/ + DOJO_DATOS
 ```
 
 - **Run** (o Ctrl+Enter): Python corre en Pyodide en otro origen (`localhost`). Cada caso
-  tiene 5 segundos. Rust compila una vez por Run con la edición 2021 y ejecuta cada caso por
+  tiene 5 segundos. Rust compila una vez por Run con la edición 2024 y ejecuta cada caso por
   separado con bubblewrap. Los retos Rust usan un archivo, biblioteca estándar y entrada estándar.
 - **Autocompletado** (Jedi): al escribir un punto (`spam.`) o dos letras (`pr`) sale la lista de
   nombres posibles con su firma, como en VS Code; Ctrl+Espacio la abre a mano, Enter o Tab elige,
@@ -230,6 +230,19 @@ cada `salida_esperada` y exige una diferencia detectable para cada trampa. Sale 
 
 ## Conectar la IA
 
+### IA gratis
+
+- **Gratis con tu cuenta de Google.** En **Conectar IA**, abre [Google AI Studio](https://aistudio.google.com/apikey),
+  crea una clave API, pégala en la primera tarjeta y pulsa **Guardar y probar**. Gemini 4 Hydrogen
+  tiene un cupo gratis por proyecto. Google puede usar lo que envías, incluido tu código, para
+  mejorar sus productos. Google exige 18 años o más y limita la disponibilidad por región.
+  [Términos de Gemini API](https://ai.google.dev/gemini-api/terms).
+- **Gemini con Antigravity.** Usa una cuenta personal de Google, abre la tarjeta **Gemini**,
+  instala Antigravity, inicia sesión y pulsa **Probar**. El plan gratis tiene un límite semanal
+  y está disponible a partir de los 18 años. [FAQ de Antigravity](https://antigravity.google/docs/faq/).
+
+### Otros proveedores y claves
+
 Abre **Conectar IA** en la bienvenida o entra en **Ajustes de IA**. Cada tarjeta muestra si
 el proveedor está instalado, tiene una sesión abierta y respondió a la prueba.
 
@@ -247,7 +260,7 @@ y pulsa **Probar**. Puedes elegir **Sin IA** cuando quieras.
 | --- | --- |
 | `anthropic_api` | `ANTHROPIC_API_KEY`. Usa Haiku 5.5 para las pistas y Sonnet 5.5 para las tareas que requieren más capacidad. |
 | `openai_api` | `OPENAI_API_KEY`. Define `ia.modelos.rapido` e `ia.modelos.listo` en `perfil.yaml` con modelos compatibles con salidas estructuradas. |
-| `gemini_api` | `GEMINI_API_KEY`. Usa Gemini 3.8 Flash en ambos niveles. |
+| `gemini_api` | `GEMINI_API_KEY`. Usa Gemini 4 Hydrogen en ambos niveles. |
 | `codex_cli` | Inicia sesión con ChatGPT. Dojo solicita el modo de solo lectura y exige que el diagnóstico local confirme que las herramientas están desactivadas. |
 | `antigravity_cli` | Inicia sesión con Google siguiendo la guía oficial. El perfil de Antigravity debe estar libre de hooks y plugins personales. |
 | `claude_cli` | Instala `claude` e inicia sesión en la CLI. Consume la cuota de tu plan. Para aplicaciones, Anthropic recomienda la API con una clave propia. [Términos y autenticación de Claude Code](https://code.claude.com/docs/en/legal-and-compliance). |

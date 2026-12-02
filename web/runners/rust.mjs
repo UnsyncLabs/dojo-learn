@@ -1,9 +1,34 @@
+// @ts-check
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Codex
+// Escrito con Codex (gpt-6.2-sol)
 
 import { localizedError, t } from "../i18n.mjs";
 
+const BUSY_RETRIES = 3;
+const BUSY_DELAY_MS = 250;
+
+/**
+ * @template T
+ * @param {() => Promise<T>} request
+ * @param {(result: T) => boolean} isBusy
+ * @param {AbortSignal} signal
+ */
+async function retryBusy(request, isBusy, signal) {
+  signal.throwIfAborted();
+  let result = await request();
+  for (let retry = 0; retry < BUSY_RETRIES && isBusy(result); retry++) {
+    await new Promise((resolve) => setTimeout(resolve, BUSY_DELAY_MS));
+    signal.throwIfAborted();
+    result = await request();
+  }
+  return result;
+}
+
 export class Runner {
+  /**
+   * @param {RunnerStatus} alCambiarEstado
+   * @param {() => string | undefined} [getLanguage]
+   */
   constructor(alCambiarEstado, getLanguage = () => undefined, retry = false) {
     this.getLanguage = getLanguage;
     this.controller = new AbortController();
@@ -26,17 +51,18 @@ export class Runner {
     this.showStatus("rustChecking", "");
     try {
       const query = new URLSearchParams(retry ? { reintentar: "true" } : {});
-      const response = await fetch(this.endpoint("/api/estado", query), {
-        cache: "no-store",
-        signal: this.controller.signal,
-      });
-      if (!response.ok) throw new Error();
-      const { comprobaciones: { rust } } = await response.json();
-      if (this.controller.signal.aborted) return;
+      const { signal } = this.controller;
+      const rust = await retryBusy(async () => {
+        const response = await fetch(this.endpoint("/api/estado", query), { cache: "no-store", signal });
+        if (!response.ok) throw new Error();
+        const { comprobaciones } = await response.json();
+        return comprobaciones.rust;
+      }, (status) => status.estado === "aviso", signal);
+      if (signal.aborted) return;
       this.listo = rust.estado === "ok";
       const unavailable = rust.codigo === "rust_no_sandbox" ? "rustNoSandbox"
         : rust.rustc_instalado === false ? "rustCompilerMissing" : "rustUnavailable";
-      const key = { ok: "rustReady", aviso: "rustBusy", falta: unavailable }[rust.estado];
+      const key = { ok: "rustReady", aviso: "rustCheckFailed", falta: unavailable }[rust.estado];
       this.showStatus(key, this.listo ? "ok" : "mal");
     } catch {
       if (!this.controller.signal.aborted) this.showStatus("rustCheckFailed", "mal");
@@ -54,13 +80,14 @@ export class Runner {
     let response;
     let data;
     try {
-      response = await fetch(this.endpoint("/api/ejecutar"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lenguaje: "rust", codigo, casos }),
-        signal: this.controller.signal,
-      });
-      data = await response.json();
+      const { signal } = this.controller;
+      const body = JSON.stringify({ lenguaje: "rust", codigo, casos });
+      ({ response, data } = await retryBusy(async () => {
+        const response = await fetch(this.endpoint("/api/ejecutar"), {
+          method: "POST", headers: { "Content-Type": "application/json" }, body, signal,
+        });
+        return { response, data: await response.json() };
+      }, ({ response, data }) => response.status === 429 && data.codigo === "rust_busy", signal));
     } catch {
       this.listo = false;
       if (!this.controller.signal.aborted) this.showStatus("rustConnectFailed", "mal");

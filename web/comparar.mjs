@@ -1,5 +1,6 @@
+// @ts-check
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Claude
+// Escrito con Claude (Opus 5.5)
 //
 // Comparación de la salida del alumno con la esperada.
 export function normalizar(texto) {

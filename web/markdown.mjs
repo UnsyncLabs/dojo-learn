@@ -1,5 +1,6 @@
+// @ts-check
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Claude
+// Escrito con Claude (Opus 5.5)
 //
 // Conversor mínimo de markdown a HTML para los enunciados.
 // Entiende: párrafos, listas numeradas y con guiones (anidadas por sangría),
@@ -17,6 +18,10 @@ export function enLinea(texto) {
     .replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s.,;:!?)]|$)/g, "$1<em>$2</em>");
 }
 
+/**
+ * @param {string} markdown
+ * @param {{runnable?: string}} [options]
+ */
 export function aHtml(markdown, { runnable } = {}) {
   // A leading HTML comment (the author header of lesson files) is not content.
   const lineas = markdown.replace(/\r\n/g, "\n").replace(/^\s*<!--[\s\S]*?-->\s*\n?/, "")

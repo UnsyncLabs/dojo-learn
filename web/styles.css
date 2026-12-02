@@ -1,4 +1,4 @@
-/* Copyright Joshua Garcia Nieves (Y0shm4st3r) - Escrito con Claude y Codex */
+/* Copyright Joshua Garcia Nieves (Y0shm4st3r) - Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol) */
 /* Tema oscuro parecido a Coddy: lección a la izquierda, editor y resultados a la derecha. */
 
 :root {
@@ -456,6 +456,11 @@ li.CodeMirror-hint-active .pista-firma, li.CodeMirror-hint-active .pista-icono {
   font-size: 0.875rem;
 }
 .ai-card label input, .ai-card label select { min-width: 0; width: 100%; }
+.ai-gemini-steps { margin: 12px 0 0; padding-inline-start: 22px; }
+.ai-gemini-steps li + li { margin-top: 12px; }
+.ai-gemini-steps li > p { margin: 0 0 8px; }
+.ai-gemini-steps li > a { display: inline-block; text-decoration: none; }
+#ia-estado-gemini:not(:empty) { margin-top: 8px; }
 .ai-steps {
   margin: 12px 0;
   padding: 0;

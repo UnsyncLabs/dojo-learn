@@ -1,5 +1,6 @@
+// @ts-check
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Claude
+// Escrito con Claude (Opus 5.5)
 //
 // AI chat for challenges and the reader's practice desk.
 // Chat history lives in localStorage. Recent messages are sent with each request.

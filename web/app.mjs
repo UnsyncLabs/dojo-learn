@@ -1,5 +1,6 @@
+// @ts-check
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Claude y Codex
+// Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 //
 // Lógica de la página. Tres vistas:
 // - Mapa: la ruta de aprendizaje (unidades, estado, retos, puntos débiles).
@@ -16,7 +17,13 @@ import { AIWizard } from "./ai-wizard.mjs";
 import { Chat } from "./chat.mjs";
 import { crearCompletador, crearRunner } from "./runners/index.mjs";
 
-const $ = (id) => document.getElementById(id);
+/**
+ * @template {string} K
+ * @param {K} id
+ * @returns {K extends keyof DojoElements ? DojoElements[K] : HTMLElement}
+ */
+const $ = (id) => /** @type {K extends keyof DojoElements ? DojoElements[K] : HTMLElement} */ (
+  document.getElementById(id));
 const elapsed = (start) => Math.round((Date.now() - start) / 1000);
 const UNIT_STATES = ["pendiente", "en_curso", "hecha"];
 let language;
@@ -30,7 +37,12 @@ const guardado = {
 };
 
 // ---------- Llamadas a la API ----------
+/**
+ * @param {string} ruta
+ * @param {{metodo?: string, cuerpo?: unknown, crudo?: BodyInit, tipo?: string}} [options]
+ */
 async function api(ruta, { metodo = "GET", cuerpo, crudo, tipo } = {}) {
+  /** @type {RequestInit & {headers: Record<string, string>}} */
   const opciones = { method: metodo, headers: {} };
   if (crudo !== undefined) {
     opciones.body = crudo;
@@ -56,7 +68,7 @@ const aiLabel = (key) => t(ai.disponible ? key : "aiSetup");
 function renderAIButtons() {
   for (const id of aiButtons) {
     const button = $(id);
-    const label = button.querySelector("[data-i18n]") || button;
+    const label = /** @type {HTMLElement} */ (button.querySelector("[data-i18n]")) || button;
     // Keep each button's own name so several AI buttons never read the same;
     // without AI the tooltip says that clicking opens the AI setup.
     label.textContent = t(label.dataset.i18n);
@@ -106,6 +118,7 @@ let environment;
 let environmentRequest = 0;
 let corriendo = false;    // hay un Run en marcha
 let currentView = null;
+/** @type {[text: string, state: string, translate?: () => string]} */
 let runnerStatus = ["", ""];
 let lector = null;        // { unidad, secciones, indice } del capítulo abierto en el lector
 
@@ -181,7 +194,7 @@ const autocompleteButtons = ["btn-autocompletar", "btn-mesa-autocompletar"].map(
 
 function pintarBotonAutocompletar() {
   for (const button of autocompleteButtons) {
-    button.setAttribute("aria-pressed", autocompletar);
+    button.setAttribute("aria-pressed", String(autocompletar));
     button.title = t(autocompletar ? "autocompleteOn" : "autocompleteOff");
   }
 }
@@ -189,6 +202,7 @@ function pintarBotonAutocompletar() {
 const ICONOS_TIPO = { function: "ƒ", class: "C", module: "M", instance: "v",
   keyword: "k", statement: "v", param: "p", property: "p", path: "/" };
 
+/** @param {DojoEditor} cm */
 async function pistasJedi(cm, callback) {
   if (!completador) return callback(null);
   const cursor = cm.getCursor();
@@ -223,6 +237,7 @@ async function pistasJedi(cm, callback) {
 }
 pistasJedi.async = true;
 
+/** @param {DojoEditor} cm */
 function sugerir(cm) {
   if (!completador) return;
   cm.showHint({ hint: pistasJedi, completeSingle: false });
@@ -252,13 +267,14 @@ for (const button of autocompleteButtons) {
 
 // ---------- Runner del lenguaje ----------
 function updateRunControls() {
-  for (const id of ["btn-run", "btn-mesa-run"]) $(id).disabled = !runner?.listo || corriendo;
-  for (const id of ["btn-reintentar", "btn-mesa-reintentar"]) {
+  for (const id of /** @type {const} */ (["btn-run", "btn-mesa-run"])) $(id).disabled = !runner?.listo || corriendo;
+  for (const id of /** @type {const} */ (["btn-reintentar", "btn-mesa-reintentar"])) {
     $(id).hidden = !lenguajeRunner || runnerStatus[1] !== "mal";
     $(id).disabled = corriendo;
   }
 }
 
+/** @type {RunnerStatus} */
 function setRunnerStatus(text, state, translate) {
   runnerStatus = [text, state, translate];
   for (const id of ["estado-python", "estado-mesa-run"]) {
@@ -287,6 +303,7 @@ function prepararRunner(lenguaje, retry = false) {
 }
 
 async function loadRunner(lenguaje, version, retry) {
+  /** @type {RunnerStatus} */
   const onStatus = (...args) => {
     if (version === runnerVersion) setRunnerStatus(...args);
   };
@@ -429,7 +446,9 @@ function pintarMapa() {
     { className: "nota", textContent: t("noWeakAreas") }));
 
   // Se recuerda qué unidades estaban abiertas para no cerrarlas al repintar.
-  const abiertas = new Map([...$("mapa-unidades").querySelectorAll(".unidad-caja")]
+  const unitCards = /** @type {NodeListOf<HTMLDetailsElement>} */ (
+    $("mapa-unidades").querySelectorAll(".unidad-caja"));
+  const abiertas = new Map([...unitCards]
     .map((item) => [item.dataset.numero, item.open]));
   const caja = $("mapa-unidades");
   caja.replaceChildren();
@@ -529,7 +548,8 @@ function continuePath() {
   const unit = nextUnit(mapa.unidades);
   if (!unit) return;
   if (canRead(unit)) return abrirLector(unit.numero);
-  const card = $("mapa-unidades").querySelector(`details[data-numero="${unit.numero}"]`);
+  const card = /** @type {HTMLDetailsElement} */ (
+    $("mapa-unidades").querySelector(`details[data-numero="${unit.numero}"]`));
   card.open = true;
   card.querySelector("summary").focus();
 }
@@ -576,11 +596,11 @@ async function renderReading(unit, reading, restore = null) {
   $("lector-sin-leccion").hidden = !$("lector-pdf-falta").hidden;
   $("lector-practicar").hidden = !mapa.con_retos;
   document.querySelector(".lector").classList.toggle("sin-mesa", !mapa.con_retos);
-  document.querySelector(".lector-mesa").hidden = !mapa.con_retos;
+  /** @type {HTMLElement} */ (document.querySelector(".lector-mesa")).hidden = !mapa.con_retos;
   $("btn-reto-seccion").hidden = !mapa.con_retos || reading.mode === "empty";
   $("reto-seccion-dificultad").hidden = $("btn-reto-seccion").hidden;
   status.textContent = "";
-  for (const id of ["lector-seccion", "lector-anterior", "lector-siguiente"]) $(id).disabled = true;
+  for (const id of /** @type {const} */ (["lector-seccion", "lector-anterior", "lector-siguiente"])) $(id).disabled = true;
   if (frame.hidden) frame.removeAttribute("src");
   if (reading.mode === "pdf") {
     if (restore === null || !frame.getAttribute("src")) frame.src = urlLibro(unit.pagina);
@@ -601,8 +621,8 @@ async function renderReading(unit, reading, restore = null) {
     } else if (reading.mode === "lesson") {
       const lesson = await api(`${base}${encodeURIComponent(unit.id)}/leccion`);
       if (lector !== reading) return;
-      const markdown = lesson.markdown.replace(/^<!-- Copyright Joshua Garcia Nieves \(Y0shm4st3r\)\nEscrito con Codex -->\n/, "");
-      article.innerHTML = aHtml(markdown, { runnable: mapa.lenguaje });
+      // aHtml drops the leading author comment of the lesson file.
+      article.innerHTML = aHtml(lesson.markdown, { runnable: mapa.lenguaje });
       if (lesson.traduccion_faltante) {
         const note = document.createElement("p");
         note.className = "nota";
@@ -610,7 +630,7 @@ async function renderReading(unit, reading, restore = null) {
         article.prepend(note);
       }
       reading.secciones = [...article.querySelectorAll("h2")].map((heading, indice) => {
-        select.append(new Option(heading.textContent, indice));
+        select.append(new Option(heading.textContent, String(indice)));
         return { titulo: heading.textContent, heading };
       });
       for (const block of article.querySelectorAll("[data-run-example]")) {
@@ -625,7 +645,8 @@ async function renderReading(unit, reading, restore = null) {
   } catch (error) {
     if (lector === reading) status.textContent = error.message;
   }
-  for (const id of ["lector-seccion", "lector-anterior", "lector-siguiente"]) {
+  if (lector !== reading) return;
+  for (const id of /** @type {const} */ (["lector-seccion", "lector-anterior", "lector-siguiente"])) {
     $(id).disabled = !reading.secciones.length;
   }
 }
@@ -774,7 +795,9 @@ function llenarSelector() {
 
 function showPractice(challenge = null) {
   $("practica-vacia").hidden = Boolean(challenge);
-  for (const item of document.querySelectorAll("#vista-practica > .leccion, #vista-practica > .trabajo")) {
+  const sections = /** @type {NodeListOf<HTMLElement>} */ (
+    document.querySelectorAll("#vista-practica > .leccion, #vista-practica > .trabajo"));
+  for (const item of sections) {
     item.hidden = !challenge;
   }
   if (!challenge) {
@@ -861,14 +884,16 @@ function renderChallenge(revealed = 0) {
     b.className = "pista";
     b.innerHTML = `${t("hintNumber", { number: i + 1 })}<small>${t("revealHint")}</small>`;
     b.disabled = i > revealed;
-    b.onclick = () => {
+    const reveal = () => {
       b.innerHTML = `${t("hintNumber", { number: i + 1 })}<small>${enLinea(texto)}</small>`;
       b.classList.add("revelada");
       b.onclick = null;
-      if (pistas.children[i + 1]) pistas.children[i + 1].disabled = false;
+      const next = /** @type {HTMLButtonElement | undefined} */ (pistas.children[i + 1]);
+      if (next) next.disabled = false;
     };
     pistas.append(b);
-    if (i < revealed) b.onclick();
+    if (i < revealed) reveal();
+    else b.onclick = reveal;
   });
   if (!reto.pistas.length) pistas.textContent = t("noHints");
 
@@ -1163,7 +1188,7 @@ async function abrirNuevaRuta() {
 
 function cambiarModoRuta(modo) {
   modoRuta = modo;
-  for (const p of document.querySelectorAll(".pestana-ruta")) p.classList.toggle("activa", p.dataset.modo === modo);
+  for (const p of routeTabs) p.classList.toggle("activa", p.dataset.modo === modo);
   $("ruta-libro").hidden = modo !== "libro";
   $("ruta-ia").hidden = modo !== "ia";
 }
@@ -1205,15 +1230,19 @@ async function crearRuta(evento) {
 }
 
 // ---------- Pestañas, botones y diálogos ----------
+const routeTabs = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll(".pestana-ruta"));
+const practiceTabs = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll(".pestana"));
+const practicePanels = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".panel"));
+
 function mostrarPanel(id) {
-  for (const p of document.querySelectorAll(".pestana")) p.classList.toggle("activa", p.dataset.panel === id);
-  for (const panel of document.querySelectorAll(".panel")) panel.hidden = panel.id !== id;
+  for (const p of practiceTabs) p.classList.toggle("activa", p.dataset.panel === id);
+  for (const panel of practicePanels) panel.hidden = panel.id !== id;
   document.querySelector(".trabajo").classList.toggle("chat-abierto", id === "panel-ayuda");
   if (id === "panel-ayuda") requestAnimationFrame(() => { editor.refresh(); chatReto.bajar(); });
   else editor.refresh();
 }
-for (const p of document.querySelectorAll(".pestana")) p.onclick = () => mostrarPanel(p.dataset.panel);
-for (const p of document.querySelectorAll(".pestana-ruta")) p.onclick = () => cambiarModoRuta(p.dataset.modo);
+for (const p of practiceTabs) p.onclick = () => mostrarPanel(p.dataset.panel);
+for (const p of routeTabs) p.onclick = () => cambiarModoRuta(p.dataset.modo);
 
 const shortcutDialog = $("dialogo-atajos");
 function openShortcuts() {
@@ -1243,13 +1272,14 @@ $("btn-reto-seccion").onclick = retoDeSeccion;
 $("lector-mapa").onclick = () => irAlMapa();
 $("lector-anterior").onclick = () => moverSeccion(-1);
 $("lector-siguiente").onclick = () => moverSeccion(1);
-$("lector-seccion").onchange = (e) => {
-  if (e.target.value === "") {
+$("lector-seccion").onchange = () => {
+  const { value } = $("lector-seccion");
+  if (value === "") {
     lector.indice = null;
     if (lector.mode === "lesson") $("lector-leccion").scrollTop = 0;
     else $("lector-pdf").src = urlLibro(mapa.unidades.find((x) => x.numero === lector.unidad).pagina);
   } else {
-    irASeccion(Number(e.target.value));
+    irASeccion(Number(value));
   }
 };
 $("lector-practicar").onclick = () => editorMesa.focus();
@@ -1277,8 +1307,11 @@ $("btn-nueva-ruta").onclick = abrirNuevaRuta;
 $("btn-vacia-nueva").onclick = abrirNuevaRuta;
 $("ruta-cancelar").onclick = () => { $("dialogo-ruta").hidden = true; };
 $("form-ruta").onsubmit = crearRuta;
-$("selector").onchange = (e) => { if (e.target.value) abrirReto(e.target.value); };
-$("selector-ruta").onchange = (e) => cambiarRuta(e.target.value);
+$("selector").onchange = () => {
+  const { value } = $("selector");
+  if (value) abrirReto(value);
+};
+$("selector-ruta").onchange = () => cambiarRuta($("selector-ruta").value);
 
 async function refreshLanguage() {
   renderAIButtons();

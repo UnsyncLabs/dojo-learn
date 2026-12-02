@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex, Claude
+# Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 """Fixed, official installer sources and invocations for the AI setup dialog."""
 
 from dataclasses import dataclass

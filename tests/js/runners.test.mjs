@@ -1,5 +1,5 @@
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Codex
+// Escrito con Codex (gpt-6.2-sol)
 
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -42,7 +42,7 @@ test("Python only accepts messages from the runner iframe and rejects a load err
   const runner = new Python((message) => status.push(message));
   t.after(() => runner.detener());
   const [frame] = frames;
-  assert.equal(frame.src.href, localhost + "/runner/runner.html#run");
+  assert.equal(frame.src, localhost + "/runner/runner.html#run");
   assert.equal(frame.sandbox, "allow-scripts allow-same-origin");
 
   const dispatch = (origin, source, data) => {
@@ -115,4 +115,41 @@ test("Rust explains a missing sandbox even when rustc is also missing", async (t
   t.after(() => runner.current.detener());
   assert.equal(runner.text, message("rustNoSandbox"));
   assert.equal(runner.current.listo, false);
+});
+
+test("Rust retries a busy probe and run silently, with three retries at most", async (t) => {
+  const statuses = [];
+  let probes = 0;
+  let runs = 0;
+  const originalSetTimeout = globalThis.setTimeout;
+  t.mock.method(globalThis, "setTimeout", (callback, delay) => {
+    assert.equal(delay, 250);
+    return originalSetTimeout(callback, 0);
+  });
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url === "/api/estado") {
+      const estado = ++probes < 4 ? "aviso" : "ok";
+      return { ok: true, json: async () => ({ comprobaciones: { rust: { estado } } }) };
+    }
+    runs++;
+    if (runs === 4) return {
+      ok: true, json: async () => ({ casos: [{ salida: "42", error: null }] }),
+    };
+    return { ok: false, status: 429, json: async () => ({ codigo: "rust_busy", detail: "Busy" }) };
+  });
+  let ready;
+  const loaded = new Promise((resolve) => { ready = resolve; });
+  const runner = new Rust((text, status) => {
+    statuses.push(text);
+    if (status === "ok") ready();
+  });
+  t.after(() => runner.detener());
+  await loaded;
+  assert.equal(probes, 4);
+  assert.deepEqual(statuses, [message("rustChecking"), message("rustReady")]);
+  assert.equal((await runner.correr("fn main() {}", [])).salida, "42");
+  assert.equal(runs, 4);
+  assert.equal((await runner.correr("fn main() {}", [])).error, "Busy");
+  assert.equal(runs, 8);
+  assert.equal(statuses.length, 2);
 });

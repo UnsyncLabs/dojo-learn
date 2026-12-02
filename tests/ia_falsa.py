@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Claude, Codex
+# Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 """Offline provider installed by tests through the real completion dispatcher."""
 
 import json

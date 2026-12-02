@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Claude
+# Escrito con Claude (Opus 5.5)
 #
 # Arranca el Python Dojo en http://127.0.0.1:8810
 # Sólo escucha en 127.0.0.1.

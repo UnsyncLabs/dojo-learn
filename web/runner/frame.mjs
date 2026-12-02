@@ -1,5 +1,5 @@
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Codex
+// Escrito con Codex (gpt-6.2-sol)
 
 const appOrigin = new URL(location.href);
 appOrigin.hostname = "127.0.0.1";

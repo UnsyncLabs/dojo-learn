@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Copyright Joshua Garcia Nieves (Y0shm4st3r) - Escrito con Claude y Codex -->
+<!-- Copyright Joshua Garcia Nieves (Y0shm4st3r) - Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol) -->
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -339,6 +339,29 @@
       </div>
     </header>
     <div id="ia-tarjetas" class="ai-cards">
+      <section class="ai-card" id="ia-tarjeta-gemini" aria-labelledby="ia-gemini-titulo">
+        <h3 id="ia-gemini-titulo" data-i18n="aiGeminiFree"></h3>
+        <p class="ai-card-account" data-i18n="aiGeminiAge"></p>
+        <ol class="ai-gemini-steps">
+          <li>
+            <p data-i18n="aiGeminiCreateKey"></p>
+            <a class="btn" href="https://aistudio.google.com/apikey" target="_blank"
+               rel="noopener noreferrer" data-i18n="aiGeminiOpenStudio"></a>
+          </li>
+          <li>
+            <form id="form-ia-gemini">
+              <label><span data-i18n="aiGeminiPasteKey"></span>
+                <input id="ia-clave-gemini" type="password" autocomplete="off" maxlength="4096" pattern=".*\S.*" required>
+              </label>
+              <p class="ai-card-help" data-i18n="aiGeminiData"></p>
+              <div class="ai-card-actions">
+                <button id="ia-guardar-gemini" type="submit" class="btn btn-run" data-i18n="aiGeminiSaveTest"></button>
+              </div>
+              <p id="ia-estado-gemini" class="ai-card-help" role="status"></p>
+            </form>
+          </li>
+        </ol>
+      </section>
       <section class="ai-card" id="ia-tarjeta-api" aria-labelledby="ia-api-titulo">
         <h3 id="ia-api-titulo" data-i18n="aiHaveKey"></h3>
         <ol id="ia-api-pasos" class="ai-steps"></ol>

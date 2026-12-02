@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con IA, Codex, Claude
+# Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 """Servidor del Dojo (FastAPI): plataforma local de aprendizaje con rutas y retos.
 
 Rutas de la API:

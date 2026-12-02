@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Claude
+# Escrito con Claude (Opus 5.5)
 """Progreso en SQLite (datos/dojo.sqlite): intentos, estado de cada unidad y ajustes.
 
 SQLite es una base de datos en un solo archivo, sin servidor: la librería

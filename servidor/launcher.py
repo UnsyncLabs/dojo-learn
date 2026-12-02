@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex
+# Escrito con Codex (gpt-6.2-sol)
 """Run the installed Dojo on loopback and open its browser page."""
 
 import argparse

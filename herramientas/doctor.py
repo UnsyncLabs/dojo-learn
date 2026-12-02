@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex
+# Escrito con Codex (gpt-6.2-sol)
 """Check local dependencies for `python herramientas/doctor.py` and /api/estado."""
 
 import argparse

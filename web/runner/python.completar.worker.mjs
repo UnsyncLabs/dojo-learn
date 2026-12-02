@@ -1,5 +1,5 @@
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Claude
+// Escrito con Claude (Opus 5.5)
 //
 // Worker de autocompletado: Jedi (el analizador de Python que usan muchos
 // editores) corriendo en Pyodide. Va en un worker propio, no en el de Run:
