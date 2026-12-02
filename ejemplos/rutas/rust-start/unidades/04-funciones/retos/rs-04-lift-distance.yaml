@@ -1,0 +1,96 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-04-lift-distance
+titulo:
+  es: Distancia al vestíbulo
+  en: Distance to the lobby
+tema:
+  es: reutilizar una función
+  en: reusing a function
+dificultad: facil
+enunciado:
+  es: |
+    Lee en dos líneas los pisos de dos ascensores, enteros de -20 a 20. El vestíbulo está en el piso 0. Usa la misma función para hallar la distancia de cada piso al 0. Imprime ambas distancias, una por línea y en el orden de lectura.
+  en: |
+    Read the floors of two elevators on two lines, as integers from -20 through 20. The lobby is on floor 0. Use the same function to find the distance of each floor from 0. Print both distances, one per line in input order.
+pistas:
+  es:
+  - Una distancia es mayor o igual que cero.
+  - Decide qué conversión necesita un piso bajo el vestíbulo.
+  - Llama a tu función una vez con cada piso.
+  en:
+  - A distance is zero or greater.
+  - Decide how to convert a floor below the lobby.
+  - Call your function once with each floor.
+casos:
+- entrada:
+  - '0'
+  - '0'
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - '-3'
+  - '7'
+  salida_esperada: |
+    3
+    7
+- entrada:
+  - '2'
+  - '-4'
+  salida_esperada: |
+    2
+    4
+- entrada:
+  - '-1'
+  - '-8'
+  salida_esperada: |
+    1
+    8
+solucion: |
+  fn distance(value: i32) -> i32 {
+      if value < 0 { 0 - value } else { value }
+  }
+
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let first: i32 = line.trim().parse().unwrap();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let second: i32 = line.trim().parse().unwrap();
+      println!("{}", distance(first));
+      println!("{}", distance(second));
+  }
+trampas:
+- |
+  fn distance(value: i32) -> i32 {
+      if value < 0 { 0 - value } else { value }
+  }
+
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let first: i32 = line.trim().parse().unwrap();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let second: i32 = line.trim().parse().unwrap();
+      println!("{}", distance(first));
+      println!("{}", second);
+  }
+- |
+  fn distance(value: i32) -> i32 {
+      if value > 0 { 0 - value } else { value }
+  }
+
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let first: i32 = line.trim().parse().unwrap();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let second: i32 = line.trim().parse().unwrap();
+      println!("{}", distance(first));
+      println!("{}", distance(second));
+  }

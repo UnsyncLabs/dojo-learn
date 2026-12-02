@@ -1,0 +1,87 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-07-last-track
+titulo:
+  es: Última pista
+  en: Last track
+tema:
+  es: Añadir a una lista y consultar el último índice
+  en: Appending to a list and looking up the last index
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee el número de pistas, un entero de 0 a 20. Lee después el código de cada pista, un entero no negativo por línea. Los códigos pueden repetirse.
+    2. Imprime la cantidad de pistas en la primera línea y el código de la última en la segunda. Si no hay pistas, imprime `-1` en la segunda línea.
+  en: |
+    1. Read the number of tracks, an integer from 0 to 20. Then read each track code as a nonnegative integer on its own line. Codes may repeat.
+    2. Print the number of tracks on the first line and the final track's code on the second. If there are no tracks, print `-1` on the second line.
+pistas:
+  es:
+  - Piensa en una colección que conserve el orden de lectura.
+  - Añade cada código después de los que ya guardaste.
+  - Comprueba el tamaño antes de pedir el último elemento.
+  en:
+  - Think of a collection that preserves reading order.
+  - Add each code after the ones you've stored.
+  - Check the length before asking for the last element.
+casos:
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+    -1
+- entrada:
+  - '1'
+  - '0'
+  salida_esperada: |
+    1
+    0
+- entrada:
+  - '4'
+  - '8'
+  - '2'
+  - '8'
+  - '9'
+  salida_esperada: |
+    4
+    9
+- entrada:
+  - '3'
+  - '5'
+  - '5'
+  - '5'
+  salida_esperada: |
+    3
+    5
+solucion: |
+  count = int(input())
+  tracks = []
+  for index in range(count):
+      tracks.append(int(input()))
+  print(len(tracks))
+  if len(tracks) == 0:
+      print(-1)
+  else:
+      print(tracks[-1])
+trampas:
+- |
+  count = int(input())
+  tracks = []
+  for index in range(count):
+      tracks.append(int(input()))
+  print(len(tracks))
+  if len(tracks) == 0:
+      print(-1)
+  else:
+      print(tracks[0])
+- |
+  count = int(input())
+  tracks = []
+  for index in range(count):
+      tracks.append(int(input()))
+  print(len(tracks) - 1)
+  if len(tracks) == 0:
+      print(-1)
+  else:
+      print(tracks[-1])

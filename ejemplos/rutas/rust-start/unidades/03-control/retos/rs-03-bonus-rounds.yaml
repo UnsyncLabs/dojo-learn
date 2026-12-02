@@ -1,0 +1,118 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-03-bonus-rounds
+titulo:
+  es: Rondas con bono
+  en: Bonus rounds
+tema:
+  es: loop, condiciones y acumulación
+  en: loop, conditions, and accumulation
+dificultad: dificil
+enunciado:
+  es: |
+    1. Lee el máximo de rondas (0 a 30) y la meta de puntos (1 a 100), un entero por línea. Empieza con 0 puntos. Desde la ronda 1, suma 1 punto en rondas impares y 3 en pares. Termina cuando alcances o superes la meta, o cuando se agoten las rondas.
+    2. Imprime las rondas jugadas y los puntos obtenidos separados por `|`, sin espacios.
+  en: |
+    1. Read the maximum rounds (0 through 30) and the score goal (1 through 100), one integer per line. Start with 0 points. Beginning at round 1, add 1 point on odd rounds and 3 on even rounds. Stop when the score reaches or exceeds the goal or when you run out of rounds.
+    2. Print the rounds played and the points earned separated by `|`, with no spaces.
+pistas:
+  es:
+  - Hay dos condiciones de parada. Una puede comprobarse antes de jugar.
+  - Usa el resto al dividir el número de ronda entre dos para saber qué suma.
+  - Comprueba la meta después de actualizar los puntos de la ronda.
+  en:
+  - There are two stopping conditions. One can be checked before playing.
+  - Use the remainder when dividing the round number by two to decide what to add.
+  - Check the goal after updating the score for the round.
+casos:
+- entrada:
+  - '0'
+  - '1'
+  salida_esperada: |
+    0|0
+- entrada:
+  - '5'
+  - '4'
+  salida_esperada: |
+    2|4
+- entrada:
+  - '3'
+  - '99'
+  salida_esperada: |
+    3|5
+- entrada:
+  - '4'
+  - '2'
+  salida_esperada: |
+    2|4
+solucion: |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let rounds: i32 = line.trim().parse().unwrap();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let goal: i32 = line.trim().parse().unwrap();
+      let mut round = 0;
+      let mut total = 0;
+      loop {
+          if round == rounds {
+              break;
+          }
+          round = round + 1;
+          let points = if round % 2 == 0 { 3 } else { 1 };
+          total = total + points;
+          if total >= goal {
+              break;
+          }
+      }
+      println!("{}|{}", round, total);
+  }
+trampas:
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let rounds: i32 = line.trim().parse().unwrap();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let goal: i32 = line.trim().parse().unwrap();
+      let mut round = 0;
+      let mut total = 0;
+      loop {
+          if round == rounds {
+              break;
+          }
+          round = round + 1;
+          let points = if round % 2 == 0 { 3 } else { 1 };
+          total = total + points;
+          if total > goal {
+              break;
+          }
+      }
+      println!("{}|{}", round, total);
+  }
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let rounds: i32 = line.trim().parse().unwrap();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let goal: i32 = line.trim().parse().unwrap();
+      let mut round = 0;
+      let mut total = 0;
+      loop {
+          if round == rounds {
+              break;
+          }
+          round = round + 1;
+          let points = if round % 2 == 0 { 1 } else { 3 };
+          total = total + points;
+          if total >= goal {
+              break;
+          }
+      }
+      println!("{}|{}", round, total);
+  }

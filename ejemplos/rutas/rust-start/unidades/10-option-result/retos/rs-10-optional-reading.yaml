@@ -1,0 +1,88 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-10-optional-reading
+titulo:
+  es: Medición opcional
+  en: Optional reading
+tema:
+  es: Option y get
+  en: Option and get
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee un índice entero de 0 a 5 en una línea. Usa get para buscarlo, desde el índice 0, en el arreglo fijo [12, -1, 7].
+    2. Imprime el valor encontrado o -99 si el índice no existe, en una sola línea.
+  en: |
+    1. Read an integer index from 0 to 5 on one line. Use get to look it up, starting at index 0, in the fixed array [12, -1, 7].
+    2. Print the value found or -99 if the index does not exist, on one line.
+pistas:
+  es:
+  - Buscar un índice puede devolver un valor ausente.
+  - Distingue la ausencia de cualquier dato válido.
+  - Prueba el último índice válido y el que le sigue.
+  en:
+  - An index lookup may find no value.
+  - Distinguish absence from every valid value.
+  - Test the last valid index and the one after it.
+casos:
+- entrada:
+  - '0'
+  salida_esperada: |
+    12
+- entrada:
+  - '1'
+  salida_esperada: |
+    -1
+- entrada:
+  - '2'
+  salida_esperada: |
+    7
+- entrada:
+  - '3'
+  salida_esperada: |
+    -99
+- entrada:
+  - '5'
+  salida_esperada: |
+    -99
+solucion: |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  fn main() {
+      let readings = [12, -1, 7];
+      let index = read_number() as usize;
+      let reading = readings.get(index).unwrap_or(&-99);
+      println!("{}", reading);
+  }
+trampas:
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  fn main() {
+      let readings = [12, -1, 7];
+      let index = read_number() as usize;
+      let reading = readings.get(index + 1).unwrap_or(&-99);
+      println!("{}", reading);
+  }
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  fn main() {
+      let readings = [12, -1, 7];
+      let index = read_number() as usize;
+      let reading = readings.get(index).unwrap_or(&0);
+      println!("{}", reading);
+  }

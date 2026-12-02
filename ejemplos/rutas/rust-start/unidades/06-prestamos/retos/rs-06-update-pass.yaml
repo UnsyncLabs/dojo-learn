@@ -1,0 +1,82 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-06-update-pass
+titulo:
+  es: Actualización de pase
+  en: Pass update
+tema:
+  es: préstamo mutable
+  en: mutable borrows
+dificultad: facil
+enunciado:
+  es: |
+    Lee una línea de 0 a 12 dígitos ASCII, sin espacios. Presta el texto a una función que reciba `&mut String`, le agregue `+` al final y no devuelva ningún texto. Imprime la etiqueta antes y después de la llamada, una versión por línea.
+  en: |
+    Read a line of 0 through 12 ASCII digits with no spaces. Borrow it for a function taking `&mut String` that appends `+` and returns no text. Print the label before and after the call, one version per line.
+pistas:
+  es:
+  - Quien llama conserva el texto después de prestarlo.
+  - La función necesita un préstamo que permita modificar.
+  - Haz que las impresiones queden a ambos lados de la llamada.
+  en:
+  - The caller keeps the text after lending it.
+  - The function needs a borrow that allows changes.
+  - Put the print calls on opposite sides of the function call.
+casos:
+- entrada:
+  - ''
+  salida_esperada: |2
+
+    +
+- entrada:
+  - '4'
+  salida_esperada: |
+    4
+    4+
+- entrada:
+  - '052'
+  salida_esperada: |
+    052
+    052+
+solucion: |
+  fn add_mark(label: &mut String) {
+      label.push_str("+");
+  }
+
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let mut label = line.trim().to_string();
+      println!("{}", label);
+      add_mark(&mut label);
+      println!("{}", label);
+  }
+trampas:
+- |
+  fn add_mark(label: &mut String) {
+      label.push_str("+");
+  }
+
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let mut label = line.trim().to_string();
+      add_mark(&mut label);
+      println!("{}", label);
+      println!("{}", label);
+  }
+- |
+  fn add_mark(label: &mut String) {
+      label.push_str("+");
+  }
+
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let label = line.trim().to_string();
+      let mut copy = label.clone();
+      println!("{}", label);
+      add_mark(&mut copy);
+      println!("{}", label);
+  }

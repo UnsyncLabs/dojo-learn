@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dojo-learn"
+version = "0.1.0"
+description = "Local learning and programming practice with Dojo"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi==0.165.0",
+    "uvicorn==0.54.0",
+    "PyYAML==6.0.4",
+    "httpx==0.28.1",
+]
+
+[project.optional-dependencies]
+test = ["pytest==9.2.0"]
+
+[project.scripts]
+dojo = "servidor.launcher:main"
+
+[tool.setuptools]
+packages = ["servidor", "servidor.ia", "herramientas", "servidor.web_assets", "servidor.examples"]
+include-package-data = false
+
+[tool.setuptools.package-dir]
+"servidor.web_assets" = "web"
+"servidor.examples" = "ejemplos"
+
+[tool.setuptools.package-data]
+"servidor.web_assets" = ["*.css", "*.html", "*.mjs", "i18n/*.json", "runner/*", "runners/*", "vendor/**/*"]
+"servidor.examples" = ["**/*.yaml", "**/*.md"]

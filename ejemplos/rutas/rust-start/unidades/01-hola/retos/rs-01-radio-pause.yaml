@@ -1,0 +1,64 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-01-radio-pause
+titulo:
+  es: Pausa de radio
+  en: Radio pause
+tema:
+  es: saltos de línea
+  en: line breaks
+dificultad: medio
+enunciado:
+  es: |
+    Si la mesa contiene líneas de entrada, déjalas sin leer.
+    Sin leer entrada, imprime `A` en la primera línea, deja vacía la segunda e imprime `B` en la tercera. No pongas espacios en la línea vacía.
+  en: |
+    If the workbench contains input lines, leave them unread.
+    With no input, print `A` on line one, leave line two empty, and print `B` on line three. Put no spaces on the empty line.
+pistas:
+  es:
+  - Una línea puede estar vacía y aun así ocupar un lugar.
+  - Cuenta los saltos necesarios para pasar de la primera línea a la tercera.
+  - Revisa la salida entre A y B antes de mirar el salto final.
+  en:
+  - An empty line still takes up a line of output.
+  - Count the line breaks needed to get from line one to line three.
+  - Check what is between A and B before you look at the final newline.
+casos:
+- entrada: []
+  salida_esperada: |
+    A
+
+    B
+- entrada:
+  - '0'
+  salida_esperada: |
+    A
+
+    B
+- entrada:
+  - ''
+  - '7'
+  salida_esperada: |
+    A
+
+    B
+solucion: |
+  fn main() {
+      println!("A");
+      println!();
+      println!("B");
+  }
+trampas:
+- |
+  fn main() {
+      println!("A\nB");
+  }
+- |
+  fn main() {
+      println!("A");
+      println!();
+      println!();
+      println!("B");
+  }

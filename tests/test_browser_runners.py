@@ -1,0 +1,302 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import time
+from contextlib import ExitStack
+from urllib.error import URLError
+from urllib.request import Request, urlopen
+
+import pytest
+
+from servidor import ejecutor
+from servidor.paths import EXAMPLES, ROOT
+from servidor.retos import cargar_retos
+
+
+def can_bind_loopback():
+    try:
+        with socket.socket() as server:
+            server.bind(("127.0.0.1", 0))
+    except OSError:
+        return False
+    return True
+
+
+CHROMEDRIVER = shutil.which("chromedriver")
+CHROMIUM = shutil.which("chromium") or shutil.which("google-chrome")
+
+pytestmark = pytest.mark.skipif(
+    not can_bind_loopback() or not CHROMIUM or not CHROMEDRIVER,
+    reason="requiere puertos de loopback, Chromium y ChromeDriver",
+)
+
+
+def free_port():
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+def wait_http(url):
+    for _ in range(100):
+        try:
+            with urlopen(url, timeout=1):
+                return
+        except URLError:
+            time.sleep(0.1)
+    pytest.fail(f"no respondió {url}")
+
+
+def stop(process):
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+
+
+@pytest.fixture
+def browser(tmp_path):
+    app_port, driver_port = free_port(), free_port()
+    while driver_port == app_port:
+        driver_port = free_port()
+    origin = f"http://127.0.0.1:{app_port}"
+    driver = f"http://127.0.0.1:{driver_port}"
+    env = {**os.environ, "DOJO_DATOS": str(tmp_path / "data"), "DOJO_PUERTO": str(app_port)}
+    for key in ("DOJO_RETOS", "DOJO_RUTAS"):
+        env.pop(key, None)
+
+    def command(path, data=None, method=None):
+        body = json.dumps(data).encode() if data is not None else None
+        request = Request(driver + path, data=body, method=method,
+                          headers={"Content-Type": "application/json"})
+        with urlopen(request, timeout=150) as response:
+            return json.load(response)["value"]
+
+    with ExitStack() as resources:
+        app = subprocess.Popen([sys.executable, "-m", "uvicorn", "servidor.app:app",
+                                "--host", "127.0.0.1", "--port", str(app_port)], cwd=ROOT, env=env)
+        resources.callback(stop, app)
+        webdriver = subprocess.Popen([CHROMEDRIVER, f"--port={driver_port}"])
+        resources.callback(stop, webdriver)
+        wait_http(origin + "/")
+        wait_http(driver + "/status")
+        session_info = command("/session", {"capabilities": {"alwaysMatch": {
+            "browserName": "chrome",
+            "goog:chromeOptions": {"binary": CHROMIUM,
+                                   "args": ["--headless", "--disable-dev-shm-usage", "--no-proxy-server", "--lang=es"],
+                                   "prefs": {"intl.accept_languages": "es"}},
+            "timeouts": {"script": 120_000},
+        }}})
+        session = "/session/" + session_info["sessionId"]
+        resources.callback(command, session, method="DELETE")
+
+        def navigate(path):
+            command(session + "/url", {"url": origin + path})
+
+        def evaluate(script, *args):
+            answer = command(session + "/execute/async", {"script": """
+                const args = Array.from(arguments);
+                const done = args.pop();
+                (async (...args) => {
+            """ + script + """
+                })(...args).then(value => done({ value }), error => done({ error: String(error) }));
+            """, "args": args})
+            assert "error" not in answer, answer
+            return answer.get("value")
+
+        yield origin, navigate, evaluate
+
+
+def test_python_run_fetch_and_jedi_in_the_browser(browser):
+    origin, navigate, evaluate = browser
+    navigate("/")
+    probe = f"""
+import asyncio
+import builtins
+from js import fetch
+
+builtins._dojo_test_fetch = dict()
+
+async def check(url):
+    try:
+        response = await fetch(url)
+        builtins._dojo_test_fetch[url] = str(response.status)
+    except Exception:
+        builtins._dojo_test_fetch[url] = "blocked"
+
+for url in ({origin + '/api/rutas'!r}, "/api/rutas"):
+    asyncio.ensure_future(check(url))
+print(input())
+"""
+    result = evaluate(r"""
+        const { Runner, Completador } = await import("/runners/python.mjs");
+        const runner = new Runner(() => {});
+        const completion = new Completador();
+        try {
+            await runner.promesaListo;
+            const run = await runner.correr(args[0], ["normal"]);
+            let check;
+            for (let i = 0; i < 30; i++) {
+                check = await runner.correr(args[1], []);
+                if (check.salida.includes("blocked") && check.salida.includes("403")) break;
+                await new Promise(resolve => setTimeout(resolve, 100));
+            }
+            const candidates = await completion.completar("xs = [1]\nxs.ap", 2, 5);
+            return { run, check, candidates };
+        } finally {
+            runner.detener();
+            completion.detener();
+        }
+    """, probe,
+        "import builtins, json\nprint(json.dumps(builtins._dojo_test_fetch))")
+    assert result["run"]["salida"] == "normal\n", result
+    assert json.loads(result["check"]["salida"]) == {origin + "/api/rutas": "blocked", "/api/rutas": "403"}
+    assert any(item["nombre"] == "append" for item in result["candidates"])
+
+
+@pytest.mark.skipif(not ejecutor.hay_aislamiento() or not shutil.which("rustc"),
+                    reason="requiere rustc y un sandbox real de bubblewrap")
+def test_rust_challenge_passes_through_the_run_button(browser):
+    _, navigate, evaluate = browser
+    challenge = cargar_retos(EXAMPLES / "retos")["rs-02-card-allocation"]
+    navigate("/#reto=" + challenge["id"])
+    status = evaluate("""
+        const until = async (predicate, deadline) => {
+            while (!predicate()) {
+                if (Date.now() > deadline) throw new Error("Timeout en " + document.title);
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+        };
+        const run = document.getElementById("btn-run");
+        const status = document.getElementById("estado-run");
+        await until(() => !run.disabled && !document.getElementById("vista-practica").hidden,
+            Date.now() + 45_000);
+        document.querySelector("#vista-practica .CodeMirror").CodeMirror.setValue(args[0]);
+        run.click();
+        await until(() => !run.disabled, Date.now() + 40_000);
+        return status.textContent + " " + document.getElementById("error").textContent;
+    """, challenge["solucion"])
+    count = len(challenge["casos"])
+    assert f"Correcto ({count}/{count} casos)" in status, status
+
+
+@pytest.mark.parametrize("language, initial_output", [
+    ("python", "Escenario\n\nLuces listas"),
+    ("rust", "A\nB"),
+])
+def test_lesson_run_and_language_switch_keep_the_draft(browser, language, initial_output):
+    if language == "rust" and (not ejecutor.hay_aislamiento() or not shutil.which("rustc")):
+        pytest.skip("requiere rustc y un sandbox real de bubblewrap")
+    _, navigate, evaluate = browser
+    navigate("/#mapa")
+    actual = evaluate(r"""
+        const until = async (predicate) => {
+            const deadline = Date.now() + 45_000;
+            while (!predicate()) {
+                if (Date.now() > deadline) throw new Error("Timeout: " + document.title);
+                await new Promise(resolve => setTimeout(resolve, 40));
+            }
+        };
+        const byId = (id) => document.getElementById(id);
+        const route = args[0] + "-start";
+        const routeSelect = byId("selector-ruta");
+        await until(() => !byId("vista-mapa").hidden);
+        if (routeSelect.value !== route) {
+            routeSelect.value = route;
+            routeSelect.dispatchEvent(new Event("change"));
+        }
+        await until(() => byId("mapa-titulo").textContent ===
+            (args[0] === "rust" ? "Rust desde cero" : "Python desde cero"));
+        const read = [...byId("mapa-unidades").querySelectorAll("button")]
+            .find((button) => button.textContent.includes("Leer y practicar"));
+        read.click();
+        const lesson = byId("lector-leccion");
+        const run = byId("btn-mesa-run");
+        await until(() => !byId("vista-lector").hidden && !run.disabled &&
+            lesson.querySelector("[data-run-example]") &&
+            byId("estado-mesa-run").textContent.startsWith(args[0] === "rust" ? "Rust " : "Python "));
+        const sectionCount = byId("lector-seccion").options.length;
+        const example = lesson.querySelector("[data-run-example]");
+        example.nextElementSibling.click();
+        const editor = byId("vista-lector").querySelector(".CodeMirror").CodeMirror;
+        const copied = editor.getValue() === example.textContent;
+        run.click();
+        await until(() => !run.disabled);
+        const output = byId("mesa-salida").textContent.trim();
+        const response = await fetch(`/api/rutas/${route}/unidades/1`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: '{"estado":"hecha"}',
+        });
+        editor.setValue(editor.getValue() + "\n");
+        const draft = editor.getValue();
+        const hash = location.hash;
+        const picker = byId("selector-idioma");
+        picker.value = "en";
+        picker.dispatchEvent(new Event("change"));
+        await until(() => !picker.disabled && document.documentElement.lang === "en");
+        const map = await (await fetch("/api/rutas/" + route)).json();
+        return {
+            copied, sectionCount, output, progress: response.ok && map.unidades[0].estado,
+            translated: lesson.textContent.includes("Common mistakes"),
+            draftKept: editor.getValue() === draft,
+            hashKept: hash === location.hash && !byId("vista-lector").hidden,
+        };
+    """, language)
+    assert actual == {
+        "copied": True, "sectionCount": 6, "output": initial_output, "progress": "hecha",
+        "translated": True, "draftKept": True, "hashKept": True,
+    }
+
+
+def test_first_visit_welcome_and_continue_are_connected(browser):
+    _, navigate, evaluate = browser
+    navigate("/")
+    actual = evaluate("""
+        const byId = id => document.getElementById(id);
+        const until = async (predicate) => {
+            const deadline = Date.now() + 45_000;
+            while (!predicate()) {
+                if (Date.now() > deadline) throw new Error("Timeout: " + document.title);
+                await new Promise(resolve => setTimeout(resolve, 40));
+            }
+        };
+        await until(() => !byId("vista-vacia").hidden && !byId("entorno-componentes").hidden);
+        const ai = byId("entorno-ia").textContent;
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "?", cancelable: true }));
+        const shortcuts = byId("dialogo-atajos").open;
+        byId("dialogo-atajos").querySelector("button").click();
+        await until(() => !byId("dialogo-atajos").open);
+        byId("btn-probar-reto").click();
+        await until(() => !byId("vista-practica").hidden);
+        const practice = byId("selector").value && byId("btn-practicar").getAttribute("aria-current");
+        byId("btn-mapa").click();
+        const response = await fetch("/api/rutas/python-start/unidades/1", {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: '{"estado":"hecha"}',
+        });
+        if (!response.ok) throw new Error("Could not record progress");
+        return { ai, shortcuts, practice };
+    """)
+    assert actual == {"ai": "Sin configurar", "shortcuts": True, "practice": "page"}
+    navigate("/?case=continue#mapa")
+    assert evaluate("""
+        const map = document.getElementById("vista-mapa");
+        const until = async (predicate) => {
+            const deadline = Date.now() + 45_000;
+            while (!predicate()) {
+                if (Date.now() > deadline) throw new Error("Timeout: " + document.title);
+                await new Promise(resolve => setTimeout(resolve, 40));
+            }
+        };
+        await until(() => !map.hidden);
+        document.getElementById("btn-continuar").click();
+        await until(() => !document.getElementById("vista-lector").hidden);
+        return location.hash;
+    """) == "#leer=2"

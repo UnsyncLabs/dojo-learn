@@ -1,0 +1,66 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-05-stair-climb
+titulo:
+  es: Subida por tramos
+  en: Climbing flights
+tema:
+  es: while y contador
+  en: while and counters
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee un número entero de tramos de escalera entre 0 y 100, en una línea.
+    2. Cada tramo completo tiene siete escalones. Usa un bucle `while` para añadir los escalones de cada tramo e imprime un entero con el total.
+  en: |
+    1. Read one whole number of flights of stairs from 0 through 100 on one line.
+    2. Each full flight has seven steps. Use a `while` loop to add the steps for each flight and print the total as one integer.
+pistas:
+  es:
+  - La cantidad de tramos pendientes puede controlar el bucle.
+  - Cada vuelta añade lo que aporta un tramo completo.
+  - Termina cuando ya no queden tramos.
+  en:
+  - The count of remaining flights can control the loop.
+  - Each pass adds the contribution of one full flight.
+  - Finish when there are no flights left.
+casos:
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '1'
+  salida_esperada: |
+    7
+- entrada:
+  - '3'
+  salida_esperada: |
+    21
+- entrada:
+  - '10'
+  salida_esperada: |
+    70
+solucion: |
+  remaining = int(input())
+  steps = 0
+  while remaining > 0:
+      steps = steps + 7
+      remaining = remaining - 1
+  print(steps)
+trampas:
+- |
+  remaining = int(input())
+  steps = 0
+  while remaining > 1:
+      steps = steps + 7
+      remaining = remaining - 1
+  print(steps)
+- |
+  remaining = int(input())
+  steps = 0
+  while remaining > 0:
+      steps = 7
+      remaining = remaining - 1
+  print(steps)

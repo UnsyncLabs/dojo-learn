@@ -1,0 +1,64 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-02-tide-offset
+titulo:
+  es: Lectura de marea
+  en: Tide reading
+tema:
+  es: enteros con signo
+  en: signed integers
+dificultad: facil
+enunciado:
+  es: |
+    Lee una línea con la lectura entera de un sensor, de -1000 a 1000. El sensor marca 3 unidades de más. Imprime la lectura corregida en una línea, sólo como entero.
+  en: |
+    Read one line with a whole-number sensor reading from -1000 through 1000. The sensor reads 3 units too high. Print the corrected reading on one line as an integer only.
+pistas:
+  es:
+  - Una lectura puede quedar bajo cero.
+  - Un exceso de 3 se quita de la lectura.
+  - Si la lectura ya es 0, piensa de qué lado queda la corrección.
+  en:
+  - A reading may end up below zero.
+  - Remove the 3-unit excess from the reading.
+  - If the reading is already 0, think which side of zero the correction lands on.
+casos:
+- entrada:
+  - '8'
+  salida_esperada: |
+    5
+- entrada:
+  - '0'
+  salida_esperada: |
+    -3
+- entrada:
+  - '-5'
+  salida_esperada: |
+    -8
+- entrada:
+  - '3'
+  salida_esperada: |
+    0
+solucion: |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let level: i32 = line.trim().parse().unwrap();
+      println!("{}", level - 3);
+  }
+trampas:
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let level: i32 = line.trim().parse().unwrap();
+      println!("{}", level + 3);
+  }
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let level: i32 = line.trim().parse().unwrap();
+      println!("{}", 3 - level);
+  }

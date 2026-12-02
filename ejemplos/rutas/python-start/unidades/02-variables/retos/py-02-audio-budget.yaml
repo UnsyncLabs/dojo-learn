@@ -1,0 +1,69 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-02-audio-budget
+titulo:
+  es: Presupuesto de grabación
+  en: Recording budget
+tema:
+  es: operaciones combinadas
+  en: combined arithmetic
+dificultad: dificil
+enunciado:
+  es: |
+    No leas entrada. Si la mesa contiene líneas, déjalas sin leer.
+    Un estudio tiene `47` créditos, reserva `5` para la mezcla y paga `6` por cada toma completa. Guarda esas cantidades en variables.
+    1. Imprime cuántas tomas completas puede pagar tras apartar la reserva.
+    2. En la segunda línea, imprime cuántos créditos quedan fuera de la reserva tras pagar esas tomas. Imprime dos enteros.
+  en: |
+    Read no input. If the practice desk contains any lines, leave them unread.
+    A studio has `47` credits, sets aside `5` for mixing, and pays `6` for each full take. Store those amounts in variables.
+    1. Print how many full takes it can pay for after setting aside the reserve.
+    2. On the next line, print how many credits remain outside the reserve after paying for those takes. Print two integers.
+pistas:
+  es:
+  - Identifica qué créditos puedes gastar en tomas.
+  - Calcula primero el presupuesto disponible y reutilízalo para ambas salidas.
+  - El resto se calcula sobre lo disponible después de reservar.
+  en:
+  - Identify the credits available for takes.
+  - Calculate the available budget first and reuse it for both outputs.
+  - Work out the remainder from the amount available after setting aside the reserve.
+casos:
+- entrada: []
+  salida_esperada: |
+    7
+    0
+- entrada:
+  - '0'
+  salida_esperada: |
+    7
+    0
+- entrada:
+  - ''
+  - '7'
+  salida_esperada: |
+    7
+    0
+solucion: |
+  budget = 47
+  reserve = 5
+  per_take = 6
+  available = budget - reserve
+  print(available // per_take)
+  print(available % per_take)
+trampas:
+- |
+  budget = 47
+  reserve = 5
+  per_take = 6
+  available = budget - reserve
+  print(available / per_take)
+  print(available % per_take)
+- |
+  budget = 47
+  reserve = 5
+  per_take = 6
+  available = budget - reserve
+  print(available // per_take)
+  print(budget % per_take)

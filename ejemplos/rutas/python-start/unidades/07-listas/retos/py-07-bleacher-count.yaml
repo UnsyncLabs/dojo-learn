@@ -1,0 +1,141 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-07-bleacher-count
+titulo:
+  es: Ocupación de las gradas
+  en: Stand occupancy
+tema:
+  es: Listas anidadas, acumuladores y umbrales
+  en: Nested lists, accumulators, and thresholds
+dificultad: dificil
+enunciado:
+  es: |
+    1. Lee el número de sectores y luego el umbral de ocupación, ambos enteros de 0 a 20 en líneas separadas.
+    2. Por cada sector, lee su número de asientos, de 0 a 20. Después lee una línea por asiento. Cada línea contiene `0` si el asiento está libre o `1` si está ocupado.
+    3. Imprime la cantidad total de asientos ocupados. En otra línea, imprime cuántos sectores tienen al menos tantos asientos ocupados como indica el umbral. Un sector sin asientos cuenta si el umbral es cero.
+  en: |
+    1. Read the number of sections and then the occupancy threshold, both integers from 0 to 20 on separate lines.
+    2. For each section, read its seat count, from 0 to 20. Then read one line per seat. Each line contains `0` for a free seat or `1` for an occupied seat.
+    3. Print the total number of occupied seats. On another line, print how many sections have at least as many occupied seats as the threshold. A section with no seats counts if the threshold is zero.
+pistas:
+  es:
+  - Cada sector tiene sus propios asientos, aunque esté vacío.
+  - Separa la suma de todo el recinto del subtotal de un sector.
+  - Compara con el umbral después de recorrer los asientos del sector.
+  en:
+  - Each section has its own seats, even when it is empty.
+  - Keep the whole stand's sum separate from a section's subtotal.
+  - Compare with the threshold after walking through a section's seats.
+casos:
+- entrada:
+  - '0'
+  - '0'
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - '2'
+  - '0'
+  - '0'
+  - '2'
+  - '1'
+  - '0'
+  salida_esperada: |
+    1
+    2
+- entrada:
+  - '3'
+  - '2'
+  - '3'
+  - '1'
+  - '0'
+  - '1'
+  - '2'
+  - '1'
+  - '0'
+  - '3'
+  - '1'
+  - '1'
+  - '1'
+  salida_esperada: |
+    6
+    2
+- entrada:
+  - '2'
+  - '3'
+  - '1'
+  - '1'
+  - '2'
+  - '1'
+  - '1'
+  salida_esperada: |
+    3
+    0
+solucion: |
+  section_count = int(input())
+  threshold = int(input())
+  sections = []
+  for index in range(section_count):
+      seat_count = int(input())
+      row = []
+      for seat in range(seat_count):
+          row.append(int(input()))
+      sections.append(row)
+
+  total = 0
+  qualifying = 0
+  for row in sections:
+      occupied = 0
+      for seat in row:
+          occupied = occupied + seat
+      total = total + occupied
+      if occupied >= threshold:
+          qualifying = qualifying + 1
+  print(total)
+  print(qualifying)
+trampas:
+- |
+  section_count = int(input())
+  threshold = int(input())
+  sections = []
+  for index in range(section_count):
+      seat_count = int(input())
+      row = []
+      for seat in range(seat_count):
+          row.append(int(input()))
+      sections.append(row)
+
+  total = 0
+  qualifying = 0
+  for row in sections:
+      occupied = 0
+      for seat in row:
+          occupied = occupied + seat
+      total = total + occupied
+      if occupied > threshold:
+          qualifying = qualifying + 1
+  print(total)
+  print(qualifying)
+- |
+  section_count = int(input())
+  threshold = int(input())
+  sections = []
+  for index in range(section_count):
+      seat_count = int(input())
+      row = []
+      for seat in range(seat_count):
+          row.append(int(input()))
+      sections.append(row)
+
+  total = 0
+  qualifying = 0
+  for row in sections:
+      occupied = 0
+      for seat in row:
+          occupied = occupied + seat
+      total = occupied
+      if occupied >= threshold:
+          qualifying = qualifying + 1
+  print(total)
+  print(qualifying)

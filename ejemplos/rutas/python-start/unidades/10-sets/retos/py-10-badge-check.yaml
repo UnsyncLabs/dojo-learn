@@ -1,0 +1,108 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-10-badge-check
+titulo:
+  es: Control de acreditaciones
+  en: Badge check
+tema:
+  es: Pertenencia a un conjunto
+  en: Set membership
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee el número de acreditaciones registradas, de 0 a 30. Luego lee sus códigos, un entero positivo por línea. Los códigos pueden repetirse.
+    2. Lee el número de consultas, de 1 a 30. Luego lee sus códigos, un entero positivo por línea.
+    3. Por cada consulta imprime `1` si el código está registrado, o `0` si falta. Imprime un resultado por línea, en el orden de las consultas.
+  en: |
+    1. Read the number of registered badges, from 0 to 30. Then read their codes, one positive integer per line. Codes may repeat.
+    2. Read the number of queries, from 1 to 30. Then read their codes, one positive integer per line.
+    3. For each query, print `1` if the code is registered or `0` if it is absent. Print one result per line, in query order.
+pistas:
+  es:
+  - Separa el registro de las consultas.
+  - Solo necesitas saber si cada código aparece entre los códigos registrados.
+  - Un mismo código consultado dos veces debe producir dos líneas.
+  en:
+  - Keep registration separate from the queries.
+  - You only need to know whether each code appears among the registered codes.
+  - Querying the same code twice should produce two lines.
+casos:
+- entrada:
+  - '0'
+  - '3'
+  - '4'
+  - '8'
+  - '4'
+  salida_esperada: |
+    0
+    0
+    0
+- entrada:
+  - '2'
+  - '5'
+  - '5'
+  - '3'
+  - '5'
+  - '2'
+  - '5'
+  salida_esperada: |
+    1
+    0
+    1
+- entrada:
+  - '3'
+  - '2'
+  - '8'
+  - '3'
+  - '2'
+  - '1'
+  - '8'
+  salida_esperada: |
+    0
+    1
+- entrada:
+  - '1'
+  - '9'
+  - '1'
+  - '9'
+  salida_esperada: |
+    1
+solucion: |
+  registered = set()
+  count = int(input())
+  for badge in range(count):
+      registered.add(int(input()))
+  queries = int(input())
+  for query in range(queries):
+      code = int(input())
+      if code in registered:
+          print(1)
+      else:
+          print(0)
+trampas:
+- |
+  registered = set()
+  count = int(input())
+  for badge in range(count):
+      registered.add(int(input()))
+  queries = int(input())
+  for query in range(queries):
+      code = int(input())
+      if code not in registered:
+          print(1)
+      else:
+          print(0)
+- |
+  registered = set()
+  count = int(input())
+  for badge in range(count):
+      registered.add(int(input()))
+  queries = int(input())
+  for query in range(queries):
+      code = int(input())
+      if code in registered:
+          print(1)
+      else:
+          print(0)
+          registered.add(code)

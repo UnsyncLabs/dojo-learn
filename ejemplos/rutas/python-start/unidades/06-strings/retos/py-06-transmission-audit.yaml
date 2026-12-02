@@ -1,0 +1,95 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-06-transmission-audit
+titulo:
+  es: Revisión de una transmisión
+  en: Transmission audit
+tema:
+  es: recorrido, pertenencia y conteo
+  en: iteration, membership, and counting
+dificultad: dificil
+enunciado:
+  es: |
+    1. Lee una línea de texto que puede estar vacía y contiene letras ASCII, dígitos, espacios o guiones.
+    2. Recorre los caracteres anteriores al primer guion (`-`). Si no hay guion, recorre toda la línea. Cuenta las vocales `a`, `e`, `i`, `o` y `u` en mayúsculas o minúsculas, y los dígitos del 0 al 9. Ignora el resto.
+    3. Imprime el recuento de vocales en una línea y el de dígitos en otra.
+  en: |
+    1. Read one line that may be empty and contains ASCII letters, digits, spaces, or hyphens.
+    2. Walk through the characters before the first hyphen (`-`), or the whole line if there is no hyphen. Count vowels `a`, `e`, `i`, `o`, and `u` in either case, and digits from 0 to 9. Ignore everything else.
+    3. Print the vowel count on one line and the digit count on the next.
+pistas:
+  es:
+  - Usa un contador por grupo de caracteres.
+  - Reduce la comparación de vocales a una sola forma de escribirlas.
+  - Comprueba el separador antes de clasificar el carácter actual.
+  en:
+  - Use one counter for each character group.
+  - Make vowel comparisons in a single letter case.
+  - Check for the separator before classifying the current character.
+casos:
+- entrada:
+  - A7 bE-19a
+  salida_esperada: |
+    2
+    1
+- entrada:
+  - ''
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - -a9
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - bY2 0u
+  salida_esperada: |
+    1
+    2
+- entrada:
+  - AEIOU
+  salida_esperada: |
+    5
+    0
+solucion: |
+  message = input().lower()
+  vowels = 0
+  digits = 0
+  for character in message:
+      if character == "-":
+          break
+      if character in "aeiou":
+          vowels = vowels + 1
+      elif character in "0123456789":
+          digits = digits + 1
+  print(vowels)
+  print(digits)
+trampas:
+- |
+  message = input()
+  vowels = 0
+  digits = 0
+  for character in message:
+      if character == "-":
+          break
+      if character in "aeiou":
+          vowels = vowels + 1
+      elif character in "0123456789":
+          digits = digits + 1
+  print(vowels)
+  print(digits)
+- |
+  message = input().lower()
+  vowels = 0
+  digits = 0
+  for character in message:
+      if character == "-":
+          continue
+      if character in "aeiou":
+          vowels = vowels + 1
+      elif character in "0123456789":
+          digits = digits + 1
+  print(vowels)
+  print(digits)

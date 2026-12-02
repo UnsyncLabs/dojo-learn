@@ -1,0 +1,69 @@
+<!-- Copyright Joshua Garcia Nieves (Y0shm4st3r)
+Escrito con Codex -->
+
+# Ownership and moves
+
+When you edit a text label, you may want to keep the original as well. Ownership lets you tell which binding holds the text, who can receive it, and when you need another copy.
+
+## Tell String and &str apart
+
+A literal such as `"A"` is an `&str`, a view of text. Use it directly when you need to print a fixed label. To build text that you own and can grow, make a `String` with `String::from` or start empty with `String::new`. With a mutable binding, `push_str` appends text. You can pass a literal to that method. `len()` counts bytes, which match the number of characters for ASCII. In the next unit you'll look more closely at what makes text a view.
+
+```rust run
+fn main() {
+    let code: &str = "A";
+    let mut label = String::from(code);
+    label.push_str("2");
+    println!("{}", code);
+    println!("{} {}", label, label.len());
+}
+```
+
+Predict before running. Which text changes when you append 2? What length prints?
+
+## Follow the move
+
+A `String` owns its storage. Assign it to a new binding and Rust transfers ownership, so the old binding can no longer access it. Passing a `String` to a `String` parameter does the same. If the function returns the value, the caller can receive it under another name. Simple types such as `i32` implement `Copy`. When you assign an `i32` to another binding, both remain usable. Formatting a `String` with `println!` only borrows it, so you can print it again.
+
+```rust run
+fn mark(mut label: String) -> String {
+    label.push_str("!");
+    label
+}
+
+fn main() {
+    let label = String::from("A");
+    let marked = mark(label);
+    println!("{}", marked);
+    println!("{}", marked);
+}
+```
+
+Predict before running. Which binding holds the value returned by the function? Could you print label after calling mark?
+
+## Clone when you need both versions
+
+Call `clone()` to create a second `String` with the same bytes. Each one has its own storage. Appending a mark to the copy leaves the original's contents intact. Copying text costs time and space, so consider whether you will use both versions. With the stdin recipe, `line` already holds a `String`. To keep the trailing newline out of the stored text, `line.trim().to_string()` trims surrounding whitespace and makes an owned `String` from the result.
+
+```rust run
+fn main() {
+    let original = String::from("B");
+    let mut copy = original.clone();
+    copy.push_str("2");
+    println!("{}", original);
+    println!("{}", copy);
+}
+```
+
+Predict before running. Which string includes 2? What would happen to the original binding if you replaced the clone with a direct assignment?
+
+## Common mistakes
+
+- Using the original after moving a `String` can give E0382, `use of moved value`, or `borrow of moved value` if you try to format it.
+- Passing a literal to a `String` parameter gives E0308, `mismatched types`. The literal has type `&str`.
+- A copy made after editing holds the already edited text. Decide when you need to save the earlier version.
+
+## Try it
+
+- Write a function that takes an owned label, appends a period, and returns it for printing.
+- Clone a two-letter label and build two versions with different suffixes. Display the original first.

@@ -1,0 +1,53 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-02-canvas-area
+titulo:
+  es: Lona cuadrada
+  en: Square canvas
+tema:
+  es: paréntesis y potencias
+  en: parentheses and powers
+dificultad: medio
+enunciado:
+  es: |
+    No leas entrada. Si la mesa contiene líneas, déjalas sin leer.
+    Una lona cuadrada tiene `6` metros de lado. Añade `2` metros por cada uno de los dos extremos de cada dimensión. Usa variables para estas medidas e imprime, en una sola línea, la nueva superficie en metros cuadrados como entero.
+  en: |
+    Read no input. If the practice desk contains any lines, leave them unread.
+    A square canvas has sides of `6` meters. Add `2` meters to each end of each dimension. Store the measurements in variables and print the new area in square meters as a single integer.
+pistas:
+  es:
+  - Calcula primero la nueva longitud de un lado.
+  - Cada dimensión crece en los dos extremos.
+  - La superficie corresponde a una potencia de la longitud completa.
+  en:
+  - First find the new side length.
+  - Each dimension grows at both ends.
+  - The area is a power of the entire side length.
+casos:
+- entrada: []
+  salida_esperada: |
+    100
+- entrada:
+  - '0'
+  salida_esperada: |
+    100
+- entrada:
+  - ''
+  - '7'
+  salida_esperada: |
+    100
+solucion: |
+  side = 6
+  extension = 2
+  print((side + 2 * extension) ** 2)
+trampas:
+- |
+  side = 6
+  extension = 2
+  print(side + 2 * extension ** 2)
+- |
+  side = 6
+  extension = 2
+  print((side + extension) ** 2)

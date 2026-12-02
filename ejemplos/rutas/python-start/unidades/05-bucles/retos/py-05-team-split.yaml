@@ -1,0 +1,92 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-05-team-split
+titulo:
+  es: Relevos rápidos
+  en: Fast relay legs
+tema:
+  es: contadores y acumuladores
+  en: counters and running totals
+dificultad: medio
+enunciado:
+  es: |
+    1. Lee una cantidad de relevos (entero entre 0 y 20). A continuación hay una línea por relevo con su duración en segundos (entero positivo).
+    2. Cuenta los relevos de 30 segundos o menos y suma sus duraciones.
+    3. Imprime el recuento primero y la suma en la siguiente línea, ambos como enteros.
+  en: |
+    1. Read the number of relay legs (an integer from 0 to 20). Then read one line per leg with its duration in seconds (a positive integer).
+    2. Count legs of 30 seconds or less and add up their durations.
+    3. Print the count first and the sum on the next line, both as integers.
+pistas:
+  es:
+  - Necesitas dos valores que sobrevivan de una vuelta a otra.
+  - La misma comparación decide si actualizas el recuento y la suma.
+  - Prueba un tiempo de exactamente 30 segundos.
+  en:
+  - You need two values that carry over from one pass to the next.
+  - The same comparison determines whether to update the count and sum.
+  - Try a time of exactly 30 seconds.
+casos:
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - '3'
+  - '30'
+  - '31'
+  - '5'
+  salida_esperada: |
+    2
+    35
+- entrada:
+  - '2'
+  - '31'
+  - '50'
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - '3'
+  - '1'
+  - '20'
+  - '30'
+  salida_esperada: |
+    3
+    51
+solucion: |
+  legs = int(input())
+  count = 0
+  total = 0
+  for leg in range(legs):
+      seconds = int(input())
+      if seconds <= 30:
+          count = count + 1
+          total = total + seconds
+  print(count)
+  print(total)
+trampas:
+- |
+  legs = int(input())
+  count = 0
+  total = 0
+  for leg in range(legs):
+      seconds = int(input())
+      if seconds < 30:
+          count = count + 1
+          total = total + seconds
+  print(count)
+  print(total)
+- |
+  legs = int(input())
+  count = 0
+  total = 0
+  for leg in range(legs):
+      seconds = int(input())
+      if seconds <= 30:
+          count = count + 1
+          total = seconds
+  print(count)
+  print(total)

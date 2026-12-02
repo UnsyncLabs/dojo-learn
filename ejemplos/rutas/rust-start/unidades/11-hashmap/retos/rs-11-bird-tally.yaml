@@ -1,0 +1,95 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-11-bird-tally
+titulo:
+  es: Conteo de aves
+  en: Bird tally
+tema:
+  es: entry y salida por clave ordenada
+  en: entry and output sorted by key
+dificultad: medio
+enunciado:
+  es: |
+    1. Lee hasta el fin de la entrada un código de ave por línea: `A`, `B` o `C`. Cuenta las apariciones de cada código en un HashMap.
+    2. Por cada código observado, imprime el código, un espacio y su frecuencia, una línea por código en orden alfabético A a C. Con entrada vacía, deja la salida vacía.
+  en: |
+    1. Read one bird code per line until end of input: `A`, `B`, or `C`. Count occurrences of each code in a HashMap.
+    2. For each observed code, print the code, one space, and its count, one line per code in alphabetical order from A to C. For empty input, leave the output empty.
+pistas:
+  es:
+  - Actualiza el contador de la clave que llega.
+  - Prepara un vector con las parejas antes de ordenarlas.
+  - El primer campo de una pareja debe ser el que decide el orden.
+  en:
+  - Update the counter for the incoming key.
+  - Collect the pairs into a vector before sorting.
+  - Put the value that determines order first in each pair.
+casos:
+- entrada: []
+  salida_esperada: ''
+- entrada:
+  - B
+  - A
+  - B
+  salida_esperada: |
+    A 1
+    B 2
+- entrada:
+  - C
+  - A
+  - B
+  - A
+  salida_esperada: |
+    A 2
+    B 1
+    C 1
+- entrada:
+  - C
+  - C
+  salida_esperada: |
+    C 2
+solucion: |
+  use std::collections::HashMap;
+
+  fn main() {
+      let mut counts = HashMap::new();
+      for line in std::io::stdin().lines() {
+          *counts.entry(line.unwrap()).or_insert(0) += 1;
+      }
+      let mut rows: Vec<_> = counts.into_iter().collect();
+      rows.sort();
+      for (code, count) in rows {
+          println!("{} {}", code, count);
+      }
+  }
+trampas:
+- |
+  use std::collections::HashMap;
+
+  fn main() {
+      let mut counts = HashMap::new();
+      for line in std::io::stdin().lines() {
+          *counts.entry(line.unwrap()).or_insert(0) += 1;
+      }
+      let mut rows: Vec<_> = counts.into_iter().collect();
+      rows.sort();
+      rows.reverse();
+      for (code, count) in rows {
+          println!("{} {}", code, count);
+      }
+  }
+- |
+  use std::collections::HashMap;
+
+  fn main() {
+      let mut counts = HashMap::new();
+      for line in std::io::stdin().lines() {
+          *counts.entry(line.unwrap()).or_insert(1) += 1;
+      }
+      let mut rows: Vec<_> = counts.into_iter().collect();
+      rows.sort();
+      for (code, count) in rows {
+          println!("{} {}", code, count);
+      }
+  }

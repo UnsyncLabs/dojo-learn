@@ -1,0 +1,47 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-01-rail-sign
+titulo:
+  es: Señal de andén
+  en: Platform sign
+tema:
+  es: separadores
+  en: separators
+dificultad: medio
+enunciado:
+  es: |
+    No leas entrada. Si la mesa contiene líneas, déjalas sin leer.
+    Imprime una línea con `N/04/X`. Pasa `N`, `04` y `X` como tres cadenas en una sola llamada a `print()`. No dejes espacios.
+  en: |
+    Read no input. If the practice desk contains any lines, leave them unread.
+    Print one line containing `N/04/X`. Pass `N`, `04`, and `X` as three strings in a single call to `print()`. Leave no spaces.
+pistas:
+  es:
+  - Las tres piezas son texto.
+  - Piensa en qué va entre ellas, además de lo que va dentro de cada pieza.
+  - Usa el mismo separador en los dos huecos.
+  en:
+  - All three pieces are text.
+  - Think about what belongs between them as well as what belongs inside each piece.
+  - The two gaps use the same separator.
+casos:
+- entrada: []
+  salida_esperada: |
+    N/04/X
+- entrada:
+  - '0'
+  salida_esperada: |
+    N/04/X
+- entrada:
+  - ''
+  - '7'
+  salida_esperada: |
+    N/04/X
+solucion: |
+  print("N", "04", "X", sep="/")
+trampas:
+- |
+  print("N", "04", "X")
+- |
+  print("N", "4", "X", sep="/")

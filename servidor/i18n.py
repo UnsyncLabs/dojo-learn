@@ -1,0 +1,93 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+"""Resolve localized catalog fields and API error messages."""
+
+LANGUAGES = {"es": "Spanish (español)", "en": "English (inglés)"}
+TEXT_FIELDS = {"titulo", "descripcion", "resumen", "temas", "tema", "enunciado",
+               "pistas", "practica", "parte"}
+ERRORS = {
+    "rust_no_sandbox": {"es": "Rust no disponible en este sistema. Para ejecutar Rust, Dojo necesita un entorno aislado con Bubblewrap en Linux.", "en": "Rust is unavailable on this system. To run Rust, Dojo needs an isolated environment with Bubblewrap on Linux."},
+    "pdf_no_sandbox": {"es": "No se pueden procesar PDF en este sistema. Dojo necesita Bubblewrap en Linux para abrirlos de forma aislada.", "en": "PDF processing is unavailable on this system. Dojo needs Bubblewrap on Linux to process PDFs in isolation."},
+    "pdf_missing_tools": {"es": "Instala qpdf y pdftotext para que Dojo pueda leer los PDF.", "en": "Install qpdf and pdftotext so Dojo can read PDFs."},
+    "generation_no_sandbox": {"es": "No se pueden generar retos en este sistema. Dojo necesita Bubblewrap en Linux para comprobarlos de forma aislada.", "en": "Challenge generation is unavailable on this system. Dojo needs Bubblewrap on Linux to validate challenges in isolation."},
+    "runner_path": {"es": "Ruta no permitida en el runner.", "en": "Path denied on the runner origin."},
+    "host": {"es": "Host no permitido.", "en": "Host denied."},
+    "origin": {"es": "Origen no permitido.", "en": "Origin denied."},
+    "content_length": {"es": "Content-Length inválido.", "en": "Invalid Content-Length."},
+    "too_large": {"es": "Petición demasiado grande.", "en": "Request too large."},
+    "language": {"es": "Elige es o en.", "en": "Choose es or en."},
+    "challenge_missing": {"es": "No existe ese reto.", "en": "Challenge not found."},
+    "route_missing": {"es": "No existe esa ruta.", "en": "Route not found."},
+    "unit_missing": {"es": "No existe esa unidad.", "en": "Unit not found."},
+    "section_missing": {"es": "No existe esa sección.", "en": "Section not found."},
+    "book_missing": {"es": "Esta ruta no tiene libro.", "en": "This route has no book."},
+    "lesson_missing": {"es": "Esta unidad no tiene lección.", "en": "This unit has no lesson."},
+    "book_read": {"es": "No se pudo leer el libro.", "en": "Could not read the book."},
+    "pdf_size": {"es": "El PDF es demasiado grande.", "en": "The PDF is too large."},
+    "pdf_invalid": {"es": "El archivo debe ser un PDF.", "en": "The file must be a PDF."},
+    "route_create": {"es": "No se pudo crear la ruta.", "en": "Could not create the route."},
+    "attempt_failed": {"es": "El intento {number} no pasó la validación.", "en": "Attempt {number} failed validation."},
+    "challenge_invalid": {"es": "La IA no creó un reto válido.", "en": "The AI did not create a valid challenge."},
+    "challenge_validation": {"es": "No se pudo validar el reto.", "en": "Could not validate the challenge."},
+    "sin_proveedor": {"es": "Configura la IA o instala la CLI seleccionada.", "en": "Set up AI or install the selected CLI."},
+    "sin_clave": {"es": "Configura una clave válida para este proveedor.", "en": "Set a valid API key for this provider."},
+    "tiempo": {"es": "La petición a la IA agotó el tiempo.", "en": "The AI request timed out."},
+    "limite": {"es": "La IA está ocupada o alcanzó el límite de uso. Inténtalo de nuevo.", "en": "AI is busy or reached its usage limit. Try again."},
+    "respuesta_invalida": {"es": "La IA devolvió una respuesta inválida.", "en": "AI returned an invalid response."},
+    "proveedor": {"es": "El proveedor de IA no está disponible. Revisa su configuración.", "en": "The AI provider is unavailable. Check its settings."},
+    "configura_modelos": {"es": "Configura ia.modelos en perfil.yaml.", "en": "Set ia.modelos in perfil.yaml."},
+    "configuracion_cli": {"es": "Antigravity requiere un perfil sin hooks ni plugins personales.", "en": "Antigravity requires a profile without personal hooks or plugins."},
+    "ai_ready": {"es": "IA configurada", "en": "AI configured"},
+    "rust_input": {"es": "Se esperaba código Rust y casos dentro de los límites.", "en": "Expected Rust code and test cases within the limits."},
+    "rust_busy": {"es": "Rust está ocupado. Inténtalo de nuevo.", "en": "Rust is busy. Try again."},
+    "rust_unavailable": {"es": "El runner de Rust no está disponible. Revisa el diagnóstico.", "en": "The Rust runner is unavailable. Check the diagnostic report."},
+    "rust_timeout": {"es": "Tiempo agotado.", "en": "Time limit exceeded."},
+    "rust_output": {"es": "Salida cortada: supera 64 KiB.", "en": "Output truncated: exceeds 64 KiB."},
+    "rust_exit": {"es": "El proceso terminó con código {exit_code}.", "en": "The process exited with code {exit_code}."},
+    "rust_compile": {"es": "Rust no generó el ejecutable.", "en": "Rust did not produce an executable."},
+    "profile_save": {"es": "No se pudo guardar el perfil.", "en": "Could not save the profile."},
+    "invalid_request": {"es": "Petición inválida.", "en": "Invalid request."},
+    "ai_connection_busy": {"es": "Hay una conexión de IA en curso.", "en": "An AI connection is already in progress."},
+    "not_found": {"es": "No existe ese recurso.", "en": "Resource not found."},
+    "request_error": {"es": "No se pudo completar la petición.", "en": "Could not complete the request."},
+    "different_output": {"es": "salida distinta", "en": "different output"},
+    "execution_error": {"es": "error", "en": "error"},
+    "timeout": {"es": "tiempo agotado", "en": "time limit exceeded"},
+}
+
+
+def resolver(valor, idioma):
+    """Return (resolved value, whether another translation was needed)."""
+    if not isinstance(valor, dict):
+        return valor, False
+    if idioma in valor:
+        return valor[idioma], False
+    return valor.get("en" if idioma == "es" else "es"), True
+
+
+def content(record, language):
+    """Resolve a public record, carrying fallback flags up through its children."""
+    result = {}
+    missing = False
+    for key, value in record.items():
+        if key in TEXT_FIELDS:
+            value, fallback = resolver(value, language)
+            missing |= fallback
+        elif isinstance(value, dict):
+            value = content(value, language)
+            missing |= value.get("traduccion_faltante", False)
+        elif isinstance(value, list):
+            value = [content(item, language) if isinstance(item, dict) else item for item in value]
+            missing |= any(isinstance(item, dict) and item.get("traduccion_faltante") for item in value)
+        result[key] = value
+    if missing:
+        result["traduccion_faltante"] = True
+    return result
+
+
+def message(code, language, **values):
+    return ERRORS[code][language].format(**values)
+
+
+def instruction(language):
+    return f"Write all prose in {LANGUAGES[language]}. Use plain strings, never translation maps."

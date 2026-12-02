@@ -1,0 +1,17 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+id: u06-etiquetas-de-colores
+titulo: Etiquetas de colores
+ruta: cuaderno-python
+unidad: 6
+unidad_id: colecciones
+tema: índices
+dificultad: facil
+enunciado: |
+  Guarda azul y verde en una lista. Imprime el último color.
+casos:
+  - entrada: []
+    salida_esperada: "verde\n"
+solucion: |
+  colors = ["azul", "verde"]
+  print(colors[-1])

@@ -1,0 +1,105 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-10-shared-workshops
+titulo:
+  es: Talleres compartidos
+  en: Shared workshops
+tema:
+  es: Unión e intersección
+  en: Union and intersection
+dificultad: medio
+enunciado:
+  es: |
+    1. Lee el número de inscripciones del primer taller (de 0 a 30), seguido de los códigos de participante, un entero positivo por línea. Repite el formato para el segundo taller. Un código puede repetirse dentro de un taller.
+    2. Imprime cuántos participantes distintos se apuntaron al menos a uno de los talleres.
+    3. Imprime en la siguiente línea cuántos participantes distintos se apuntaron a los dos.
+  en: |
+    1. Read the first workshop's registration count (from 0 to 30), followed by the participant codes, one positive integer per line. Repeat that format for the second workshop. Codes may repeat within a workshop.
+    2. Print how many distinct participants signed up for at least one workshop.
+    3. On the next line, print how many distinct participants signed up for both.
+pistas:
+  es:
+  - Trabaja con un conjunto separado para cada taller.
+  - Una operación reúne los códigos de ambos lados. Otra deja solo los compartidos.
+  - Cada resultado pide un tamaño, así que el orden de los códigos no interviene.
+  en:
+  - Keep a separate set for each workshop.
+  - One operation brings the codes from both sides together. Another keeps only the shared codes.
+  - Each result asks for a size, so code order doesn't matter.
+casos:
+- entrada:
+  - '0'
+  - '0'
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - '0'
+  - '3'
+  - '3'
+  - '3'
+  - '4'
+  salida_esperada: |
+    2
+    0
+- entrada:
+  - '4'
+  - '2'
+  - '4'
+  - '4'
+  - '5'
+  - '3'
+  - '3'
+  - '5'
+  - '4'
+  salida_esperada: |
+    4
+    2
+- entrada:
+  - '2'
+  - '1'
+  - '2'
+  - '2'
+  - '3'
+  - '4'
+  salida_esperada: |
+    4
+    0
+solucion: |
+  def read_group():
+      count = int(input())
+      group = set()
+      for registration in range(count):
+          group.add(int(input()))
+      return group
+
+  first = read_group()
+  second = read_group()
+  print(len(first | second))
+  print(len(first & second))
+trampas:
+- |
+  def read_group():
+      count = int(input())
+      group = set()
+      for registration in range(count):
+          group.add(int(input()))
+      return group
+
+  first = read_group()
+  second = read_group()
+  print(len(first) + len(second))
+  print(len(first & second))
+- |
+  def read_group():
+      count = int(input())
+      group = set()
+      for registration in range(count):
+          group.add(int(input()))
+      return group
+
+  first = read_group()
+  second = read_group()
+  print(len(first | second))
+  print(len(first - second))

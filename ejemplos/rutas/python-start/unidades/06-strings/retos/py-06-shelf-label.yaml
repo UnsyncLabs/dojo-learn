@@ -1,0 +1,60 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-06-shelf-label
+titulo:
+  es: Etiqueta de estante
+  en: Shelf label
+tema:
+  es: métodos de cadena
+  en: string methods
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee una línea con letras A a Z en mayúsculas o minúsculas, dígitos o espacios. Puede estar vacía.
+    2. Quita los espacios de los extremos, cambia las letras a mayúsculas y conserva los espacios interiores. Imprime el texto resultante en una línea. Por ejemplo, de `a b` se obtiene `A B`. Con una línea vacía o de solo espacios, imprime una línea vacía.
+  en: |
+    1. Read one line containing letters A through Z in either case, digits, or spaces. It may be empty.
+    2. Remove spaces from the ends, uppercase the letters, and keep interior spaces. Print the result on one line. For example, `a b` becomes `A B`. For an empty line or a line of spaces, print an empty line.
+pistas:
+  es:
+  - Piensa en los extremos y las letras como dos cambios separados.
+  - Busca un método para cada cambio.
+  - El resultado del primer método queda disponible para el segundo.
+  en:
+  - Think of cleaning the ends and changing letter case as separate operations.
+  - Find one method for each operation.
+  - The result of the first method is available to the second.
+casos:
+- entrada:
+  - '  a b  '
+  salida_esperada: |
+    A B
+- entrada:
+  - ''
+  salida_esperada: '
+
+    '
+- entrada:
+  - '  401'
+  salida_esperada: |
+    401
+- entrada:
+  - '   '
+  salida_esperada: '
+
+    '
+- entrada:
+  - a   b
+  salida_esperada: |
+    A   B
+solucion: |
+  label = input()
+  print(label.strip().upper())
+trampas:
+- |
+  label = input()
+  print(label.upper())
+- |
+  label = input()
+  print(label.strip())

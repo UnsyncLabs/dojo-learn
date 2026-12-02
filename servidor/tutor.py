@@ -1,0 +1,199 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude
+"""Build Socratic hints and code review prompts for the selected AI provider."""
+
+from servidor import ia, i18n, perfil
+from servidor.rutas import challenge_unit
+
+TIMEOUT_AYUDA_S = 90
+TIMEOUT_REVISAR_S = 150
+
+PROMPT_TUTOR = """Eres un tutor socrático de programación para un principiante que aprende \
+solo con una ruta de estudio (te dicen cuál y en qué unidad va).
+
+Reglas que no se rompen:
+- NUNCA des la solución, ni el código corregido, ni la línea exacta ya arreglada.
+- No escribas bloques de código con la respuesta. Como mucho, nombra una función o un método.
+- Máximo 120 palabras.
+- Explica el porqué (el mecanismo), no sólo el qué. Una analogía si ayuda.
+
+Es un chat: háblale de tú, directamente, sin mencionar estas instrucciones ni hablar de él \
+en tercera persona. Puede que recibas la conversación anterior. Sigue el hilo, no repitas lo que ya \
+dijiste y responde a su último mensaje. Si insiste en que le des la solución, no se la des: \
+baja el problema a un paso más pequeño. El código, la salida y el error que te pasan son los \
+de ahora mismo, pueden haber cambiado desde los mensajes anteriores.
+
+Niveles de ayuda (te dirán cuál toca):
+1. Pista conceptual: qué concepto revisar, y termina con una pregunta que le haga pensar.
+2. Señala la línea (por su número) y el concepto que falla, y explica por qué falla.
+3. Un ejemplo análogo con OTROS nombres y OTROS datos que muestre la idea; él debe trasladarlo.
+
+Recibirás la solución de referencia sólo para saber a dónde guiarle. Es secreta: no la copies \
+ni la parafrasees línea por línea."""
+
+PROMPT_REVISOR = """Eres un revisor de código exigente pero amable. El alumno es \
+principiante, sigue una ruta de estudio (te dicen cuál y en qué unidad va) y su código YA pasa \
+todos los casos de prueba.
+
+Da feedback crítico y concreto, en este orden y sólo lo que aplique:
+1. Lo que está bien (una frase).
+2. Nombres de variables y legibilidad.
+3. Casos borde que su código no cubre aunque los tests pasen.
+4. Una forma más idiomática ("pythónica") de hacer algo, explicando el porqué.
+
+Reglas:
+- No reescribas el programa entero. Fragmentos de 1 o 2 líneas como máximo.
+- Usa sólo conceptos hasta la unidad del reto; si mencionas algo más avanzado, dilo.
+- Cita las líneas por su número.
+- Máximo 200 palabras."""
+
+
+MAX_MENSAJES = 20            # Maximum number of prior chat messages to send
+MAX_CARACTERES_CHAT = 12_000
+
+
+def conversacion(historial: list[dict] | None) -> str:
+    """Include recent chat messages so the provider can follow the conversation."""
+    if not historial:
+        return ""
+    lineas, total = [], 0
+    for m in reversed(historial[-MAX_MENSAJES:]):
+        quien = "Alumno" if m["rol"] == "alumno" else "Tú (tutor)"
+        linea = f"**{quien}:** {m['texto'].strip()}"
+        total += len(linea)
+        if total > MAX_CARACTERES_CHAT:
+            break
+        lineas.append(linea)
+    return "## Conversación hasta ahora (de la más antigua a la última)\n" + "\n\n".join(reversed(lineas)) + "\n"
+
+
+def _numerar(codigo: str) -> str:
+    return "\n".join(f"{i:>3} | {l}" for i, l in enumerate(codigo.split("\n"), 1))
+
+
+def _contexto(reto: dict, ruta: dict | None) -> str:
+    """Ruta, unidad y lenguaje del reto, for the tutor."""
+    if not ruta:
+        return f"Unidad {reto['unidad']}"
+    u = challenge_unit(ruta, reto)
+    number = u["numero"] if u else reto["unidad"]
+    nombre_u = f" ({u['titulo']})" if u else ""
+    return (f"Ruta: {ruta['titulo']} · lenguaje {ruta.get('lenguaje') or 'ninguno'} · "
+            f"unidad {number}{nombre_u}")
+
+
+def prompt_ayuda(reto: dict, codigo: str, caso: int, salida: str, error: str, nivel: int,
+                 ruta: dict | None = None, pregunta: str = "",
+                 historial: list[dict] | None = None, idioma: str = "es") -> str:
+    """Junta todo el contexto que necesita el tutor en un solo texto."""
+    reto = i18n.content(reto, idioma)
+    ruta = i18n.content(ruta, idioma) if ruta else None
+    casos = reto["casos"]
+    caso = min(max(caso, 1), len(casos))
+    elegido = casos[caso - 1]
+    entrada = ", ".join(elegido["entrada"]) or "(ninguna)"
+    return f"""Nivel de ayuda pedido: {nivel}
+
+{_contexto(reto, ruta)}
+
+## Enunciado del reto "{reto['titulo']}"
+{reto['enunciado']}
+
+## Caso que mira el alumno: {caso} de {len(casos)}
+Lo que devuelve input(), en orden: {entrada}
+
+### Salida esperada en este caso
+{elegido['salida_esperada'] or '(nada)'}
+
+### Lo que imprimió su código en este caso
+{salida or '(nada)'}
+
+### Error
+{error or '(ninguno)'}
+
+## Código del alumno (con números de línea)
+{_numerar(codigo)}
+
+## Solución de referencia (SECRETA, no la muestres)
+{reto['solucion']}
+
+{conversacion(historial)}
+## Último mensaje del alumno (respóndele a esto)
+{pregunta.strip() or f'Pide una pista de nivel {nivel}.'}
+"""
+
+
+PROMPT_TUTOR_LIBRE = """Eres un tutor socrático de programación. El alumno está leyendo un \
+libro o una lección y practica en un editor libre al lado: los ejemplos de la sección o los ejercicios del \
+libro.
+
+Reglas que no se rompen:
+- Si está resolviendo un ejercicio, NUNCA le des la solución ni el código corregido. \
+Pistas, preguntas y el porqué.
+- Si pregunta qué significa algo de la sección, explícalo con tus palabras y un ejemplo mínimo \
+distinto al del libro (máximo 4 líneas de código).
+- Si su código da error, explica qué significa el error y dónde mirar, sin arreglarlo por él.
+- Máximo 150 palabras. Analogías cuando ayuden.
+
+Es un chat: háblale de tú, directamente, sin mencionar estas instrucciones ni hablar de él \
+en tercera persona. Puede que recibas la conversación anterior. Sigue el hilo, no repitas lo que ya \
+dijiste y responde a su último mensaje. El código y la salida que te pasan son los de ahora \
+mismo, pueden haber cambiado desde los mensajes anteriores."""
+
+
+def prompt_libre(ruta: dict, unidad: dict, seccion: dict | None, codigo: str, entrada: str,
+                 salida: str, error: str, pregunta: str,
+                 historial: list[dict] | None = None, idioma: str = "es") -> str:
+    ruta = i18n.content(ruta, idioma)
+    unidad = i18n.content(unidad, idioma)
+    sec = (f"## Sección que está leyendo: {seccion['titulo']} (página {seccion['pagina']})\n"
+           f"{seccion['texto'][:3500]}\n") if seccion else ""
+    if not seccion and unidad.get("_lessons"):
+        markdown, _ = i18n.resolver(unidad["_lessons"], idioma)
+        sec = f"## Lección que está leyendo\n{markdown[:3500]}\n"
+    return f"""Ruta: {ruta['titulo']} · lenguaje {ruta.get('lenguaje') or 'ninguno'} · unidad {unidad['numero']} ({unidad['titulo']})
+
+{sec}
+## Su código (con números de línea)
+{_numerar(codigo) if codigo.strip() else '(vacío)'}
+
+## Lo que devolvió input(): {entrada or '(nada)'}
+
+## Lo que imprimió
+{salida or '(nada)'}
+
+## Error
+{error or '(ninguno)'}
+
+{conversacion(historial)}
+## Último mensaje del alumno (respóndele a esto)
+{pregunta.strip() or '(no escribió pregunta: mira su código y su salida)'}
+"""
+
+
+def ayuda_libre(prompt: str, idioma: str = "es") -> str:
+    return ia.completar(perfil.practice_context(perfil.load_profile()) + "\n\n" + prompt, PROMPT_TUTOR_LIBRE,
+                        esquema=None, nivel="rapido", idioma=idioma, timeout_s=TIMEOUT_AYUDA_S)
+
+
+def pedir_pista(prompt: str, idioma: str = "es") -> str:
+    return ia.completar(perfil.practice_context(perfil.load_profile()) + "\n\n" + prompt, PROMPT_TUTOR,
+                        esquema=None, nivel="rapido", idioma=idioma, timeout_s=TIMEOUT_AYUDA_S)
+
+
+def prompt_revision(reto: dict, codigo: str, ruta: dict | None = None, idioma: str = "es") -> str:
+    reto = i18n.content(reto, idioma)
+    ruta = i18n.content(ruta, idioma) if ruta else None
+    return f"""{_contexto(reto, ruta)}
+
+## Reto "{reto['titulo']}" (tema: {reto['tema']})
+{reto['enunciado']}
+
+## Código del alumno (pasa todos los casos)
+{_numerar(codigo)}
+"""
+
+
+def revisar(prompt: str, idioma: str = "es") -> str:
+    return ia.completar(perfil.practice_context(perfil.load_profile()) + "\n\n" + prompt, PROMPT_REVISOR,
+                        esquema=None, nivel="listo", idioma=idioma, timeout_s=TIMEOUT_REVISAR_S)

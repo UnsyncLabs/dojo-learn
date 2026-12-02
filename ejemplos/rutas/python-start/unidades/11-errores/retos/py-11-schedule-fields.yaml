@@ -1,0 +1,82 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-11-schedule-fields
+titulo:
+  es: Campos del horario
+  en: Schedule fields
+tema:
+  es: Separar campos y comprobar su forma
+  en: Splitting fields and checking their shape
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee una sola línea que puede estar vacía. Una reserva válida contiene exactamente dos campos separados por una sola coma. Quita los espacios en blanco de los extremos de cada campo. Ambos deben quedar con algún carácter.
+    2. Si la línea es válida, imprime el número de caracteres del segundo campo limpio. Si es inválida, imprime `ERROR`.
+  en: |
+    1. Read one line, which may be empty. A valid reservation contains exactly two fields separated by a single comma. Trim whitespace from the ends of each field. Both must have at least one character left.
+    2. If the line is valid, print the number of characters in the trimmed second field. If it is invalid, print `ERROR`.
+pistas:
+  es:
+  - Separar devuelve una lista, incluso si falta la coma.
+  - Comprueba primero el número de campos y después su contenido.
+  - Mide el campo después de quitar los espacios de los extremos.
+  en:
+  - Splitting gives you a list even if the comma is missing.
+  - Check how many fields you have before checking their contents.
+  - Measure the field after trimming its edges.
+casos:
+- entrada:
+  - ''
+  salida_esperada: |
+    ERROR
+- entrada:
+  - 'sala,   '
+  salida_esperada: |
+    ERROR
+- entrada:
+  - ' sala , 08:00 '
+  salida_esperada: |
+    5
+- entrada:
+  - '  , 08:00'
+  salida_esperada: |
+    ERROR
+- entrada:
+  - sala,08:00,09:00
+  salida_esperada: |
+    ERROR
+solucion: |
+  fields = input().split(",")
+  if len(fields) == 2:
+      room = fields[0].strip()
+      time = fields[1].strip()
+      if room != "" and time != "":
+          print(len(time))
+      else:
+          print("ERROR")
+  else:
+      print("ERROR")
+trampas:
+- |
+  fields = input().split(",")
+  if len(fields) >= 2:
+      room = fields[0].strip()
+      time = fields[1].strip()
+      if room != "" and time != "":
+          print(len(time))
+      else:
+          print("ERROR")
+  else:
+      print("ERROR")
+- |
+  fields = input().split(",")
+  if len(fields) == 2:
+      room = fields[0].strip()
+      time = fields[1].strip()
+      if time != "":
+          print(len(time))
+      else:
+          print("ERROR")
+  else:
+      print("ERROR")

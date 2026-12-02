@@ -1,0 +1,1387 @@
+// Copyright Joshua Garcia Nieves (Y0shm4st3r)
+// Escrito con Claude y Codex
+//
+// Lógica de la página. Tres vistas:
+// - Mapa: la ruta de aprendizaje (unidades, estado, retos, puntos débiles).
+// - Lector: el libro a la izquierda y una mesa de práctica a la derecha, con un
+//   botón para pedir un reto nuevo sobre la sección que estás leyendo.
+// - Práctica: un reto estilo Coddy (enunciado, editor, Run, casos, IA).
+// La URL guarda dónde estás: #mapa, #leer=<unidad> o #reto=<id>.
+
+import { comparar } from "./comparar.mjs";
+import { aHtml, enLinea } from "./markdown.mjs";
+import { browserLanguage, loadMessages, localizedError, setMessages, t, translatePage } from "./i18n.mjs";
+import { isShortcutHelp, nextUnit, showWelcome } from "./navigation.mjs";
+import { AIWizard } from "./ai-wizard.mjs";
+import { Chat } from "./chat.mjs";
+import { crearCompletador, crearRunner } from "./runners/index.mjs";
+
+const $ = (id) => document.getElementById(id);
+const elapsed = (start) => Math.round((Date.now() - start) / 1000);
+const UNIT_STATES = ["pendiente", "en_curso", "hecha"];
+let language;
+
+// ---------- Guardado del código en el navegador ----------
+// El progreso vive en el servidor (SQLite); aquí sólo el borrador de cada reto.
+const guardado = {
+  leer(clave) { try { return localStorage.getItem("dojo:" + clave); } catch { return null; } },
+  escribir(clave, valor) { try { localStorage.setItem("dojo:" + clave, valor); } catch { /* sin guardado */ } },
+  borrar(clave) { try { localStorage.removeItem("dojo:" + clave); } catch { /* sin guardado */ } },
+};
+
+// ---------- Llamadas a la API ----------
+async function api(ruta, { metodo = "GET", cuerpo, crudo, tipo } = {}) {
+  const opciones = { method: metodo, headers: {} };
+  if (crudo !== undefined) {
+    opciones.body = crudo;
+    opciones.headers["Content-Type"] = tipo || "application/octet-stream";
+  } else if (cuerpo !== undefined) {
+    opciones.body = JSON.stringify(cuerpo);
+    opciones.headers["Content-Type"] = "application/json";
+  }
+  const url = new URL(ruta, location.origin);
+  if (language) url.searchParams.set("lang", language);
+  const respuesta = await fetch(url, opciones);
+  const datos = await respuesta.json().catch(() => ({}));
+  if (!respuesta.ok) throw new Error(datos.detail || t("apiStatus", { status: respuesta.status }));
+  return datos;
+}
+
+// ---------- Optional AI ----------
+let ai = { proveedor: null, disponible: false, motivo: "sin_proveedor" };
+const aiButtons = ["btn-reto-seccion", "btn-mesa-ayuda", "btn-revisar",
+                   "btn-ayuda", "btn-pista", "btn-chat-enviar"];
+const aiLabel = (key) => t(ai.disponible ? key : "aiSetup");
+
+function renderAIButtons() {
+  for (const id of aiButtons) {
+    const button = $(id);
+    const label = button.querySelector("[data-i18n]") || button;
+    // Keep each button's own name so several AI buttons never read the same;
+    // without AI the tooltip says that clicking opens the AI setup.
+    label.textContent = t(label.dataset.i18n);
+    button.title = ai.disponible ? "" : t("aiSetup");
+  }
+  $("btn-revisar").disabled = ai.disponible && editor.getValue() !== codigoAprobado;
+  $("btn-revisar").title = aiLabel("reviewWhen");
+  $("practica-ia").hidden = ai.disponible || !mapa?.con_retos;
+  $("lector-ia").hidden = ai.disponible || !mapa?.con_retos;
+}
+
+async function refreshAI() {
+  ai = (await api("/api/estado")).ia;
+  renderAIButtons();
+}
+
+const wizard = new AIWizard(api, () => ai, async () => {
+  await refreshAI();
+  if (currentView === "vacia") await refreshEnvironment();
+});
+
+function openAISettings() {
+  wizard.open();
+}
+
+function requireAI() {
+  if (ai.disponible) return true;
+  openAISettings();
+  return false;
+}
+
+// ---------- Estado ----------
+let rutas = [];           // lista corta de rutas
+let rutaId = null;        // ruta activa
+let mapa = null;          // la ruta activa completa (unidades, estado, retos)
+let retos = [];           // retos de la ruta activa (lista corta)
+let reto = null;          // reto abierto (sin solución)
+let resultados = null;    // un resultado por caso del último Run (o null)
+let casoVisto = 0;        // índice del caso que se muestra abajo
+let codigoAprobado = null; // código que pasó todos los casos (para Revisar)
+let runner = null;        // runner del lenguaje de la ruta
+let completador = null;   // autocompletado del lenguaje (Jedi en Python)
+let lenguajeRunner = null;
+let runnerVersion = 0;
+let runnerPending;
+let environment;
+let environmentRequest = 0;
+let corriendo = false;    // hay un Run en marcha
+let currentView = null;
+let runnerStatus = ["", ""];
+let lector = null;        // { unidad, secciones, indice } del capítulo abierto en el lector
+
+// ---------- Vistas ----------
+function mostrarVista(nombre) {
+  currentView = nombre;
+  $("vista-mapa").hidden = nombre !== "mapa";
+  $("vista-practica").hidden = nombre !== "practica";
+  $("vista-vacia").hidden = nombre !== "vacia";
+  $("btn-config-ia").hidden = nombre === "vacia";
+  $("vista-lector").hidden = nombre !== "lector";
+
+  for (const [view, id] of Object.entries({ mapa: "btn-mapa", practica: "btn-practicar", lector: "btn-leer" })) {
+    if (view === nombre) $(id).setAttribute("aria-current", "page");
+    else $(id).removeAttribute("aria-current");
+  }
+  if (nombre !== "vacia") guardado.escribir("visited", "yes");
+  if (nombre === "practica" && reto?.ruta === rutaId) editor.refresh();
+  if (nombre === "lector") editorMesa.refresh();
+}
+
+// ---------- Editor ----------
+const editor = CodeMirror.fromTextArea($("editor"), {
+  mode: "python",
+  theme: "material-darker",
+  lineNumbers: true,
+  indentUnit: 4,
+  tabSize: 4,
+  matchBrackets: true,
+  extraKeys: {
+    // Tab mete 4 espacios (Python no quiere tabuladores mezclados).
+    Tab: (cm) => cm.somethingSelected() ? cm.indentSelection("add") : cm.replaceSelection("    ", "end"),
+    "Shift-Tab": (cm) => cm.indentSelection("subtract"),
+    Esc: () => $("btn-reiniciar").focus(),
+    "Ctrl-Enter": () => ejecutar(),
+    "Ctrl-Space": (cm) => sugerir(cm),
+  },
+});
+editor.on("change", () => {
+  if (!reto) return;
+  guardado.escribir("codigo:" + reto.id, editor.getValue());
+  // Revisar sólo vale para el código exacto que pasó los casos.
+  $("btn-revisar").disabled = ai.disponible && editor.getValue() !== codigoAprobado;
+});
+
+// Editor de la mesa de práctica del lector: borrador libre por unidad.
+const editorMesa = CodeMirror.fromTextArea($("editor-mesa"), {
+  mode: "python",
+  theme: "material-darker",
+  lineNumbers: true,
+  indentUnit: 4,
+  tabSize: 4,
+  matchBrackets: true,
+  extraKeys: {
+    Tab: (cm) => cm.somethingSelected() ? cm.indentSelection("add") : cm.replaceSelection("    ", "end"),
+    "Shift-Tab": (cm) => cm.indentSelection("subtract"),
+    Esc: () => $("mesa-entrada").focus(),
+    "Ctrl-Enter": () => ejecutarMesa(),
+    "Ctrl-Space": (cm) => sugerir(cm),
+  },
+});
+editorMesa.on("change", () => {
+  if (lector) guardado.escribir(`mesa:${rutaId}:${lector.unidad}`, editorMesa.getValue());
+});
+
+// ---------- Autocompletado ----------
+// Jedi (en un worker con Pyodide) propone nombres como VS Code: métodos de una
+// lista tras "spam.", variables tuyas, funciones integradas. Sale solo al
+// escribir un punto o dos letras; Ctrl+Espacio lo abre a mano.
+let autocompletar = guardado.leer("autocompletar") !== "no";
+
+const autocompleteButtons = ["btn-autocompletar", "btn-mesa-autocompletar"].map($);
+
+function pintarBotonAutocompletar() {
+  for (const button of autocompleteButtons) {
+    button.setAttribute("aria-pressed", autocompletar);
+    button.title = t(autocompletar ? "autocompleteOn" : "autocompleteOff");
+  }
+}
+
+const ICONOS_TIPO = { function: "ƒ", class: "C", module: "M", instance: "v",
+  keyword: "k", statement: "v", param: "p", property: "p", path: "/" };
+
+async function pistasJedi(cm, callback) {
+  if (!completador) return callback(null);
+  const cursor = cm.getCursor();
+  const lista = await completador.completar(cm.getValue(), cursor.line + 1, cursor.ch);
+  // Si el cursor se movió mientras Jedi pensaba, la respuesta ya no vale.
+  const ahora = cm.getCursor();
+  if (!lista.length || ahora.line !== cursor.line || ahora.ch !== cursor.ch) return callback(null);
+  const escrito = lista[0].nombre.length - lista[0].resto.length;
+  callback({
+    from: CodeMirror.Pos(cursor.line, cursor.ch - escrito),
+    to: cursor,
+    list: lista.map((c) => ({
+      text: c.nombre,
+      render(elemento) {
+        const icono = document.createElement("span");
+        icono.className = "pista-icono pista-" + c.tipo;
+        icono.textContent = ICONOS_TIPO[c.tipo] || "·";
+        const nombre = document.createElement("span");
+        nombre.textContent = c.nombre;
+        elemento.append(icono, nombre);
+        if (c.firma) {
+          const firma = document.createElement("span");
+          firma.className = "pista-firma";
+          // La firma empieza por el nombre: se quita para no repetirlo.
+          firma.textContent = c.firma.startsWith(c.nombre) ? c.firma.slice(c.nombre.length) : c.firma;
+          elemento.title = c.firma;
+          elemento.append(firma);
+        }
+      },
+    })),
+  });
+}
+pistasJedi.async = true;
+
+function sugerir(cm) {
+  if (!completador) return;
+  cm.showHint({ hint: pistasJedi, completeSingle: false });
+}
+
+function alEscribir(cm, cambio) {
+  if (!autocompletar || !completador || cm.state.completionActive) return;
+  if (cambio.origin !== "+input" || cambio.text.length !== 1) return;
+  const tecla = cambio.text[0].slice(-1);
+  const token = cm.getTokenAt(cm.getCursor());
+  if (/comment|string/.test(token.type || "")) return;   // no molestar en textos
+  if (tecla === ".") return sugerir(cm);
+  // Dos letras seguidas de un nombre: "pr" ya sugiere print.
+  const antes = cm.getLine(cm.getCursor().line).slice(0, cm.getCursor().ch);
+  if (/[A-Za-z_]\w$/.test(antes) && !/\w\w\w$/.test(antes)) sugerir(cm);
+}
+editor.on("inputRead", alEscribir);
+editorMesa.on("inputRead", alEscribir);
+
+for (const button of autocompleteButtons) {
+  button.onclick = () => {
+    autocompletar = !autocompletar;
+    guardado.escribir("autocompletar", autocompletar ? "si" : "no");
+    pintarBotonAutocompletar();
+  };
+}
+
+// ---------- Runner del lenguaje ----------
+function updateRunControls() {
+  for (const id of ["btn-run", "btn-mesa-run"]) $(id).disabled = !runner?.listo || corriendo;
+  for (const id of ["btn-reintentar", "btn-mesa-reintentar"]) {
+    $(id).hidden = !lenguajeRunner || runnerStatus[1] !== "mal";
+    $(id).disabled = corriendo;
+  }
+}
+
+function setRunnerStatus(text, state, translate) {
+  runnerStatus = [text, state, translate];
+  for (const id of ["estado-python", "estado-mesa-run"]) {
+    const status = $(id);
+    status.textContent = translate ? translate() : text;
+    status.className = "estado-python " + state;
+  }
+  updateRunControls();
+}
+
+function prepararRunner(lenguaje, retry = false) {
+  if (!retry && lenguaje === lenguajeRunner) return runnerPending;
+  const version = ++runnerVersion;
+  runner?.detener();
+  completador?.detener();
+  runner = null;
+  completador = null;
+  lenguajeRunner = lenguaje;
+  const mode = lenguaje === "rust" ? "rust" : "python";
+  editor.setOption("mode", mode);
+  editorMesa.setOption("mode", mode);
+  setRunnerStatus("", "");
+  for (const button of autocompleteButtons) button.closest("details").hidden = lenguaje !== "python";
+  runnerPending = lenguaje ? loadRunner(lenguaje, version, retry) : undefined;
+  return runnerPending;
+}
+
+async function loadRunner(lenguaje, version, retry) {
+  const onStatus = (...args) => {
+    if (version === runnerVersion) setRunnerStatus(...args);
+  };
+  try {
+    const created = await crearRunner(lenguaje, onStatus, () => language, retry);
+    if (version !== runnerVersion) { created?.detener(); return; }
+    runner = created;
+    if (!runner) onStatus("", "mal", () => t("noRunner", { language: lenguaje }));
+    else updateRunControls();
+    const completion = await crearCompletador(lenguaje);
+    if (version === runnerVersion) completador = completion;
+    else completion?.detener();
+  } catch {
+    onStatus("", "mal", () => t("runnerLoadFailed", { language: lenguaje }));
+  }
+}
+
+async function retryRunner(event) {
+  const control = event.currentTarget;
+  const status = control.id === "btn-reintentar" ? $("estado-python") : $("estado-mesa-run");
+  status.focus();
+  await prepararRunner(lenguajeRunner, true);
+}
+
+// ---------- Bienvenida ----------
+function renderEnvironment() {
+  const available = environment && environment !== "error";
+  $("entorno-componentes").hidden = !available;
+  $("entorno-estado").textContent = available ? ""
+    : t(environment === "error" ? "environmentFailed" : "environmentLoading");
+  if (!available) return;
+  for (const key of ["python", "rust", "ia"]) {
+    const status = $("entorno-" + key);
+    const ok = environment[key] === "ok";
+    status.textContent = key === "rust" && environment.rust_detalle
+      ? environment.rust_detalle
+      : t(ok ? "environmentReady" : key === "ia" ? "aiNotConfigured" : "environmentMissing");
+    status.classList.toggle("ok", ok);
+  }
+}
+
+async function refreshEnvironment() {
+  const request = ++environmentRequest;
+  const status = await api("/api/entorno").catch(() => "error");
+  if (request !== environmentRequest) return;
+  environment = status;
+  renderEnvironment();
+}
+
+function renderWelcome() {
+  for (const track of ["python", "rust"]) {
+    $("btn-bienvenida-" + track).hidden = !rutas.some((route) => route.id === track + "-start");
+  }
+  $("bienvenida-rutas").hidden = $("btn-bienvenida-python").hidden && $("btn-bienvenida-rust").hidden;
+  // Bundled Python challenges provide a predictable first run without a compiler or AI.
+  const canTry = rutas.some((route) => route.id === "python-start");
+  $("btn-probar-reto").hidden = !canTry;
+  $("bienvenida-sin-ia").hidden = !canTry;
+  $("btn-vacia-nueva").hidden = rutas.length > 0;
+  renderEnvironment();
+}
+
+// ---------- Rutas y mapa ----------
+async function cargarRutas() {
+  const datos = await api("/api/rutas");
+  rutas = datos.rutas;
+  const selector = $("selector-ruta");
+  selector.replaceChildren();
+  for (const r of rutas) {
+    const o = document.createElement("option");
+    o.value = r.id;
+    o.textContent = `${r.titulo} (${r.hechas}/${r.unidades})`;
+    selector.append(o);
+  }
+  selector.hidden = !rutas.length;
+  if (rutaId) selector.value = rutaId;
+  return datos.activa;
+}
+
+async function cambiarRuta(id, { vista = "mapa" } = {}) {
+  if (id !== rutaId) {
+    lector = null;
+    reto = null;
+    $("mapa-unidades").replaceChildren();
+  }
+  rutaId = id;
+  $("selector-ruta").value = id;
+  await api("/api/rutas/activa", { metodo: "POST", cuerpo: { ruta_id: id } });
+  await cargarMapa();
+  await cargarRetos();
+  renderAIButtons();
+  updateNavigation();
+  if (vista === "mapa") irAlMapa();
+}
+
+async function cargarMapa() {
+  mapa = await api("/api/rutas/" + encodeURIComponent(rutaId));
+  pintarMapa();
+}
+
+function updateNavigation() {
+  $("btn-mapa").disabled = !mapa;
+  $("btn-leer").disabled = !mapa?.unidades.length;
+  $("btn-practicar").disabled = !mapa;
+}
+
+function irAlMapa() {
+  history.replaceState(null, "", "#mapa");
+  document.title = mapa.titulo + " · Dojo";
+  mostrarVista("mapa");
+  $("mapa-titulo").focus();
+}
+
+function pintarMapa() {
+  $("mapa-titulo").textContent = mapa.titulo;
+  $("mapa-descripcion").textContent = mapa.descripcion;
+  const f = mapa.fuente || {};
+  $("mapa-fuente").textContent = (f.tipo === "libro"
+    ? t("sourceBook", { title: f.titulo || mapa.titulo })
+    : f.tipo === "ejemplo" ? t("sourceExample") : t("sourceAi", { topic: f.tema ? ": " + f.tema : "" }))
+    + (mapa.lenguaje ? t("sourceLanguage", { language: mapa.lenguaje }) : t("sourceNoLanguage"));
+
+  const total = mapa.unidades.length;
+  const hechas = mapa.unidades.filter((u) => u.estado === "hecha").length;
+  const retosTotal = mapa.unidades.reduce((n, u) => n + u.retos.length, 0);
+  const retosOk = mapa.unidades.reduce((n, u) => n + u.retos.filter((r) => r.aprobado).length, 0);
+  $("mapa-progreso").style.width = `${total ? (100 * hechas) / total : 0}%`;
+  $("mapa-cuenta").textContent = t("mapCount", { done: hechas, total, passed: retosOk, challenges: retosTotal });
+  const next = nextUnit(mapa.unidades);
+  $("btn-continuar").hidden = !next;
+  $("mapa-pdf-falta").hidden = f.tipo !== "libro" || mapa.tiene_libro;
+  $("mapa-actual").textContent = next ? t("currentUnit", { number: next.numero, title: next.titulo }) : t("routeDone");
+
+  const debiles = $("mapa-debiles");
+  debiles.replaceChildren();
+  const d = mapa.debiles || { errores: [], temas: [] };
+  for (const e of d.errores) debiles.append(chipDebil(`${e.tipo} ×${e.veces}`));
+  for (const item of d.temas) debiles.append(chipDebil(t("topicFailures", { topic: item.tema, count: item.fallos })));
+  if (!debiles.children.length) debiles.append(Object.assign(document.createElement("span"),
+    { className: "nota", textContent: t("noWeakAreas") }));
+
+  // Se recuerda qué unidades estaban abiertas para no cerrarlas al repintar.
+  const abiertas = new Map([...$("mapa-unidades").querySelectorAll(".unidad-caja")]
+    .map((item) => [item.dataset.numero, item.open]));
+  const caja = $("mapa-unidades");
+  caja.replaceChildren();
+  let parte = null;
+  for (const u of mapa.unidades) {
+    if (u.parte && u.parte !== parte) {
+      parte = u.parte;
+      caja.append(Object.assign(document.createElement("div"), { className: "parte", textContent: parte }));
+    }
+    caja.append(tarjetaUnidad(u, abiertas.get(String(u.numero)) ?? (u.numero === next?.numero)));
+  }
+}
+
+function chipDebil(texto) {
+  return Object.assign(document.createElement("span"), { className: "debil", textContent: "⚠ " + texto });
+}
+
+function tarjetaUnidad(u, abierta) {
+  const div = document.createElement("div");
+  div.className = `unidad ${u.estado}` + (u.numero === mapa.actual ? " actual" : "");
+  div.dataset.numero = u.numero;
+  const ok = u.retos.filter((r) => r.aprobado).length;
+  const retosTxt = mapa.con_retos ? t("challengeCount", { passed: ok, total: u.retos.length }) : "";
+  div.innerHTML = `
+    <div class="unidad-num">${u.estado === "hecha" ? "✓" : u.numero}</div>
+    <details class="unidad-caja" data-numero="${u.numero}">
+      <summary class="unidad-cabeza">
+        <span class="unidad-titulo">${u.numero}. ${enLinea(u.titulo)}</span>
+        <span class="estado-chip ${u.estado}">${t(`status.${u.estado}`)}</span>
+        <span class="nota">${retosTxt}</span>
+      </summary>
+      <div class="unidad-cuerpo"></div>
+    </details>`;
+  const cuerpo = div.querySelector(".unidad-cuerpo");
+  div.querySelector("details").open = abierta;
+
+  if (u.resumen) cuerpo.append(Object.assign(document.createElement("p"), { innerHTML: enLinea(u.resumen) }));
+  const temas = document.createElement("div");
+  temas.className = "temas";
+  for (const t of u.temas) temas.append(Object.assign(document.createElement("span"), { className: "tema", textContent: t }));
+  cuerpo.append(temas);
+  if (u.practica.length) {
+    cuerpo.append(Object.assign(document.createElement("div"), {
+      className: "practica-libro", textContent: t("bookPractice", { projects: u.practica.join(" · ") }) }));
+  }
+  if (mapa.con_retos && u.retos.length) {
+    const lista = document.createElement("div");
+    lista.className = "unidad-retos";
+    for (const r of u.retos) {
+      const b = document.createElement("button");
+      b.className = "reto-enlace";
+      b.innerHTML = `<span class="${r.aprobado ? "marca-ok" : ""}">${r.aprobado ? "✓" : "○"}</span> ${enLinea(r.titulo)} <span class="nota">· ${t(`difficulty.${r.dificultad}`)}</span>`;
+      b.onclick = () => abrirReto(r.id);
+      lista.append(b);
+    }
+    cuerpo.append(lista);
+  }
+
+  const acciones = document.createElement("div");
+  acciones.className = "unidad-acciones";
+  const select = document.createElement("select");
+  select.setAttribute("aria-label", t("unitStatus"));
+  for (const status of UNIT_STATES) select.append(new Option(t(`status.${status}`), status, false, status === u.estado));
+  select.onchange = async () => {
+    await api(`/api/rutas/${encodeURIComponent(rutaId)}/unidades/${u.numero}`, { metodo: "POST", cuerpo: { estado: select.value } });
+    await cargarMapa();
+    await cargarRutas();
+  };
+  acciones.append(select);
+  // Primero leer, luego practicar: el lector junta el capítulo y una mesa de práctica.
+  const hasPage = mapa.tiene_libro && u.pagina;
+  if (canRead(u)) {
+    acciones.append(boton(hasPage ? t("readPage", { page: u.pagina }) : t("readUnit"),
+      "btn btn-pequeno", () => abrirLector(u.numero)));
+  }
+  if (mapa.con_retos) {
+    const pendiente = u.retos.find((r) => !r.aprobado);
+    if (pendiente) acciones.append(boton(t("practice"), "btn btn-pequeno btn-run", () => abrirReto(pendiente.id)));
+  }
+  cuerpo.append(acciones);
+  return div;
+}
+
+function boton(texto, clase, accion) {
+  const b = document.createElement("button");
+  b.className = clase;
+  b.textContent = texto;
+  b.onclick = accion;
+  return b;
+}
+
+function canRead(unit) {
+  return mapa.fuente.tipo === "libro" || unit.tiene_leccion || mapa.con_retos;
+}
+
+function continuePath() {
+  const unit = nextUnit(mapa.unidades);
+  if (!unit) return;
+  if (canRead(unit)) return abrirLector(unit.numero);
+  const card = $("mapa-unidades").querySelector(`details[data-numero="${unit.numero}"]`);
+  card.open = true;
+  card.querySelector("summary").focus();
+}
+
+// ---------- Lector: libro + mesa de práctica ----------
+async function abrirLector(numero, indice = null) {
+  const u = mapa.unidades.find((x) => x.numero === numero);
+  if (!u) return irAlMapa();
+  prepararRunner(mapa.con_retos ? mapa.lenguaje : null);
+  if (!lector || lector.unidad !== numero) {
+    lector = { unidad: numero, secciones: [], indice: null };
+    editorMesa.setValue(guardado.leer(`mesa:${rutaId}:${numero}`) ?? "");
+    editorMesa.clearHistory();
+    $("mesa-salida").textContent = "";
+    $("mesa-error").hidden = true;
+    chatMesa.abrir(`chat-mesa:${rutaId}:${numero}`);
+    const reading = lector;
+    await renderReading(u, reading);
+    if (lector !== reading) return;
+  }
+  pintarRetosLector();
+  if (indice !== null) irASeccion(indice);
+  history.replaceState(null, "", "#leer=" + numero);
+  document.title = `${u.titulo} · Dojo`;
+  mostrarVista("lector");
+  $("lector-titulo").focus();
+}
+
+async function renderReading(unit, reading, restore = null) {
+  const select = $("lector-seccion");
+  const article = $("lector-leccion");
+  const frame = $("lector-pdf");
+  const status = $("estado-reto-seccion");
+  reading.mode = mapa.tiene_libro && unit.pagina ? "pdf" : unit.tiene_leccion ? "lesson" : "empty";
+  reading.secciones = [];
+  reading.indice = null;
+  $("lector-titulo").textContent = `${unit.numero}. ${unit.titulo}`;
+  select.replaceChildren();
+  article.replaceChildren();
+  frame.hidden = reading.mode !== "pdf";
+  article.hidden = reading.mode !== "lesson";
+  $("lector-vacio").hidden = reading.mode !== "empty";
+  $("lector-pdf-falta").hidden = mapa.fuente.tipo !== "libro" || mapa.tiene_libro;
+  $("lector-sin-leccion").hidden = !$("lector-pdf-falta").hidden;
+  $("lector-practicar").hidden = !mapa.con_retos;
+  document.querySelector(".lector").classList.toggle("sin-mesa", !mapa.con_retos);
+  document.querySelector(".lector-mesa").hidden = !mapa.con_retos;
+  $("btn-reto-seccion").hidden = !mapa.con_retos || reading.mode === "empty";
+  $("reto-seccion-dificultad").hidden = $("btn-reto-seccion").hidden;
+  status.textContent = "";
+  for (const id of ["lector-seccion", "lector-anterior", "lector-siguiente"]) $(id).disabled = true;
+  if (frame.hidden) frame.removeAttribute("src");
+  if (reading.mode === "pdf") {
+    if (restore === null || !frame.getAttribute("src")) frame.src = urlLibro(unit.pagina);
+    select.append(new Option(t("chapterStart", { page: unit.pagina }), ""));
+    status.textContent = t("readingSections");
+  } else if (reading.mode === "lesson") {
+    select.append(new Option(t("lessonStart"), ""));
+  }
+  const base = `/api/rutas/${encodeURIComponent(rutaId)}/unidades/`;
+  try {
+    if (reading.mode === "pdf") {
+      const sections = await api(`${base}${unit.numero}/secciones`);
+      if (lector !== reading) return;
+      reading.secciones = sections;
+      for (const sec of sections) {
+        select.append(new Option(t("sectionPage", { title: sec.titulo, page: sec.pagina }), sec.indice));
+      }
+    } else if (reading.mode === "lesson") {
+      const lesson = await api(`${base}${encodeURIComponent(unit.id)}/leccion`);
+      if (lector !== reading) return;
+      const markdown = lesson.markdown.replace(/^<!-- Copyright Joshua Garcia Nieves \(Y0shm4st3r\)\nEscrito con Codex -->\n/, "");
+      article.innerHTML = aHtml(markdown, { runnable: mapa.lenguaje });
+      if (lesson.traduccion_faltante) {
+        const note = document.createElement("p");
+        note.className = "nota";
+        note.textContent = t("missingTranslation");
+        article.prepend(note);
+      }
+      reading.secciones = [...article.querySelectorAll("h2")].map((heading, indice) => {
+        select.append(new Option(heading.textContent, indice));
+        return { titulo: heading.textContent, heading };
+      });
+      for (const block of article.querySelectorAll("[data-run-example]")) {
+        block.after(boton(t("tryAtDesk"), "btn btn-pequeno", () => {
+          editorMesa.setValue(block.textContent);
+          editorMesa.focus();
+        }));
+      }
+    }
+    status.textContent = reading.secciones.length && mapa.con_retos ? t("sectionHelp") : "";
+    if (restore !== null) irASeccion(restore);
+  } catch (error) {
+    if (lector === reading) status.textContent = error.message;
+  }
+  for (const id of ["lector-seccion", "lector-anterior", "lector-siguiente"]) {
+    $(id).disabled = !reading.secciones.length;
+  }
+}
+
+function urlLibro(pagina) {
+  // La consulta ?p= obliga al visor a recargar; #page= es la página donde abre.
+  return `/api/rutas/${encodeURIComponent(rutaId)}/libro?p=${pagina}#page=${pagina}&navpanes=0`;
+}
+
+function irASeccion(indice) {
+  const sec = lector.secciones[indice];
+  if (!sec) return;
+  lector.indice = indice;
+  $("lector-seccion").value = String(indice);
+  if (sec.heading) sec.heading.scrollIntoView({ block: "start" });
+  else $("lector-pdf").src = urlLibro(sec.pagina);
+}
+
+function moverSeccion(paso) {
+  if (!lector || !lector.secciones.length) return;
+  const actual = lector.indice ?? -1;
+  irASeccion(Math.min(Math.max(actual + paso, 0), lector.secciones.length - 1));
+}
+
+function pintarRetosLector() {
+  const caja = $("lector-retos");
+  caja.replaceChildren();
+  const u = mapa.unidades.find((x) => x.numero === lector.unidad);
+  if (!u || !u.retos.length) {
+    caja.append(Object.assign(document.createElement("span"), { className: "nota",
+      textContent: t("noUnitChallenges") }));
+    return;
+  }
+  for (const r of u.retos) {
+    const b = document.createElement("button");
+    b.className = "reto-enlace";
+    b.innerHTML = `<span class="${r.aprobado ? "marca-ok" : ""}">${r.aprobado ? "✓" : "○"}</span> ${enLinea(r.titulo)} <span class="nota">· ${t(`difficulty.${r.dificultad}`)}</span>`;
+    b.onclick = () => abrirReto(r.id);
+    caja.append(b);
+  }
+}
+
+async function ejecutarMesa() {
+  if (!runner || !runner.listo || corriendo || !lector) return;
+  corriendo = true;
+  updateRunControls();
+  $("mesa-error").hidden = true;
+  $("mesa-salida").textContent = t("running");
+  const active = runner;
+  const reading = lector;
+  const entrada = $("mesa-entrada").value.split("\n").filter((l, i, todo) => l !== "" || i < todo.length - 1);
+  try {
+    const r = await active.correr(editorMesa.getValue(), entrada);
+    if (runner !== active || lector !== reading) return;
+    lector.ultimo = { entrada: entrada.join(", "), salida: r.salida, error: (r.stderr || "") + (r.error || "") };
+    $("mesa-salida").textContent = r.salida || t("noStdout");
+    $("mesa-error").hidden = !lector.ultimo.error;
+    $("mesa-error").textContent = lector.ultimo.error + (r.cortada ? t("truncated") : "");
+  } catch (error) {
+    if (runner === active && lector === reading) {
+      $("mesa-salida").textContent = "";
+      $("mesa-error").textContent = error.message;
+      $("mesa-error").hidden = false;
+    }
+  } finally {
+    corriendo = false;
+    updateRunControls();
+  }
+}
+
+// Chat de la mesa: la IA ve la sección elegida, el código y la última salida.
+const chatMesa = new Chat({
+  lista: $("mesa-chat-lista"),
+  entrada: $("mesa-pregunta"),
+  boton: $("btn-mesa-ayuda"),
+  beforeSend: requireAI,
+  async enviar(pregunta, historial) {
+    if (!lector) throw localizedError("openUnit");
+    const ultimo = lector.ultimo || {};
+    const datos = await api("/api/ayuda-libre", { metodo: "POST", cuerpo: {
+      ruta_id: rutaId, unidad: lector.unidad, seccion: lector.mode === "pdf" ? lector.indice : null,
+      codigo: editorMesa.getValue(), entrada: ultimo.entrada || "", salida: ultimo.salida || "",
+      error: ultimo.error || "", pregunta, historial } });
+    return datos.respuesta;
+  },
+});
+
+async function retoDeSeccion() {
+  if (!requireAI() || !lector) return;
+  if (lector.indice === null) {
+    $("estado-reto-seccion").textContent = t("pickSection");
+    return;
+  }
+  const sec = lector.secciones[lector.indice];
+  const botonEl = $("btn-reto-seccion");
+  botonEl.disabled = true;
+  const inicio = Date.now();
+  const reloj = setInterval(() => {
+    $("estado-reto-seccion").textContent = t("writingSection", { title: sec.titulo, seconds: elapsed(inicio) });
+  }, 1000);
+  try {
+    const datos = await api("/api/generar", { metodo: "POST", cuerpo: {
+      ruta_id: rutaId, unidad: lector.unidad, seccion: lector.mode === "pdf" ? lector.indice : null,
+      tema: lector.mode === "lesson" ? sec.titulo.slice(0, 100) : "",
+      dificultad: $("reto-seccion-dificultad").value } });
+    await cargarMapa();
+    await cargarRetos();
+    pintarRetosLector();
+    $("estado-reto-seccion").textContent = t("createdChallenge", { title: datos.titulo });
+    await abrirReto(datos.id);
+  } catch (e) {
+    $("estado-reto-seccion").textContent = String(e.message || e);
+  } finally {
+    clearInterval(reloj);
+    botonEl.disabled = false;
+  }
+}
+
+// ---------- Retos ----------
+async function cargarRetos() {
+  retos = await api("/api/retos?ruta=" + encodeURIComponent(rutaId));
+  llenarSelector();
+}
+
+function llenarSelector() {
+  const selector = $("selector");
+  selector.replaceChildren(new Option(t("chooseChallenge"), ""));
+  let unidad = null;
+  let grupo = null;
+  for (const r of retos) {
+    if (!grupo || r.unidad !== unidad) {
+      unidad = r.unidad;
+      const u = mapa && mapa.unidades.find((x) => x.numero === unidad);
+      grupo = document.createElement("optgroup");
+      grupo.label = t("unitNumber", { number: unidad, title: u ? ": " + u.titulo : "" });
+      selector.append(grupo);
+    }
+    grupo.append(new Option((r.aprobado ? "✓ " : "") + r.titulo, r.id));
+  }
+  selector.value = reto && retos.some((r) => r.id === reto.id) ? reto.id : "";
+  selector.hidden = !mapa?.con_retos;
+  selector.disabled = !retos.length;
+  $("btn-generar").hidden = !mapa?.con_retos || !mapa.unidades.length;
+  $("practica-barra").hidden = !mapa?.con_retos;
+}
+
+function showPractice(challenge = null) {
+  $("practica-vacia").hidden = Boolean(challenge);
+  for (const item of document.querySelectorAll("#vista-practica > .leccion, #vista-practica > .trabajo")) {
+    item.hidden = !challenge;
+  }
+  if (!challenge) {
+    $("practica-aviso").textContent = t(retos.length ? "challengeRequired"
+      : mapa.con_retos ? "noChallenges" : "noPracticeLanguage");
+    history.replaceState(null, "", "#practicar");
+    document.title = t("practice") + " · Dojo";
+    mostrarVista("practica");
+    $("practica-titulo-vacio").focus();
+  }
+}
+
+async function irAPractica() {
+  if (reto?.ruta === rutaId) {
+    await prepararRunner(reto.lenguaje);
+    history.replaceState(null, "", "#reto=" + encodeURIComponent(reto.id));
+    document.title = reto.titulo + " · Dojo";
+    mostrarVista("practica");
+    $("titulo").focus();
+  } else {
+    showPractice();
+  }
+}
+
+async function tryChallenge() {
+  if (rutaId !== "python-start") await cambiarRuta("python-start", { vista: "ninguna" });
+  const first = mapa.unidades.flatMap((unit) => unit.retos).find((challenge) => !challenge.aprobado) || retos[0];
+  if (first) await abrirReto(first.id);
+  else await irAPractica();
+}
+
+async function abrirReto(id) {
+  let challenge;
+  try {
+    challenge = await api("/api/retos/" + encodeURIComponent(id));
+  } catch {
+    irAlMapa();
+    return;
+  }
+  if (challenge.ruta !== rutaId) await cambiarRuta(challenge.ruta, { vista: "ninguna" });
+  reto = challenge;
+  await prepararRunner(reto.lenguaje);
+  showPractice(reto);
+  history.replaceState(null, "", "#reto=" + encodeURIComponent(reto.id));
+  $("selector").value = reto.id;
+  renderChallenge();
+
+  resultados = null;
+  casoVisto = 0;
+  codigoAprobado = null;
+  $("btn-volver-libro").hidden = !(lector && lector.unidad === reto.unidad && reto.ruta === rutaId);
+  mostrarVista("practica");
+  const guardadoCodigo = guardado.leer("codigo:" + reto.id);
+  editor.setValue(guardadoCodigo !== null ? guardadoCodigo : reto.codigo_inicial);
+  editor.clearHistory();
+  editor.focus();
+
+  $("nivel").value = guardado.leer("nivel:" + reto.id) || "1";
+  chatReto.abrir("chat:" + reto.id);
+  mostrarPanel("panel-resultado");
+  ponerEstadoRun(reto.casos.length > 1
+    ? t("runCases", { count: reto.casos.length })
+    : t("runPrompt"), "");
+  pintarChips();
+  pintarCaso();
+}
+
+function renderChallenge(revealed = 0) {
+  document.title = reto.titulo + " · Dojo";
+  $("titulo").textContent = reto.titulo;
+  const dif = $("chip-dificultad");
+  dif.textContent = t(`difficulty.${reto.dificultad}`);
+  dif.className = "chip " + reto.dificultad;
+  $("chip-capitulo").textContent = t("unitNumber", { number: reto.unidad, title: reto.unidad_titulo ? ": " + reto.unidad_titulo : "" });
+  $("chip-tema").textContent = reto.tema;
+  $("lenguaje-editor").textContent = reto.lenguaje === "python" ? "Python" : reto.lenguaje;
+  $("enunciado").innerHTML = aHtml(reto.enunciado);   // aHtml escapa el texto
+
+  // Pistas: botones que se revelan de una en una.
+  const pistas = $("pistas");
+  pistas.replaceChildren();
+  reto.pistas.forEach((texto, i) => {
+    const b = document.createElement("button");
+    b.className = "pista";
+    b.innerHTML = `${t("hintNumber", { number: i + 1 })}<small>${t("revealHint")}</small>`;
+    b.disabled = i > revealed;
+    b.onclick = () => {
+      b.innerHTML = `${t("hintNumber", { number: i + 1 })}<small>${enLinea(texto)}</small>`;
+      b.classList.add("revelada");
+      b.onclick = null;
+      if (pistas.children[i + 1]) pistas.children[i + 1].disabled = false;
+    };
+    pistas.append(b);
+    if (i < revealed) b.onclick();
+  });
+  if (!reto.pistas.length) pistas.textContent = t("noHints");
+
+}
+
+// ---------- Run ----------
+async function ejecutar() {
+  if (!runner || !runner.listo || corriendo || !reto) return;
+  corriendo = true;
+  mostrarPanel("panel-resultado");
+  updateRunControls();
+  const codigo = editor.getValue();
+  const active = runner;
+  const challenge = reto;
+  const total = challenge.casos.length;
+  let lista = [];
+  try {
+    if (active.correrCasos) {
+      ponerEstadoRun(t("rustCompiling"), "");
+      lista = await active.correrCasos(codigo, challenge.casos.map(({ entrada }) => ({ entrada })));
+    } else {
+      for (let i = 0; i < total; i++) {
+        ponerEstadoRun(total > 1 ? t("runningCase", { number: i + 1, total }) : t("running"), "");
+        lista.push(await active.correr(codigo, challenge.casos[i].entrada));
+        if (runner !== active || reto?.id !== challenge.id) return;
+      }
+    }
+  } catch (error) {
+    if (runner === active && reto?.id === challenge.id) {
+      resultados = null;
+      pintarChips();
+      pintarCaso();
+      ponerEstadoRun(t("runUnavailable"), "mal");
+      $("error").textContent = error.message;
+      $("error").hidden = false;
+    }
+    return;
+  } finally {
+    corriendo = false;
+    updateRunControls();
+  }
+  if (runner === active && reto?.id === challenge.id) mostrarResultados(lista);
+}
+
+function mostrarResultados(lista) {
+  // Se guarda la comparación de cada caso junto a su resultado.
+  resultados = lista.map((r, i) => ({ ...r, comparacion: comparar(r.salida, reto.casos[i].salida_esperada) }));
+  const pasa = (r) => !r.error && r.comparacion.iguales;
+  const aprobados = resultados.filter(pasa).length;
+  const primeroMal = resultados.findIndex((r) => !pasa(r));
+  casoVisto = primeroMal === -1 ? 0 : primeroMal;
+  pintarChips();
+  pintarCaso();
+
+  if (primeroMal === -1) {
+    codigoAprobado = editor.getValue();
+  } else {
+    codigoAprobado = null;
+  }
+  $("btn-revisar").disabled = ai.disponible && codigoAprobado === null;
+  paintRunSummary();
+  guardarIntento(aprobados, resultados.length, primeroMal === -1 ? "" : (resultados[primeroMal].error || ""));
+}
+
+function paintRunSummary() {
+  if (!resultados) {
+    ponerEstadoRun(reto.casos.length > 1 ? t("runCases", { count: reto.casos.length }) : t("runPrompt"), "");
+    return;
+  }
+  const failed = resultados.findIndex((item) => item.error || !item.comparacion.iguales);
+  const aprobados = resultados.filter((item) => !item.error && item.comparacion.iguales).length;
+  const total = resultados.length;
+  const deCasos = total > 1 ? t("casesCount", { passed: aprobados, total }) : "";
+  if (failed === -1) {
+    ponerEstadoRun(t("correct") + deCasos, "ok");
+  } else {
+    const r = resultados[failed];
+    const caso = total > 1 ? t("casePrefix", { number: failed + 1 }) : "";
+    ponerEstadoRun(r.agotado
+      ? t("runTimedOut", { case: caso, count: deCasos })
+      : r.error
+      ? t("runError", { case: caso, count: deCasos })
+      : t("wrongOutput", { case: caso, line: r.comparacion.primeraDiferente, count: deCasos }), "mal");
+  }
+}
+
+// El intento va a SQLite: de ahí salen el progreso y los puntos débiles.
+async function guardarIntento(casosOk, casosTotal, error) {
+  try {
+    const r = await api("/api/intentos", { metodo: "POST",
+      cuerpo: { reto_id: reto.id, casos_ok: casosOk, casos_total: casosTotal, error } });
+    if (r.aprobado) {
+      const corto = retos.find((x) => x.id === reto.id);
+      if (corto && !corto.aprobado) { corto.aprobado = true; llenarSelector(); }
+    }
+    await cargarMapa();   // estado de la unidad, retos aprobados, puntos débiles
+  } catch { /* si falla, no se pierde el Run; sólo el registro */ }
+}
+
+// Chips "Caso 1 ✓  Caso 2 ✗" para cambiar de caso (sólo si hay más de uno).
+function pintarChips() {
+  const caja = $("chips-casos");
+  caja.replaceChildren();
+  if (reto.casos.length < 2) return;
+  reto.casos.forEach((_, i) => {
+    const b = document.createElement("button");
+    const r = resultados && resultados[i];
+    const ok = r && !r.error && r.comparacion && r.comparacion.iguales;
+    b.className = "chip-caso" + (r ? (ok ? " ok" : " mal") : "") + (i === casoVisto ? " activo" : "");
+    b.textContent = t("caseLabel", { number: i + 1 }) + (r ? (ok ? " ✓" : " ✗") : "");
+    b.onclick = () => { casoVisto = i; pintarChips(); pintarCaso(); };
+    caja.append(b);
+  });
+}
+
+// Muestra entrada, error y las dos columnas del caso elegido.
+function pintarCaso() {
+  const caso = reto.casos[casoVisto];
+  const entrada = $("entrada-caso");
+  entrada.hidden = !caso.entrada.length;
+  const label = reto.lenguaje === "rust" ? t("stdin") : t("inputReceives");
+  entrada.innerHTML = label + caso.entrada.map((e) => `<code>${enLinea(e)}</code>`).join(", ");
+
+  const r = resultados && resultados[casoVisto];
+  const errorEl = $("error");
+  const textoError = r ? (r.stderr || "") + (r.error || "") : "";
+  errorEl.hidden = !textoError;
+  errorEl.textContent = textoError + (r && r.cortada ? t("truncated") : "");
+  pintarSalidas(r ? r.salida : "", caso.salida_esperada);
+  if (!r) $("salida-tuya").replaceChildren();   // antes del primer Run, sólo lo esperado
+}
+
+function ponerEstadoRun(texto, clase) {
+  const el = $("estado-run");
+  el.textContent = texto;
+  el.className = "estado-run " + clase;
+}
+
+// Pinta las dos columnas línea por línea y marca en rojo las distintas.
+function pintarSalidas(obtenida, esperada) {
+  const r = comparar(obtenida, esperada);
+  const tuya = $("salida-tuya");
+  const suya = $("salida-esperada");
+  tuya.replaceChildren();
+  suya.replaceChildren();
+  for (const fila of r.filas) {
+    tuya.append(linea(fila.obtenida, fila.igual));
+    suya.append(linea(fila.esperada, true));
+  }
+  if (!r.filas.length) suya.append(linea(t("noExpectedOutput"), true));
+  return r;
+}
+
+function linea(texto, igual) {
+  const div = document.createElement("div");
+  div.className = "linea" + (igual ? "" : " distinta") + (texto === null ? " falta" : "");
+  div.textContent = texto === null ? t("missingLine") : texto;
+  return div;
+}
+
+// ---------- IA: chat de Ask AI y Revisar ----------
+// Un chat por reto. Cada mensaje manda el código, el caso y la salida de
+// ahora mismo más la conversación anterior, así puedes seguir el hilo.
+function contextoReto() {
+  const r = resultados && resultados[casoVisto];
+  return {
+    reto_id: reto.id,
+    codigo: editor.getValue(),
+    caso: casoVisto + 1,
+    salida: r ? r.salida : "",
+    error: r ? (r.stderr || "") + (r.error || "") : "",
+    nivel: Number($("nivel").value),
+  };
+}
+
+const chatReto = new Chat({
+  lista: $("chat-lista"),
+  entrada: $("chat-entrada"),
+  boton: $("btn-chat-enviar"),
+  beforeSend: requireAI,
+  async enviar(pregunta, historial) {
+    if (!reto) throw localizedError("challengeRequired");
+    const datos = await api("/api/ayuda", { metodo: "POST", cuerpo: { ...contextoReto(), pregunta, historial } });
+    return datos.pista;
+  },
+});
+
+// Ask AI abre el chat. Si todavía no hay conversación, pide la primera pista.
+function abrirChat() {
+  if (!requireAI() || !reto) return;
+  mostrarPanel("panel-ayuda");
+  if (!chatReto.mensajes.length && !chatReto.ocupado) pedirPista();
+  else $("chat-entrada").focus();
+}
+
+async function pedirPista() {
+  if (!requireAI() || !reto) return;
+  mostrarPanel("panel-ayuda");
+  const nivel = Number($("nivel").value);
+  const ok = await chatReto.mandar(t("requestHint", { level: nivel }), {
+    etiqueta: { key: "hintLabel", values: { level: nivel } },
+    enviar: async (_texto, historial) => {
+      const datos = await api("/api/ayuda", { metodo: "POST",
+        cuerpo: { ...contextoReto(), nivel, pregunta: "", historial } });
+      return datos.pista;
+    },
+  });
+  if (ok && reto) {
+    $("nivel").value = String(Math.min(3, nivel + 1));
+    guardado.escribir("nivel:" + reto.id, $("nivel").value);
+  }
+  $("chat-entrada").focus();
+}
+
+// Revisar entra en el mismo chat: después puedes preguntar sobre la revisión.
+async function pedirRevision() {
+  if (!requireAI() || !reto || editor.getValue() !== codigoAprobado) return;
+  mostrarPanel("panel-ayuda");
+  $("btn-revisar").disabled = true;
+  const codigo = codigoAprobado;
+  await chatReto.mandar(t("reviewRequest"), {
+    etiqueta: { key: "review" },
+    clase: "revision",
+    enviar: async () => (await api("/api/revisar", { metodo: "POST",
+      cuerpo: { reto_id: reto.id, codigo } })).revision,
+  });
+  $("btn-revisar").disabled = ai.disponible && editor.getValue() !== codigoAprobado;
+}
+
+// ---------- Generar reto ----------
+function abrirGenerador() {
+  if (!mapa?.unidades.length || !requireAI()) return;
+  const select = $("gen-unidad");
+  renderGenerationUnits();
+  select.value = String(reto?.unidad ?? mapa.actual ?? mapa.unidades[0].numero);
+  $("gen-estado").textContent = "";
+  $("dialogo-generar").hidden = false;
+}
+
+function renderGenerationUnits() {
+  const select = $("gen-unidad");
+  const selection = select.value;
+  select.replaceChildren(...mapa.unidades.map((unit) =>
+    new Option(`${unit.numero}. ${unit.titulo}`, unit.numero)));
+  if (selection) select.value = selection;
+}
+
+async function generarReto(evento) {
+  evento.preventDefault();
+  if (!requireAI()) return;
+  $("gen-ok").disabled = true;
+  $("gen-cancelar").disabled = true;
+  const inicio = Date.now();
+  const reloj = setInterval(() => {
+    $("gen-estado").textContent = t("writingChallenge", { seconds: elapsed(inicio) });
+  }, 1000);
+  try {
+    const datos = await api("/api/generar", { metodo: "POST", cuerpo: {
+      ruta_id: rutaId, unidad: Number($("gen-unidad").value),
+      tema: $("gen-tema").value, dificultad: $("gen-dificultad").value } });
+    $("dialogo-generar").hidden = true;
+    $("gen-tema").value = "";
+    await cargarMapa();
+    await cargarRetos();
+    await abrirReto(datos.id);
+    $("gen-estado").textContent = "";
+  } catch (e) {
+    $("gen-estado").textContent = String(e.message || e);
+  } finally {
+    clearInterval(reloj);
+    $("gen-ok").disabled = false;
+    $("gen-cancelar").disabled = false;
+  }
+}
+
+// ---------- Nueva ruta ----------
+let modoRuta = "libro";
+
+async function abrirNuevaRuta() {
+  const lenguajes = await api("/api/lenguajes");
+  const select = $("ruta-lenguaje");
+  select.replaceChildren(new Option(t("noLanguage"), ""));
+  for (const l of lenguajes) {
+    const o = new Option(l.nombre + (l.disponible ? "" : t("runnerUnavailable")), l.id, false, l.id === "python");
+    o.disabled = !l.disponible;
+    o.dataset.languageName = l.nombre;
+    select.append(o);
+  }
+  $("ruta-estado").textContent = "";
+  $("dialogo-ruta").hidden = false;
+}
+
+function cambiarModoRuta(modo) {
+  modoRuta = modo;
+  for (const p of document.querySelectorAll(".pestana-ruta")) p.classList.toggle("activa", p.dataset.modo === modo);
+  $("ruta-libro").hidden = modo !== "libro";
+  $("ruta-ia").hidden = modo !== "ia";
+}
+
+async function crearRuta(evento) {
+  evento.preventDefault();
+  if (!requireAI()) return;
+  const lenguaje = $("ruta-lenguaje").value;
+  let peticion;
+  if (modoRuta === "libro") {
+    const archivo = $("ruta-pdf").files[0];
+    if (!archivo) { $("ruta-estado").textContent = t("choosePdf"); return; }
+    const consulta = new URLSearchParams({ lenguaje, titulo: $("ruta-titulo").value });
+    peticion = () => api("/api/rutas/libro?" + consulta, { metodo: "POST", crudo: archivo, tipo: "application/pdf" });
+  } else {
+    const tema = $("ruta-tema").value.trim();
+    if (tema.length < 2) { $("ruta-estado").textContent = t("enterTopic"); return; }
+    peticion = () => api("/api/rutas/ia", { metodo: "POST", cuerpo: {
+      tema, nivel: $("ruta-nivel").value, objetivo: $("ruta-objetivo").value, lenguaje } });
+  }
+  $("ruta-ok").disabled = true;
+  $("ruta-cancelar").disabled = true;
+  const inicio = Date.now();
+  const reloj = setInterval(() => {
+    $("ruta-estado").textContent = t("creatingRoute", { seconds: elapsed(inicio) });
+  }, 1000);
+  try {
+    const nueva = await peticion();
+    $("dialogo-ruta").hidden = true;
+    await cargarRutas();
+    await cambiarRuta(nueva.id);
+  } catch (e) {
+    $("ruta-estado").textContent = String(e.message || e);
+  } finally {
+    clearInterval(reloj);
+    $("ruta-ok").disabled = false;
+    $("ruta-cancelar").disabled = false;
+  }
+}
+
+// ---------- Pestañas, botones y diálogos ----------
+function mostrarPanel(id) {
+  for (const p of document.querySelectorAll(".pestana")) p.classList.toggle("activa", p.dataset.panel === id);
+  for (const panel of document.querySelectorAll(".panel")) panel.hidden = panel.id !== id;
+  document.querySelector(".trabajo").classList.toggle("chat-abierto", id === "panel-ayuda");
+  if (id === "panel-ayuda") requestAnimationFrame(() => { editor.refresh(); chatReto.bajar(); });
+  else editor.refresh();
+}
+for (const p of document.querySelectorAll(".pestana")) p.onclick = () => mostrarPanel(p.dataset.panel);
+for (const p of document.querySelectorAll(".pestana-ruta")) p.onclick = () => cambiarModoRuta(p.dataset.modo);
+
+const shortcutDialog = $("dialogo-atajos");
+function openShortcuts() {
+  if (shortcutDialog.open || document.querySelector(".dialogo-fondo:not([hidden])")) return;
+  shortcutDialog.showModal();
+}
+$("btn-atajos").onclick = openShortcuts;
+document.addEventListener("keydown", (event) => {
+  if (!isShortcutHelp(event) || shortcutDialog.open) return;
+  openShortcuts();
+  if (shortcutDialog.open) event.preventDefault();
+});
+
+$("btn-continuar").onclick = continuePath;
+$("btn-leer").onclick = () => abrirLector(lector?.unidad ?? mapa.actual ?? mapa.unidades[0].numero);
+$("btn-practicar").onclick = irAPractica;
+$("btn-probar-reto").onclick = tryChallenge;
+$("btn-bienvenida-python").onclick = () => cambiarRuta("python-start");
+$("btn-bienvenida-rust").onclick = () => cambiarRuta("rust-start");
+$("btn-bienvenida-ia").onclick = openAISettings;
+$("btn-reintentar").onclick = retryRunner;
+$("btn-mesa-reintentar").onclick = retryRunner;
+$("btn-run").onclick = ejecutar;
+$("btn-mesa-run").onclick = ejecutarMesa;
+$("btn-mesa-chat-nuevo").onclick = () => chatMesa.vaciar();
+$("btn-reto-seccion").onclick = retoDeSeccion;
+$("lector-mapa").onclick = () => irAlMapa();
+$("lector-anterior").onclick = () => moverSeccion(-1);
+$("lector-siguiente").onclick = () => moverSeccion(1);
+$("lector-seccion").onchange = (e) => {
+  if (e.target.value === "") {
+    lector.indice = null;
+    if (lector.mode === "lesson") $("lector-leccion").scrollTop = 0;
+    else $("lector-pdf").src = urlLibro(mapa.unidades.find((x) => x.numero === lector.unidad).pagina);
+  } else {
+    irASeccion(Number(e.target.value));
+  }
+};
+$("lector-practicar").onclick = () => editorMesa.focus();
+$("btn-volver-libro").onclick = () => { if (lector) abrirLector(lector.unidad); };
+$("btn-ayuda").onclick = abrirChat;
+$("btn-pista").onclick = pedirPista;
+$("btn-chat-nuevo").onclick = () => {
+  chatReto.vaciar();
+  if (reto) { $("nivel").value = "1"; guardado.borrar("nivel:" + reto.id); }
+};
+$("btn-revisar").onclick = pedirRevision;
+$("btn-reiniciar").onclick = () => { $("dialogo").hidden = false; };
+$("dialogo-no").onclick = () => { $("dialogo").hidden = true; };
+$("dialogo-si").onclick = () => {
+  $("dialogo").hidden = true;
+  guardado.borrar("codigo:" + reto.id);
+  editor.setValue(reto.codigo_inicial);
+};
+$("btn-generar").onclick = () => abrirGenerador();
+$("gen-cancelar").onclick = () => { $("dialogo-generar").hidden = true; };
+$("form-generar").onsubmit = generarReto;
+$("btn-mapa").onclick = () => { if (mapa) irAlMapa(); };
+$("btn-config-ia").onclick = openAISettings;
+$("btn-nueva-ruta").onclick = abrirNuevaRuta;
+$("btn-vacia-nueva").onclick = abrirNuevaRuta;
+$("ruta-cancelar").onclick = () => { $("dialogo-ruta").hidden = true; };
+$("form-ruta").onsubmit = crearRuta;
+$("selector").onchange = (e) => { if (e.target.value) abrirReto(e.target.value); };
+$("selector-ruta").onchange = (e) => cambiarRuta(e.target.value);
+
+async function refreshLanguage() {
+  renderAIButtons();
+  wizard.render();
+  pintarBotonAutocompletar();
+  setRunnerStatus(...runnerStatus);
+  renderWelcome();
+  editor.getInputField().setAttribute("aria-label", t("codeEditor"));
+  editorMesa.getInputField().setAttribute("aria-label", t("codeEditor"));
+  chatMesa.pintar();
+  chatReto.pintar();
+  const languages = $("ruta-lenguaje").options;
+  if (languages.length) {
+    languages[0].textContent = t("noLanguage");
+    for (const option of [...languages].slice(1)) {
+      option.textContent = option.dataset.languageName + (option.disabled ? t("runnerUnavailable") : "");
+    }
+  }
+  await cargarRutas();
+  if (!rutaId) return;
+
+  await cargarMapa();
+  await cargarRetos();
+  if (!$("dialogo-generar").hidden) renderGenerationUnits();
+  if (lector) {
+    const unit = mapa.unidades.find((item) => item.numero === lector.unidad);
+    const reading = lector;
+    if (unit) {
+      await renderReading(unit, reading, reading.indice);
+      if (lector === reading) {
+        pintarRetosLector();
+        if (currentView === "lector") document.title = unit.titulo + " · Dojo";
+        if (reading.ultimo && !corriendo) {
+          $("mesa-salida").textContent = reading.ultimo.salida || t("noStdout");
+        }
+      }
+    }
+  }
+  if (currentView === "practica" && reto) {
+    const id = reto.id;
+    const translated = await api("/api/retos/" + encodeURIComponent(id));
+    if (currentView === "practica" && reto?.id === id) {
+      reto = translated;
+      renderChallenge($("pistas").querySelectorAll(".revelada").length);
+      pintarChips();
+      pintarCaso();
+      if (!corriendo) paintRunSummary();
+    }
+  } else if (currentView === "practica") {
+    showPractice();
+  } else if (currentView === "mapa") {
+    document.title = mapa.titulo + " · Dojo";
+  }
+}
+
+const languagePicker = $("selector-idioma");
+language = (await api("/api/perfil?browser_lang=" + browserLanguage(navigator.language))).idioma;
+setMessages(await loadMessages(language));
+translatePage(language);
+editor.getInputField().setAttribute("aria-label", t("codeEditor"));
+editorMesa.getInputField().setAttribute("aria-label", t("codeEditor"));
+languagePicker.value = language;
+pintarBotonAutocompletar();
+
+languagePicker.onchange = async () => {
+  const nextLanguage = languagePicker.value;
+  const status = $("estado-idioma");
+  languagePicker.disabled = true;
+  status.textContent = "";
+  try {
+    const dictionary = await loadMessages(nextLanguage);
+    await api("/api/perfil", { metodo: "POST", cuerpo: { idioma: nextLanguage } });
+    language = nextLanguage;
+    setMessages(dictionary);
+    translatePage(language);
+    await refreshLanguage();
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    languagePicker.value = language;
+    languagePicker.disabled = false;
+  }
+};
+
+// ---------- Arranque ----------
+renderAIButtons();
+refreshAI().catch(() => {});
+const activa = await cargarRutas();
+if (activa) await cambiarRuta(activa, { vista: "ninguna" });
+updateNavigation();
+const hash = location.hash.slice(1);
+if (activa && hash.startsWith("reto=")) {
+  await abrirReto(decodeURIComponent(hash.slice(5)));
+} else if (activa && hash.startsWith("leer=")) {
+  await abrirLector(Number(hash.slice(5)));
+} else if (activa && hash === "practicar") {
+  await irAPractica();
+} else if (activa && (hash === "mapa" || !showWelcome({
+  map: mapa, routes: rutas, visited: guardado.leer("visited"),
+}))) {
+  irAlMapa();
+} else {
+  renderWelcome();
+  mostrarVista("vacia");
+  refreshEnvironment();
+}

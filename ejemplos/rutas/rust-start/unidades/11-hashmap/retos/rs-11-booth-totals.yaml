@@ -1,0 +1,124 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-11-booth-totals
+titulo:
+  es: Totales por puesto
+  en: Booth totals
+tema:
+  es: HashMap, funciones, parseo y orden numérico
+  en: HashMap, functions, parsing, and numeric order
+dificultad: dificil
+enunciado:
+  es: |
+    1. Lee hasta el fin de la entrada pares de líneas. Cada par contiene el número de puesto (entero de 0 a 20) y el ajuste a sus existencias (entero de -20 a 20), en ese orden.
+    2. Usa un HashMap para acumular los ajustes por puesto. Incluye todo puesto que aparezca, también si su total es cero o negativo.
+    3. Imprime una línea por puesto en orden numérico ascendente: número, un espacio y total. Con cero pares, no imprimas nada.
+  en: |
+    1. Read pairs of lines until end of input. Each pair contains a booth number (integer from 0 to 20) and its stock adjustment (integer from -20 to 20), in that order.
+    2. Use a HashMap to add adjustments by booth. Include every booth mentioned, even if its total is zero or negative.
+    3. Print one line per booth in ascending numeric order: booth number, one space, and total. For zero pairs, print nothing.
+pistas:
+  es:
+  - Una clave puede existir con cualquier total, incluso cero.
+  - Lee la segunda línea del par antes de actualizar el mapa.
+  - Ordena las claves como números, de modo que 2 vaya antes que 10.
+  en:
+  - An existing key can have any total, including zero.
+  - Read the second line of a pair before updating the map.
+  - Sort keys numerically so 2 comes before 10.
+casos:
+- entrada: []
+  salida_esperada: ''
+- entrada:
+  - '10'
+  - '2'
+  - '2'
+  - '5'
+  - '10'
+  - '-2'
+  salida_esperada: |
+    2 5
+    10 0
+- entrada:
+  - '0'
+  - '-4'
+  - '1'
+  - '0'
+  salida_esperada: |
+    0 -4
+    1 0
+- entrada:
+  - '4'
+  - '-3'
+  - '4'
+  - '2'
+  salida_esperada: |
+    4 -1
+solucion: |
+  use std::collections::HashMap;
+
+  fn number(text: &str) -> i64 {
+      text.trim().parse().unwrap()
+  }
+
+  fn main() {
+      let mut totals = HashMap::new();
+      let mut lines = std::io::stdin().lines();
+      while let Some(line) = lines.next() {
+          let booth = number(&line.unwrap());
+          let adjustment = number(&lines.next().unwrap().unwrap());
+          *totals.entry(booth).or_insert(0) += adjustment;
+      }
+
+      let mut rows: Vec<_> = totals.into_iter().collect();
+      rows.sort();
+      for (booth, total) in rows {
+          println!("{} {}", booth, total);
+      }
+  }
+trampas:
+- |
+  use std::collections::HashMap;
+
+  fn number(text: &str) -> i64 {
+      text.trim().parse().unwrap()
+  }
+
+  fn main() {
+      let mut totals = HashMap::new();
+      let mut lines = std::io::stdin().lines();
+      while let Some(line) = lines.next() {
+          let booth = number(&line.unwrap());
+          let adjustment = number(&lines.next().unwrap().unwrap());
+          *totals.entry(booth).or_insert(0) += adjustment;
+      }
+
+      let mut rows: Vec<_> = totals.into_iter().collect();
+      rows.sort_by_key(|(booth, _)| booth.to_string());
+      for (booth, total) in rows {
+          println!("{} {}", booth, total);
+      }
+  }
+- |
+  use std::collections::HashMap;
+
+  fn number(text: &str) -> i64 {
+      text.trim().parse().unwrap()
+  }
+
+  fn main() {
+      let mut totals = HashMap::new();
+      let mut lines = std::io::stdin().lines();
+      while let Some(line) = lines.next() {
+          let booth = number(&line.unwrap());
+          let adjustment = number(&lines.next().unwrap().unwrap());
+          *totals.entry(booth).or_insert(0) = adjustment;
+      }
+
+      let mut rows: Vec<_> = totals.into_iter().collect();
+      rows.sort();
+      for (booth, total) in rows {
+          println!("{} {}", booth, total);
+      }
+  }

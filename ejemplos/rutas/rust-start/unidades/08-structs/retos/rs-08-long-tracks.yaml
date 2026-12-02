@@ -1,0 +1,174 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-08-long-tracks
+titulo:
+  es: Pistas largas
+  en: Long tracks
+tema:
+  es: structs, métodos y vectores
+  en: structs, methods, and vectors
+dificultad: dificil
+enunciado:
+  es: |
+    1. Lee N (de 0 a 6) y un mínimo en segundos (de 0 a 300), un entero por línea.
+    2. Lee N pares de minutos (de 0 a 5) y segundos (de 0 a 59), primero los minutos y después los segundos, un entero por línea. Guarda cada pista como un struct en un vector.
+    3. Usa un método para convertir la duración de cada pista a segundos. Imprime cuántas duran al menos el mínimo y la suma en segundos de esas pistas, en una línea con un espacio entre las cifras.
+  en: |
+    1. Read N (0 to 6) and a minimum in seconds (0 to 300), one integer per line.
+    2. Read N pairs of minutes (0 to 5) and seconds (0 to 59), minutes first, one integer per line. Store each track as a struct in a vector.
+    3. Use a method to convert each track duration to seconds. Print how many last at least the minimum and the sum in seconds for those tracks, on one line with a space between the numbers.
+pistas:
+  es:
+  - Cada pista reúne dos datos.
+  - Haz comparable cada duración convirtiéndola a una sola unidad.
+  - Una pista que iguala el mínimo también entra en la suma.
+  en:
+  - Each track groups two values.
+  - Convert durations to a common unit before comparing.
+  - A track exactly at the minimum belongs in the sum.
+casos:
+- entrada:
+  - '0'
+  - '0'
+  salida_esperada: |
+    0 0
+- entrada:
+  - '3'
+  - '60'
+  - '0'
+  - '55'
+  - '1'
+  - '0'
+  - '2'
+  - '1'
+  salida_esperada: |
+    2 181
+- entrada:
+  - '1'
+  - '300'
+  - '4'
+  - '59'
+  salida_esperada: |
+    0 0
+- entrada:
+  - '2'
+  - '0'
+  - '0'
+  - '0'
+  - '0'
+  - '5'
+  salida_esperada: |
+    2 5
+solucion: |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  struct Track {
+      minutes: i32,
+      seconds: i32,
+  }
+
+  impl Track {
+      fn duration(&self) -> i32 {
+          self.minutes * 60 + self.seconds
+      }
+  }
+
+  fn main() {
+      let count = read_number();
+      let minimum = read_number();
+      let mut tracks = Vec::new();
+      for _ in 0..count {
+          tracks.push(Track { minutes: read_number(), seconds: read_number() });
+      }
+
+      let mut long_count = 0;
+      let mut total = 0;
+      for track in &tracks {
+          let duration = track.duration();
+          if duration >= minimum {
+              long_count += 1;
+              total += duration;
+          }
+      }
+      println!("{} {}", long_count, total);
+  }
+trampas:
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  struct Track {
+      minutes: i32,
+      seconds: i32,
+  }
+
+  impl Track {
+      fn duration(&self) -> i32 {
+          self.minutes * 60 + self.seconds
+      }
+  }
+
+  fn main() {
+      let count = read_number();
+      let minimum = read_number();
+      let mut tracks = Vec::new();
+      for _ in 0..count {
+          tracks.push(Track { minutes: read_number(), seconds: read_number() });
+      }
+
+      let mut long_count = 0;
+      let mut total = 0;
+      for track in &tracks {
+          let duration = track.duration();
+          if duration > minimum {
+              long_count += 1;
+              total += duration;
+          }
+      }
+      println!("{} {}", long_count, total);
+  }
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  struct Track {
+      minutes: i32,
+      seconds: i32,
+  }
+
+  impl Track {
+      fn duration(&self) -> i32 {
+          self.minutes + self.seconds
+      }
+  }
+
+  fn main() {
+      let count = read_number();
+      let minimum = read_number();
+      let mut tracks = Vec::new();
+      for _ in 0..count {
+          tracks.push(Track { minutes: read_number(), seconds: read_number() });
+      }
+
+      let mut long_count = 0;
+      let mut total = 0;
+      for track in &tracks {
+          let duration = track.duration();
+          if duration >= minimum {
+              long_count += 1;
+              total += duration;
+          }
+      }
+      println!("{} {}", long_count, total);
+  }

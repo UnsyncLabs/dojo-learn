@@ -1,0 +1,75 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-12-line-count
+titulo:
+  es: Cuántas líneas llegaron
+  en: How many lines arrived
+tema:
+  es: 'proyecto: líneas de stdin'
+  en: 'project: lines from stdin'
+dificultad: facil
+enunciado:
+  es: |
+    Lee todo el texto de stdin hasta el fin de la entrada. Cuenta cada línea, incluso si está vacía o sólo tiene espacios. Imprime el número de líneas en una sola línea de salida.
+  en: |
+    Read all text from stdin until end of input. Count every line, even if it is empty or contains only spaces. Print the number of lines on one output line.
+pistas:
+  es:
+  - Trabaja con el iterador de líneas.
+  - Un elemento del iterador representa una línea recibida.
+  - Prueba por separado cero líneas y una línea vacía.
+  en:
+  - Use the line iterator.
+  - Each iterator item represents one received line.
+  - Test zero lines and one empty line separately.
+casos:
+- entrada: []
+  salida_esperada: |
+    0
+- entrada:
+  - ''
+  salida_esperada: |
+    1
+- entrada:
+  - tree
+  - ''
+  - '   '
+  - sky
+  salida_esperada: |
+    4
+- entrada:
+  - a
+  - b
+  salida_esperada: |
+    2
+solucion: |
+  fn main() {
+      let mut count = 0;
+      for line in std::io::stdin().lines() {
+          let _text = line.unwrap();
+          count += 1;
+      }
+      println!("{}", count);
+  }
+trampas:
+- |
+  fn main() {
+      let mut count = 0;
+      for line in std::io::stdin().lines() {
+          let text = line.unwrap();
+          if !text.trim().is_empty() {
+              count += 1;
+          }
+      }
+      println!("{}", count);
+  }
+- |
+  fn main() {
+      let mut count = 1;
+      for line in std::io::stdin().lines() {
+          let _text = line.unwrap();
+          count += 1;
+      }
+      println!("{}", count);
+  }

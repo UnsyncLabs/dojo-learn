@@ -1,0 +1,57 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-09-locker-capacity
+titulo:
+  es: Capacidad del casillero
+  en: Locker capacity
+tema:
+  es: Claves y valores por defecto
+  en: Keys and fallback values
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee una línea con un código de casillero en mayúscula. Guarda en un diccionario una capacidad de 4 para `S`, de 6 para `M` y de 10 para `L`.
+    2. Imprime la capacidad asociada al código. Si el código no está entre los tres, imprime `0`.
+  en: |
+    1. Read one line with an uppercase locker code. Use a dictionary to store a capacity of 4 for `S`, 6 for `M`, and 10 for `L`.
+    2. Print the capacity associated with the code. If the code is outside those three, print `0`.
+pistas:
+  es:
+  - La entrada identifica una clave, y la salida es su valor.
+  - Puedes consultar un diccionario con un valor alternativo.
+  - Un código ausente debe producir la misma clase de dato que uno conocido.
+  en:
+  - The input identifies a key, and the output is its value.
+  - You can look up a dictionary key with a fallback.
+  - A missing code should produce the same kind of value as a known code.
+casos:
+- entrada:
+  - S
+  salida_esperada: |
+    4
+- entrada:
+  - L
+  salida_esperada: |
+    10
+- entrada:
+  - M
+  salida_esperada: |
+    6
+- entrada:
+  - XL
+  salida_esperada: |
+    0
+solucion: |
+  capacity = {"S": 4, "M": 6, "L": 10}
+  code = input()
+  print(capacity.get(code, 0))
+trampas:
+- |
+  capacity = {"S": 4, "M": 6, "L": 10}
+  code = input()
+  print(capacity.get(code))
+- |
+  capacity = {"S": 4, "M": 10, "L": 6}
+  code = input()
+  print(capacity.get(code, 0))

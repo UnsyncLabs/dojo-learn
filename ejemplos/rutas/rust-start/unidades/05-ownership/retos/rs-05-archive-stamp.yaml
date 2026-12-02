@@ -1,0 +1,79 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-05-archive-stamp
+titulo:
+  es: Sello de archivo
+  en: Archive stamp
+tema:
+  es: clone y estado del original
+  en: clone and the original state
+dificultad: medio
+enunciado:
+  es: |
+    1. Lee una línea de 0 a 12 dígitos ASCII, sin espacios. Conserva el texto y crea una copia. Agrega `#` sólo a la copia.
+    2. Imprime el original en una línea y la versión sellada en la siguiente. Si el original está vacío, imprime primero una línea vacía.
+  en: |
+    1. Read one line of 0 through 12 ASCII digits with no spaces. Keep the text and make a copy. Append `#` to the copy only.
+    2. Print the original on one line and the stamped version on the next. If the original is empty, print an empty line first.
+pistas:
+  es:
+  - Al acabar necesitas poder usar dos versiones.
+  - Decide cuándo hacer la copia respecto a la edición.
+  - Comprueba cuál de las dos vinculaciones es mutable.
+  en:
+  - You need to be able to use both versions at the end.
+  - Decide when to make the copy relative to the edit.
+  - Check which of the two bindings is mutable.
+casos:
+- entrada:
+  - ''
+  salida_esperada: |2
+
+    #
+- entrada:
+  - '7'
+  salida_esperada: |
+    7
+    7#
+- entrada:
+  - '012'
+  salida_esperada: |
+    012
+    012#
+- entrada:
+  - '889'
+  salida_esperada: |
+    889
+    889#
+solucion: |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let original = line.trim().to_string();
+      let mut copy = original.clone();
+      copy.push_str("#");
+      println!("{}", original);
+      println!("{}", copy);
+  }
+trampas:
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let original = line.trim().to_string();
+      let mut copy = original.clone();
+      copy.push_str("#");
+      println!("{}", copy);
+      println!("{}", original);
+  }
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let mut original = line.trim().to_string();
+      original.push_str("#");
+      let copy = original.clone();
+      println!("{}", original);
+      println!("{}", copy);
+  }

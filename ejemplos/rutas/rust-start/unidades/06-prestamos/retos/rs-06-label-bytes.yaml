@@ -1,0 +1,85 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-06-label-bytes
+titulo:
+  es: Medida de etiqueta
+  en: Label measurement
+tema:
+  es: préstamo compartido y bytes
+  en: shared borrows and bytes
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee una línea de 0 a 12 letras, cada una `A`, `B` o `é`, sin espacios. Pasa la etiqueta prestada a una función que reciba `&str` y devuelva su longitud en bytes. La letra `é` ocupa dos bytes en UTF-8.
+    2. Imprime la longitud y después la etiqueta sin cambiar, una por línea. Por ejemplo, `AB` ocupa 2 bytes, `Aé` ocupa 3 y `éé` ocupa 4.
+  en: |
+    1. Read a line of 0 through 12 letters, each one `A`, `B`, or `é`, with no spaces. Borrow the label for a function taking `&str` and returning its byte length. The letter `é` takes two bytes in UTF-8.
+    2. Print the length and then the unchanged label, one per line. For example, `AB` takes 2 bytes, `Aé` takes 3, and `éé` takes 4.
+pistas:
+  es:
+  - La función sólo necesita leer el texto.
+  - La longitud de un texto en Rust se da en bytes.
+  - Puedes imprimir el String dueño después de la llamada.
+  en:
+  - The function only needs to read the text.
+  - Rust gives you a text string's length in bytes.
+  - You can print the owning String after the call.
+casos:
+- entrada:
+  - ''
+  salida_esperada: |+
+    0
+
+- entrada:
+  - AB
+  salida_esperada: |
+    2
+    AB
+- entrada:
+  - Aé
+  salida_esperada: |
+    3
+    Aé
+- entrada:
+  - éé
+  salida_esperada: |
+    4
+    éé
+solucion: |
+  fn measure(text: &str) -> usize {
+      text.len()
+  }
+
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let label = line.trim().to_string();
+      println!("{}", measure(&label));
+      println!("{}", label);
+  }
+trampas:
+- |
+  fn measure(text: &str) -> usize {
+      text.len()
+  }
+
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let label = line.trim().to_string();
+      println!("{}", label);
+      println!("{}", measure(&label));
+  }
+- |
+  fn measure(text: &str) -> usize {
+      text.len()
+  }
+
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let label = line;
+      println!("{}", measure(&label));
+      println!("{}", label);
+  }

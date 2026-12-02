@@ -1,0 +1,55 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-06-gate-digits
+titulo:
+  es: Número de puerta
+  en: Gate number
+tema:
+  es: slices
+  en: slices
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee un código de 0 a 8 dígitos decimales en una línea. Puede venir vacía.
+    2. Imprime sus dos últimos caracteres, o todos si tiene menos de dos. Conserva los ceros y, si el código está vacío, imprime una línea vacía.
+  en: |
+    1. Read one code of 0 to 8 decimal digits on a single line. The line may be empty.
+    2. Print its last two characters, or the entire code if it has fewer than two. Keep any zeros and print an empty line for an empty code.
+pistas:
+  es:
+  - El código es texto aunque tenga solo dígitos.
+  - Una porción puede pedir caracteres desde el final.
+  - Una porción puede devolver menos caracteres de los que pides.
+  en:
+  - The code is text even if it contains only digits.
+  - A slice can take characters from the end.
+  - A slice can return fewer characters than you request.
+casos:
+- entrada:
+  - '9714'
+  salida_esperada: |
+    14
+- entrada:
+  - '7'
+  salida_esperada: |
+    7
+- entrada:
+  - ''
+  salida_esperada: '
+
+    '
+- entrada:
+  - '900'
+  salida_esperada: |
+    00
+solucion: |
+  code = input()
+  print(code[-2:])
+trampas:
+- |
+  code = input()
+  print(code[:2])
+- |
+  code = input()
+  print(code[-1:])

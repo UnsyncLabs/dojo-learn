@@ -1,0 +1,67 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-03-bridge-clearance
+titulo:
+  es: Altura bajo el puente
+  en: Bridge clearance
+tema:
+  es: if como expresión
+  en: if expressions
+dificultad: facil
+enunciado:
+  es: |
+    Lee en una línea la altura entera del vehículo en centímetros, de 0 a 500. Imprime `OK` si mide como máximo 240 y `NO` en caso contrario.
+  en: |
+    Read the vehicle height in whole centimeters on one line, from 0 through 500. Print `OK` if it is at most 240 and `NO` otherwise.
+pistas:
+  es:
+  - Una comparación produce un valor que puede guiar la decisión.
+  - Trata el máximo permitido como parte del grupo que pasa.
+  - Prueba la altura justo en 240 y a ambos lados.
+  en:
+  - A comparison produces a value that can guide the decision.
+  - Put the allowed maximum in the group that gets through.
+  - Try 240 and the values right on either side.
+casos:
+- entrada:
+  - '239'
+  salida_esperada: |
+    OK
+- entrada:
+  - '240'
+  salida_esperada: |
+    OK
+- entrada:
+  - '241'
+  salida_esperada: |
+    NO
+- entrada:
+  - '0'
+  salida_esperada: |
+    OK
+solucion: |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let height: i32 = line.trim().parse().unwrap();
+      let result = if height <= 240 { "OK" } else { "NO" };
+      println!("{}", result);
+  }
+trampas:
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let height: i32 = line.trim().parse().unwrap();
+      let result = if height < 240 { "OK" } else { "NO" };
+      println!("{}", result);
+  }
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let height: i32 = line.trim().parse().unwrap();
+      let result = if height >= 240 { "OK" } else { "NO" };
+      println!("{}", result);
+  }

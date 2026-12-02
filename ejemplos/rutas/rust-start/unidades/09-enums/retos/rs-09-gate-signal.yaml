@@ -1,0 +1,119 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-09-gate-signal
+titulo:
+  es: Señal del portón
+  en: Gate signal
+tema:
+  es: variantes simples y match
+  en: unit variants and match
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee un entero 0, 1 o 2 en una línea. Representa el estado del portón con un enum de tres variantes: cerrado, en movimiento y abierto, respectivamente.
+    2. Usa match con ese estado e imprime `STOP`, `WAIT` o `GO` respectivamente, en una sola línea.
+  en: |
+    1. Read an integer 0, 1, or 2 on one line. Represent the gate state with three enum variants: closed, moving, and open, respectively.
+    2. Match that state and print `STOP`, `WAIT`, or `GO` respectively on one line.
+pistas:
+  es:
+  - Cada número representa una variante.
+  - Un match sobre el estado puede producir texto.
+  - Comprueba los tres mensajes, sobre todo el estado intermedio.
+  en:
+  - Each number represents a variant.
+  - A match on the state can produce text.
+  - Check all three messages, especially the middle state.
+casos:
+- entrada:
+  - '0'
+  salida_esperada: |
+    STOP
+- entrada:
+  - '1'
+  salida_esperada: |
+    WAIT
+- entrada:
+  - '2'
+  salida_esperada: |
+    GO
+solucion: |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  enum Gate {
+      Closed,
+      Moving,
+      Open,
+  }
+
+  fn main() {
+      let gate = match read_number() {
+          0 => Gate::Closed,
+          1 => Gate::Moving,
+          _ => Gate::Open,
+      };
+      let signal = match gate {
+          Gate::Closed => "STOP",
+          Gate::Moving => "WAIT",
+          Gate::Open => "GO",
+      };
+      println!("{}", signal);
+  }
+trampas:
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  enum Gate {
+      Closed,
+      Moving,
+      Open,
+  }
+
+  fn main() {
+      let gate = match read_number() {
+          0 => Gate::Closed,
+          1 => Gate::Moving,
+          _ => Gate::Open,
+      };
+      let signal = match gate {
+          Gate::Closed => "STOP",
+          Gate::Moving => "STOP",
+          Gate::Open => "GO",
+      };
+      println!("{}", signal);
+  }
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  enum Gate {
+      Closed,
+      Moving,
+      Open,
+  }
+
+  fn main() {
+      let gate = match read_number() {
+          0 => Gate::Closed,
+          1 => Gate::Moving,
+          _ => Gate::Open,
+      };
+      let signal = match gate {
+          Gate::Closed => "STOP",
+          Gate::Moving => "WAIT",
+          Gate::Open => "WAIT",
+      };
+      println!("{}", signal);
+  }

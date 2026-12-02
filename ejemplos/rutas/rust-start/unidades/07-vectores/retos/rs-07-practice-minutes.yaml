@@ -1,0 +1,108 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-07-practice-minutes
+titulo:
+  es: Minutos de ensayo
+  en: Practice minutes
+tema:
+  es: map y sum
+  en: map and sum
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee N, un entero de 0 a 8. Lee después N duraciones enteras de 0 a 12, en minutos, una por línea. Guárdalas en un vector.
+    2. Convierte cada duración a segundos con un iterador e imprime la suma de los segundos en una línea.
+  en: |
+    1. Read N, an integer from 0 to 8. Then read N integer durations from 0 to 12, in minutes, one per line. Store them in a vector.
+    2. Use an iterator to convert each duration to seconds and print the sum in seconds on one line.
+pistas:
+  es:
+  - Aplica una transformación a cada elemento.
+  - Cada minuto tiene sesenta segundos.
+  - Un iterador vacío suma cero.
+  en:
+  - Transform each item.
+  - There are sixty seconds in a minute.
+  - An empty iterator sums to zero.
+casos:
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '3'
+  - '1'
+  - '0'
+  - '2'
+  salida_esperada: |
+    180
+- entrada:
+  - '1'
+  - '12'
+  salida_esperada: |
+    720
+solucion: |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  fn read_values() -> Vec<i32> {
+      let count = read_number();
+      let mut values = Vec::new();
+      for _ in 0..count {
+          values.push(read_number());
+      }
+      values
+  }
+
+  fn main() {
+      let values = read_values();
+      let total: i32 = values.iter().copied().map(|minutes| minutes * 60).sum();
+      println!("{}", total);
+  }
+trampas:
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  fn read_values() -> Vec<i32> {
+      let count = read_number();
+      let mut values = Vec::new();
+      for _ in 0..count {
+          values.push(read_number());
+      }
+      values
+  }
+
+  fn main() {
+      let values = read_values();
+      let total: i32 = values.iter().copied().map(|minutes| minutes * 100).sum();
+      println!("{}", total);
+  }
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  fn read_values() -> Vec<i32> {
+      let count = read_number();
+      let mut values = Vec::new();
+      for _ in 0..count {
+          values.push(read_number());
+      }
+      values
+  }
+
+  fn main() {
+      let values = read_values();
+      let total: i32 = values.iter().copied().skip(1).map(|minutes| minutes * 60).sum();
+      println!("{}", total);
+  }

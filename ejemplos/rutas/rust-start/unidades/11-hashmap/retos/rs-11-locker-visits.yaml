@@ -1,0 +1,90 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-11-locker-visits
+titulo:
+  es: Visitas a un casillero
+  en: Locker visits
+tema:
+  es: HashMap y entry
+  en: HashMap and entry
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee el número del casillero consultado (de 1 a 9). Después lee hasta el fin de la entrada los números de casillero de cada visita (de 1 a 9). Cada entero ocupa su propia línea.
+    2. Cuenta las visitas por casillero en un HashMap. Imprime en una línea cuántas veces se visitó el casillero consultado, o 0 si no aparece.
+  en: |
+    1. Read the locker number to look up (1 to 9). Then read the locker numbers for each visit (1 to 9) until end of input. Each integer is on its own line.
+    2. Count visits by locker in a HashMap. Print the number of visits to the requested locker on one line, or 0 if it never appears.
+pistas:
+  es:
+  - Usa el número del casillero como clave.
+  - Distingue el contador de la clave consultada.
+  - La ausencia de la clave equivale a cero visitas.
+  en:
+  - Use the locker number as a key.
+  - Keep the count separate from the requested key.
+  - A missing key means zero visits.
+casos:
+- entrada:
+  - '4'
+  salida_esperada: |
+    0
+- entrada:
+  - '1'
+  - '1'
+  - '2'
+  - '1'
+  salida_esperada: |
+    2
+- entrada:
+  - '8'
+  - '1'
+  - '1'
+  salida_esperada: |
+    0
+- entrada:
+  - '9'
+  - '9'
+  salida_esperada: |
+    1
+solucion: |
+  use std::collections::HashMap;
+
+  fn main() {
+      let mut lines = std::io::stdin().lines();
+      let target: i32 = lines.next().unwrap().unwrap().trim().parse().unwrap();
+      let mut visits = HashMap::new();
+      for line in lines {
+          let locker: i32 = line.unwrap().trim().parse().unwrap();
+          *visits.entry(locker).or_insert(0) += 1;
+      }
+      println!("{}", visits.get(&target).unwrap_or(&0));
+  }
+trampas:
+- |
+  use std::collections::HashMap;
+
+  fn main() {
+      let mut lines = std::io::stdin().lines();
+      let target: i32 = lines.next().unwrap().unwrap().trim().parse().unwrap();
+      let mut visits = HashMap::new();
+      for line in lines {
+          let locker: i32 = line.unwrap().trim().parse().unwrap();
+          *visits.entry(locker).or_insert(0) = 1;
+      }
+      println!("{}", visits.get(&target).unwrap_or(&0));
+  }
+- |
+  use std::collections::HashMap;
+
+  fn main() {
+      let mut lines = std::io::stdin().lines();
+      let target: i32 = lines.next().unwrap().unwrap().trim().parse().unwrap();
+      let mut visits = HashMap::new();
+      for line in lines {
+          let locker: i32 = line.unwrap().trim().parse().unwrap();
+          *visits.entry(locker).or_insert(0) += 1;
+      }
+      println!("{}", visits.get(&target).unwrap_or(&1));
+  }

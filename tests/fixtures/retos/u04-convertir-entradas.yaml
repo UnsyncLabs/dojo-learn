@@ -1,0 +1,30 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+id: u04-convertir-entradas
+titulo: El doble de un entero
+ruta: cuaderno-python
+unidad: 4
+tema: conversión de entradas
+dificultad: facil
+enunciado: |
+  Lee un entero e imprime el doble. Si la entrada no es un entero, imprime Entrada inválida.
+casos:
+  - entrada: ["3"]
+    salida_esperada: "6\n"
+  - entrada: ["hola"]
+    salida_esperada: "Entrada inválida\n"
+  - entrada: ["0"]
+    salida_esperada: "0\n"
+  - entrada: ["-4"]
+    salida_esperada: "-8\n"
+solucion: |
+  try:
+      number = int(input())
+      print(number * 2)
+  except ValueError:
+      print("Entrada inválida")
+trampa_puede_fallar: true
+trampas:
+  - |
+    number = int(input())
+    print(number * 2)

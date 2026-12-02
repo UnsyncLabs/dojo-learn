@@ -1,0 +1,122 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-08-ticket-price
+titulo:
+  es: Precio de una entrada
+  en: Ticket price
+tema:
+  es: campos y &self
+  en: fields and &self
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee el precio base y el cargo de servicio, dos enteros de 0 a 50 en líneas separadas. Guarda ambos como campos de un struct.
+    2. Imprime el precio total, calculado por un método que toma prestada la entrada. Imprime después el cargo original en otra línea.
+  en: |
+    1. Read the base price and service fee, two integers from 0 to 50 on separate lines. Store both as fields of a struct.
+    2. Print the total price from a method that borrows the ticket, then print the original fee on a separate line.
+pistas:
+  es:
+  - Un struct guarda juntos los dos datos.
+  - El método sólo necesita leer los campos.
+  - El cargo que se imprime es el de entrada.
+  en:
+  - A struct keeps the two values together.
+  - The method only needs to read the fields.
+  - The printed fee comes straight from the input.
+casos:
+- entrada:
+  - '0'
+  - '0'
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - '10'
+  - '0'
+  salida_esperada: |
+    10
+    0
+- entrada:
+  - '18'
+  - '3'
+  salida_esperada: |
+    21
+    3
+- entrada:
+  - '0'
+  - '8'
+  salida_esperada: |
+    8
+    8
+solucion: |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  struct Ticket {
+      base: i32,
+      fee: i32,
+  }
+
+  impl Ticket {
+      fn total(&self) -> i32 {
+          self.base + self.fee
+      }
+  }
+
+  fn main() {
+      let ticket = Ticket { base: read_number(), fee: read_number() };
+      println!("{}", ticket.total());
+      println!("{}", ticket.fee);
+  }
+trampas:
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  struct Ticket {
+      base: i32,
+      fee: i32,
+  }
+
+  impl Ticket {
+      fn total(&self) -> i32 {
+          self.base * self.fee
+      }
+  }
+
+  fn main() {
+      let ticket = Ticket { base: read_number(), fee: read_number() };
+      println!("{}", ticket.total());
+      println!("{}", ticket.fee);
+  }
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  struct Ticket {
+      base: i32,
+      fee: i32,
+  }
+
+  impl Ticket {
+      fn total(&self) -> i32 {
+          self.base + self.fee
+      }
+  }
+
+  fn main() {
+      let ticket = Ticket { base: read_number(), fee: read_number() };
+      println!("{}", ticket.total());
+      println!("{}", ticket.base);
+  }

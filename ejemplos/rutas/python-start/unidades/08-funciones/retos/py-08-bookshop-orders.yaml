@@ -1,0 +1,122 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-08-bookshop-orders
+titulo:
+  es: Pedidos de la librería
+  en: Bookshop orders
+tema:
+  es: Funciones, decisiones y acumulación
+  en: Functions, decisions, and accumulation
+dificultad: dificil
+enunciado:
+  es: |
+    1. Lee el número de pedidos, de 0 a 20. Para cada pedido lee precio unitario, cantidad y descuento fijo, tres enteros no negativos en tres líneas, en ese orden.
+    2. Usa una función que reciba esos tres datos. Multiplica precio por cantidad y resta el descuento. Si el subtotal baja de cero, usa cero. Sobre ese subtotal, añade 4 de envío si es menor que 20 y no añadas nada si es de 20 o más.
+    3. Imprime el coste de cada pedido en su propia línea y termina imprimiendo la suma de todos los costes en otra línea.
+  en: |
+    1. Read the order count, from 0 to 20. For each order, read the unit price, quantity, and flat discount as three nonnegative integers on separate lines, in that order.
+    2. Use a function that takes those three values. Multiply price by quantity and subtract the discount. If the subtotal goes below zero, use zero. Add 4 for shipping if that subtotal is under 20. Shipping costs nothing at 20 or above.
+    3. Print each order's cost on its own line, then print the sum of all costs on a final line.
+pistas:
+  es:
+  - Una función calcula un pedido. El bucle reúne los resultados de todos.
+  - Decide el envío a partir del importe que queda después del descuento.
+  - El total del bucle incluye el envío de cada pedido que lo paga.
+  en:
+  - A function calculates one order. The loop brings all the results together.
+  - Decide shipping based on the amount left after the discount.
+  - The loop's running total includes shipping for each order charged for it.
+casos:
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '1'
+  - '7'
+  - '3'
+  - '1'
+  salida_esperada: |
+    20
+    20
+- entrada:
+  - '1'
+  - '9'
+  - '3'
+  - '8'
+  salida_esperada: |
+    23
+    23
+- entrada:
+  - '3'
+  - '5'
+  - '1'
+  - '10'
+  - '13'
+  - '2'
+  - '0'
+  - '10'
+  - '1'
+  - '1'
+  salida_esperada: |
+    4
+    26
+    13
+    43
+solucion: |
+  def order_cost(price, quantity, discount):
+      subtotal = price * quantity - discount
+      if subtotal < 0:
+          subtotal = 0
+      if subtotal < 20:
+          return subtotal + 4
+      return subtotal
+
+  count = int(input())
+  total = 0
+  for order in range(count):
+      price = int(input())
+      quantity = int(input())
+      discount = int(input())
+      cost = order_cost(price, quantity, discount)
+      print(cost)
+      total = total + cost
+  print(total)
+trampas:
+- |
+  def order_cost(price, quantity, discount):
+      subtotal = price * quantity - discount
+      if subtotal < 0:
+          subtotal = 0
+      if price * quantity < 20:
+          return subtotal + 4
+      return subtotal
+
+  count = int(input())
+  total = 0
+  for order in range(count):
+      price = int(input())
+      quantity = int(input())
+      discount = int(input())
+      cost = order_cost(price, quantity, discount)
+      print(cost)
+      total = total + cost
+  print(total)
+- |
+  def order_cost(price, quantity, discount):
+      subtotal = price * quantity - discount
+      if subtotal < 20:
+          return subtotal + 4
+      return subtotal
+
+  count = int(input())
+  total = 0
+  for order in range(count):
+      price = int(input())
+      quantity = int(input())
+      discount = int(input())
+      cost = order_cost(price, quantity, discount)
+      print(cost)
+      total = total + cost
+  print(total)

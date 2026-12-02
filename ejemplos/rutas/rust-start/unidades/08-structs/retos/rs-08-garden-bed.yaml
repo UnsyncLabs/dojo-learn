@@ -1,0 +1,140 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-08-garden-bed
+titulo:
+  es: Cantero rectangular
+  en: Rectangular garden bed
+tema:
+  es: constructor asociado y métodos
+  en: associated constructor and methods
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee ancho y largo, dos enteros de 0 a 20 en líneas separadas. Usa un constructor asociado para guardar las dimensiones en un struct.
+    2. Calcula el área y el perímetro con dos métodos. Imprime primero el área y después el perímetro, una cifra por línea. Usa las fórmulas de un rectángulo incluso si un lado mide 0.
+  en: |
+    1. Read width and length, two integers from 0 to 20 on separate lines. Use an associated constructor to store the dimensions in a struct.
+    2. Calculate area and perimeter with two methods. Print the area first and the perimeter second, one number per line. Apply the rectangle formulas even if one side is 0.
+pistas:
+  es:
+  - El constructor crea el rectángulo a partir de dos datos.
+  - Cada método usa las dimensiones almacenadas.
+  - El perímetro cuenta dos lados de cada longitud.
+  en:
+  - The constructor creates a rectangle from two values.
+  - Each method uses the stored dimensions.
+  - Perimeter counts two of each side length.
+casos:
+- entrada:
+  - '0'
+  - '4'
+  salida_esperada: |
+    0
+    8
+- entrada:
+  - '2'
+  - '5'
+  salida_esperada: |
+    10
+    14
+- entrada:
+  - '1'
+  - '1'
+  salida_esperada: |
+    1
+    4
+solucion: |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  struct Bed {
+      width: i32,
+      length: i32,
+  }
+
+  impl Bed {
+      fn new(width: i32, length: i32) -> Self {
+          Self { width, length }
+      }
+
+      fn area(&self) -> i32 {
+          self.width * self.length
+      }
+
+      fn perimeter(&self) -> i32 {
+          2 * (self.width + self.length)
+      }
+  }
+
+  fn main() {
+      let bed = Bed::new(read_number(), read_number());
+      println!("{}", bed.area());
+      println!("{}", bed.perimeter());
+  }
+trampas:
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  struct Bed {
+      width: i32,
+      length: i32,
+  }
+
+  impl Bed {
+      fn new(width: i32, length: i32) -> Self {
+          Self { width, length }
+      }
+
+      fn area(&self) -> i32 {
+          self.width + self.length
+      }
+
+      fn perimeter(&self) -> i32 {
+          2 * (self.width + self.length)
+      }
+  }
+
+  fn main() {
+      let bed = Bed::new(read_number(), read_number());
+      println!("{}", bed.area());
+      println!("{}", bed.perimeter());
+  }
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  struct Bed {
+      width: i32,
+      length: i32,
+  }
+
+  impl Bed {
+      fn new(width: i32, length: i32) -> Self {
+          Self { width, length }
+      }
+
+      fn area(&self) -> i32 {
+          self.width * self.length
+      }
+
+      fn perimeter(&self) -> i32 {
+          2 * self.width + self.length
+      }
+  }
+
+  fn main() {
+      let bed = Bed::new(read_number(), read_number());
+      println!("{}", bed.area());
+      println!("{}", bed.perimeter());
+  }

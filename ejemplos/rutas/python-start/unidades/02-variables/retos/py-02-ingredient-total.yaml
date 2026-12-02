@@ -1,0 +1,53 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-02-ingredient-total
+titulo:
+  es: Medida de harina
+  en: Measuring flour
+tema:
+  es: multiplicación
+  en: multiplication
+dificultad: facil
+enunciado:
+  es: |
+    No leas entrada. Si la mesa contiene líneas, déjalas sin leer.
+    Guarda en dos variables `4` porciones y `1.25` tazas por porción. Imprime la cantidad total de tazas como un número con parte decimal.
+  en: |
+    Read no input. If the practice desk contains any lines, leave them unread.
+    Store `4` portions and `1.25` cups per portion in two variables. Print the total number of cups as a number with a decimal part.
+pistas:
+  es:
+  - Distingue la cantidad de porciones de la medida individual.
+  - Repite mentalmente la misma medida cuatro veces.
+  - Comprueba que el valor fraccionario mantenga su punto decimal.
+  en:
+  - Keep the portion count separate from the amount per portion.
+  - Think of the same measurement four times.
+  - Make sure the fractional value keeps its decimal point.
+casos:
+- entrada: []
+  salida_esperada: |
+    5.0
+- entrada:
+  - '0'
+  salida_esperada: |
+    5.0
+- entrada:
+  - ''
+  - '7'
+  salida_esperada: |
+    5.0
+solucion: |
+  portions = 4
+  per_portion = 1.25
+  print(portions * per_portion)
+trampas:
+- |
+  portions = 4
+  per_portion = 1.25
+  print(portions + per_portion)
+- |
+  portions = 4
+  per_portion = 1
+  print(portions * per_portion)

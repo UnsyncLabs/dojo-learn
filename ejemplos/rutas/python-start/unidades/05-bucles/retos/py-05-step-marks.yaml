@@ -1,0 +1,66 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-05-step-marks
+titulo:
+  es: Marcas del recorrido
+  en: Trail markers
+tema:
+  es: range y extremos
+  en: range endpoints
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee un entero no negativo entre 0 y 20 en una línea.
+    2. Imprime los enteros desde 0 hasta ese valor, incluidos ambos extremos, uno por línea en orden ascendente.
+  en: |
+    1. Read one nonnegative integer from 0 through 20 on one line.
+    2. Print the integers from zero through that value, including both endpoints, in ascending order and one per line.
+pistas:
+  es:
+  - Un rango genera los números en orden.
+  - La primera marca es el cero.
+  - El último valor que quieres ver debe quedar dentro del rango.
+  en:
+  - A range supplies the numbers in order.
+  - The first marker is zero.
+  - Make sure the final value you want to see lands inside the range.
+casos:
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '1'
+  salida_esperada: |
+    0
+    1
+- entrada:
+  - '3'
+  salida_esperada: |
+    0
+    1
+    2
+    3
+- entrada:
+  - '5'
+  salida_esperada: |
+    0
+    1
+    2
+    3
+    4
+    5
+solucion: |
+  limit = int(input())
+  for step in range(limit + 1):
+      print(step)
+trampas:
+- |
+  limit = int(input())
+  for step in range(limit):
+      print(step)
+- |
+  limit = int(input())
+  for step in range(1, limit + 1):
+      print(step)

@@ -1,0 +1,109 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-11-oven-readings
+titulo:
+  es: Lecturas del horno
+  en: Oven readings
+tema:
+  es: Conversión, rango y omisión de registros
+  en: Conversion, range checks, and skipping records
+dificultad: medio
+enunciado:
+  es: |
+    1. Lee el número de lecturas, de 0 a 30. Después lee ese número de líneas. Una lectura válida se convierte con `int()` y queda entre 0 y 250, ambos incluidos.
+    2. Ignora las lecturas inválidas y sigue leyendo.
+    3. Imprime la cantidad de lecturas válidas y después su suma, en líneas separadas.
+  en: |
+    1. Read the number of readings, from 0 to 30. Then read that many lines. A reading is valid if it converts with `int()` and falls between 0 and 250, inclusive.
+    2. Skip invalid readings and keep reading.
+    3. Print the count of valid readings and then their sum, on separate lines.
+pistas:
+  es:
+  - Hay líneas que fallan al convertir y otras que quedan fuera del rango.
+  - Decide si la lectura actual cuenta antes de cambiar los acumuladores.
+  - Un dato inválido solo afecta a su vuelta del bucle.
+  en:
+  - Some lines fail conversion, and others fall outside the range.
+  - Decide whether the current reading counts before updating the accumulators.
+  - An invalid reading affects only its own iteration.
+casos:
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - '3'
+  - '0'
+  - '250'
+  - '251'
+  salida_esperada: |
+    2
+    250
+- entrada:
+  - '4'
+  - '?'
+  - '80'
+  - '-1'
+  - '40'
+  salida_esperada: |
+    2
+    120
+- entrada:
+  - '3'
+  - ''
+  - '2.5'
+  - '-9'
+  salida_esperada: |
+    0
+    0
+solucion: |
+  count = int(input())
+  accepted = 0
+  total = 0
+  for reading in range(count):
+      text = input()
+      try:
+          temperature = int(text)
+      except ValueError:
+          continue
+      if temperature < 0 or temperature > 250:
+          continue
+      accepted = accepted + 1
+      total = total + temperature
+  print(accepted)
+  print(total)
+trampas:
+- |
+  count = int(input())
+  accepted = 0
+  total = 0
+  for reading in range(count):
+      text = input()
+      try:
+          temperature = int(text)
+      except ValueError:
+          break
+      if temperature < 0 or temperature > 250:
+          continue
+      accepted = accepted + 1
+      total = total + temperature
+  print(accepted)
+  print(total)
+- |
+  count = int(input())
+  accepted = 0
+  total = 0
+  for reading in range(count):
+      text = input()
+      try:
+          temperature = int(text)
+      except ValueError:
+          continue
+      if temperature < 0 or temperature >= 250:
+          continue
+      accepted = accepted + 1
+      total = total + temperature
+  print(accepted)
+  print(total)

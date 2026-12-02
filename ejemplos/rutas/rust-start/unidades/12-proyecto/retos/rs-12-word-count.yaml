@@ -1,0 +1,71 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-12-word-count
+titulo:
+  es: Cuántas palabras llegaron
+  en: How many words arrived
+tema:
+  es: 'proyecto: palabras separadas por espacios en blanco'
+  en: 'project: whitespace-separated words'
+dificultad: facil
+enunciado:
+  es: |
+    Lee todo el texto de stdin hasta el fin de la entrada. Una palabra es un tramo no vacío separado por espacios en blanco, como espacios o tabulaciones. Cuenta todas las apariciones, incluidas las repetidas. Imprime el total en una sola línea.
+  en: |
+    Read all text from stdin until end of input. A word is a nonempty run separated by whitespace such as spaces or tabs. Count every occurrence, including repeats. Print the total on one line.
+pistas:
+  es:
+  - Cada línea puede aportar varias palabras o ninguna.
+  - Usa un separador que reconozca distintos espacios en blanco.
+  - Prueba tabulaciones y dos espacios seguidos.
+  en:
+  - A line can contribute several words or none.
+  - Use a splitter that recognizes different kinds of whitespace.
+  - Try tab characters and two consecutive spaces.
+casos:
+- entrada: []
+  salida_esperada: |
+    0
+- entrada:
+  - ''
+  salida_esperada: |
+    0
+- entrada:
+  - "tree  tree\tsky"
+  - '  '
+  salida_esperada: |
+    3
+- entrada:
+  - sky
+  - cloud sun
+  salida_esperada: |
+    3
+solucion: |
+  fn main() {
+      let mut total = 0;
+      for line in std::io::stdin().lines() {
+          let line = line.unwrap();
+          total += line.split_whitespace().count();
+      }
+      println!("{}", total);
+  }
+trampas:
+- |
+  fn main() {
+      let mut total = 0;
+      for line in std::io::stdin().lines() {
+          let line = line.unwrap();
+          total += line.split(' ').count();
+      }
+      println!("{}", total);
+  }
+- |
+  fn main() {
+      let mut total = 0;
+      for line in std::io::stdin().lines() {
+          let line = line.unwrap();
+          total = line.split_whitespace().count();
+      }
+      println!("{}", total);
+  }

@@ -1,0 +1,83 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-12-inventory-volume
+titulo:
+  es: Total de unidades
+  en: Total units
+tema:
+  es: Leer líneas de stdin y acumular cantidades
+  en: Reading lines from stdin and accumulating quantities
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee líneas hasta el fin de la entrada estándar. Cada línea tiene el formato `código:cantidad` con un solo signo de dos puntos. El código es `A`, `B` o `C` y la cantidad es un entero no negativo. Los campos pueden tener espacios en blanco alrededor. Todas las líneas que recibas serán válidas.
+    2. Imprime la suma de todas las cantidades en una línea. Si la entrada está vacía, imprime `0`.
+  en: |
+    1. Read lines until the end of standard input. Each line has the format `code:quantity` with a single colon. The code is `A`, `B`, or `C`, and the quantity is a nonnegative integer. Fields may have surrounding whitespace. Every line you receive will be valid.
+    2. Print the sum of all quantities on one line. If the input is empty, print `0`.
+pistas:
+  es:
+  - El número de líneas solo se conoce al final.
+  - Lee la cantidad de cada par y suma su valor al total que ya llevas.
+  - Un lote de cero unidades aporta cero. El fin de entrada se detecta al intentar leer.
+  en:
+  - The number of lines is known only at the end.
+  - Read the quantity in each pair and add its value to the running total.
+  - A zero-unit batch contributes zero. The end of input is detected when you try to read.
+casos:
+- entrada: []
+  salida_esperada: |
+    0
+- entrada:
+  - C:0
+  salida_esperada: |
+    0
+- entrada:
+  - ' A : 2 '
+  - B:0
+  - C:7
+  - A:1
+  salida_esperada: |
+    10
+- entrada:
+  - B:4
+  - B:4
+  salida_esperada: |
+    8
+solucion: |
+  total = 0
+  while True:
+      try:
+          line = input()
+      except EOFError:
+          break
+      fields = line.split(":")
+      quantity = int(fields[1].strip())
+      total = total + quantity
+  print(total)
+trampas:
+- |
+  total = 0
+  while True:
+      try:
+          line = input()
+      except EOFError:
+          break
+      fields = line.split(":")
+      quantity = int(fields[1].strip())
+      total = quantity
+  print(total)
+- |
+  total = 0
+  while True:
+      try:
+          line = input()
+      except EOFError:
+          break
+      fields = line.split(":")
+      quantity = int(fields[1].strip())
+      if quantity == 0:
+          break
+      total = total + quantity
+  print(total)

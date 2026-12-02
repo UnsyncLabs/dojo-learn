@@ -1,0 +1,83 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-09-ballot-lookup
+titulo:
+  es: Consulta de votos
+  en: Ballot lookup
+tema:
+  es: Frecuencias y consulta posterior
+  en: Frequencies and later lookup
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee el número de votos, un entero de 0 a 30. Después lee ese número de códigos de opción, uno por línea. Cada código es un entero positivo y puede repetirse.
+    2. Lee un código de consulta, también entero positivo. Imprime cuántos votos recibió ese código, o `0` si no recibió ninguno.
+  en: |
+    1. Read the number of ballots, an integer from 0 to 30. Then read that many option codes, one per line. Each code is a positive integer and may repeat.
+    2. Read a query code, also a positive integer. Print how many votes that code received, or `0` if it received none.
+pistas:
+  es:
+  - Los códigos sirven como claves para llevar varios recuentos a la vez.
+  - Actualiza solo el recuento de la opción que llega en cada línea.
+  - Usa cero como punto de partida y al consultar una opción ausente.
+  en:
+  - Use the codes as keys to keep several tallies at once.
+  - Update only the tally for the option on the current line.
+  - Use zero as the starting count and when looking up a missing option.
+casos:
+- entrada:
+  - '0'
+  - '3'
+  salida_esperada: |
+    0
+- entrada:
+  - '4'
+  - '2'
+  - '1'
+  - '2'
+  - '2'
+  - '2'
+  salida_esperada: |
+    3
+- entrada:
+  - '3'
+  - '4'
+  - '4'
+  - '7'
+  - '5'
+  salida_esperada: |
+    0
+- entrada:
+  - '3'
+  - '3'
+  - '2'
+  - '3'
+  - '2'
+  salida_esperada: |
+    1
+solucion: |
+  count = int(input())
+  votes = {}
+  for ballot in range(count):
+      code = int(input())
+      votes[code] = votes.get(code, 0) + 1
+  query = int(input())
+  print(votes.get(query, 0))
+trampas:
+- |
+  count = int(input())
+  votes = {}
+  for ballot in range(count):
+      code = int(input())
+      votes[code] = 1
+  query = int(input())
+  print(votes.get(query, 0))
+- |
+  count = int(input())
+  votes = {}
+  for ballot in range(count):
+      code = int(input())
+      votes[code] = votes.get(code, 0) + 1
+  query = int(input())
+  print(len(votes))

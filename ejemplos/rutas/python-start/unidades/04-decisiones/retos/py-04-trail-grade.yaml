@@ -1,0 +1,69 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-04-trail-grade
+titulo:
+  es: Tramo de sendero
+  en: Trail grade
+tema:
+  es: if, elif y else
+  en: if, elif, and else
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee en una línea el desnivel entero en metros, que puede ser negativo, cero o positivo.
+    2. Imprime `U` si es positivo, `D` si es negativo y `F` si es cero. Imprime una sola letra.
+  en: |
+    1. Read one integer elevation change in meters. It can be negative, zero, or positive.
+    2. Print `U` for a positive value, `D` for a negative value, or `F` for zero. Print one letter.
+pistas:
+  es:
+  - El cero divide las dos direcciones.
+  - Comprueba un signo y después el otro.
+  - Cuando ninguna comparación se cumple, queda el tramo llano.
+  en:
+  - Zero separates the two directions.
+  - Check one sign and then the other.
+  - If neither comparison matches, the trail is flat.
+casos:
+- entrada:
+  - '0'
+  salida_esperada: |
+    F
+- entrada:
+  - '-1'
+  salida_esperada: |
+    D
+- entrada:
+  - '1'
+  salida_esperada: |
+    U
+- entrada:
+  - '-42'
+  salida_esperada: |
+    D
+solucion: |
+  change = int(input())
+  if change > 0:
+      print("U")
+  elif change < 0:
+      print("D")
+  else:
+      print("F")
+trampas:
+- |
+  change = int(input())
+  if change >= 0:
+      print("U")
+  elif change < 0:
+      print("D")
+  else:
+      print("F")
+- |
+  change = int(input())
+  if change > 0:
+      print("U")
+  elif change > 0:
+      print("D")
+  else:
+      print("F")

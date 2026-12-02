@@ -1,0 +1,174 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+"""Exercise the setup workflow with local fake CLIs and HTTP responses."""
+
+import os
+from pathlib import Path
+import subprocess
+import sys
+from threading import Event
+from time import monotonic, sleep
+
+import httpx
+import pytest
+
+from servidor.ia import cli, conexion, instaladores
+
+FAKE_AUTH = """
+from pathlib import Path
+import sys
+from time import sleep
+
+binary = Path(__file__)
+allowed = binary.with_suffix(".allow")
+if sys.argv[-1] == "status":
+    with binary.with_suffix(".checks").open("a") as log:
+        log.write("status\\n")
+    print("Private CLI output")
+    sys.exit(0 if allowed.exists() else 1)
+if sys.argv[-1] == "login":
+    binary.with_suffix(".started").touch()
+    while not allowed.exists():
+        sleep(0.02)
+    sys.exit(0)
+sys.exit(2)
+"""
+
+
+@pytest.fixture
+def fake_home(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setattr(Path, "home", staticmethod(lambda: home))
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("PATH", "")
+    monkeypatch.setenv("LOCALAPPDATA", str(home / "AppData/Local"))
+    monkeypatch.setenv("MISE_DATA_DIR", str(home / ".local/share/mise"))
+    return home
+
+
+@pytest.fixture
+def fake_auth(fake_home, monkeypatch):
+    popen = subprocess.Popen
+    monkeypatch.setattr(conexion, "_job", None)
+    monkeypatch.setattr(conexion, "POLL_SECONDS", 0.08)
+    if os.name == "nt":
+        # Windows requires a native executable; use Python to launch the fake.
+        monkeypatch.setattr(conexion.subprocess, "Popen", lambda argv, **kw: popen(
+            [sys.executable, *argv], **kw
+        ))
+
+    def create(provider):
+        bin_dir = fake_home / ".local/bin"
+        bin_dir.mkdir(parents=True, exist_ok=True)
+        binary = bin_dir / (cli.BINARIES[provider] + (".exe" if os.name == "nt" else ""))
+        binary.write_text(f"#!{sys.executable}\n" + FAKE_AUTH, encoding="utf-8")
+        binary.chmod(0o700)
+        return binary
+
+    yield create
+    conexion.cancel(wait=True)
+
+
+@pytest.mark.parametrize("provider", ("claude_cli", "codex_cli", "antigravity_cli"))
+def test_status_from_native_user_install_path(provider, fake_auth):
+    assert conexion.describe(provider)["installed"] is False
+    binary = fake_auth(provider)
+    info = conexion.describe(provider)
+    assert info["installed"] is True
+    assert info["session"] == ("unknown" if provider == "antigravity_cli" else "signed_out")
+    binary.with_suffix(".allow").touch()
+    info = conexion.describe(provider)
+    assert info["session"] == ("unknown" if provider == "antigravity_cli" else "signed_in")
+    assert str(binary) not in repr(info)
+    assert "Private CLI output" not in repr(info)
+
+
+def wait_for(predicate):
+    deadline = monotonic() + 5
+    while not predicate():
+        if monotonic() >= deadline:
+            pytest.fail("AI connection worker did not reach expected state")
+        sleep(0.02)
+
+
+@pytest.mark.parametrize("provider, cancel", (("codex_cli", True), ("claude_cli", False)))
+def test_login_polls_and_can_cancel(provider, cancel, fake_auth):
+    binary = fake_auth(provider)
+    assert conexion.start(provider, "login")
+    assert not conexion.start(provider, "login")
+    wait_for(lambda: binary.with_suffix(".started").exists())
+    checks = binary.with_suffix(".checks")
+    wait_for(lambda: checks.exists() and checks.read_text().count("status") >= 2)
+    if cancel:
+        conexion.cancel(wait=True)
+        assert conexion.status()["state"] == "cancelled"
+    else:
+        binary.with_suffix(".allow").touch()
+        wait_for(lambda: conexion.status()["state"] == "done")
+        assert conexion.session_status(provider) == "signed_in"
+
+
+def test_login_timeout(fake_auth, monkeypatch):
+    fake_auth("codex_cli")
+    monkeypatch.setattr(conexion, "JOB_TIMEOUT", 0.25)
+    assert conexion.start("codex_cli", "login")
+    wait_for(lambda: conexion.status()["state"] == "timeout")
+
+
+@pytest.mark.parametrize("platform", ("linux", "darwin", "win32"))
+def test_installer_sources_use_official_https(platform, monkeypatch):
+    monkeypatch.setattr(instaladores.sys, "platform", platform)
+    for provider, installer in instaladores.INSTALLERS.items():
+        assert instaladores.official_url(instaladores.source(provider))
+        assert instaladores.official_url(installer.page)
+        command = instaladores.command(provider, Path("script path"))
+        assert command.count("script path") == 1
+    assert instaladores.official_url(conexion.AGY_LOGIN)
+    assert not instaladores.official_url("http://claude.ai/install.sh")
+    assert not instaladores.official_url("https://claude.ai@example.com/install.sh")
+    assert not instaladores.official_url("https://claude.ai.example.com/install.sh")
+
+
+def test_reject_installer_redirect_official_host_boundary(tmp_path, monkeypatch):
+    requests = []
+
+    def respond(request):
+        requests.append(str(request.url))
+        return httpx.Response(302, headers={"Location": "https://example.com/install.sh"})
+
+    client = httpx.Client
+    monkeypatch.setattr(instaladores.httpx, "Client", lambda **kw: client(
+        transport=httpx.MockTransport(respond), **kw
+    ))
+    with pytest.raises(ValueError, match="Unofficial installer"):
+        instaladores.download("claude_cli", tmp_path, Event(), monotonic() + 5)
+    assert requests == [instaladores.source("claude_cli")]
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("provider", cli.BINARIES)
+def test_linux_bwrap_keeps_network_and_mounts_only_provider_home(provider, fake_home, tmp_path, monkeypatch):
+    monkeypatch.setattr(cli.sys, "platform", "linux")
+    monkeypatch.setattr(cli.shutil, "which", lambda name: "/usr/bin/bwrap" if name == "bwrap" else None)
+    for home_paths in cli.AUTH_PATHS.values():
+        for name in home_paths:
+            (fake_home / name).touch()
+    (fake_home / ".ssh").mkdir()
+    root = tmp_path / "request"
+    root.mkdir()
+    binary = str(tmp_path / "binary")
+    env = {"HOME": str(fake_home), "CODEX_HOME": "/custom/config"}
+    command = cli.sandbox_command(provider, binary, ["mock"], env, root)
+    assert command[0] == "/usr/bin/bwrap"
+    assert command[-3:] == ["--", binary, "mock"]
+    assert command[command.index("--chdir") + 1] == str(root / "workspace")
+    assert "--unshare-net" not in command and "--unshare-all" not in command
+    assert env["HOME"] == str(fake_home) and "CODEX_HOME" not in env
+    assert not any(".ssh" in part for part in command)
+    for home_paths in cli.AUTH_PATHS.values():
+        for name in home_paths:
+            assert (str(fake_home / name) in command) == (name in cli.AUTH_PATHS[provider])
+    offline = cli.sandbox_command(provider, binary, ["mock"], env, root, offline=True)
+    assert not any(str(fake_home / name) in offline for name in cli.AUTH_PATHS[provider])

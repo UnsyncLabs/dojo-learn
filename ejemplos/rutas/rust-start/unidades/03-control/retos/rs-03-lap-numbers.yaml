@@ -1,0 +1,74 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-03-lap-numbers
+titulo:
+  es: Vueltas de pista
+  en: Lap numbers
+tema:
+  es: for y rangos
+  en: for and ranges
+dificultad: facil
+enunciado:
+  es: |
+    Lee en una línea un entero de 0 a 20. Imprime los números de vuelta desde 1 hasta ese entero incluido, en orden ascendente y uno por línea. Si lees 0, deja la salida vacía.
+  en: |
+    Read one integer from 0 through 20 on one line. Print lap numbers from 1 through that number in increasing order, one per line. If the input is 0, produce no output.
+pistas:
+  es:
+  - El rango te da un valor distinto en cada vuelta.
+  - Empieza en el primer número que debe verse.
+  - Comprueba si el operador elegido incluye el extremo superior.
+  en:
+  - A range gives you a different value each pass.
+  - Start at the first number the output should show.
+  - Check whether your range operator includes the upper endpoint.
+casos:
+- entrada:
+  - '3'
+  salida_esperada: |
+    1
+    2
+    3
+- entrada:
+  - '1'
+  salida_esperada: |
+    1
+- entrada:
+  - '0'
+  salida_esperada: ""
+- entrada:
+  - '4'
+  salida_esperada: |
+    1
+    2
+    3
+    4
+solucion: |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let laps: i32 = line.trim().parse().unwrap();
+      for lap in 1..=laps {
+          println!("{}", lap);
+      }
+  }
+trampas:
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let laps: i32 = line.trim().parse().unwrap();
+      for lap in 1..laps {
+          println!("{}", lap);
+      }
+  }
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let laps: i32 = line.trim().parse().unwrap();
+      for lap in 0..laps {
+          println!("{}", lap);
+      }
+  }

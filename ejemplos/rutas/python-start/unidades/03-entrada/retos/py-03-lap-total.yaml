@@ -1,0 +1,61 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-03-lap-total
+titulo:
+  es: Distancia recorrida
+  en: Distance covered
+tema:
+  es: float() y formato
+  en: float() and formatting
+dificultad: medio
+enunciado:
+  es: |
+    1. Lee la distancia de una vuelta en kilómetros (decimal con punto, de 0 a 1000) y el número de vueltas (entero de 0 a 10000), uno por línea en ese orden.
+    2. Imprime la distancia total, con punto y exactamente dos decimales.
+  en: |
+    1. Read a lap distance in kilometers (a decimal from 0 to 1000 using a decimal point), then the number of laps (an integer from 0 to 10000), one per line.
+    2. Print the total distance with a decimal point and exactly two decimal places.
+pistas:
+  es:
+  - Cada vuelta aporta la misma distancia.
+  - Convierte las dos entradas antes del cálculo, según el tipo de dato.
+  - Aplica el formato decimal al resultado completo.
+  en:
+  - Each lap contributes the same distance.
+  - Convert both inputs before calculating, using their respective types.
+  - Apply decimal formatting to the finished total.
+casos:
+- entrada:
+  - '1.25'
+  - '3'
+  salida_esperada: |
+    3.75
+- entrada:
+  - '0.50'
+  - '0'
+  salida_esperada: |
+    0.00
+- entrada:
+  - '2.00'
+  - '2'
+  salida_esperada: |
+    4.00
+- entrada:
+  - '0.126'
+  - '1'
+  salida_esperada: |
+    0.13
+solucion: |
+  distance = float(input())
+  laps = int(input())
+  print(f"{distance * laps:.2f}")
+trampas:
+- |
+  distance = float(input())
+  laps = int(input())
+  print(f"{distance * laps}")
+- |
+  distance = float(input())
+  laps = int(input())
+  print(f"{distance + laps:.2f}")

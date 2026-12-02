@@ -1,0 +1,745 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con IA, Codex
+"""Servidor del Dojo (FastAPI): plataforma local de aprendizaje con rutas y retos.
+
+Rutas de la API:
+- GET  /api/lenguajes                   lenguajes con retos y disponibilidad
+- GET  /api/estado                      diagnóstico de dependencias y estado de IA
+- GET  /api/entorno                     estado resumido para la bienvenida
+- POST /api/ia | /api/ia/probar         configurar IA y probar el proveedor
+- POST /api/ejecutar                    ejecutar un trabajo Rust aislado
+- GET  /api/rutas                       rutas de aprendizaje y cuál está activa
+- GET  /api/rutas/{id}                  mapa: unidades con estado, retos y progreso
+- GET  /api/rutas/{id}/libro            el PDF del libro, para leerlo (#page=N)
+- GET  /api/rutas/{id}/unidades/{n}/secciones   secciones del capítulo con su página
+- POST /api/ayuda-libre                 Ask AI en la mesa de práctica del lector
+- POST /api/rutas/activa                cambia la ruta activa
+- POST /api/rutas/{id}/unidades/{n}     cambia el estado de una unidad
+- POST /api/rutas/libro                 crea una ruta desde un PDF (cuerpo = el PDF)
+- POST /api/rutas/ia                    crea una ruta con IA a partir de un tema
+- GET  /api/retos?ruta=ID               retos de una ruta (sin enunciado ni solución)
+- GET  /api/retos/{id}                  un reto completo, SIN solución ni trampas
+- POST /api/intentos                    guarda el resultado de un Run
+- POST /api/ayuda | /api/revisar        Ask AI y Revisar con IA
+- POST /api/generar                     La IA crea un reto de una unidad; se valida y se guarda
+
+Python runs in the browser on the dedicated localhost origin. Rust jobs go to
+a separate process and run inside bubblewrap. The app only listens on 127.0.0.1
+and checks Host and Origin to protect the local API.
+"""
+
+import hashlib
+import json
+import mimetypes
+import os
+import shutil
+from collections import defaultdict
+from contextlib import asynccontextmanager, closing
+from pathlib import Path
+from typing import Literal
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field, ValidationError
+
+from herramientas import doctor
+from servidor import ia, creador_rutas, generador, lenguajes, progreso, runner_rust, rust_client, tutor
+from servidor import ejecutor, i18n, perfil
+from servidor.ia import conexion
+from servidor import retos as modulo_retos
+from servidor.paths import ROOT, WEB, data_dir
+from servidor import rutas as modulo_rutas
+
+PUERTO = int(os.environ.get("DOJO_PUERTO", "8810"))   # otro puerto para pruebas aparte
+APP_HOST = f"127.0.0.1:{PUERTO}"
+RUNNER_HOST = f"localhost:{PUERTO}"
+APP_ORIGIN = f"http://{APP_HOST}"
+RUNNER_ORIGIN = f"http://{RUNNER_HOST}"
+ORIGENES_PERMITIDOS = {APP_ORIGIN}
+APP_CSP = (
+    f"default-src 'self'; frame-src 'self' {RUNNER_ORIGIN}; connect-src 'self'; "
+    "script-src 'self'; worker-src 'none'; style-src 'self' 'unsafe-inline'; "
+    "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+)
+RUNNER_CSP = (
+    "default-src 'none'; connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'; "
+    "worker-src 'self'; object-src 'none'; base-uri 'none'; "
+    f"frame-ancestors {APP_ORIGIN}; form-action 'none'"
+)
+# The vendored Pyodide builds JavaScript helpers with eval inside its own worker.
+WORKER_CSP = RUNNER_CSP.replace("worker-src 'self'", "worker-src 'none'").replace(
+    "'wasm-unsafe-eval'", "'unsafe-eval'"
+)
+MAX_CUERPO = 100_000              # bytes de una petición normal
+MAX_PDF = 80 * 1024 * 1024        # bytes de un libro en PDF
+MAX_TEXTO = 20_000                # caracteres de código, salida o error que se mandan al proveedor
+CARPETA_WEB = WEB
+# The registry can override the default for these extensions on Windows.
+mimetypes.init()
+mimetypes.add_type("text/javascript", ".mjs")
+mimetypes.add_type("application/wasm", ".wasm")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    global RUTAS, RETOS, PROGRESO
+    RUTAS = modulo_rutas.cargar_rutas()
+    RETOS = modulo_retos.cargar_retos()
+    with closing(progreso.Progreso(routes=RUTAS)) as PROGRESO:
+        try:
+            yield
+        finally:
+            await run_in_threadpool(conexion.cancel, wait=True)
+
+
+app = FastAPI(title="Dojo", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+
+
+def error_response(request, status, code, headers=None, **values):
+    detail = i18n.message(code, request.state.language, **values)
+    return JSONResponse({"codigo": code, "detail": detail}, status_code=status, headers=headers)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error(request, exc):
+    code = exc.detail if isinstance(exc.detail, str) and exc.detail in i18n.ERRORS else (
+        "not_found" if exc.status_code == 404 else "request_error")
+    return error_response(request, exc.status_code, code, exc.headers)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request, exc):
+    return error_response(request, 422, "invalid_request")
+
+
+@app.middleware("http")
+async def proteger(request: Request, call_next):
+    host, path = request.headers.get("host"), request.url.path
+    requested = request.query_params.get("lang")
+    request.state.language = requested if requested in i18n.LANGUAGES else "es"
+    if host == RUNNER_HOST:
+        if path in ("/", "/index.html") and request.method in ("GET", "HEAD"):
+            return RedirectResponse(APP_ORIGIN + "/", status_code=307)
+        if not path.startswith(("/runner/", "/vendor/")):
+            return error_response(request, 403, "runner_path")
+        response = await call_next(request)
+        csp = WORKER_CSP if path.endswith(".worker.mjs") else RUNNER_CSP
+        response.headers["Content-Security-Policy"] = csp
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
+
+    if host != APP_HOST or path.startswith("/runner/"):
+        return error_response(request, 403, "host")
+
+    if path.startswith("/api/"):
+        origin = request.headers.get("origin")
+        if (origin is not None and origin not in ORIGENES_PERMITIDOS
+                or request.headers.get("sec-fetch-site") in ("cross-site", "same-site")):
+            return error_response(request, 403, "origin")
+        if requested not in i18n.LANGUAGES:
+            try:
+                browser = request.query_params.get("browser_lang") if path == "/api/perfil" else None
+                fallback = browser if browser in i18n.LANGUAGES else "es"
+                request.state.language = await run_in_threadpool(perfil.language, fallback)
+            except (OSError, ValueError):
+                pass
+            if requested is not None:
+                return error_response(request, 422, "language")
+    limit = MAX_PDF if path == "/api/rutas/libro" else MAX_CUERPO
+    length = request.headers.get("content-length")
+    if length is not None:
+        if not length.isascii() or not length.isdecimal():
+            return error_response(request, 400, "content_length")
+        length = length.lstrip("0") or "0"
+        if len(length) > len(str(limit)) or int(length) > limit:
+            return error_response(request, 413, "too_large")
+
+    response = await call_next(request)
+    # The PDF viewer is an app-origin frame.
+    if path.endswith("/libro"):
+        response.headers["Content-Security-Policy"] = "frame-ancestors 'self'"
+    else:
+        response.headers["Content-Security-Policy"] = APP_CSP
+    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+def exigir_origen(request: Request):
+    """Require the Dojo page origin for writes and metered requests."""
+    if request.headers.get("origin") not in ORIGENES_PERMITIDOS:
+        raise HTTPException(403, "origin")
+
+
+def buscar_reto(reto_id: str) -> dict:
+    if reto_id not in RETOS:          # sólo ids conocidos, nunca rutas armadas
+        raise HTTPException(404, "challenge_missing")
+    return RETOS[reto_id]
+
+
+def buscar_ruta(ruta_id: str) -> dict:
+    if ruta_id not in RUTAS:
+        raise HTTPException(404, "route_missing")
+    return RUTAS[ruta_id]
+
+
+def error_ai(request, exc) -> JSONResponse:
+    return error_response(request, 502, exc.codigo)
+
+
+@app.get("/api/perfil")
+def get_language(request: Request):
+    return {"idioma": request.state.language}
+
+
+class LanguagePreference(BaseModel):
+    idioma: Literal["es", "en"]
+
+
+@app.post("/api/perfil")
+def put_language(preference: LanguagePreference, request: Request):
+    exigir_origen(request)
+    try:
+        perfil.save_language(preference.idioma)
+    except (OSError, ValueError):
+        raise HTTPException(500, "profile_save")
+    return {"idioma": preference.idioma}
+
+
+# ---------- Lenguajes y rutas ----------
+
+@app.get("/api/lenguajes")
+def lista_lenguajes():
+    return lenguajes.publicos()
+
+
+class AISettings(BaseModel):
+    proveedor: Literal["anthropic_api", "openai_api", "gemini_api", "codex_cli",
+                       "antigravity_cli", "claude_cli"] | None
+    clave: str | None = Field(default=None, min_length=1, max_length=4096)
+
+
+@app.post("/api/ia")
+async def configure_ai(request: Request):
+    exigir_origen(request)
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > MAX_CUERPO:
+            raise HTTPException(413, "too_large")
+        body.extend(chunk)
+    try:
+        settings = AISettings.model_validate_json(body)
+        await run_in_threadpool(ia.configure, settings.proveedor, settings.clave)
+    except ValueError:
+        raise HTTPException(422, "invalid_request") from None
+    except OSError:
+        raise HTTPException(500, "profile_save") from None
+    return {"clave_guardada": settings.clave is not None}
+
+
+@app.post("/api/ia/probar")
+async def probe_ai(request: Request):
+    exigir_origen(request)
+    try:
+        await run_in_threadpool(ia.probe, request.state.language)
+    except ia.ErrorIA as exc:
+        return error_ai(request, exc)
+    return {"ok": True}
+
+
+SubscriptionCLI = Literal["claude_cli", "codex_cli", "antigravity_cli"]
+
+
+@app.get("/api/ia/conexion")
+def ai_connection():
+    return {"job": conexion.status(), "tested": ia.tested_provider()}
+
+
+@app.get("/api/ia/conexion/{provider}")
+def ai_cli_connection(provider: SubscriptionCLI):
+    return conexion.describe(provider)
+
+
+@app.post("/api/ia/conexion/cancelar")
+def cancel_ai_connection(request: Request):
+    exigir_origen(request)
+    conexion.cancel()
+    return {"ok": True}
+
+
+@app.post("/api/ia/conexion/{provider}/{action}", status_code=202)
+def start_ai_connection(provider: SubscriptionCLI, action: Literal["install", "login"], request: Request):
+    exigir_origen(request)
+    if action == "login" and provider not in conexion.AUTH_LOGIN:
+        raise HTTPException(422, "invalid_request")
+    if not conexion.start(provider, action):
+        raise HTTPException(409, "ai_connection_busy")
+    return {"ok": True}
+
+
+@app.get("/api/estado")
+def state(request: Request, reintentar: bool = False):
+    if reintentar:
+        rust_client.invalidate_status()
+    report = doctor.report(request.state.language)
+    report["comprobaciones"]["rust"]["rustc_instalado"] = shutil.which("rustc") is not None
+    return report
+
+
+@app.get("/api/entorno")
+def environment(request: Request):
+    checks = doctor.report(request.state.language)["comprobaciones"]
+    return {
+        "python": "ok" if all(checks[name]["estado"] == "ok" for name in ("python", "vendor")) else "falta",
+        "rust": "ok" if checks["rust"]["estado"] == "ok" else "falta",
+        "ia": "ok" if checks["ia"]["estado"] == "ok" else "falta",
+        **({"rust_detalle": checks["rust"]["detalle"]}
+           if checks["rust"].get("codigo") == "rust_no_sandbox" else {}),
+    }
+
+
+class RunCase(BaseModel):
+    entrada: list[str] = Field(max_length=runner_rust.MAX_CASE_INPUT)
+
+
+class RunRequest(BaseModel):
+    lenguaje: Literal["rust"]
+    codigo: str = Field(max_length=runner_rust.MAX_CODE)
+    casos: list[RunCase] = Field(min_length=1, max_length=runner_rust.MAX_CASES)
+
+
+@app.post("/api/ejecutar")
+async def run_code(request: Request):
+    exigir_origen(request)
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > MAX_CUERPO:
+            raise HTTPException(413, "too_large")
+        body.extend(chunk)
+    try:
+        job = RunRequest.model_validate_json(body)
+        cases = [case.entrada for case in job.casos]
+        if any(sum(len(line.encode()) + 1 for line in lines) > runner_rust.MAX_CASE_INPUT for lines in cases):
+            raise ValueError
+    except (ValidationError, ValueError):
+        raise HTTPException(422, "rust_input")
+    try:
+        result = await run_in_threadpool(rust_client.execute, job.codigo, cases)
+    except ejecutor.SinAislamiento:
+        raise HTTPException(503, "rust_no_sandbox")
+    except runner_rust.Unavailable:
+        raise HTTPException(503, "rust_unavailable")
+    except runner_rust.Busy:
+        raise HTTPException(429, "rust_busy")
+    for outcome in result["casos"] + ([result["compilacion"]] if result["compilacion"] else []):
+        if code := outcome.get("codigo"):
+            outcome["error"] = i18n.message(code, request.state.language, exit_code=outcome.pop("returncode", None))
+    return {"casos": result["casos"], "compilacion": result["compilacion"]}
+
+
+def ruta_activa() -> str | None:
+    activa = PROGRESO.ajuste("ruta_activa")
+    if activa in RUTAS:
+        return activa
+    return next(iter(RUTAS), None)
+
+
+@app.get("/api/rutas")
+def lista_rutas(request: Request):
+    lista = []
+    for r in RUTAS.values():
+        estados = PROGRESO.estados(r["id"])
+        lista.append({
+            "id": r["id"], "titulo": r["titulo"], "lenguaje": r["lenguaje"],
+            "fuente": r["fuente"].get("tipo"),
+            "unidades": len(r["unidades"]),
+            "hechas": sum(1 for u in r["unidades"] if estados.get(u["id"]) == "hecha"),
+        })
+    return {"activa": ruta_activa(), "rutas": [i18n.content(item, request.state.language) for item in lista]}
+
+
+@app.get("/api/rutas/{ruta_id}")
+def mapa_ruta(ruta_id: str, request: Request):
+    """La ruta con el estado de cada unidad, sus retos y lo aprobado."""
+    ruta = buscar_ruta(ruta_id)
+    estados = PROGRESO.estados(ruta_id)
+    resumen = PROGRESO.resumen_retos()
+    by_unit = defaultdict(list)
+    for challenge in RETOS.values():
+        if challenge["ruta"] == ruta_id:
+            by_unit[modulo_rutas.challenge_unit_id(ruta, challenge)].append(challenge)
+    unidades = []
+    for u in ruta["unidades"]:
+        retos_u = sorted(by_unit[u["id"]], key=lambda r: r["id"])
+        unidades.append({
+            **{key: value for key, value in u.items() if not key.startswith("_")},
+            "tiene_leccion": bool(u.get("_lessons")),
+            "estado": estados.get(u["id"], "pendiente"),
+            "retos": [{"id": r["id"], "titulo": r["titulo"], "dificultad": r["dificultad"],
+                       "aprobado": resumen.get(r["id"], {}).get("aprobado", False),
+                       "intentos": resumen.get(r["id"], {}).get("intentos", 0)} for r in retos_u],
+        })
+    en_curso = [u["numero"] for u in unidades if u["estado"] == "en_curso"]
+    pendientes = [u["numero"] for u in unidades if u["estado"] == "pendiente"]
+    return i18n.content({
+        "id": ruta["id"], "titulo": ruta["titulo"], "descripcion": ruta["descripcion"],
+        "lenguaje": ruta["lenguaje"], "fuente": {k: v for k, v in ruta["fuente"].items() if k != "archivo"},
+        "con_retos": ruta["lenguaje"] in lenguajes.LENGUAJES,
+        "tiene_libro": archivo_libro(ruta) is not None,
+        "actual": (en_curso or pendientes or [None])[0],
+        "unidades": unidades,
+        "debiles": PROGRESO.puntos_debiles(RETOS, ruta_id, language=request.state.language),
+    }, request.state.language)
+
+
+def archivo_libro(ruta: dict) -> Path | None:
+    """El PDF de una ruta, sólo si existe y está dentro de datos/libros/."""
+    if book := ruta.get("_book"):
+        resolved = book.resolve()
+        return resolved if resolved.is_relative_to(ruta["_folder"]) and resolved.is_file() else None
+    archivo = ruta["fuente"].get("archivo")
+    if not archivo:
+        return None
+    root = data_dir()
+    path = Path(archivo)
+    # Older routes stored paths relative to the checkout, including "datos/".
+    if path.parts[:2] == ("datos", "libros"):
+        path = path.relative_to("datos")
+    for candidate in (root / path, ROOT / path):
+        pdf = candidate.resolve()
+        if pdf.is_relative_to((root / "libros").resolve()) and pdf.is_file():
+            return pdf
+    return None
+
+
+@app.get("/api/rutas/{ruta_id}/libro")
+def libro_de_ruta(ruta_id: str):
+    """Sirve el PDF para leerlo en el navegador (abre en la página con #page=N)."""
+    pdf = archivo_libro(buscar_ruta(ruta_id))
+    if pdf is None:
+        raise HTTPException(404, "book_missing")
+    return FileResponse(pdf, media_type="application/pdf", content_disposition_type="inline")
+
+
+
+@app.get("/api/rutas/{ruta_id}/unidades/{unit_id}/leccion")
+def lesson(ruta_id: str, unit_id: str, request: Request):
+    unit = modulo_rutas.find_unit(buscar_ruta(ruta_id), unit_id)
+    if unit is None:
+        raise HTTPException(404, "unit_missing")
+    markdown, missing = i18n.resolver(unit.get("_lessons", {}), request.state.language)
+    if markdown is None:
+        raise HTTPException(404, "lesson_missing")
+    return {"markdown": markdown, "traduccion_faltante": missing}
+
+def rango_unidad(ruta: dict, numero: int) -> tuple[int, int] | None:
+    """Páginas (desde, hasta) de una unidad del libro, según dónde empieza la siguiente."""
+    u = modulo_rutas.unidad(ruta, numero)
+    if not u or not u.get("pagina"):
+        return None
+    siguientes = sorted(x["pagina"] for x in ruta["unidades"] if x.get("pagina", 0) > u["pagina"])
+    hasta = siguientes[0] - 1 if siguientes else u["pagina"] + 60
+    return u["pagina"], min(hasta, u["pagina"] + 80)
+
+
+def secciones_unidad(ruta: dict, numero: int) -> list[dict]:
+    """Secciones (título, página, texto) de una unidad; se guardan en datos/secciones/."""
+    pdf = archivo_libro(ruta)
+    rango = rango_unidad(ruta, numero)
+    if pdf is None or rango is None:
+        return []
+    cache = data_dir() / "secciones" / f"{ruta['id']}-{numero}.json"
+    if cache.exists():
+        return json.loads(cache.read_text(encoding="utf-8"))
+    if error := ejecutor.pdf_error("pdftotext"):
+        raise HTTPException(503, error)
+    u = modulo_rutas.unidad(ruta, numero)
+    lista = creador_rutas.secciones(pdf, *rango, titulo_unidad=i18n.resolver(u["titulo"], "es")[0])
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.write_text(json.dumps(lista, ensure_ascii=False), encoding="utf-8")
+    return lista
+
+
+@app.get("/api/rutas/{ruta_id}/unidades/{numero}/secciones")
+async def lista_secciones(ruta_id: str, numero: int, request: Request):
+    ruta = buscar_ruta(ruta_id)
+    if modulo_rutas.unidad(ruta, numero) is None:
+        raise HTTPException(404, "unit_missing")
+    try:
+        lista = await run_in_threadpool(secciones_unidad, ruta, numero)
+    except HTTPException:
+        raise
+    except Exception:   # Broken PDF
+        raise HTTPException(500, "book_read")
+    return [{"indice": i, "titulo": s["titulo"], "pagina": s["pagina"]} for i, s in enumerate(lista)]
+
+
+class MensajeChat(BaseModel):
+    """Un mensaje anterior del chat de Ask AI (el navegador guarda la conversación)."""
+    rol: Literal["alumno", "claude"]
+    texto: str = Field(..., max_length=6000)
+
+
+class PeticionAyudaLibre(BaseModel):
+    ruta_id: str
+    unidad: int
+    seccion: int | None = None
+    codigo: str = ""
+    entrada: str = ""
+    salida: str = ""
+    error: str = ""
+    pregunta: str = Field("", max_length=2000)
+    historial: list[MensajeChat] = Field(default_factory=list, max_length=60)
+
+
+@app.post("/api/ayuda-libre")
+async def ayuda_libre(peticion: PeticionAyudaLibre, request: Request):
+    """Ask AI en la mesa de práctica del lector (sin reto ni solución de referencia)."""
+    exigir_origen(request)
+    ruta = buscar_ruta(peticion.ruta_id)
+    u = modulo_rutas.unidad(ruta, peticion.unidad)
+    if u is None:
+        raise HTTPException(404, "unit_missing")
+    seccion = None
+    if peticion.seccion is not None:
+        lista = await run_in_threadpool(secciones_unidad, ruta, peticion.unidad)
+        if 0 <= peticion.seccion < len(lista):
+            seccion = lista[peticion.seccion]
+    prompt = tutor.prompt_libre(ruta, u, seccion, peticion.codigo[:MAX_TEXTO], peticion.entrada[:2000],
+                                peticion.salida[:MAX_TEXTO], peticion.error[:MAX_TEXTO], peticion.pregunta,
+                                [m.model_dump() for m in peticion.historial], idioma=request.state.language)
+    try:
+        texto = await run_in_threadpool(tutor.ayuda_libre, prompt, request.state.language)
+    except ia.ErrorIA as e:
+        return error_ai(request, e)
+    return {"respuesta": texto}
+
+
+class PeticionActiva(BaseModel):
+    ruta_id: str
+
+
+@app.post("/api/rutas/activa")
+def poner_activa(peticion: PeticionActiva, request: Request):
+    exigir_origen(request)
+    buscar_ruta(peticion.ruta_id)
+    PROGRESO.poner_ajuste("ruta_activa", peticion.ruta_id)
+    return {"activa": peticion.ruta_id}
+
+
+class PeticionEstado(BaseModel):
+    estado: str = Field(pattern="^(pendiente|en_curso|hecha)$")
+
+
+@app.post("/api/rutas/{ruta_id}/unidades/{numero}")
+def poner_estado(ruta_id: str, numero: int, peticion: PeticionEstado, request: Request):
+    exigir_origen(request)
+    unit = modulo_rutas.unidad(buscar_ruta(ruta_id), numero)
+    if unit is None:
+        raise HTTPException(404, "unit_missing")
+    PROGRESO.poner_estado(ruta_id, unit["id"], peticion.estado)
+    return {"numero": numero, "estado": peticion.estado}
+
+
+@app.post("/api/rutas/libro")
+async def ruta_desde_libro(request: Request, lenguaje: str = "", titulo: str = ""):
+    """Cuerpo = el PDF tal cual. Se guarda en datos/libros/ y se lee aislado."""
+    exigir_origen(request)
+    datos = bytearray()
+    async for trozo in request.stream():       # se lee con tope, por si no hay Content-Length
+        datos += trozo
+        if len(datos) > MAX_PDF:
+            raise HTTPException(413, "pdf_size")
+    if not datos.startswith(b"%PDF-"):
+        raise HTTPException(400, "pdf_invalid")
+    if error := await run_in_threadpool(ejecutor.pdf_error, "qpdf", "pdftotext"):
+        raise HTTPException(503, error)
+    settings = await run_in_threadpool(ia.status)
+    if not settings["disponible"]:
+        reason = settings["motivo"]
+        return error_ai(request, ia.ErrorIA(reason if reason in {"sin_proveedor", "sin_clave"} else "proveedor"))
+    books = data_dir() / "libros"
+    books.mkdir(parents=True, exist_ok=True)
+    pdf = books / f"{hashlib.sha256(datos).hexdigest()[:16]}.pdf"
+    pdf.write_bytes(datos)
+    try:
+        ruta = await run_in_threadpool(creador_rutas.desde_libro, pdf, lenguaje or None,
+                                       RUTAS, titulo.strip()[:150], idioma=request.state.language)
+    except ia.ErrorIA as e:
+        return error_ai(request, e)
+    except ejecutor.SinAislamiento:
+        raise HTTPException(503, "pdf_no_sandbox")
+    except Exception:   # PDF roto o lenguaje desconocido
+        raise HTTPException(422, "route_create")
+    RUTAS[ruta["id"]] = ruta
+    return {"id": ruta["id"], "titulo": ruta["titulo"], "unidades": len(ruta["unidades"])}
+
+
+class PeticionRutaIA(BaseModel):
+    tema: str = Field(min_length=2, max_length=200)
+    nivel: str = Field("", max_length=200)
+    objetivo: str = Field("", max_length=400)
+    lenguaje: str = Field("", max_length=30)
+
+
+@app.post("/api/rutas/ia")
+async def ruta_con_ia(peticion: PeticionRutaIA, request: Request):
+    exigir_origen(request)
+    try:
+        ruta = await run_in_threadpool(creador_rutas.con_ia, peticion.tema, peticion.nivel,
+                                       peticion.objetivo, peticion.lenguaje or None, RUTAS, request.state.language)
+    except ia.ErrorIA as e:
+        return error_ai(request, e)
+    except (ValueError, KeyError, TypeError):
+        raise HTTPException(422, "route_create")
+    RUTAS[ruta["id"]] = ruta
+    return {"id": ruta["id"], "titulo": ruta["titulo"], "unidades": len(ruta["unidades"])}
+
+
+# ---------- Retos e intentos ----------
+
+@app.get("/api/retos")
+def lista_retos(request: Request, ruta: str = ""):
+    aprobados = PROGRESO.aprobados()
+    campos = ("id", "titulo", "ruta", "unidad", "tema", "dificultad")
+    lista = []
+    for reto in RETOS.values():
+        if ruta and reto["ruta"] != ruta:
+            continue
+        route = RUTAS.get(reto["ruta"])
+        unit = modulo_rutas.challenge_unit(route, reto) if route else None
+        lista.append({**{c: reto[c] for c in campos},
+                      "unidad": unit["numero"] if unit else reto["unidad"],
+                      "aprobado": reto["id"] in aprobados})
+    return [i18n.content(item, request.state.language)
+            for item in sorted(lista, key=lambda r: (r["unidad"], r["id"]))]
+
+
+@app.get("/api/retos/{reto_id}")
+def un_reto(reto_id: str, request: Request):
+    reto = buscar_reto(reto_id)
+    ruta = RUTAS.get(reto["ruta"])
+    u = modulo_rutas.challenge_unit(ruta, reto) if ruta else None
+    result = i18n.content({
+        **modulo_retos.publica(reto),
+        "unidad": u["numero"] if u else reto["unidad"],
+        "lenguaje": ruta["lenguaje"] if ruta else "python",
+    }, request.state.language)
+    title, missing = i18n.resolver(u["titulo"] if u else "", request.state.language)
+    result["unidad_titulo"] = title
+    if missing:
+        result["traduccion_faltante"] = True
+    return result
+
+
+class PeticionIntento(BaseModel):
+    reto_id: str
+    casos_ok: int = Field(ge=0)
+    casos_total: int = Field(ge=1)
+    error: str = Field("", max_length=MAX_TEXTO)
+
+
+@app.post("/api/intentos")
+def guardar_intento(peticion: PeticionIntento, request: Request):
+    exigir_origen(request)
+    reto = buscar_reto(peticion.reto_id)
+    tipo = progreso.tipo_de_error(peticion.error)
+    if not tipo and peticion.casos_ok < peticion.casos_total:
+        tipo = "salida distinta"
+    route = RUTAS.get(reto["ruta"])
+    unit_id = modulo_rutas.challenge_unit_id(route, reto) if route else None
+    aprobado = PROGRESO.guardar_intento(reto, min(peticion.casos_ok, peticion.casos_total),
+                                        peticion.casos_total, tipo, unit_id)
+    return {"aprobado": aprobado, "tipo_error": progreso.localized_error(tipo, request.state.language)}
+
+
+# ---------- AI ----------
+
+class PeticionAyuda(BaseModel):
+    reto_id: str
+    codigo: str = ""
+    caso: int = 1             # número de caso que está mirando (desde 1)
+    salida: str = ""
+    error: str = ""
+    nivel: int = Field(1, ge=1, le=3)
+    pregunta: str = Field("", max_length=2000)   # vacío = «dame una pista de este nivel»
+    historial: list[MensajeChat] = Field(default_factory=list, max_length=60)
+
+
+@app.post("/api/ayuda")
+async def ayuda(peticion: PeticionAyuda, request: Request):
+    exigir_origen(request)
+    reto = buscar_reto(peticion.reto_id)
+    prompt = tutor.prompt_ayuda(reto, peticion.codigo[:MAX_TEXTO], peticion.caso,
+                                peticion.salida[:MAX_TEXTO], peticion.error[:MAX_TEXTO],
+                                peticion.nivel, RUTAS.get(reto["ruta"]), peticion.pregunta,
+                                [m.model_dump() for m in peticion.historial], idioma=request.state.language)
+    try:
+        # subprocess bloquea: se corre en un hilo para no congelar el servidor.
+        pista = await run_in_threadpool(tutor.pedir_pista, prompt, request.state.language)
+    except ia.ErrorIA as e:
+        return error_ai(request, e)
+    return {"pista": pista, "nivel": peticion.nivel}
+
+
+class PeticionRevisar(BaseModel):
+    reto_id: str
+    codigo: str
+
+
+@app.post("/api/revisar")
+async def revisar(peticion: PeticionRevisar, request: Request):
+    exigir_origen(request)
+    reto = buscar_reto(peticion.reto_id)
+    prompt = tutor.prompt_revision(reto, peticion.codigo[:MAX_TEXTO], RUTAS.get(reto["ruta"]), request.state.language)
+    try:
+        texto = await run_in_threadpool(tutor.revisar, prompt, request.state.language)
+    except ia.ErrorIA as e:
+        return error_ai(request, e)
+    return {"revision": texto}
+
+
+class PeticionGenerar(BaseModel):
+    ruta_id: str
+    unidad: int
+    seccion: int | None = None      # índice de una sección del libro (botón del lector)
+    tema: str = Field("", max_length=100)
+    dificultad: str = Field("medio", pattern="^(facil|medio|dificil)$")
+
+
+@app.post("/api/generar")
+async def generar(peticion: PeticionGenerar, request: Request):
+    exigir_origen(request)
+    ruta = buscar_ruta(peticion.ruta_id)
+    debiles = PROGRESO.puntos_debiles(RETOS, ruta["id"], language=request.state.language)
+    seccion = None
+    if peticion.seccion is not None:
+        lista = await run_in_threadpool(secciones_unidad, ruta, peticion.unidad)
+        if not 0 <= peticion.seccion < len(lista):
+            raise HTTPException(404, "section_missing")
+        seccion = lista[peticion.seccion]
+    try:
+        reto, notas = await run_in_threadpool(
+            generador.generar, ruta, peticion.unidad, peticion.tema.strip() or
+            (seccion["titulo"] if seccion else ""), peticion.dificultad, RETOS, debiles, seccion, request.state.language)
+    except ia.ErrorIA as e:
+        return error_ai(request, e)
+    except (ValueError, KeyError, TypeError):
+        raise HTTPException(422, "challenge_invalid")
+    except ejecutor.SinAislamiento:
+        raise HTTPException(503, "generation_no_sandbox")
+    except Exception:   # Unexpected validation failure
+        raise HTTPException(500, "challenge_validation")
+    RETOS[reto["id"]] = reto
+    return {"id": reto["id"], "titulo": reto["titulo"], "intentos_fallidos": [i18n.message("attempt_failed", request.state.language, number=i)
+                                 for i in range(1, len(notas) + 1)]}
+
+
+# La página va al final para que no tape las rutas /api.
+app.mount("/runner", StaticFiles(directory=CARPETA_WEB / "runner", html=True), name="runner")
+app.mount("/vendor", StaticFiles(directory=CARPETA_WEB / "vendor", check_dir=False), name="vendor")
+app.mount("/", StaticFiles(directory=CARPETA_WEB, html=True), name="web")

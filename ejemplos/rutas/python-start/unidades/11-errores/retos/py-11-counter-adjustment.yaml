@@ -1,0 +1,76 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-11-counter-adjustment
+titulo:
+  es: Ajuste del contador
+  en: Counter adjustment
+tema:
+  es: int() y ValueError
+  en: int() and ValueError
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee una línea con el ajuste de un contador. La línea es válida si `int()` puede convertirla a un entero. Se admiten valores negativos y cero.
+    2. Si es válida, imprime 10 más el ajuste. Si la conversión falla, imprime `ERROR`.
+  en: |
+    1. Read one line containing a counter adjustment. The line is valid if `int()` can convert it to an integer. Negative values and zero are allowed.
+    2. If it is valid, print 10 plus the adjustment. If conversion fails, print `ERROR`.
+pistas:
+  es:
+  - La línea llega como texto antes de poder sumarla.
+  - Separa la acción que puede fallar de la respuesta que das al fallar.
+  - Una cantidad decimal puede ser un número, pero el formato aquí exige un entero.
+  en:
+  - The line arrives as text before you can add it.
+  - Separate the action that may fail from your response to that failure.
+  - A decimal value may be a number, but the format here requires an integer.
+casos:
+- entrada:
+  - ''
+  salida_esperada: |
+    ERROR
+- entrada:
+  - '-12'
+  salida_esperada: |
+    -2
+- entrada:
+  - ' 0 '
+  salida_esperada: |
+    10
+- entrada:
+  - '4.5'
+  salida_esperada: |
+    ERROR
+- entrada:
+  - ocho
+  salida_esperada: |
+    ERROR
+solucion: |
+  text = input()
+  try:
+      adjustment = int(text)
+  except ValueError:
+      print("ERROR")
+  else:
+      print(10 + adjustment)
+trampas:
+- |
+  text = input()
+  try:
+      adjustment = int(float(text))
+  except ValueError:
+      print("ERROR")
+  else:
+      print(10 + adjustment)
+- |
+  text = input()
+  try:
+      adjustment = int(text)
+  except ValueError:
+      print("ERROR")
+  else:
+      if adjustment < 0:
+          print("ERROR")
+      else:
+          print(10 + adjustment)

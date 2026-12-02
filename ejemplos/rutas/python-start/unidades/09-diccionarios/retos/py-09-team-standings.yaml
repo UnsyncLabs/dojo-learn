@@ -1,0 +1,119 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-09-team-standings
+titulo:
+  es: Clasificación del torneo
+  en: Tournament standings
+tema:
+  es: Subtotales por clave y selección del máximo
+  en: Totals by key and finding the maximum
+dificultad: dificil
+enunciado:
+  es: |
+    1. Lee el número de registros de un torneo, de 0 a 30. Por cada registro lee el código del equipo, un entero positivo, y el ajuste de puntos, un entero que puede ser negativo. Cada valor va en su propia línea.
+    2. Suma los ajustes por equipo. Si hay registros, imprime en la primera línea el código del equipo que tenga el mayor total final. Si hay empate, elige el equipo que apareció primero en la entrada. Imprime su total en la segunda línea.
+    3. Si no hay registros, imprime `0` en cada una de las dos líneas.
+  en: |
+    1. Read the number of tournament records, from 0 to 30. For each record, read the team code as a positive integer and the point adjustment as an integer that may be negative. Read each value on its own line.
+    2. Add the adjustments for each team. If there are records, print the code of the team with the greatest final total on the first line. In a tie, choose the team that first appeared in the input. Print its total on the second line.
+    3. If there are no records, print `0` on each of the two lines.
+pistas:
+  es:
+  - Guarda un subtotal por equipo y espera a leer toda la entrada antes de elegir.
+  - Recorre las parejas en orden de primera aparición y conserva el mejor total visto hasta ese momento.
+  - Una primera candidatura puede tener puntos negativos. Una igual de buena que llegue después no la desplaza.
+  en:
+  - Keep a subtotal per team and wait until you've read all records before choosing.
+  - Visit the pairs in order of first appearance and keep track of the best total so far.
+  - The first candidate can have a negative total. A later candidate with the same total doesn't replace it.
+casos:
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - '2'
+  - '9'
+  - '-8'
+  - '2'
+  - '-3'
+  salida_esperada: |
+    2
+    -3
+- entrada:
+  - '4'
+  - '5'
+  - '5'
+  - '2'
+  - '8'
+  - '5'
+  - '4'
+  - '2'
+  - '0'
+  salida_esperada: |
+    5
+    9
+- entrada:
+  - '4'
+  - '7'
+  - '3'
+  - '2'
+  - '4'
+  - '7'
+  - '2'
+  - '2'
+  - '1'
+  salida_esperada: |
+    7
+    5
+solucion: |
+  records = int(input())
+  points = {}
+  for record in range(records):
+      team = int(input())
+      adjustment = int(input())
+      points[team] = points.get(team, 0) + adjustment
+
+  winner = 0
+  best = 0
+  for team, total in points.items():
+      if winner == 0 or total > best:
+          winner = team
+          best = total
+  print(winner)
+  print(best)
+trampas:
+- |
+  records = int(input())
+  points = {}
+  for record in range(records):
+      team = int(input())
+      adjustment = int(input())
+      points[team] = points.get(team, 0) + adjustment
+
+  winner = 0
+  best = 0
+  for team, total in points.items():
+      if winner == 0 or total >= best:
+          winner = team
+          best = total
+  print(winner)
+  print(best)
+- |
+  records = int(input())
+  points = {}
+  for record in range(records):
+      team = int(input())
+      adjustment = int(input())
+      points[team] = points.get(team, 0) + adjustment
+
+  winner = 0
+  best = 0
+  for team, total in points.items():
+      if total > best:
+          winner = team
+          best = total
+  print(winner)
+  print(best)

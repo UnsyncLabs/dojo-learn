@@ -1,0 +1,12 @@
+[
+  {"input": "", "lines": []},
+  {"input": "\n", "lines": []},
+  {"input": " \t\r\n", "lines": []},
+  {"input": "a  \r\nb\t\r\n", "lines": ["a", "b"]},
+  {"input": "a\nb", "lines": ["a", "b"]},
+  {"input": "a\n  ", "lines": ["a"]},
+  {"input": "a  \nb\t\n\n\n", "lines": ["a", "b", "", ""]},
+  {"input": "\n\n", "lines": ["", ""]},
+  {"input": " a\n \t\nb\n", "lines": [" a", "", "b"]},
+  {"input": "a \r\nb\r", "lines": ["a", "b\r"]}
+]

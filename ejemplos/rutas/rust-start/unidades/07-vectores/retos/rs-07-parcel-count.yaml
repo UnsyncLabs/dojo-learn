@@ -1,0 +1,118 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-07-parcel-count
+titulo:
+  es: Paquetes en la cinta
+  en: Parcels on the belt
+tema:
+  es: vectores y push
+  en: vectors and push
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee N, un entero de 0 a 8. Lee después N pesos enteros entre 1 y 30, uno por línea, y añádelos a un vector.
+    2. Imprime la longitud del vector en la primera línea y cada peso en una línea aparte, en el orden de entrada.
+  en: |
+    1. Read N, an integer from 0 to 8. Then read N integer weights from 1 to 30, one per line, and append them to a vector.
+    2. Print the vector length on the first line, then print each weight on its own line in input order.
+pistas:
+  es:
+  - El vector puede empezar vacío.
+  - Separa el bucle de lectura del de impresión.
+  - Revisa qué sale cuando no hay ningún peso.
+  en:
+  - The vector can start empty.
+  - Separate reading from printing.
+  - Check the output when there are no weights.
+casos:
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '1'
+  - '30'
+  salida_esperada: |
+    1
+    30
+- entrada:
+  - '3'
+  - '4'
+  - '12'
+  - '7'
+  salida_esperada: |
+    3
+    4
+    12
+    7
+solucion: |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  fn read_values() -> Vec<i32> {
+      let count = read_number();
+      let mut values = Vec::new();
+      for _ in 0..count {
+          values.push(read_number());
+      }
+      values
+  }
+
+  fn main() {
+      let values = read_values();
+      println!("{}", values.len());
+      for value in values.iter() {
+          println!("{}", value);
+      }
+  }
+trampas:
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  fn read_values() -> Vec<i32> {
+      let count = read_number();
+      let mut values = Vec::new();
+      for _ in 0..count {
+          values.push(read_number());
+      }
+      values
+  }
+
+  fn main() {
+      let values = read_values();
+      println!("{}", values.len());
+      for value in values.iter().rev() {
+          println!("{}", value);
+      }
+  }
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  fn read_values() -> Vec<i32> {
+      let count = read_number();
+      let mut values = Vec::new();
+      for _ in 0..count {
+          values.push(read_number());
+      }
+      values
+  }
+
+  fn main() {
+      let values = read_values();
+      println!("{}", values.len() + 1);
+      for value in values.iter() {
+          println!("{}", value);
+      }
+  }

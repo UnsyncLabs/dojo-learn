@@ -1,0 +1,12 @@
+.venv/
+web/vendor/
+__pycache__/
+.pytest_cache/
+/datos/
+/retos/
+/rutas/
+.stfolder/
+.stignore
+build/
+*.egg-info/
+dist/

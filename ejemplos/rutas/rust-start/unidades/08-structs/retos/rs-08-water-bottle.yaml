@@ -1,0 +1,155 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-08-water-bottle
+titulo:
+  es: Botella recargable
+  en: Refillable bottle
+tema:
+  es: constructor y &mut self
+  en: constructor and &mut self
+dificultad: medio
+enunciado:
+  es: |
+    1. Lee la capacidad C (de 0 a 30) y dos recargas (de 0 a 30 cada una), un entero por línea. Crea con un constructor una botella vacía mediante un struct.
+    2. Aplica las dos recargas en orden con un método que modifica la botella. Si una recarga supera la capacidad disponible, conserva sólo lo que cabe.
+    3. Imprime el contenido tras cada recarga, uno por línea.
+  en: |
+    1. Read capacity C (0 to 30) and two refill amounts (0 to 30 each), one integer per line. Use a constructor to create an empty bottle represented by a struct.
+    2. Apply both refills in order with a method that updates the bottle. If a refill exceeds the remaining capacity, keep only what fits.
+    3. Print the contents after each refill, one number per line.
+pistas:
+  es:
+  - La capacidad y el contenido son distintos.
+  - El método modifica el mismo estado en cada llamada.
+  - Prueba dos recargas que por separado caben pero juntas no.
+  en:
+  - Capacity and contents are different values.
+  - The method updates the same state each time.
+  - Try two refills that fit separately but exceed capacity together.
+casos:
+- entrada:
+  - '0'
+  - '2'
+  - '8'
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - '10'
+  - '3'
+  - '9'
+  salida_esperada: |
+    3
+    10
+- entrada:
+  - '12'
+  - '5'
+  - '4'
+  salida_esperada: |
+    5
+    9
+- entrada:
+  - '8'
+  - '15'
+  - '0'
+  salida_esperada: |
+    8
+    8
+solucion: |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  struct Bottle {
+      capacity: i32,
+      contents: i32,
+  }
+
+  impl Bottle {
+      fn new(capacity: i32) -> Self {
+          Self { capacity, contents: 0 }
+      }
+
+      fn refill(&mut self, amount: i32) {
+          self.contents += amount;
+          if self.contents > self.capacity {
+              self.contents = self.capacity;
+          }
+      }
+  }
+
+  fn main() {
+      let mut bottle = Bottle::new(read_number());
+      for _ in 0..2 {
+          bottle.refill(read_number());
+          println!("{}", bottle.contents);
+      }
+  }
+trampas:
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  struct Bottle {
+      capacity: i32,
+      contents: i32,
+  }
+
+  impl Bottle {
+      fn new(capacity: i32) -> Self {
+          Self { capacity, contents: 0 }
+      }
+
+      fn refill(&mut self, amount: i32) {
+          self.contents = amount;
+          if self.contents > self.capacity {
+              self.contents = self.capacity;
+          }
+      }
+  }
+
+  fn main() {
+      let mut bottle = Bottle::new(read_number());
+      for _ in 0..2 {
+          bottle.refill(read_number());
+          println!("{}", bottle.contents);
+      }
+  }
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  struct Bottle {
+      capacity: i32,
+      contents: i32,
+  }
+
+  impl Bottle {
+      fn new(capacity: i32) -> Self {
+          Self { capacity, contents: 0 }
+      }
+
+      fn refill(&mut self, amount: i32) {
+          self.contents += amount;
+          if amount > self.capacity {
+              self.contents = self.capacity;
+          }
+      }
+  }
+
+  fn main() {
+      let mut bottle = Bottle::new(read_number());
+      for _ in 0..2 {
+          bottle.refill(read_number());
+          println!("{}", bottle.contents);
+      }
+  }

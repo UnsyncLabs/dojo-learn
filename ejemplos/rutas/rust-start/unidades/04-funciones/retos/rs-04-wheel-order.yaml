@@ -1,0 +1,89 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-04-wheel-order
+titulo:
+  es: Pedido de ruedas
+  en: Wheel order
+tema:
+  es: parámetros y retorno
+  en: parameters and return values
+dificultad: facil
+enunciado:
+  es: |
+    Lee el número de bicicletas y el de triciclos, un entero de 0 a 100 por línea en ese orden. Escribe una función que reciba ambas cantidades y devuelva el total de ruedas. Una bicicleta tiene 2 y un triciclo, 3. Imprime una línea con el total.
+  en: |
+    Read the number of bicycles and the number of tricycles, one integer from 0 through 100 per line in that order. Write a function taking both counts and returning the wheel total. A bicycle has 2 wheels and a tricycle has 3. Print the total on one line.
+pistas:
+  es:
+  - Declara un parámetro para cada tipo de vehículo.
+  - El resultado de la función es una sola cantidad entera.
+  - Comprueba qué multiplica a cada cantidad y en qué orden la pasas.
+  en:
+  - Declare a parameter for each kind of vehicle.
+  - The function returns one integer total.
+  - Check what multiplies each count and the order in which you pass the counts.
+casos:
+- entrada:
+  - '0'
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '0'
+  - '2'
+  salida_esperada: |
+    6
+- entrada:
+  - '4'
+  - '0'
+  salida_esperada: |
+    8
+- entrada:
+  - '3'
+  - '2'
+  salida_esperada: |
+    12
+solucion: |
+  fn wheels(bikes: i32, trikes: i32) -> i32 {
+      2 * bikes + 3 * trikes
+  }
+
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let bikes: i32 = line.trim().parse().unwrap();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let trikes: i32 = line.trim().parse().unwrap();
+      println!("{}", wheels(bikes, trikes));
+  }
+trampas:
+- |
+  fn wheels(bikes: i32, trikes: i32) -> i32 {
+      2 * bikes + 3 * trikes
+  }
+
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let bikes: i32 = line.trim().parse().unwrap();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let trikes: i32 = line.trim().parse().unwrap();
+      println!("{}", wheels(trikes, bikes));
+  }
+- |
+  fn wheels(bikes: i32, trikes: i32) -> i32 {
+      2 * bikes + 2 * trikes
+  }
+
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let bikes: i32 = line.trim().parse().unwrap();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let trikes: i32 = line.trim().parse().unwrap();
+      println!("{}", wheels(bikes, trikes));
+  }

@@ -1,0 +1,108 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-05-battery-log
+titulo:
+  es: Registro de carga
+  en: Battery charge log
+tema:
+  es: break, continue y acumulación
+  en: break, continue, and accumulation
+dificultad: dificil
+enunciado:
+  es: |
+    1. Lee un límite de registros (entero de 0 a 30). Después vienen exactamente tantas líneas con enteros: 0 representa una lectura descartada y cualquier negativo marca el fin del registro.
+    2. Procesa solo las lecturas anteriores al primer negativo. Ignora los ceros. Cuenta y suma las lecturas positivas.
+    3. Imprime el recuento en la primera línea y la suma en la segunda.
+  en: |
+    1. Read a record limit (an integer from 0 to 30). That many lines of integers follow. Zero marks a discarded reading and any negative number marks the end of the log.
+    2. Process only the readings before the first negative number. Skip zeros. Count and sum the positive readings.
+    3. Print the count on the first line and the sum on the second.
+pistas:
+  es:
+  - Distingue un registro descartado del final del registro.
+  - Para cada lectura, decide primero si aún debes seguir recorriendo el registro.
+  - Actualiza ambas cifras solo cuando la lectura cuenta.
+  en:
+  - Distinguish a discarded record from the end of the log.
+  - For each reading, first decide whether to keep going.
+  - Update both figures only when a reading counts.
+casos:
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - '4'
+  - '5'
+  - '0'
+  - '-1'
+  - '20'
+  salida_esperada: |
+    1
+    5
+- entrada:
+  - '3'
+  - '0'
+  - '6'
+  - '7'
+  salida_esperada: |
+    2
+    13
+- entrada:
+  - '2'
+  - '-8'
+  - '9'
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - '3'
+  - '0'
+  - '0'
+  - '0'
+  salida_esperada: |
+    0
+    0
+solucion: |
+  limit = int(input())
+  count = 0
+  total = 0
+  for record in range(limit):
+      reading = int(input())
+      if reading < 0:
+          break
+      if reading == 0:
+          continue
+      count = count + 1
+      total = total + reading
+  print(count)
+  print(total)
+trampas:
+- |
+  limit = int(input())
+  count = 0
+  total = 0
+  for record in range(limit):
+      reading = int(input())
+      if reading < 0:
+          continue
+      if reading == 0:
+          continue
+      count = count + 1
+      total = total + reading
+  print(count)
+  print(total)
+- |
+  limit = int(input())
+  count = 0
+  total = 0
+  for record in range(limit):
+      reading = int(input())
+      if reading < 0:
+          break
+      count = count + 1
+      total = total + reading
+  print(count)
+  print(total)

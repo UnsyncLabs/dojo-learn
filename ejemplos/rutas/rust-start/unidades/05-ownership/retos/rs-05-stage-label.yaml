@@ -1,0 +1,76 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-05-stage-label
+titulo:
+  es: Código de estación
+  en: Station code
+tema:
+  es: String y push_str
+  en: String and push_str
+dificultad: facil
+enunciado:
+  es: |
+    Lee una línea de 0 a 12 dígitos ASCII, sin espacios. Conserva los ceros iniciales. Agrega `!` al final del texto. Imprime la etiqueta resultante en una línea y su longitud en bytes en la siguiente.
+  en: |
+    Read one line of 0 through 12 ASCII digits with no spaces. Preserve leading zeros. Append `!` to the text. Print the resulting label on one line and its byte length on the next.
+pistas:
+  es:
+  - Conserva el texto de entrada como un String que pueda cambiar.
+  - Agrega la marca al texto que tienes en memoria.
+  - La longitud se mide después de agregar la marca.
+  en:
+  - Keep the input as a String you can change.
+  - Append the mark to the text you hold in memory.
+  - Measure the length after adding the mark.
+casos:
+- entrada:
+  - ''
+  salida_esperada: |
+    !
+    1
+- entrada:
+  - '0'
+  salida_esperada: |
+    0!
+    2
+- entrada:
+  - '704'
+  salida_esperada: |
+    704!
+    4
+- entrada:
+  - '012345678901'
+  salida_esperada: |
+    012345678901!
+    13
+solucion: |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let mut label = line.trim().to_string();
+      label.push_str("!");
+      println!("{}", label);
+      println!("{}", label.len());
+  }
+trampas:
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let mut label = line.trim().to_string();
+      let length = label.len();
+      label.push_str("!");
+      println!("{}", label);
+      println!("{}", length);
+  }
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let label = line.trim().to_string();
+      let mut marked = String::from("!");
+      marked.push_str(label.trim());
+      println!("{}", marked);
+      println!("{}", marked.len());
+  }

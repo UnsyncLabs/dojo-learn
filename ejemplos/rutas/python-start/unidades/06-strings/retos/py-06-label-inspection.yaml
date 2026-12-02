@@ -1,0 +1,67 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-06-label-inspection
+titulo:
+  es: Inspección de etiqueta
+  en: Label inspection
+tema:
+  es: índices y búsqueda
+  en: indexing and search
+dificultad: medio
+enunciado:
+  es: |
+    1. Lee una etiqueta de una línea, que puede estar vacía y solo contiene letras ASCII, dígitos o guiones.
+    2. Imprime `OK` si empieza por `A` o `a` y contiene al menos un guion (`-`). En otro caso imprime `NO`.
+  en: |
+    1. Read a one-line label that may be empty and contains only ASCII letters, digits, or hyphens.
+    2. Print `OK` if it starts with `A` or `a` and contains at least one hyphen (`-`). Otherwise print `NO`.
+pistas:
+  es:
+  - El prefijo y el guion son dos comprobaciones.
+  - Examina solo el primer carácter para el prefijo, con una operación que permita texto vacío.
+  - La posición del guion no importa mientras esté presente.
+  en:
+  - The prefix and hyphen are separate checks.
+  - For the prefix, inspect only the first character using an operation that handles empty text.
+  - The hyphen can appear anywhere as long as it is present.
+casos:
+- entrada:
+  - a-1
+  salida_esperada: |
+    OK
+- entrada:
+  - ''
+  salida_esperada: |
+    NO
+- entrada:
+  - BA-2
+  salida_esperada: |
+    NO
+- entrada:
+  - ABC
+  salida_esperada: |
+    NO
+- entrada:
+  - A-
+  salida_esperada: |
+    OK
+solucion: |
+  label = input().lower()
+  if label[:1] == "a" and "-" in label:
+      print("OK")
+  else:
+      print("NO")
+trampas:
+- |
+  label = input().lower()
+  if "a" in label and "-" in label:
+      print("OK")
+  else:
+      print("NO")
+- |
+  label = input().lower()
+  if label[:1] == "a" or "-" in label:
+      print("OK")
+  else:
+      print("NO")

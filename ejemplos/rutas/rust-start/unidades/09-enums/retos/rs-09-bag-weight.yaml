@@ -1,0 +1,133 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-09-bag-weight
+titulo:
+  es: Peso de la bolsa
+  en: Bag weight
+tema:
+  es: variantes con datos
+  en: variants with data
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee un código 0, 1 o 2 y un peso entero P de 0 a 30, uno por línea. Construye un enum para bolsa vacía (0), bolsa de mano (1) o bolsa facturada (2). Sólo las dos últimas variantes guardan P.
+    2. Usa match para imprimir un número en una línea: 0 para la bolsa vacía, P para la de mano o P más 2 para la facturada.
+  en: |
+    1. Read a code of 0, 1, or 2 and an integer weight P from 0 to 30, one per line. Create an enum value for an empty bag (0), carry-on (1), or checked bag (2). Only the last two variants store P.
+    2. Use match to print one number on one line: 0 for the empty bag, P for carry-on, or P plus 2 for a checked bag.
+pistas:
+  es:
+  - Una variante puede guardar un entero.
+  - Recupera el entero sólo en las ramas que lo tienen.
+  - La tara de dos unidades se aplica a un solo tipo de bolsa.
+  en:
+  - A variant can hold an integer.
+  - Retrieve the integer only in branches that have one.
+  - The two-unit allowance applies to just one type of bag.
+casos:
+- entrada:
+  - '0'
+  - '7'
+  salida_esperada: |
+    0
+- entrada:
+  - '1'
+  - '4'
+  salida_esperada: |
+    4
+- entrada:
+  - '2'
+  - '0'
+  salida_esperada: |
+    2
+- entrada:
+  - '2'
+  - '9'
+  salida_esperada: |
+    11
+solucion: |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  enum Bag {
+      Empty,
+      CarryOn(i32),
+      Checked(i32),
+  }
+
+  fn main() {
+      let code = read_number();
+      let weight = read_number();
+      let bag = match code {
+          0 => Bag::Empty,
+          1 => Bag::CarryOn(weight),
+          _ => Bag::Checked(weight),
+      };
+      let total = match bag {
+          Bag::Empty => 0,
+          Bag::CarryOn(weight) => weight,
+          Bag::Checked(weight) => weight + 2,
+      };
+      println!("{}", total);
+  }
+trampas:
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  enum Bag {
+      Empty,
+      CarryOn(i32),
+      Checked(i32),
+  }
+
+  fn main() {
+      let code = read_number();
+      let weight = read_number();
+      let bag = match code {
+          0 => Bag::Empty,
+          1 => Bag::CarryOn(weight),
+          _ => Bag::Checked(weight),
+      };
+      let total = match bag {
+          Bag::Empty => 0,
+          Bag::CarryOn(weight) => weight + 2,
+          Bag::Checked(weight) => weight + 2,
+      };
+      println!("{}", total);
+  }
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  enum Bag {
+      Empty,
+      CarryOn(i32),
+      Checked(i32),
+  }
+
+  fn main() {
+      let code = read_number();
+      let weight = read_number();
+      let bag = match code {
+          0 => Bag::Empty,
+          1 => Bag::CarryOn(weight),
+          _ => Bag::Checked(weight),
+      };
+      let total = match bag {
+          Bag::Empty => 0,
+          Bag::CarryOn(weight) => weight,
+          Bag::Checked(weight) => weight,
+      };
+      println!("{}", total);
+  }

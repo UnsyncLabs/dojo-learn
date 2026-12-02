@@ -1,0 +1,54 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-01-scoreboard
+titulo:
+  es: Marcador
+  en: Scoreboard
+tema:
+  es: orden de salida
+  en: output order
+dificultad: facil
+enunciado:
+  es: |
+    No leas entrada. Si la mesa contiene líneas, déjalas sin leer.
+    1. Imprime `A=0` en la primera línea.
+    2. Imprime `B=0` en la segunda.
+  en: |
+    Read no input. If the practice desk contains any lines, leave them unread.
+    1. Print `A=0` on the first line.
+    2. Print `B=0` on the second.
+pistas:
+  es:
+  - El marcador ocupa dos líneas.
+  - Cada llamada avanza de línea por defecto.
+  - Revisa que el primer equipo sea A.
+  en:
+  - The scoreboard takes up two lines.
+  - Each call ends with a line break by default.
+  - Check that team A appears first.
+casos:
+- entrada: []
+  salida_esperada: |
+    A=0
+    B=0
+- entrada:
+  - '0'
+  salida_esperada: |
+    A=0
+    B=0
+- entrada:
+  - ''
+  - '7'
+  salida_esperada: |
+    A=0
+    B=0
+solucion: |
+  print("A=0")
+  print("B=0")
+trampas:
+- |
+  print("B=0")
+  print("A=0")
+- |
+  print("A=0", "B=0")

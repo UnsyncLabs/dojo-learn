@@ -1,0 +1,29 @@
+// Copyright Joshua Garcia Nieves (Y0shm4st3r)
+// Escrito con Claude
+//
+// Comparación de la salida del alumno con la esperada.
+export function normalizar(texto) {
+  const trimmed = texto.replace(/\r\n/g, "\n").split("\n")
+    .map((line) => line.replace(/[ \t]+(?![\s\S])/g, ""))
+    .join("\n").replace(/\n(?![\s\S])/, "");
+  return trimmed ? trimmed.split("\n") : [];
+}
+
+// Devuelve { iguales, primeraDiferente (número desde 1 o null), filas }.
+// Cada fila: { obtenida, esperada, igual } (null si esa línea no existe).
+export function comparar(obtenida, esperada) {
+  const a = normalizar(obtenida);
+  const b = normalizar(esperada);
+  const filas = [];
+  let primeraDiferente = null;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const fila = {
+      obtenida: i < a.length ? a[i] : null,
+      esperada: i < b.length ? b[i] : null,
+    };
+    fila.igual = fila.obtenida !== null && fila.obtenida === fila.esperada;
+    if (!fila.igual && primeraDiferente === null) primeraDiferente = i + 1;
+    filas.push(fila);
+  }
+  return { iguales: primeraDiferente === null, primeraDiferente, filas };
+}

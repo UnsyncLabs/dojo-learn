@@ -1,0 +1,91 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-03-juice-pours
+titulo:
+  es: Jarras de jugo
+  en: Juice pours
+tema:
+  es: while y actualización
+  en: while and updates
+dificultad: medio
+enunciado:
+  es: |
+    1. Lee una línea con las tazas de jugo disponibles, un entero de 0 a 100. Cada jarra llena requiere 4 tazas. Llena jarras de una en una mientras haya jugo suficiente.
+    2. Imprime cuántas jarras llenaste y cuántas tazas quedaron, una cantidad por línea.
+  en: |
+    1. Read one line with the available cups of juice, an integer from 0 through 100. Each full pitcher needs 4 cups. Fill pitchers one at a time while there is enough juice.
+    2. Print the number of pitchers filled and the cups left over, one number per line.
+pistas:
+  es:
+  - Comprueba cuánto jugo queda antes de llenar cada jarra.
+  - Cada vuelta modifica tanto las tazas restantes como el recuento.
+  - Con exactamente cuatro tazas aún puedes llenar una jarra.
+  en:
+  - Check the remaining juice before filling each pitcher.
+  - Each pass changes both the remaining cups and the pitcher count.
+  - Exactly four cups is enough for one more pitcher.
+casos:
+- entrada:
+  - '9'
+  salida_esperada: |
+    2
+    1
+- entrada:
+  - '4'
+  salida_esperada: |
+    1
+    0
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - '3'
+  salida_esperada: |
+    0
+    3
+solucion: |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let stock: i32 = line.trim().parse().unwrap();
+      let mut remaining = stock;
+      let mut filled = 0;
+      while remaining >= 4 {
+          remaining = remaining - 4;
+          filled = filled + 1;
+      }
+      println!("{}", filled);
+      println!("{}", remaining);
+  }
+trampas:
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let stock: i32 = line.trim().parse().unwrap();
+      let mut remaining = stock;
+      let mut filled = 0;
+      while remaining > 4 {
+          remaining = remaining - 4;
+          filled = filled + 1;
+      }
+      println!("{}", filled);
+      println!("{}", remaining);
+  }
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let stock: i32 = line.trim().parse().unwrap();
+      let mut remaining = stock;
+      let mut filled = 0;
+      while remaining >= 4 {
+          remaining = remaining - 4;
+          filled = filled + 4;
+      }
+      println!("{}", filled);
+      println!("{}", remaining);
+  }

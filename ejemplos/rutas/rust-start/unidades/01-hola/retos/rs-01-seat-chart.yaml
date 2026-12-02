@@ -1,0 +1,74 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-01-seat-chart
+titulo:
+  es: Plano de asientos
+  en: Seating chart
+tema:
+  es: llaves y formato
+  en: braces and formatting
+dificultad: dificil
+enunciado:
+  es: |
+    Si la mesa contiene líneas de entrada, déjalas sin leer.
+
+    1. Escribe `{A|0}` en la primera línea y `{B|2}` en la segunda, sin espacios.
+    2. Deja la tercera línea vacía. En la cuarta, escribe `0|2` sin llaves. Las barras verticales y las llaves son parte de la salida.
+  en: |
+    If the workbench contains input lines, leave them unread.
+
+    1. Write `{A|0}` on the first line and `{B|2}` on the second, with no spaces.
+    2. Leave the third line empty. On the fourth, write `0|2` without braces. Pipes and braces are part of the output.
+pistas:
+  es:
+  - El formato distingue los huecos de los caracteres que aparecen literalmente.
+  - Piensa qué sucede con las llaves duplicadas en cada fila del plano.
+  - Comprueba dónde va la línea vacía y qué adornos lleva cada fila.
+  en:
+  - Formatting distinguishes placeholders from characters that appear literally.
+  - Think about what doubled braces do on each chart row.
+  - Check where the empty line goes and which characters frame each row.
+casos:
+- entrada: []
+  salida_esperada: |
+    {A|0}
+    {B|2}
+
+    0|2
+- entrada:
+  - '0'
+  salida_esperada: |
+    {A|0}
+    {B|2}
+
+    0|2
+- entrada:
+  - ''
+  - '7'
+  salida_esperada: |
+    {A|0}
+    {B|2}
+
+    0|2
+solucion: |
+  fn main() {
+      println!("{{{}|{}}}", "A", 0);
+      println!("{{{}|{}}}", "B", 2);
+      println!();
+      println!("{}|{}", 0, 2);
+  }
+trampas:
+- |
+  fn main() {
+      println!("{}|{}", "A", 0);
+      println!("{}|{}", "B", 2);
+      println!();
+      println!("{}|{}", 0, 2);
+  }
+- |
+  fn main() {
+      println!("{{{}|{}}}", "A", 0);
+      println!("{{{}|{}}}", "B", 2);
+      println!("{}|{}", 0, 2);
+  }

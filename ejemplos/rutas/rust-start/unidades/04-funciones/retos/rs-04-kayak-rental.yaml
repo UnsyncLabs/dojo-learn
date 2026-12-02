@@ -1,0 +1,106 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-04-kayak-rental
+titulo:
+  es: Alquiler de kayak
+  en: Kayak rental
+tema:
+  es: funciones, rangos y acumulación
+  en: functions, ranges, and accumulation
+dificultad: dificil
+enunciado:
+  es: |
+    1. Lee un entero de 0 a 30 en una línea con la duración de un alquiler. El primer y el segundo día cuestan 5 cada uno. Cada día posterior cuesta 3.
+    2. Escribe una función que devuelva la tarifa de un día a partir de su número, empezando en 1. Úsala en otra función que devuelva la suma de las tarifas. Imprime el total, con 0 si no hay días.
+  en: |
+    1. Read one integer from 0 through 30 on one line for a rental's duration. The first and second days cost 5 each. Each later day costs 3.
+    2. Write a function returning a day's rate from its number, starting at 1. Use it in another function that returns the sum of the rates. Print the total, with 0 for no days.
+pistas:
+  es:
+  - Separa el precio de un día del cálculo del alquiler entero.
+  - Usa un contador de días para decidir qué tarifa se aplica en cada vuelta.
+  - Comprueba la frontera entre el segundo día y el tercero.
+  en:
+  - Separate one day's price from the cost of the whole rental.
+  - Use the day number to pick the rate on each pass.
+  - Check the boundary between day two and day three.
+casos:
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '1'
+  salida_esperada: |
+    5
+- entrada:
+  - '2'
+  salida_esperada: |
+    10
+- entrada:
+  - '3'
+  salida_esperada: |
+    13
+- entrada:
+  - '6'
+  salida_esperada: |
+    22
+solucion: |
+  fn daily_rate(day: i32) -> i32 {
+      if day <= 2 { 5 } else { 3 }
+  }
+
+  fn total_cost(days: i32) -> i32 {
+      let mut total = 0;
+      for day in 1..=days {
+          total = total + daily_rate(day);
+      }
+      total
+  }
+
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let days: i32 = line.trim().parse().unwrap();
+      println!("{}", total_cost(days));
+  }
+trampas:
+- |
+  fn daily_rate(day: i32) -> i32 {
+      if day < 2 { 5 } else { 3 }
+  }
+
+  fn total_cost(days: i32) -> i32 {
+      let mut total = 0;
+      for day in 1..=days {
+          total = total + daily_rate(day);
+      }
+      total
+  }
+
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let days: i32 = line.trim().parse().unwrap();
+      println!("{}", total_cost(days));
+  }
+- |
+  fn daily_rate(day: i32) -> i32 {
+      if day <= 2 { 5 } else { 3 }
+  }
+
+  fn total_cost(days: i32) -> i32 {
+      let mut total = 0;
+      for _day in 1..=days {
+          total = total + daily_rate(days);
+      }
+      total
+  }
+
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let days: i32 = line.trim().parse().unwrap();
+      println!("{}", total_cost(days));
+  }

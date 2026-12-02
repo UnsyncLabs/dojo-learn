@@ -1,0 +1,94 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-02-card-allocation
+titulo:
+  es: Reparto de tarjetas
+  en: Card allocation
+tema:
+  es: cociente, resto y formato
+  en: quotient, remainder, and formatting
+dificultad: dificil
+enunciado:
+  es: |
+    1. Lee el número de tarjetas de un torneo (0 a 10 000), la capacidad de una caja (1 a 100) y cuántas tarjetas se reservan fuera de las cajas (0 a la cantidad total). Lee un entero por línea, en ese orden.
+    2. Aparta la reserva. Imprime en una línea la cantidad de cajas completas y las tarjetas sin caja ni reserva, separadas por `|` sin espacios.
+  en: |
+    1. Read the number of tournament cards (0 through 10,000), the capacity of one box (1 through 100), and the number of cards set aside outside the boxes (0 through the total). Read one integer per line in that order.
+    2. Set aside the reserve. On one line, print the number of full boxes and the cards that are neither boxed nor reserved, separated by `|` with no spaces.
+pistas:
+  es:
+  - Haz el reparto sobre la cantidad disponible para las cajas.
+  - La división entera y el resto describen dos partes del reparto.
+  - La capacidad es el tamaño de cada grupo en ambos cálculos.
+  en:
+  - Use the quantity available for boxes when you divide up the cards.
+  - Integer division and remainder describe two parts of the allocation.
+  - Use the box capacity as the group size in both calculations.
+casos:
+- entrada:
+  - '19'
+  - '4'
+  - '2'
+  salida_esperada: |
+    4|1
+- entrada:
+  - '0'
+  - '4'
+  - '0'
+  salida_esperada: |
+    0|0
+- entrada:
+  - '10'
+  - '5'
+  - '10'
+  salida_esperada: |
+    0|0
+- entrada:
+  - '12'
+  - '4'
+  - '0'
+  salida_esperada: |
+    3|0
+solucion: |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let cards: i32 = line.trim().parse().unwrap();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let capacity: i32 = line.trim().parse().unwrap();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let reserve: i32 = line.trim().parse().unwrap();
+      let cards = cards - reserve;
+      println!("{}|{}", cards / capacity, cards % capacity);
+  }
+trampas:
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let cards: i32 = line.trim().parse().unwrap();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let capacity: i32 = line.trim().parse().unwrap();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let reserve: i32 = line.trim().parse().unwrap();
+      println!("{}|{}", cards / capacity, (cards - reserve) % capacity);
+  }
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let cards: i32 = line.trim().parse().unwrap();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let capacity: i32 = line.trim().parse().unwrap();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let reserve: i32 = line.trim().parse().unwrap();
+      let cards = cards - reserve;
+      println!("{}|{}", cards % capacity, cards / capacity);
+  }

@@ -1,0 +1,84 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-08-bike-rental
+titulo:
+  es: Alquiler de bicicletas
+  en: Bike rental
+tema:
+  es: Parámetros con valor por defecto
+  en: Default parameter values
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee las horas de alquiler, un entero no negativo, y luego la tarifa por hora, otro entero no negativo en su propia línea. Una tarifa de `0` indica que debes usar la tarifa habitual de 4 por hora.
+    2. Usa una función con una tarifa por defecto para calcular horas por tarifa. Cuando la entrada indique la tarifa habitual, llama a la función sin pasarle la tarifa.
+    3. Imprime el coste total como un entero.
+  en: |
+    1. Read the rental hours as a nonnegative integer, then the hourly rate as another nonnegative integer on its own line. A rate of `0` means to use the standard rate of 4 per hour.
+    2. Use a function with a default rate to multiply hours by the rate. When the input indicates the standard rate, call the function without passing a rate.
+    3. Print the total cost as an integer.
+pistas:
+  es:
+  - El valor por defecto cubre la tarifa habitual.
+  - Distingue en el programa principal cuándo omitir un argumento y cuándo pasarlo.
+  - Usa el resultado de la llamada para imprimir una sola cifra.
+  en:
+  - The default handles the standard rate.
+  - In the main program, decide when to omit an argument and when to pass it.
+  - Use the call's result to print a single number.
+casos:
+- entrada:
+  - '3'
+  - '0'
+  salida_esperada: |
+    12
+- entrada:
+  - '3'
+  - '7'
+  salida_esperada: |
+    21
+- entrada:
+  - '0'
+  - '7'
+  salida_esperada: |
+    0
+- entrada:
+  - '1'
+  - '1'
+  salida_esperada: |
+    1
+solucion: |
+  def rental_cost(hours, rate=4):
+      return hours * rate
+
+  hours = int(input())
+  custom_rate = int(input())
+  if custom_rate == 0:
+      total = rental_cost(hours)
+  else:
+      total = rental_cost(hours, custom_rate)
+  print(total)
+trampas:
+- |
+  def rental_cost(hours, rate=4):
+      return hours * rate
+
+  hours = int(input())
+  custom_rate = int(input())
+  if custom_rate == 0:
+      total = rental_cost(hours, custom_rate)
+  else:
+      total = rental_cost(hours, custom_rate)
+  print(total)
+- |
+  def rental_cost(hours, rate=4):
+      return hours * rate
+
+  hours = int(input())
+  custom_rate = int(input())
+  if custom_rate == 0:
+      total = rental_cost(hours)
+  else:
+      total = rental_cost(hours)
+  print(total)

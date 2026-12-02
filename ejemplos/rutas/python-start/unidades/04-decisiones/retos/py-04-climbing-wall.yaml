@@ -1,0 +1,63 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-04-climbing-wall
+titulo:
+  es: Acceso al rocódromo
+  en: Climbing wall access
+tema:
+  es: comparación inclusiva
+  en: inclusive comparison
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee una altura entera no negativa en centímetros, en una línea.
+    2. Imprime `OK` si la altura es de al menos 140 centímetros. En cualquier otro caso, imprime `NO`.
+  en: |
+    1. Read a nonnegative whole-number height in centimeters on one line.
+    2. Print `OK` if the height is at least 140 centimeters. Otherwise, print `NO`.
+pistas:
+  es:
+  - Identifica el umbral del enunciado.
+  - Decide qué resultado corresponde a la persona que mide exactamente 140.
+  - Usa una rama para cada posible salida.
+  en:
+  - Identify the threshold in the statement.
+  - Decide what should happen at a height of exactly 140.
+  - Use one branch for each possible output.
+casos:
+- entrada:
+  - '140'
+  salida_esperada: |
+    OK
+- entrada:
+  - '139'
+  salida_esperada: |
+    NO
+- entrada:
+  - '160'
+  salida_esperada: |
+    OK
+- entrada:
+  - '0'
+  salida_esperada: |
+    NO
+solucion: |
+  height = int(input())
+  if height >= 140:
+      print("OK")
+  else:
+      print("NO")
+trampas:
+- |
+  height = int(input())
+  if height > 140:
+      print("OK")
+  else:
+      print("NO")
+- |
+  height = int(input())
+  if height == 140:
+      print("OK")
+  else:
+      print("NO")

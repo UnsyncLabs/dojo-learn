@@ -1,0 +1,68 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-01-seat-grid
+titulo:
+  es: Plano con leyenda
+  en: Seat map with a key
+tema:
+  es: saltos y comentarios
+  en: line breaks and comments
+dificultad: dificil
+enunciado:
+  es: |
+    No leas entrada. Si la mesa contiene líneas, déjalas sin leer.
+    1. En una primera llamada a `print()`, une `A` y `#` con una barra y termina esa salida con un espacio.
+    2. En otra llamada, añade `B/.` en la misma línea.
+    3. Deja la segunda línea vacía y escribe `#=1` en la tercera. Añade un comentario al código que explique qué representa el `#` (un asiento ocupado). La primera línea debe quedar como `A/# B/.`.
+  en: |
+    Read no input. If the practice desk contains any lines, leave them unread.
+    1. In the first call to `print()`, join `A` and `#` with a slash and finish that output with a space.
+    2. In another call, add `B/.` to the same line.
+    3. Leave the second line empty and write `#=1` on the third. Add a source comment explaining that `#` marks an occupied seat. The first line should read `A/# B/.`.
+pistas:
+  es:
+  - Distingue el símbolo impreso del signo que abre un comentario.
+  - Piensa por separado en el texto entre valores y después de cada llamada.
+  - Cuenta la línea vacía entre el plano y la leyenda.
+  en:
+  - Distinguish the printed marker from the sign that starts a comment.
+  - Think separately about the text between values and the text after each call.
+  - Count the blank line between the map and the key.
+casos:
+- entrada: []
+  salida_esperada: |
+    A/# B/.
+
+    #=1
+- entrada:
+  - '0'
+  salida_esperada: |
+    A/# B/.
+
+    #=1
+- entrada:
+  - ''
+  - '7'
+  salida_esperada: |
+    A/# B/.
+
+    #=1
+solucion: |
+  # A hash marks an occupied seat.
+  print("A", "#", sep="/", end=" ")
+  print("B/.")
+  print("")
+  print("#=1")
+trampas:
+- |
+  # A hash marks an occupied seat.
+  print("A", "#", sep="/")
+  print("B/.")
+  print("")
+  print("#=1")
+- |
+  # A hash marks an occupied seat.
+  print("A", "#", sep="/", end=" ")
+  print("B/.")
+  print("#=1")

@@ -1,0 +1,84 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-11-stamp-variety
+titulo:
+  es: Variedad de sellos
+  en: Stamp variety
+tema:
+  es: claves distintas de un HashMap
+  en: distinct HashMap keys
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee hasta el fin de la entrada un código de sello por línea. Cada código es un entero de 1 a 9.
+    2. Guarda las frecuencias en un HashMap. Imprime la cantidad de códigos distintos en una sola línea.
+  en: |
+    1. Read one stamp code per line until end of input. Each code is an integer from 1 to 9.
+    2. Store the frequencies in a HashMap. Print the number of distinct codes on one line.
+pistas:
+  es:
+  - Cada código distinto ocupa una entrada.
+  - Ver un código de nuevo cambia su frecuencia.
+  - La cantidad pedida se obtiene del mapa completo.
+  en:
+  - Each distinct code occupies one entry.
+  - Seeing a code again changes its frequency.
+  - Get the requested count from the map as a whole.
+casos:
+- entrada: []
+  salida_esperada: |
+    0
+- entrada:
+  - '5'
+  - '5'
+  - '5'
+  salida_esperada: |
+    1
+- entrada:
+  - '9'
+  - '1'
+  - '9'
+  - '4'
+  salida_esperada: |
+    3
+- entrada:
+  - '1'
+  - '2'
+  - '3'
+  salida_esperada: |
+    3
+solucion: |
+  use std::collections::HashMap;
+
+  fn main() {
+      let mut counts = HashMap::new();
+      for line in std::io::stdin().lines() {
+          let code: i32 = line.unwrap().trim().parse().unwrap();
+          *counts.entry(code).or_insert(0_usize) += 1;
+      }
+      println!("{}", counts.len());
+  }
+trampas:
+- |
+  use std::collections::HashMap;
+
+  fn main() {
+      let mut counts = HashMap::new();
+      for line in std::io::stdin().lines() {
+          let code: i32 = line.unwrap().trim().parse().unwrap();
+          *counts.entry(code).or_insert(0_usize) += 1;
+      }
+      println!("{}", counts.values().sum::<usize>());
+  }
+- |
+  use std::collections::HashMap;
+
+  fn main() {
+      let mut counts = HashMap::new();
+      for line in std::io::stdin().lines() {
+          let code: i32 = line.unwrap().trim().parse().unwrap();
+          *counts.entry(code).or_insert(0_usize) += 1;
+      }
+      println!("{}", counts.values().filter(|&&count| count == 1).count());
+  }

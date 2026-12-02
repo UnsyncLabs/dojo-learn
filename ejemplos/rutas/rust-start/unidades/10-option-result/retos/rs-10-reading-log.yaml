@@ -1,0 +1,93 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-10-reading-log
+titulo:
+  es: Registro de mediciones
+  en: Reading log
+tema:
+  es: lines, Result y acumulación
+  en: lines, Result, and accumulation
+dificultad: dificil
+enunciado:
+  es: |
+    1. Lee todas las líneas hasta el fin de la entrada. Tras quitar los espacios de los extremos, cada línea contiene un entero de -100 a 100 o un texto que no se convierte en i32, incluida la línea vacía.
+    2. Suma sólo los enteros válidos. Cuenta aparte las líneas no válidas y sigue leyendo después de cada una.
+    3. Imprime la suma y luego la cantidad no válida, en una sola línea con un espacio entre ambas cifras.
+  en: |
+    1. Read all lines until end of input. After trimming surrounding whitespace, each line contains an integer from -100 to 100 or text that cannot be parsed as i32, including an empty line.
+    2. Add only the valid integers. Count invalid lines separately and keep reading after each one.
+    3. Print the sum followed by the invalid line count, with one space between the numbers on one line.
+pistas:
+  es:
+  - Distingue un fallo de lectura de uno de conversión.
+  - Resuelve el resultado de cada conversión dentro del bucle.
+  - Una línea vacía cuenta como inválida y no es el fin de la entrada.
+  en:
+  - Distinguish a read error from a parse error.
+  - Handle each parse result inside the loop.
+  - An empty line counts as invalid and is different from end of input.
+casos:
+- entrada: []
+  salida_esperada: |
+    0 0
+- entrada:
+  - oops
+  - ' 7 '
+  - ''
+  - '-3'
+  salida_esperada: |
+    4 2
+- entrada:
+  - '0'
+  - '-6'
+  - '2'
+  salida_esperada: |
+    -4 0
+- entrada:
+  - ''
+  salida_esperada: |
+    0 1
+solucion: |
+  fn main() {
+      let mut total = 0_i64;
+      let mut invalid = 0;
+      for line in std::io::stdin().lines() {
+          let line = line.unwrap();
+          match line.trim().parse::<i32>() {
+              Ok(number) => total += i64::from(number),
+              Err(_) => invalid += 1,
+          }
+      }
+      println!("{} {}", total, invalid);
+  }
+trampas:
+- |
+  fn main() {
+      let mut total = 0_i64;
+      let mut invalid = 0;
+      for line in std::io::stdin().lines() {
+          let line = line.unwrap();
+          match line.parse::<i32>() {
+              Ok(number) => total += i64::from(number),
+              Err(_) => invalid += 1,
+          }
+      }
+      println!("{} {}", total, invalid);
+  }
+- |
+  fn main() {
+      let mut total = 0_i64;
+      let mut invalid = 0;
+      for line in std::io::stdin().lines() {
+          let line = line.unwrap();
+          match line.trim().parse::<i32>() {
+              Ok(number) => total += i64::from(number),
+              Err(_) => {
+                  invalid += 1;
+                  break;
+              }
+          }
+      }
+      println!("{} {}", total, invalid);
+  }

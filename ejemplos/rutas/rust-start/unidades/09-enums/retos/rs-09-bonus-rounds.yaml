@@ -1,0 +1,146 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-09-bonus-rounds
+titulo:
+  es: Rondas de bonificación
+  en: Bonus rounds
+tema:
+  es: if let y vectores de enums
+  en: if let and vectors of enums
+dificultad: medio
+enunciado:
+  es: |
+    1. Lee N, de 0 a 6. Lee después N códigos de ronda, enteros de 0 a 2. Cada entero está en su propia línea.
+    2. Guarda en un vector una variante vacía por cada código 0, una variante de bonificación de 5 puntos por cada 1 y una de 10 por cada 2. Las dos bonificaciones son datos de la misma variante.
+    3. Con if let, suma sólo las bonificaciones e imprime el total en una línea.
+  en: |
+    1. Read N, from 0 to 6. Then read N integer round codes from 0 to 2. Each integer is on its own line.
+    2. Store an empty variant for each 0, a bonus with 5 points for each 1, and a bonus with 10 points for each 2 in a vector. Both bonus amounts use the same variant.
+    3. Use if let to add only the bonuses and print the total on one line.
+pistas:
+  es:
+  - Las dos bonificaciones se distinguen por el dato que guardan.
+  - Usa un patrón para abrir sólo las variantes con puntos.
+  - El acumulador debe sobrevivir a todas las vueltas.
+  en:
+  - The bonus amounts differ in the value they store.
+  - Match just the variant that holds points.
+  - Keep the accumulator across all iterations.
+casos:
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '3'
+  - '1'
+  - '2'
+  - '1'
+  salida_esperada: |
+    20
+- entrada:
+  - '2'
+  - '0'
+  - '2'
+  salida_esperada: |
+    10
+- entrada:
+  - '1'
+  - '0'
+  salida_esperada: |
+    0
+solucion: |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  enum Round {
+      Empty,
+      Bonus(i32),
+  }
+
+  fn main() {
+      let count = read_number();
+      let mut rounds = Vec::new();
+      for _ in 0..count {
+          let round = match read_number() {
+              0 => Round::Empty,
+              1 => Round::Bonus(5),
+              _ => Round::Bonus(10),
+          };
+          rounds.push(round);
+      }
+      let mut total = 0;
+      for round in rounds {
+          if let Round::Bonus(points) = round {
+              total += points;
+          }
+      }
+      println!("{}", total);
+  }
+trampas:
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  enum Round {
+      Empty,
+      Bonus(i32),
+  }
+
+  fn main() {
+      let count = read_number();
+      let mut rounds = Vec::new();
+      for _ in 0..count {
+          let round = match read_number() {
+              0 => Round::Empty,
+              1 => Round::Bonus(5),
+              _ => Round::Bonus(10),
+          };
+          rounds.push(round);
+      }
+      let mut total = 0;
+      for round in rounds {
+          if let Round::Bonus(points) = round {
+              total = points;
+          }
+      }
+      println!("{}", total);
+  }
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  enum Round {
+      Empty,
+      Bonus(i32),
+  }
+
+  fn main() {
+      let count = read_number();
+      let mut rounds = Vec::new();
+      for _ in 0..count {
+          let round = match read_number() {
+              0 => Round::Empty,
+              1 => Round::Bonus(5),
+              _ => Round::Bonus(5),
+          };
+          rounds.push(round);
+      }
+      let mut total = 0;
+      for round in rounds {
+          if let Round::Bonus(points) = round {
+              total += points;
+          }
+      }
+      println!("{}", total);
+  }

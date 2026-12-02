@@ -1,0 +1,112 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-10-checked-sum
+titulo:
+  es: Suma comprobada
+  en: Checked sum
+tema:
+  es: propagar errores de conversión con ?
+  en: propagating conversion errors with ?
+dificultad: medio
+enunciado:
+  es: |
+    1. Lee exactamente dos líneas, que pueden estar vacías. Cada línea puede contener un entero de -100 a 100, con posibles espacios alrededor, o texto que no se convierte en i32.
+    2. En una función que devuelve Result, intenta convertir los dos textos con ?. Si ambos son válidos, imprime su suma. Si falla cualquiera, imprime `ERR`. Escribe una sola línea.
+  en: |
+    1. Read exactly two lines, which may be empty. Each line may contain an integer from -100 to 100 with optional surrounding spaces, or text that cannot be parsed as i32.
+    2. In a function returning Result, try both conversions with ?. If both succeed, print their sum. If either fails, print `ERR`. Write one line.
+pistas:
+  es:
+  - Separa la lectura, el cálculo y la impresión.
+  - Un fallo de conversión debe salir de la función de cálculo.
+  - Comprueba un fallo en la primera línea y otro en la segunda.
+  en:
+  - Separate reading, calculation, and printing.
+  - A parse failure should leave the calculation function.
+  - Check a failure on the first line and one on the second.
+casos:
+- entrada:
+  - ' 3 '
+  - '-3'
+  salida_esperada: |
+    0
+- entrada:
+  - ''
+  - '6'
+  salida_esperada: |
+    ERR
+- entrada:
+  - '5'
+  - x
+  salida_esperada: |
+    ERR
+- entrada:
+  - '-3'
+  - '-4'
+  salida_esperada: |
+    -7
+solucion: |
+  fn read_text() -> String {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().to_string()
+  }
+
+  fn total(first: &str, second: &str) -> Result<i32, std::num::ParseIntError> {
+      let left: i32 = first.parse()?;
+      let right: i32 = second.parse()?;
+      Ok(left + right)
+  }
+
+  fn main() {
+      let first = read_text();
+      let second = read_text();
+      match total(&first, &second) {
+          Ok(number) => println!("{}", number),
+          Err(_) => println!("ERR"),
+      }
+  }
+trampas:
+- |
+  fn read_text() -> String {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().to_string()
+  }
+
+  fn total(first: &str, second: &str) -> Result<i32, std::num::ParseIntError> {
+      let left: i32 = first.parse().unwrap_or(0);
+      let right: i32 = second.parse()?;
+      Ok(left + right)
+  }
+
+  fn main() {
+      let first = read_text();
+      let second = read_text();
+      match total(&first, &second) {
+          Ok(number) => println!("{}", number),
+          Err(_) => println!("ERR"),
+      }
+  }
+- |
+  fn read_text() -> String {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().to_string()
+  }
+
+  fn total(first: &str, second: &str) -> Result<i32, std::num::ParseIntError> {
+      let left: i32 = first.parse()?;
+      let right: i32 = second.parse().unwrap_or(0);
+      Ok(left + right)
+  }
+
+  fn main() {
+      let first = read_text();
+      let second = read_text();
+      match total(&first, &second) {
+          Ok(number) => println!("{}", number),
+          Err(_) => println!("ERR"),
+      }
+  }

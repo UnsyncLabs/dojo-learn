@@ -1,0 +1,56 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-03-locker-number
+titulo:
+  es: Etiqueta de casillero
+  en: Locker tag
+tema:
+  es: str() y f-strings
+  en: str() and f-strings
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee el código de fila (`A` o `B`) y el número entero no negativo de un casillero, uno por línea. El número puede tener ceros iniciales.
+    2. Imprime el código y el número unidos por `/`, sin espacios ni ceros iniciales en el número.
+  en: |
+    1. Read the row code (`A` or `B`) and a nonnegative integer locker number, one per line. The number may have leading zeros.
+    2. Print the code and the number joined by `/`, with no spaces or leading zeros in the number.
+pistas:
+  es:
+  - La fila es un dato textual.
+  - Distingue lo que se conserva de lo que se interpreta como cantidad.
+  - La barra va pegada al código y al número.
+  en:
+  - The row is a piece of text.
+  - Decide what to keep as entered and what to treat as a number.
+  - The slash touches both the code and the number.
+casos:
+- entrada:
+  - A
+  - '007'
+  salida_esperada: |
+    A/7
+- entrada:
+  - B
+  - '000'
+  salida_esperada: |
+    B/0
+- entrada:
+  - B
+  - '12'
+  salida_esperada: |
+    B/12
+solucion: |
+  row = input()
+  locker = int(input())
+  print(row + "/" + str(locker))
+trampas:
+- |
+  row = input()
+  locker = input()
+  print(row + "/" + str(locker))
+- |
+  row = input()
+  locker = int(input())
+  print(row + " / " + str(locker))

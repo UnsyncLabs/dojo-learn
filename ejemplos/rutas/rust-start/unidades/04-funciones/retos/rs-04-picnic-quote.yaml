@@ -1,0 +1,94 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-04-picnic-quote
+titulo:
+  es: Presupuesto del picnic
+  en: Picnic quote
+tema:
+  es: retorno temprano y alcance
+  en: early return and scope
+dificultad: medio
+enunciado:
+  es: |
+    Lee una línea con la cantidad entera de invitados, de 0 a 100. Una comida cuesta 3 por invitado más 2 por el pedido completo si hay al menos un invitado. Escribe una función que devuelva el costo, con 0 para un pedido vacío. Imprime el costo entero en una línea.
+  en: |
+    Read one line with the whole-number guest count, from 0 through 100. A meal costs 3 per guest plus 2 for the entire order if there is at least one guest. Write a function returning the cost, with 0 for an empty order. Print the integer cost on one line.
+pistas:
+  es:
+  - El pedido vacío sigue una regla propia.
+  - Puedes salir de la función en cuanto reconozcas ese caso.
+  - El recargo se añade una sola vez al costo de las comidas.
+  en:
+  - An empty order has its own rule.
+  - You can leave the function as soon as you recognize that case.
+  - Add the surcharge once to the cost of the meals.
+casos:
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '1'
+  salida_esperada: |
+    5
+- entrada:
+  - '3'
+  salida_esperada: |
+    11
+- entrada:
+  - '100'
+  salida_esperada: |
+    302
+solucion: |
+  fn catering(guests: i32) -> i32 {
+      if guests == 0 {
+          return 0;
+      }
+      let food = {
+          let per_guest = 3;
+          per_guest * guests
+      };
+      food + 2
+  }
+
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let guests: i32 = line.trim().parse().unwrap();
+      println!("{}", catering(guests));
+  }
+trampas:
+- |
+  fn catering(guests: i32) -> i32 {
+      let food = {
+          let per_guest = 3;
+          per_guest * guests
+      };
+      food + 2
+  }
+
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let guests: i32 = line.trim().parse().unwrap();
+      println!("{}", catering(guests));
+  }
+- |
+  fn catering(guests: i32) -> i32 {
+      if guests == 0 {
+          return 0;
+      }
+      let food = {
+          let per_guest = 3;
+          per_guest * guests
+      };
+      food + 2 * guests
+  }
+
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let guests: i32 = line.trim().parse().unwrap();
+      println!("{}", catering(guests));
+  }

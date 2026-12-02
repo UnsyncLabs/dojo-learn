@@ -1,0 +1,75 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-10-distinct-stamps
+titulo:
+  es: Sellos distintos
+  en: Distinct stamps
+tema:
+  es: Crear un conjunto y contar elementos
+  en: Creating a set and counting elements
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee cuántos sellos hay, un entero de 0 a 30. Luego lee ese número de códigos de sello, un entero por línea.
+    2. Imprime cuántos códigos distintos hay. Cada código cuenta una sola vez.
+  en: |
+    1. Read the stamp count, an integer from 0 to 30. Then read that many stamp codes, one integer per line.
+    2. Print how many distinct codes there are. Each code counts once.
+pistas:
+  es:
+  - Un conjunto guarda cada valor una sola vez.
+  - Registra un código cada vez que leas una línea.
+  - Cuenta los elementos guardados después de leer todos los códigos.
+  en:
+  - A set stores each value once.
+  - Register a code each time you read a line.
+  - Count the stored elements after reading all codes.
+casos:
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '1'
+  - '0'
+  salida_esperada: |
+    1
+- entrada:
+  - '4'
+  - '7'
+  - '7'
+  - '2'
+  - '7'
+  salida_esperada: |
+    2
+- entrada:
+  - '3'
+  - '-3'
+  - '0'
+  - '3'
+  salida_esperada: |
+    3
+solucion: |
+  count = int(input())
+  codes = set()
+  for stamp in range(count):
+      code = int(input())
+      codes.add(code)
+  print(len(codes))
+trampas:
+- |
+  count = int(input())
+  codes = set()
+  for stamp in range(count):
+      code = int(input())
+      codes.add(code)
+  print(count)
+- |
+  count = int(input())
+  codes = set()
+  for stamp in range(count):
+      code = int(input())
+      if code not in codes:
+          codes = {code}
+  print(len(codes))

@@ -1,0 +1,308 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+version_esquema: 1
+id: python-start
+titulo:
+  es: Python desde cero
+  en: Python from Zero
+lenguaje: python
+fuente:
+  tipo: ejemplo
+descripcion:
+  es: Aprende Python con programas cortos hasta construir un informe de inventario.
+  en: Learn Python through short programs and work up to an inventory report.
+unidades:
+- id: primer-programa
+  orden: 1
+  titulo:
+    es: Tu primer programa
+    en: Your first program
+  resumen:
+    es: Muestra texto y organiza las líneas que escribe tu programa.
+    en: Display text and control how your program lays out its output.
+  temas:
+    es:
+    - print
+    - cadenas
+    - comentarios
+    - formato de salida
+    en:
+    - print
+    - strings
+    - comments
+    - output formatting
+  prerrequisitos: []
+- id: variables
+  orden: 2
+  titulo:
+    es: Variables y aritmética
+    en: Variables and arithmetic
+  resumen:
+    es: Guarda números con nombres y elige el operador adecuado para cada cálculo.
+    en: Store numbers under names and choose the operator that fits each calculation.
+  temas:
+    es:
+    - variables
+    - int
+    - float
+    - +
+    - '-'
+    - '*'
+    - /
+    - //
+    - '%'
+    - '**'
+    en:
+    - variables
+    - int
+    - float
+    - +
+    - '-'
+    - '*'
+    - /
+    - //
+    - '%'
+    - '**'
+  prerrequisitos:
+  - primer-programa
+- id: entrada
+  orden: 3
+  titulo:
+    es: Entrada y conversión de tipos
+    en: Input and type conversion
+  resumen:
+    es: Lee valores de la entrada, conviértelos y presenta los resultados.
+    en: Read values from input, convert them, and display the results.
+  temas:
+    es:
+    - input()
+    - int()
+    - float()
+    - str()
+    - f-strings
+    en:
+    - input()
+    - int()
+    - float()
+    - str()
+    - f-strings
+  prerrequisitos:
+  - variables
+- id: decisiones
+  orden: 4
+  titulo:
+    es: Booleanos y condicionales
+    en: Booleans and conditionals
+  resumen:
+    es: Compara valores y ejecuta una rama según las condiciones.
+    en: Compare values and choose a branch based on the conditions.
+  temas:
+    es:
+    - booleanos
+    - comparaciones
+    - and
+    - or
+    - not
+    - if
+    - elif
+    - else
+    en:
+    - booleans
+    - comparisons
+    - and
+    - or
+    - not
+    - if
+    - elif
+    - else
+  prerrequisitos:
+  - entrada
+- id: bucles
+  orden: 5
+  titulo:
+    es: Bucles y acumuladores
+    en: Loops and accumulators
+  resumen:
+    es: Repite tareas, cuenta elementos y acumula resultados.
+    en: Repeat tasks, count items, and accumulate results.
+  temas:
+    es:
+    - while
+    - for
+    - range
+    - break
+    - continue
+    - contadores
+    - acumuladores
+    en:
+    - while
+    - for
+    - range
+    - break
+    - continue
+    - counters
+    - accumulators
+  prerrequisitos:
+  - decisiones
+- id: strings
+  orden: 6
+  titulo:
+    es: Cadenas e índices
+    en: Strings and slicing
+  resumen:
+    es: Extrae partes de una cadena, busca fragmentos y recorre caracteres.
+    en: Extract parts of a string, find substrings, and walk through characters.
+  temas:
+    es:
+    - índices
+    - slices
+    - métodos de cadenas
+    - in
+    - recorrido
+    en:
+    - indices
+    - slices
+    - string methods
+    - in
+    - iteration
+  prerrequisitos:
+  - bucles
+- id: listas
+  orden: 7
+  titulo:
+    es: Listas e índices
+    en: Lists and indices
+  resumen:
+    es: Organiza colecciones ordenadas, modifícalas y recorre listas anidadas.
+    en: Organize ordered collections, modify them, and traverse nested lists.
+  temas:
+    es:
+    - append
+    - insert
+    - remove
+    - pop
+    - sort
+    - len
+    - listas de listas
+    - recorrido
+    en:
+    - append
+    - insert
+    - remove
+    - pop
+    - sort
+    - len
+    - nested lists
+    - iteration
+  prerrequisitos:
+  - strings
+- id: funciones
+  orden: 8
+  titulo:
+    es: Funciones y valores de retorno
+    en: Functions and return values
+  resumen:
+    es: Divide un programa en funciones con parámetros y valores de retorno.
+    en: Break a program into functions with parameters and return values.
+  temas:
+    es:
+    - funciones
+    - return
+    - parámetros
+    - valores por defecto
+    - ámbito
+    en:
+    - functions
+    - return
+    - parameters
+    - default values
+    - scope
+  prerrequisitos:
+  - listas
+- id: diccionarios
+  orden: 9
+  titulo:
+    es: Diccionarios y conteo
+    en: Dictionaries and counting
+  resumen:
+    es: Relaciona claves con valores y cuenta la frecuencia de cada elemento.
+    en: Map keys to values and count how often each item occurs.
+  temas:
+    es:
+    - claves
+    - get
+    - items
+    - frecuencias
+    en:
+    - keys
+    - get
+    - items
+    - frequencies
+  prerrequisitos:
+  - funciones
+- id: sets
+  orden: 10
+  titulo:
+    es: Conjuntos y duplicados
+    en: Sets and duplicates
+  resumen:
+    es: Combina conjuntos y elimina elementos repetidos conservando el orden original.
+    en: Combine sets and remove duplicates while preserving the original order.
+  temas:
+    es:
+    - sets
+    - unión
+    - intersección
+    - duplicados
+    - orden
+    en:
+    - sets
+    - union
+    - intersection
+    - duplicates
+    - order
+  prerrequisitos:
+  - diccionarios
+- id: errores
+  orden: 11
+  titulo:
+    es: Parseo y errores
+    en: Parsing and errors
+  resumen:
+    es: Separa campos y responde a entradas inválidas con excepciones controladas.
+    en: Split fields and handle invalid input by catching exceptions.
+  temas:
+    es:
+    - split
+    - try/except
+    - ValueError
+    - validación de entrada
+    en:
+    - split
+    - try/except
+    - ValueError
+    - input validation
+  prerrequisitos:
+  - sets
+- id: proyecto
+  orden: 12
+  titulo:
+    es: 'Proyecto: informe de inventario'
+    en: 'Project: inventory report'
+  resumen:
+    es: Genera un informe de inventario a partir de líneas de la entrada estándar.
+    en: Build an inventory report from lines on standard input.
+  temas:
+    es:
+    - stdin
+    - parseo
+    - acumulación
+    - informe de inventario
+    en:
+    - stdin
+    - parsing
+    - aggregation
+    - inventory report
+  prerrequisitos:
+  - errores

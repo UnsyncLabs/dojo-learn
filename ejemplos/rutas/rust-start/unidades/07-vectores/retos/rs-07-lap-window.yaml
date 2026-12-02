@@ -1,0 +1,146 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-07-lap-window
+titulo:
+  es: Tramo de vueltas
+  en: Lap window
+tema:
+  es: vectores, slices y funciones
+  en: vectors, slices, and functions
+dificultad: dificil
+enunciado:
+  es: |
+    1. Lee N (de 0 a 8) y luego N tiempos enteros de vuelta entre 0 y 99, un entero por línea. Guárdalos en un vector.
+    2. Lee los índices de inicio y fin, uno por línea, con 0 ≤ inicio ≤ fin ≤ N. Pasa a una función el slice que incluye el inicio y excluye el fin.
+    3. Imprime la cantidad de tiempos estrictamente positivos del tramo y su suma, separados por un espacio, en una línea.
+  en: |
+    1. Read N (0 to 8) and then N integer lap times from 0 to 99, one integer per line. Store them in a vector.
+    2. Read a start and end index, one per line, with 0 ≤ start ≤ end ≤ N. Pass the slice that includes start and excludes end to a function.
+    3. Print the number of strictly positive times in the window and their sum, separated by one space on one line.
+pistas:
+  es:
+  - Una función puede recibir una vista prestada del vector.
+  - Filtra los tiempos que no cuentan antes de contarlos.
+  - Verifica el orden de los límites y prueba un tiempo cero.
+  en:
+  - A function can borrow a view into the vector.
+  - Filter out times that do not count before counting.
+  - Check the bounds and try a zero time.
+casos:
+- entrada:
+  - '0'
+  - '0'
+  - '0'
+  salida_esperada: |
+    0 0
+- entrada:
+  - '4'
+  - '9'
+  - '0'
+  - '5'
+  - '8'
+  - '1'
+  - '3'
+  salida_esperada: |
+    1 5
+- entrada:
+  - '2'
+  - '0'
+  - '7'
+  - '0'
+  - '2'
+  salida_esperada: |
+    1 7
+- entrada:
+  - '1'
+  - '9'
+  - '1'
+  - '1'
+  salida_esperada: |
+    0 0
+solucion: |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  fn read_values() -> Vec<i32> {
+      let count = read_number();
+      let mut values = Vec::new();
+      for _ in 0..count {
+          values.push(read_number());
+      }
+      values
+  }
+
+  fn report(window: &[i32]) {
+      let count = window.iter().copied().filter(|&time| time > 0).count();
+      let total: i32 = window.iter().sum();
+      println!("{} {}", count, total);
+  }
+
+  fn main() {
+      let values = read_values();
+      let start = read_number() as usize;
+      let end = read_number() as usize;
+      report(&values[start..end]);
+  }
+trampas:
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  fn read_values() -> Vec<i32> {
+      let count = read_number();
+      let mut values = Vec::new();
+      for _ in 0..count {
+          values.push(read_number());
+      }
+      values
+  }
+
+  fn report(window: &[i32]) {
+      let count = window.iter().copied().filter(|&time| time >= 0).count();
+      let total: i32 = window.iter().sum();
+      println!("{} {}", count, total);
+  }
+
+  fn main() {
+      let values = read_values();
+      let start = read_number() as usize;
+      let end = read_number() as usize;
+      report(&values[start..end]);
+  }
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  fn read_values() -> Vec<i32> {
+      let count = read_number();
+      let mut values = Vec::new();
+      for _ in 0..count {
+          values.push(read_number());
+      }
+      values
+  }
+
+  fn report(window: &[i32]) {
+      let count = window.iter().copied().filter(|&time| time > 0).count();
+      let total: i32 = window.iter().sum();
+      println!("{} {}", count, total);
+  }
+
+  fn main() {
+      let values = read_values();
+      let start = read_number() as usize;
+      let end = read_number() as usize;
+      report(&values[..end - start]);
+  }

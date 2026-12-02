@@ -1,0 +1,70 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-10-score-or-default
+titulo:
+  es: Puntaje de reserva
+  en: Fallback score
+tema:
+  es: parse y unwrap_or
+  en: parse and unwrap_or
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee una línea, que puede estar vacía. Quita los espacios de los extremos e intenta convertir el texto a un entero i32.
+    2. Si la conversión tiene éxito, imprime el número. Si falla, imprime 10. En ambos casos, escribe una sola línea.
+  en: |
+    1. Read one line, which may be empty. Trim surrounding whitespace and try to convert the text to an i32 integer.
+    2. If conversion succeeds, print the number. If it fails, print 10. In either case, write a single line.
+pistas:
+  es:
+  - El salto de línea no forma parte del número.
+  - Dale un valor de reserva al resultado de parsear.
+  - Cero y los negativos caben en i32.
+  en:
+  - The newline is separate from the number.
+  - Give the parse result a fallback value.
+  - Zero and negative values fit in i32.
+casos:
+- entrada:
+  - ''
+  salida_esperada: |
+    10
+- entrada:
+  - '  4  '
+  salida_esperada: |
+    4
+- entrada:
+  - '-6'
+  salida_esperada: |
+    -6
+- entrada:
+  - '2147483648'
+  salida_esperada: |
+    10
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+solucion: |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let score = line.trim().parse::<i32>().unwrap_or(10);
+      println!("{}", score);
+  }
+trampas:
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let score = line.parse::<i32>().unwrap_or(10);
+      println!("{}", score);
+  }
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let score = line.trim().parse::<i32>().unwrap_or(0);
+      println!("{}", score);
+  }

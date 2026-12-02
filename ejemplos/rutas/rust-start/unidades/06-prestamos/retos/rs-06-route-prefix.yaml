@@ -1,0 +1,90 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-06-route-prefix
+titulo:
+  es: Prefijo de ruta
+  en: Route prefix
+tema:
+  es: slice de texto
+  en: text slices
+dificultad: medio
+enunciado:
+  es: |
+    1. Lee un código de 1 a 8 dígitos binarios, cada uno `0` o `1`, sin espacios. Lee en la segunda línea un entero de 0 a la longitud del código.
+    2. Imprime el tramo inicial de esa longitud en una línea, incluso si queda vacía, y el código completo en la siguiente.
+  en: |
+    1. Read a code of 1 through 8 binary digits, each one `0` or `1`, with no spaces. On the second line read an integer from 0 through the code length.
+    2. Print the leading slice of that length on one line, even if empty, and the full code on the next line.
+pistas:
+  es:
+  - En ASCII puedes contar un byte por dígito.
+  - El tramo inicial empieza en el primer índice.
+  - El extremo superior del rango queda fuera del slice.
+  en:
+  - In ASCII you can count one byte per digit.
+  - The leading slice begins at the first index.
+  - The range's upper endpoint is excluded from the slice.
+casos:
+- entrada:
+  - '0110'
+  - '2'
+  salida_esperada: |
+    01
+    0110
+- entrada:
+  - '01'
+  - '0'
+  salida_esperada: |2
+
+    01
+- entrada:
+  - '10'
+  - '2'
+  salida_esperada: |
+    10
+    10
+- entrada:
+  - '110'
+  - '1'
+  salida_esperada: |
+    1
+    110
+solucion: |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let code = line.trim().to_string();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let count: usize = line.trim().parse().unwrap();
+      let prefix = &code[0..count];
+      println!("{}", prefix);
+      println!("{}", code);
+  }
+trampas:
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let code = line.trim().to_string();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let count: usize = line.trim().parse().unwrap();
+      let prefix = &code[code.len() - count..code.len()];
+      println!("{}", prefix);
+      println!("{}", code);
+  }
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let code = line.trim().to_string();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let count: usize = line.trim().parse().unwrap();
+      let end = if count > 0 { count - 1 } else { 0 };
+      let prefix = &code[0..end];
+      println!("{}", prefix);
+      println!("{}", code);
+  }

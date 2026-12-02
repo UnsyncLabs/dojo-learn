@@ -1,0 +1,170 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-11-weather-stations
+titulo:
+  es: Mediciones por estación
+  en: Readings by station
+tema:
+  es: Parseo de registros, validación y medias agrupadas
+  en: Record parsing, validation, and grouped averages
+dificultad: dificil
+enunciado:
+  es: |
+    1. Lee cuántas líneas de datos habrá, de 0 a 30. Cada línea válida tiene exactamente dos campos separados por una sola coma. Quita los espacios en blanco alrededor de ambos campos.
+    2. Acepta como códigos de estación solo `A`, `B` y `C` en mayúscula. La temperatura debe poder convertirse con `int()` y quedar entre -30 y 50, ambos incluidos. Ignora las líneas inválidas.
+    3. Imprime el número de líneas inválidas. Después, por cada estación con lecturas válidas, imprime `código=media` sin espacios y en orden de primera lectura válida. Para calcular la media, divide la suma de sus temperaturas entre la cantidad de lecturas de la estación con división entera hacia abajo (`//`).
+  en: |
+    1. Read the number of data lines, from 0 to 30. Each valid line has exactly two fields separated by a single comma. Trim whitespace around both fields.
+    2. Accept only uppercase `A`, `B`, and `C` as station codes. The temperature must convert with `int()` and fall between -30 and 50, inclusive. Skip invalid lines.
+    3. Print the number of invalid lines. Then, for each station with valid readings, print `code=average` with no spaces, in order of first valid reading. For the average, divide that station's sum of temperatures by its reading count using floor division (`//`).
+pistas:
+  es:
+  - Prueba cada campo antes de incluir el registro en las cifras de una estación.
+  - Cada estación necesita una suma y un recuento propios.
+  - Para obtener la media, usa dos cifras de la misma estación cuando termines de leer.
+  en:
+  - Check each field before including the record in a station's figures.
+  - Each station needs its own sum and count.
+  - Use both figures from the same station to compute the average after you've read all the data.
+casos:
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '4'
+  - B,?
+  - A,
+  - X,0
+  - C,4,3
+  salida_esperada: |
+    4
+- entrada:
+  - '5'
+  - C,6
+  - ' A , 4 '
+  - C,-3
+  - A,51
+  - B,-31
+  salida_esperada: |
+    2
+    C=1
+    A=4
+- entrada:
+  - '4'
+  - A,-30
+  - A,-29
+  - B,50
+  - D,1
+  salida_esperada: |
+    1
+    A=-30
+    B=50
+- entrada:
+  - '4'
+  - B,hi
+  - C,0
+  - B,10
+  - b,2
+  salida_esperada: |
+    2
+    C=0
+    B=10
+solucion: |
+  def valid_reading(line):
+      fields = line.split(",")
+      if len(fields) != 2:
+          return []
+      code = fields[0].strip()
+      if code not in {"A", "B", "C"}:
+          return []
+      try:
+          temperature = int(fields[1].strip())
+      except ValueError:
+          return []
+      if temperature < -30 or temperature > 50:
+          return []
+      return [code, temperature]
+
+  records = int(input())
+  invalid = 0
+  totals = {}
+  counts = {}
+  for record in range(records):
+      reading = valid_reading(input())
+      if len(reading) == 0:
+          invalid = invalid + 1
+          continue
+      code, temperature = reading
+      totals[code] = totals.get(code, 0) + temperature
+      counts[code] = counts.get(code, 0) + 1
+
+  print(invalid)
+  for code, total in totals.items():
+      print(code, total // counts[code], sep="=")
+trampas:
+- |
+  def valid_reading(line):
+      fields = line.split(",")
+      if len(fields) != 2:
+          return []
+      code = fields[0].strip()
+      if code not in {"A", "B", "C"}:
+          return []
+      try:
+          temperature = int(fields[1].strip())
+      except ValueError:
+          return []
+      if temperature <= -30 or temperature >= 50:
+          return []
+      return [code, temperature]
+
+  records = int(input())
+  invalid = 0
+  totals = {}
+  counts = {}
+  for record in range(records):
+      reading = valid_reading(input())
+      if len(reading) == 0:
+          invalid = invalid + 1
+          continue
+      code, temperature = reading
+      totals[code] = totals.get(code, 0) + temperature
+      counts[code] = counts.get(code, 0) + 1
+
+  print(invalid)
+  for code, total in totals.items():
+      print(code, total // counts[code], sep="=")
+- |
+  def valid_reading(line):
+      fields = line.split(",")
+      if len(fields) != 2:
+          return []
+      code = fields[0].strip()
+      if code not in {"A", "B", "C"}:
+          return []
+      try:
+          temperature = int(fields[1].strip())
+      except ValueError:
+          return []
+      if temperature < -30 or temperature > 50:
+          return []
+      return [code, temperature]
+
+  records = int(input())
+  invalid = 0
+  totals = {}
+  counts = {}
+  for record in range(records):
+      reading = valid_reading(input())
+      if len(reading) == 0:
+          invalid = invalid + 1
+          continue
+      code, temperature = reading
+      totals[code] = totals.get(code, 0) + temperature
+      counts[code] = counts.get(code, 0) + 1
+
+  print(invalid)
+  for code, total in totals.items():
+      print(code, int(total / counts[code]), sep="=")

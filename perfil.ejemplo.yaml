@@ -1,0 +1,13 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# Copia este archivo a perfil.yaml en DOJO_DATOS para personalizar la práctica.
+idioma: es
+nivel: principiante
+# Una lista vacía usa temas variados de la vida cotidiana.
+intereses: []
+# Opcional. Configura el proveedor desde la interfaz o aquí.
+ia:
+  proveedor: null
+  # modelos:
+  #   rapido: nombre-del-modelo
+  #   listo: nombre-del-modelo

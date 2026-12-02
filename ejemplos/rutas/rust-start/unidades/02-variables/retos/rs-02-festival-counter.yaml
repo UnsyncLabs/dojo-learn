@@ -1,0 +1,87 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-02-festival-counter
+titulo:
+  es: Contador del festival
+  en: Festival counter
+tema:
+  es: mutabilidad e i64
+  en: mutability and i64
+dificultad: facil
+enunciado:
+  es: |
+    1. Lee dos enteros en líneas separadas. El primero es el total de visitas, de 0 a 5 000 000 000. El segundo son nuevas visitas, de 0 a 1000.
+    2. Imprime el total anterior y luego el total actualizado, un entero por línea.
+  en: |
+    1. Read two integers on separate lines. The first is the visit total, from 0 through 5,000,000,000. The second is the number of new visits, from 0 through 1,000.
+    2. Print the previous total followed by the updated total, one integer per line.
+pistas:
+  es:
+  - El total puede superar lo que cabe en 32 bits con signo.
+  - Al leer otra línea, vacía primero el espacio de texto.
+  - Muestra el total anterior antes de modificarlo.
+  en:
+  - The total can exceed the range of a signed 32-bit integer.
+  - Empty the text buffer before reading another line.
+  - Display the previous total before updating it.
+casos:
+- entrada:
+  - '12'
+  - '8'
+  salida_esperada: |
+    12
+    20
+- entrada:
+  - '0'
+  - '0'
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - '3000000000'
+  - '8'
+  salida_esperada: |
+    3000000000
+    3000000008
+- entrada:
+  - '2'
+  - '0'
+  salida_esperada: |
+    2
+    2
+solucion: |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let mut visits: i64 = line.trim().parse().unwrap();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let arrivals: i64 = line.trim().parse().unwrap();
+      println!("{}", visits);
+      visits = visits + arrivals;
+      println!("{}", visits);
+  }
+trampas:
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let visits: i64 = line.trim().parse().unwrap();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let arrivals: i64 = line.trim().parse().unwrap();
+      println!("{}", visits + arrivals);
+      println!("{}", visits);
+  }
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let visits: i64 = line.trim().parse().unwrap();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let arrivals: i64 = line.trim().parse().unwrap();
+      println!("{}", visits);
+      println!("{}", arrivals);
+  }

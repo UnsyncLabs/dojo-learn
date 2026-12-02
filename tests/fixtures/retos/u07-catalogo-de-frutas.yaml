@@ -1,0 +1,18 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+id: u07-catalogo-de-frutas
+titulo: Catálogo de frutas
+ruta: cuaderno-python
+unidad: 7
+tema: diccionarios
+dificultad: facil
+enunciado: |
+  Guarda que hay 3 peras y 8 ciruelas en un diccionario.
+  Imprime el nombre de la primera fruta y su cantidad en dos líneas.
+casos:
+  - entrada: []
+    salida_esperada: "peras\n3\n"
+solucion: |
+  counts = {"peras": 3, "ciruelas": 8}
+  print("peras")
+  print(counts["peras"])

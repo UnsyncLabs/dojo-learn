@@ -1,0 +1,110 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-07-seedling-trays
+titulo:
+  es: Bandejas de brotes
+  en: Seedling trays
+tema:
+  es: filter y enumerate
+  en: filter and enumerate
+dificultad: medio
+enunciado:
+  es: |
+    1. Lee N (de 0 a 8) y el mínimo M (de 0 a 20), un entero por línea. Lee después N cantidades enteras de brotes entre 0 y 20, una por línea, y guárdalas en un vector.
+    2. Imprime los índices originales que tengan al menos M brotes. Empieza a contar desde 0 e imprime un índice por línea en orden ascendente. Si ninguno cumple, deja la salida vacía.
+  en: |
+    1. Read N (0 to 8) and minimum M (0 to 20), one integer per line. Then read N integer sprout counts from 0 to 20, one per line, and store them in a vector.
+    2. Print the original indices with at least M sprouts. Start numbering at 0 and print one index per line in increasing order. If none qualify, leave the output empty.
+pistas:
+  es:
+  - El índice pertenece a la bandeja original.
+  - Decide en qué orden debes numerar y filtrar.
+  - Prueba una bandeja con exactamente el mínimo.
+  en:
+  - Each index belongs to the original tray.
+  - Decide whether to number or filter first.
+  - Try a tray with exactly the minimum.
+casos:
+- entrada:
+  - '0'
+  - '0'
+  salida_esperada: ''
+- entrada:
+  - '3'
+  - '5'
+  - '0'
+  - '5'
+  - '8'
+  salida_esperada: |
+    1
+    2
+- entrada:
+  - '2'
+  - '20'
+  - '19'
+  - '0'
+  salida_esperada: ''
+- entrada:
+  - '2'
+  - '0'
+  - '0'
+  - '20'
+  salida_esperada: |
+    0
+    1
+solucion: |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  fn main() {
+      let count = read_number();
+      let minimum = read_number();
+      let mut trays = Vec::new();
+      for _ in 0..count {
+          trays.push(read_number());
+      }
+      for (index, _) in trays.iter().copied().enumerate().filter(|&(_, sprouts)| sprouts >= minimum) {
+          println!("{}", index);
+      }
+  }
+trampas:
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  fn main() {
+      let count = read_number();
+      let minimum = read_number();
+      let mut trays = Vec::new();
+      for _ in 0..count {
+          trays.push(read_number());
+      }
+      for (index, _) in trays.iter().copied().enumerate().filter(|&(_, sprouts)| sprouts > minimum) {
+          println!("{}", index);
+      }
+  }
+- |
+  fn read_number() -> i32 {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      line.trim().parse().unwrap()
+  }
+
+  fn main() {
+      let count = read_number();
+      let minimum = read_number();
+      let mut trays = Vec::new();
+      for _ in 0..count {
+          trays.push(read_number());
+      }
+      for (index, _) in trays.iter().copied().filter(|&sprouts| sprouts >= minimum).enumerate() {
+          println!("{}", index);
+      }
+  }

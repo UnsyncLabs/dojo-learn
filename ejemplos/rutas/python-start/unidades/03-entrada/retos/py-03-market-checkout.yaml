@@ -1,0 +1,78 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-03-market-checkout
+titulo:
+  es: Cuenta del mercado
+  en: Market checkout
+tema:
+  es: tipos mixtos y formato
+  en: mixed types and formatting
+dificultad: dificil
+enunciado:
+  es: |
+    1. Lee la cantidad entera no negativa de frascos, el precio no negativo por frasco y el descuento total no negativo, en tres líneas. Los dos importes usan punto decimal y son múltiplos de 0.25, hasta 1000.00. La cantidad es de 0 a 1000. El descuento no supera el subtotal.
+    2. Imprime primero el subtotal y luego el importe tras descontar, en líneas separadas y con exactamente dos decimales.
+  en: |
+    1. Read the nonnegative integer number of jars, the nonnegative unit price, and the nonnegative total discount on three lines. Both amounts use a decimal point and are multiples of 0.25 up to 1000.00. The quantity is from 0 through 1000. The discount does not exceed the subtotal.
+    2. Print the subtotal followed by the discounted total, one per line, with exactly two decimal places each.
+pistas:
+  es:
+  - Separa el recuento de los importes.
+  - Calcula primero lo que cuestan todos los frascos juntos.
+  - Resta el descuento una vez, después de hallar el subtotal.
+  en:
+  - Separate the item count from the monetary amounts.
+  - First work out what all the jars cost together.
+  - Apply the discount once, after calculating the subtotal.
+casos:
+- entrada:
+  - '3'
+  - '2.50'
+  - '1.25'
+  salida_esperada: |
+    7.50
+    6.25
+- entrada:
+  - '0'
+  - '3.50'
+  - '0.00'
+  salida_esperada: |
+    0.00
+    0.00
+- entrada:
+  - '2'
+  - '0.25'
+  - '0.50'
+  salida_esperada: |
+    0.50
+    0.00
+- entrada:
+  - '1'
+  - '7.00'
+  - '0.00'
+  salida_esperada: |
+    7.00
+    7.00
+solucion: |
+  quantity = int(input())
+  price = float(input())
+  discount = float(input())
+  subtotal = quantity * price
+  print(f"{subtotal:.2f}")
+  print(f"{subtotal - discount:.2f}")
+trampas:
+- |
+  quantity = int(input())
+  price = float(input())
+  discount = float(input())
+  subtotal = quantity * price
+  print(f"{subtotal:.2f}")
+  print(f"{quantity * (price - discount):.2f}")
+- |
+  quantity = int(input())
+  price = float(input())
+  discount = float(input())
+  subtotal = quantity * price
+  print(f"{subtotal}")
+  print(f"{subtotal - discount:.2f}")

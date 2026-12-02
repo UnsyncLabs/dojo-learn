@@ -1,0 +1,78 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-05-marked-badge
+titulo:
+  es: Referencia de catálogo
+  en: Catalog reference
+tema:
+  es: movimiento y retorno
+  en: moves and return values
+dificultad: facil
+enunciado:
+  es: |
+    Lee una línea de 0 a 12 dígitos ASCII, sin espacios. Conserva los ceros iniciales. Pasa el texto a una función que tome propiedad del String y lo devuelva con un punto al final. Imprime sólo el texto devuelto, en una línea.
+  en: |
+    Read one line of 0 through 12 ASCII digits with no spaces. Preserve leading zeros. Pass the text to a function that takes ownership of the String and returns it with a period at the end. Print only the returned text on one line.
+pistas:
+  es:
+  - Declara el parámetro de modo que la función reciba el String completo.
+  - La función necesita permiso para cambiar su vinculación local.
+  - Imprime lo que recibes de la función tras modificar el texto.
+  en:
+  - Declare the parameter so the function receives the whole String.
+  - The function needs permission to change its local binding.
+  - Print what you get back from the function after it changes the text.
+casos:
+- entrada:
+  - ''
+  salida_esperada: |
+    .
+- entrada:
+  - '0'
+  salida_esperada: |
+    0.
+- entrada:
+  - '0012'
+  salida_esperada: |
+    0012.
+solucion: |
+  fn mark(mut name: String) -> String {
+      name.push_str(".");
+      name
+  }
+
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let name = line.trim().to_string();
+      let marked = mark(name);
+      println!("{}", marked);
+  }
+trampas:
+- |
+  fn mark(name: String) -> String {
+      name
+  }
+
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let name = line.trim().to_string();
+      let marked = mark(name);
+      println!("{}", marked);
+  }
+- |
+  fn mark(name: String) -> String {
+      let mut marked = String::from(".");
+      marked.push_str(name.trim());
+      marked
+  }
+
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let name = line.trim().to_string();
+      let marked = mark(name);
+      println!("{}", marked);
+  }

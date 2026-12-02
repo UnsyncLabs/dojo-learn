@@ -1,0 +1,63 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-01-trail-sign
+titulo:
+  es: Cartel del sendero
+  en: Trail sign
+tema:
+  es: líneas de salida
+  en: output lines
+dificultad: facil
+enunciado:
+  es: |
+    Si la mesa contiene líneas de entrada, déjalas sin leer.
+    Sin leer entrada, imprime tres líneas con los códigos `A`, `B` y `C`, en ese orden. Escribe un código por línea.
+  en: |
+    If the workbench contains input lines, leave them unread.
+    With no input, print three lines with the codes `A`, `B`, and `C` in that order. Put one code on each line.
+pistas:
+  es:
+  - Piensa en lo que agrega la macro al final de su mensaje.
+  - Cuenta cuántas líneas de salida necesitas.
+  - Comprueba que B quede entre A y C.
+  en:
+  - Think about what the macro adds after its message.
+  - Count how many lines of output you need.
+  - Check that B ends up between A and C.
+casos:
+- entrada: []
+  salida_esperada: |
+    A
+    B
+    C
+- entrada:
+  - '0'
+  salida_esperada: |
+    A
+    B
+    C
+- entrada:
+  - ''
+  - '7'
+  salida_esperada: |
+    A
+    B
+    C
+solucion: |
+  fn main() {
+      println!("A");
+      println!("B");
+      println!("C");
+  }
+trampas:
+- |
+  fn main() {
+      println!("A B C");
+  }
+- |
+  fn main() {
+      println!("A");
+      println!("C");
+      println!("B");
+  }

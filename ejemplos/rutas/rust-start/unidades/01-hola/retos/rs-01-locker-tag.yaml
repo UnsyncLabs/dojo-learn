@@ -1,0 +1,53 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-01-locker-tag
+titulo:
+  es: Etiqueta de casillero
+  en: Locker tag
+tema:
+  es: marcadores {}
+  en: '{} placeholders'
+dificultad: facil
+enunciado:
+  es: |
+    Si la mesa contiene líneas de entrada, déjalas sin leer.
+    Sin leer entrada, imprime una sola línea como `B:0`. Forma la etiqueta con el código `B`, dos puntos y el número `0`, sin espacios.
+  en: |
+    If the workbench contains input lines, leave them unread.
+    With no input, print a single line formatted as `B:0`. Make the tag from the code `B`, a colon, and the number `0`, without spaces.
+pistas:
+  es:
+  - Un mensaje puede combinar texto y números.
+  - Los huecos toman los valores en el orden de los argumentos.
+  - Entre los valores sólo debe quedar el signo de dos puntos.
+  en:
+  - One message can combine text and numbers.
+  - Placeholders take values in argument order.
+  - The colon is the only character between the two values.
+casos:
+- entrada: []
+  salida_esperada: |
+    B:0
+- entrada:
+  - '0'
+  salida_esperada: |
+    B:0
+- entrada:
+  - ''
+  - '7'
+  salida_esperada: |
+    B:0
+solucion: |
+  fn main() {
+      println!("{}:{}", "B", 0);
+  }
+trampas:
+- |
+  fn main() {
+      println!("{}:{}", 0, "B");
+  }
+- |
+  fn main() {
+      println!("{}: {}", "B", 0);
+  }

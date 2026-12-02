@@ -1,0 +1,94 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-12-inventory-subtotals
+titulo:
+  es: Subtotales por producto
+  en: Product subtotals
+tema:
+  es: Agrupar lotes y emitir pares ordenados
+  en: Grouping batches and printing pairs in order
+dificultad: medio
+enunciado:
+  es: |
+    1. Lee líneas hasta el fin de la entrada estándar. Cada línea válida contiene exactamente un signo de dos puntos y tiene el formato `código:cantidad`. Puedes recibir espacios en blanco alrededor de los campos. Se garantiza que todas las líneas son válidas, con código `A`, `B` o `C` y cantidad entera no negativa.
+    2. Suma las cantidades por código. Imprime una línea `código=subtotal` sin espacios para cada producto que haya aparecido, incluso si su subtotal es cero. Conserva el orden de primera aparición. Con la entrada vacía, no imprimas nada.
+  en: |
+    1. Read lines until the end of standard input. Each valid line contains exactly one colon and has the format `code:quantity`. Fields may have surrounding whitespace. Every line is guaranteed to be valid, with code `A`, `B`, or `C` and a nonnegative integer quantity.
+    2. Add the quantities by code. Print one `code=subtotal` line with no spaces for each product that appeared, even if its subtotal is zero. Keep the order of first appearance. With empty input, print nothing.
+pistas:
+  es:
+  - Una clave por producto permite reunir sus lotes en una sola cifra.
+  - Suma la cantidad de la línea al subtotal que ya tenías para ese código.
+  - Recorre los pares después de leer todas las líneas. El producto conserva su posición si actualizas su subtotal.
+  en:
+  - One key per product lets you combine its batches into a single figure.
+  - Add the line's quantity to that code's existing subtotal.
+  - Loop over the pairs after reading all lines. A product keeps its position when you update its subtotal.
+casos:
+- entrada: []
+  salida_esperada: ''
+- entrada:
+  - C:0
+  salida_esperada: |
+    C=0
+- entrada:
+  - ' B : 3 '
+  - A:2
+  - ' B:8'
+  - C:0
+  salida_esperada: |
+    B=11
+    A=2
+    C=0
+- entrada:
+  - A:1
+  - A:0
+  salida_esperada: |
+    A=1
+solucion: |
+  totals = {}
+  while True:
+      try:
+          line = input()
+      except EOFError:
+          break
+      fields = line.split(":")
+      code = fields[0].strip()
+      quantity = int(fields[1].strip())
+      totals[code] = totals.get(code, 0) + quantity
+
+  for code, total in totals.items():
+      print(code, total, sep="=")
+trampas:
+- |
+  totals = {}
+  while True:
+      try:
+          line = input()
+      except EOFError:
+          break
+      fields = line.split(":")
+      code = fields[0].strip()
+      quantity = int(fields[1].strip())
+      totals[code] = quantity
+
+  for code, total in totals.items():
+      print(code, total, sep="=")
+- |
+  totals = {}
+  while True:
+      try:
+          line = input()
+      except EOFError:
+          break
+      fields = line.split(":")
+      code = fields[0].strip()
+      quantity = int(fields[1].strip())
+      totals[code] = totals.get(code, 0) + quantity
+
+  codes = list(totals)
+  codes.sort()
+  for code in codes:
+      total = totals[code]
+      print(code, total, sep="=")

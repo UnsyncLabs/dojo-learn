@@ -1,0 +1,136 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-10-trail-queue
+titulo:
+  es: Fila para la excursión
+  en: Hiking queue
+tema:
+  es: Filtrado, conjuntos y orden de llegada
+  en: Filtering, sets, and arrival order
+dificultad: dificil
+enunciado:
+  es: |
+    1. Lee el número de llegadas, de 0 a 30, seguido por ese número de códigos de reserva, un entero positivo por línea.
+    2. Lee el número de cancelaciones, de 0 a 30, seguido por ese número de códigos, también uno por línea. En cualquiera de las dos listas puede haber repeticiones.
+    3. Descarta las reservas canceladas y conserva solo la primera aparición de cada reserva restante.
+    4. Imprime la cantidad de reservas restantes y luego un código por línea, en el orden de primera llegada.
+  en: |
+    1. Read the arrival count, from 0 to 30, followed by that many reservation codes, one positive integer per line.
+    2. Read the cancellation count, from 0 to 30, followed by that many codes, also one per line. Either list may contain duplicates.
+    3. Discard canceled reservations and keep only the first occurrence of each remaining reservation.
+    4. Print the number of remaining reservations, followed by one code per line in order of first arrival.
+pistas:
+  es:
+  - Las cancelaciones sirven para comprobar pertenencia. Las llegadas traen el orden.
+  - Al recorrer las llegadas, comprueba si el código se canceló o si ya lo conservaste.
+  - Lleva la cuenta de lo que conservas y almacénalo de forma que la salida respete el orden original.
+  en:
+  - Cancellations are for membership checks. The arrivals carry the order.
+  - As you walk through arrivals, check whether the code was canceled or already kept.
+  - Keep track of what you retain and store it so the output follows the original order.
+casos:
+- entrada:
+  - '0'
+  - '2'
+  - '6'
+  - '6'
+  salida_esperada: |
+    0
+- entrada:
+  - '5'
+  - '9'
+  - '7'
+  - '7'
+  - '5'
+  - '9'
+  - '2'
+  - '9'
+  - '9'
+  salida_esperada: |
+    2
+    7
+    5
+- entrada:
+  - '4'
+  - '6'
+  - '2'
+  - '6'
+  - '3'
+  - '0'
+  salida_esperada: |
+    3
+    6
+    2
+    3
+- entrada:
+  - '3'
+  - '5'
+  - '5'
+  - '8'
+  - '2'
+  - '8'
+  - '5'
+  salida_esperada: |
+    0
+solucion: |
+  arrival_count = int(input())
+  arrivals = []
+  for arrival in range(arrival_count):
+      arrivals.append(int(input()))
+  cancel_count = int(input())
+  canceled = set()
+  for cancellation in range(cancel_count):
+      canceled.add(int(input()))
+
+  seen = set()
+  queue = []
+  for code in arrivals:
+      if code in canceled or code in seen:
+          continue
+      seen.add(code)
+      queue.append(code)
+  print(len(queue))
+  for code in queue:
+      print(code)
+trampas:
+- |
+  arrival_count = int(input())
+  arrivals = []
+  for arrival in range(arrival_count):
+      arrivals.append(int(input()))
+  cancel_count = int(input())
+  canceled = set()
+  for cancellation in range(cancel_count):
+      canceled.add(int(input()))
+
+  seen = set()
+  queue = []
+  for code in arrivals:
+      if code in canceled or code in seen:
+          continue
+      queue.append(code)
+  print(len(queue))
+  for code in queue:
+      print(code)
+- |
+  arrival_count = int(input())
+  arrivals = []
+  for arrival in range(arrival_count):
+      arrivals.append(int(input()))
+  cancel_count = int(input())
+  canceled = set()
+  for cancellation in range(cancel_count):
+      canceled.add(int(input()))
+
+  seen = set()
+  queue = []
+  for code in arrivals:
+      if code in canceled or code in seen:
+          continue
+      seen.add(code)
+      queue.append(code)
+  print(len(queue))
+  queue.sort()
+  for code in queue:
+      print(code)

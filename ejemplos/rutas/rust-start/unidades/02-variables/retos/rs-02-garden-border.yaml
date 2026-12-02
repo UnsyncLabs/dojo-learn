@@ -1,0 +1,77 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-02-garden-border
+titulo:
+  es: Borde del huerto
+  en: Garden border
+tema:
+  es: decimales y aritmética
+  en: decimals and arithmetic
+dificultad: medio
+enunciado:
+  es: |
+    Lee el largo y el ancho de un huerto rectangular, uno por línea. Son múltiplos no negativos de 0.25 hasta 100, con punto decimal. Imprime una línea con el perímetro, sin unidad ni relleno decimal. En estas medidas, si el perímetro es entero, muéstralo sin punto.
+  en: |
+    Read a rectangular garden's length and width, one per line. They are nonnegative multiples of 0.25 up through 100 and use a decimal point. Print one line with the perimeter, with no unit or decimal padding. For these measurements, display a whole-number perimeter without a decimal point.
+pistas:
+  es:
+  - Cada medida se repite en el borde.
+  - Conserva las fracciones usando un tipo decimal.
+  - Agrupa las dos medidas antes de duplicarlas.
+  en:
+  - Each measurement occurs twice around the border.
+  - Keep the fractional parts by using a floating-point type.
+  - Group the two measurements before doubling them.
+casos:
+- entrada:
+  - '2.50'
+  - '1.25'
+  salida_esperada: |
+    7.5
+- entrada:
+  - '0.0'
+  - '0.0'
+  salida_esperada: |
+    0
+- entrada:
+  - '0.25'
+  - '1.25'
+  salida_esperada: |
+    3
+- entrada:
+  - '0.0'
+  - '1.25'
+  salida_esperada: |
+    2.5
+solucion: |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let length: f64 = line.trim().parse().unwrap();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let width: f64 = line.trim().parse().unwrap();
+      println!("{}", 2.0 * (length + width));
+  }
+trampas:
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let length: f64 = line.trim().parse().unwrap();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let width: f64 = line.trim().parse().unwrap();
+      println!("{}", 2.0 * length + width);
+  }
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let length: f64 = line.trim().parse().unwrap();
+      line.clear();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let width: f64 = line.trim().parse().unwrap();
+      println!("{}", length * width);
+  }

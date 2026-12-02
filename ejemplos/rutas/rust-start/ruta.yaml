@@ -1,0 +1,302 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+version_esquema: 1
+id: rust-start
+titulo:
+  es: Rust desde cero
+  en: Rust from Zero
+lenguaje: rust
+fuente:
+  tipo: ejemplo
+descripcion:
+  es: Aprende Rust con programas de consola hasta crear un resumen de texto.
+  en: Learn Rust through short console programs and work up to a text summary.
+unidades:
+- id: hola
+  orden: 1
+  titulo:
+    es: Tu primer programa
+    en: Your first program
+  resumen:
+    es: Escribe un programa de consola y controla cómo aparecen sus líneas.
+    en: Write a console program and control how its lines appear.
+  temas:
+    es:
+    - fn main
+    - println!
+    - macros
+    - formato {}
+    - comentarios
+    en:
+    - fn main
+    - println!
+    - macros
+    - '{} formatting'
+    - comments
+  prerrequisitos: []
+- id: variables
+  orden: 2
+  titulo:
+    es: Variables, mutabilidad y tipos
+    en: Variables, mutability, and types
+  resumen:
+    es: Guarda valores con el tipo adecuado, actualiza contadores y lee números con
+      una receta.
+    en: Store values with suitable types, update counters, and read numbers using
+      a recipe.
+  temas:
+    es:
+    - let
+    - mut
+    - i32
+    - i64
+    - f64
+    - bool
+    - char
+    - sombreado
+    - stdin
+    en:
+    - let
+    - mut
+    - i32
+    - i64
+    - f64
+    - bool
+    - char
+    - shadowing
+    - stdin
+  prerrequisitos:
+  - hola
+- id: control
+  orden: 3
+  titulo:
+    es: Condicionales y bucles
+    en: Conditionals and loops
+  resumen:
+    es: Elige valores con condiciones y repite pasos con bucles y rangos.
+    en: Choose values with conditions and repeat steps with loops and ranges.
+  temas:
+    es:
+    - if como expresión
+    - loop
+    - break
+    - while
+    - for
+    - rangos
+    en:
+    - if expressions
+    - loop
+    - break
+    - while
+    - for
+    - ranges
+  prerrequisitos:
+  - variables
+- id: funciones
+  orden: 4
+  titulo:
+    es: Funciones y expresiones
+    en: Functions and expressions
+  resumen:
+    es: Separa cálculos en funciones con parámetros, retornos y bloques que producen
+      valores.
+    en: Break calculations into functions with parameters, return values, and blocks
+      that produce values.
+  temas:
+    es:
+    - parámetros
+    - retorno
+    - expresiones
+    - ámbito
+    en:
+    - parameters
+    - return values
+    - expressions
+    - scope
+  prerrequisitos:
+  - control
+- id: ownership
+  orden: 5
+  titulo:
+    es: Propiedad y movimientos
+    en: Ownership and moves
+  resumen:
+    es: Distingue String de &str y decide cuándo transferir o clonar texto.
+    en: Tell String and &str apart and decide when to move or clone text.
+  temas:
+    es:
+    - String
+    - '&str'
+    - movimiento
+    - clone
+    - Copy
+    en:
+    - String
+    - '&str'
+    - move
+    - clone
+    - Copy
+  prerrequisitos:
+  - funciones
+- id: prestamos
+  orden: 6
+  titulo:
+    es: Préstamos y slices
+    en: Borrows and slices
+  resumen:
+    es: Comparte o modifica datos mediante referencias y trabaja con tramos de texto
+      y arreglos.
+    en: Share or modify data through references and work with slices of strings and
+      arrays.
+  temas:
+    es:
+    - referencias
+    - '&'
+    - '&mut'
+    - slices de texto
+    - slices de arreglos
+    en:
+    - references
+    - '&'
+    - '&mut'
+    - string slices
+    - array slices
+  prerrequisitos:
+  - ownership
+- id: vectores
+  orden: 7
+  titulo:
+    es: Vectores e iteradores
+    en: Vectors and iterators
+  resumen:
+    es: Construye colecciones que crecen y transforma o resume sus elementos.
+    en: Build growable collections and transform or summarize their elements.
+  temas:
+    es:
+    - Vec
+    - push
+    - iter
+    - map
+    - filter
+    - sum
+    - enumerate
+    en:
+    - Vec
+    - push
+    - iter
+    - map
+    - filter
+    - sum
+    - enumerate
+  prerrequisitos:
+  - prestamos
+- id: structs
+  orden: 8
+  titulo:
+    es: Structs y métodos
+    en: Structs and methods
+  resumen:
+    es: Agrupa datos relacionados y define operaciones sobre ellos.
+    en: Group related data and define operations on it.
+  temas:
+    es:
+    - struct
+    - impl
+    - '&self'
+    - constructores asociados
+    en:
+    - struct
+    - impl
+    - '&self'
+    - associated constructors
+  prerrequisitos:
+  - vectores
+- id: enums
+  orden: 9
+  titulo:
+    es: Enums y match
+    en: Enums and match
+  resumen:
+    es: Representa alternativas con datos y atiende cada variante.
+    en: Represent alternatives with data and handle each variant.
+  temas:
+    es:
+    - variantes con datos
+    - match exhaustivo
+    - if let
+    en:
+    - variants with data
+    - exhaustive match
+    - if let
+  prerrequisitos:
+  - structs
+- id: option-result
+  orden: 10
+  titulo:
+    es: Option, Result y entrada
+    en: Option, Result, and input
+  resumen:
+    es: Maneja valores ausentes, errores de conversión y entrada línea a línea.
+    en: Handle missing values, parse errors, and input one line at a time.
+  temas:
+    es:
+    - Option
+    - Result
+    - parse
+    - '?'
+    - unwrap_or
+    - stdin línea a línea
+    en:
+    - Option
+    - Result
+    - parse
+    - '?'
+    - unwrap_or
+    - line-by-line stdin
+  prerrequisitos:
+  - enums
+- id: hashmap
+  orden: 11
+  titulo:
+    es: HashMap y conteo
+    en: HashMap and counting
+  resumen:
+    es: Cuenta por clave y ordena los resultados antes de imprimir.
+    en: Count by key and sort the results before printing.
+  temas:
+    es:
+    - HashMap
+    - entry
+    - recorrido
+    - orden estable de salida
+    en:
+    - HashMap
+    - entry
+    - iteration
+    - stable output order
+  prerrequisitos:
+  - option-result
+- id: proyecto
+  orden: 12
+  titulo:
+    es: Proyecto de resumen de texto
+    en: Text summary project
+  resumen:
+    es: Lee texto de stdin y prepara un informe de líneas, palabras y las N más frecuentes.
+    en: Read text from stdin and report line counts, word counts, and the top N words.
+  temas:
+    es:
+    - stdin
+    - líneas
+    - palabras
+    - frecuencias
+    - top N
+    en:
+    - stdin
+    - lines
+    - words
+    - frequencies
+    - top N
+  prerrequisitos:
+  - hashmap

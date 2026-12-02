@@ -1,0 +1,93 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-08-audio-limits
+titulo:
+  es: Límites de volumen
+  en: Volume limits
+tema:
+  es: Una función con varios caminos de retorno
+  en: A function with multiple return paths
+dificultad: medio
+enunciado:
+  es: |
+    1. Lee un límite de volumen, entero no negativo. En las dos líneas siguientes, lee dos niveles de volumen enteros que pueden ser negativos.
+    2. Escribe una función que ajuste un nivel al intervalo de 0 al límite. Si está por debajo de 0, devuelve 0. Si supera el límite, devuelve el límite. En los demás casos, devuelve el valor recibido.
+    3. Llama a la misma función para ambos niveles e imprime los resultados en el orden de entrada, uno por línea.
+  en: |
+    1. Read a volume limit as a nonnegative integer. On the next two lines, read two integer volume levels, which may be negative.
+    2. Write a function that fits a level into the range from 0 to the limit. If it is below 0, return 0. If it exceeds the limit, return the limit. Otherwise, return the supplied value.
+    3. Call the same function for both levels and print the results in input order, one per line.
+pistas:
+  es:
+  - Cada llamada resuelve un solo nivel.
+  - Considera por separado los valores bajo el mínimo, sobre el máximo y dentro del rango.
+  - Los valores que coinciden con los límites pueden devolverse tal como llegaron.
+  en:
+  - Each call handles a single level.
+  - Consider values below the minimum, above the maximum, and inside the range separately.
+  - Values that match either endpoint can be returned as supplied.
+casos:
+- entrada:
+  - '10'
+  - '-2'
+  - '14'
+  salida_esperada: |
+    0
+    10
+- entrada:
+  - '0'
+  - '-1'
+  - '8'
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - '12'
+  - '0'
+  - '12'
+  salida_esperada: |
+    0
+    12
+- entrada:
+  - '10'
+  - '3'
+  - '6'
+  salida_esperada: |
+    3
+    6
+solucion: |
+  def fit_level(level, limit):
+      if level < 0:
+          return 0
+      if level > limit:
+          return limit
+      return level
+
+  limit = int(input())
+  for reading in range(2):
+      level = int(input())
+      print(fit_level(level, limit))
+trampas:
+- |
+  def fit_level(level, limit):
+      if level < 0:
+          return 0
+      if level > limit:
+          return limit - 1
+      return level
+
+  limit = int(input())
+  for reading in range(2):
+      level = int(input())
+      print(fit_level(level, limit))
+- |
+  def fit_level(level, limit):
+      if level > limit:
+          return limit
+      return level
+
+  limit = int(input())
+  for reading in range(2):
+      level = int(input())
+      print(fit_level(level, limit))

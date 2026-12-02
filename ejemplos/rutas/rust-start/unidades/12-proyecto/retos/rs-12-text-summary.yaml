@@ -1,0 +1,145 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: rs-12-text-summary
+titulo:
+  es: Resumen de un texto
+  en: Text summary
+tema:
+  es: 'proyecto completo: líneas, palabras y ranking'
+  en: 'full project: lines, words, and ranking'
+dificultad: dificil
+enunciado:
+  es: |
+    1. Lee N, un entero de 0 a 10 en la primera línea. El resto de la entrada es el texto. Puede incluir líneas vacías y palabras de letras ASCII minúsculas, como `fern`, `moss` y `reed`, separadas por espacios en blanco.
+    2. Imprime en una línea la cantidad de líneas del texto (incluye las vacías y excluye la primera línea con N), un espacio y la cantidad total de apariciones de palabras.
+    3. Imprime hasta N palabras distintas a continuación, una por línea, seguidas de un espacio y su frecuencia. Ordena por frecuencia descendente y, en empate, por palabra ascendente. Si faltan palabras para llegar a N, imprime las que haya.
+  en: |
+    1. Read N, an integer from 0 to 10 on the first line. The rest of the input is the text. It may include empty lines and lowercase ASCII words such as `fern`, `moss`, and `reed`, separated by whitespace.
+    2. Print the number of text lines (including empty lines and excluding the first line with N), one space, and the total number of word occurrences on one line.
+    3. Print up to N distinct words below that, one per line followed by one space and its count. Sort by descending frequency and break ties by ascending word. If fewer than N words are available, print all available words.
+pistas:
+  es:
+  - Lee el límite antes de empezar el recuento del texto.
+  - Actualiza el total de líneas y el total de palabras en bucles de distinto nivel.
+  - Comprueba un empate justo donde se corta el ranking y un límite de cero.
+  en:
+  - Read the limit before counting the text.
+  - Update line and word totals at different levels of the loop.
+  - Check a tie at the cutoff and a zero limit.
+casos:
+- entrada:
+  - '4'
+  salida_esperada: |
+    0 0
+- entrada:
+  - '0'
+  - moss moss
+  - ''
+  salida_esperada: |
+    2 2
+- entrada:
+  - '2'
+  - reed moss moss
+  - ''
+  - "fern \treed"
+  salida_esperada: |
+    3 5
+    moss 2
+    reed 2
+- entrada:
+  - '1'
+  - reed fern
+  salida_esperada: |
+    1 2
+    fern 1
+- entrada:
+  - '8'
+  - fern fern
+  salida_esperada: |
+    1 2
+    fern 2
+solucion: |
+  use std::collections::HashMap;
+
+  fn main() {
+      let mut lines = std::io::stdin().lines();
+      let limit: usize = lines.next().unwrap().unwrap().trim().parse().unwrap();
+      let mut counts = HashMap::new();
+      let mut line_count = 0;
+      let mut word_count = 0;
+      for line in lines {
+          let line = line.unwrap();
+          line_count += 1;
+          for word in line.split_whitespace() {
+              word_count += 1;
+              *counts.entry(word.to_string()).or_insert(0) += 1;
+          }
+      }
+      println!("{} {}", line_count, word_count);
+
+      let mut rows: Vec<_> = counts.into_iter().collect();
+      rows.sort_by(|(word_a, count_a), (word_b, count_b)| {
+          count_b.cmp(count_a).then_with(|| word_a.cmp(word_b))
+      });
+      for (word, count) in rows.into_iter().take(limit) {
+          println!("{} {}", word, count);
+      }
+  }
+trampas:
+- |
+  use std::collections::HashMap;
+
+  fn main() {
+      let mut lines = std::io::stdin().lines();
+      let limit: usize = lines.next().unwrap().unwrap().trim().parse().unwrap();
+      let mut counts = HashMap::new();
+      let mut line_count = 0;
+      let mut word_count = 0;
+      for line in lines {
+          let line = line.unwrap();
+          if !line.trim().is_empty() {
+              line_count += 1;
+          }
+          for word in line.split_whitespace() {
+              word_count += 1;
+              *counts.entry(word.to_string()).or_insert(0) += 1;
+          }
+      }
+      println!("{} {}", line_count, word_count);
+
+      let mut rows: Vec<_> = counts.into_iter().collect();
+      rows.sort_by(|(word_a, count_a), (word_b, count_b)| {
+          count_b.cmp(count_a).then_with(|| word_a.cmp(word_b))
+      });
+      for (word, count) in rows.into_iter().take(limit) {
+          println!("{} {}", word, count);
+      }
+  }
+- |
+  use std::collections::HashMap;
+
+  fn main() {
+      let mut lines = std::io::stdin().lines();
+      let limit: usize = lines.next().unwrap().unwrap().trim().parse().unwrap();
+      let mut counts = HashMap::new();
+      let mut line_count = 0;
+      let mut word_count = 0;
+      for line in lines {
+          let line = line.unwrap();
+          line_count += 1;
+          for word in line.split_whitespace() {
+              word_count += 1;
+              *counts.entry(word.to_string()).or_insert(0) += 1;
+          }
+      }
+      println!("{} {}", line_count, word_count);
+
+      let mut rows: Vec<_> = counts.into_iter().collect();
+      rows.sort_by(|(word_a, count_a), (word_b, count_b)| {
+          count_b.cmp(count_a).then_with(|| word_b.cmp(word_a))
+      });
+      for (word, count) in rows.into_iter().take(limit) {
+          println!("{} {}", word, count);
+      }
+  }

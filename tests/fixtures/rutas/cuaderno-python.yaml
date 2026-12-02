@@ -1,0 +1,22 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+id: cuaderno-python
+titulo: Cuaderno de práctica
+lenguaje: python
+fuente: {tipo: libro, archivo: datos/libros/cuaderno.pdf}
+unidades:
+  - numero: 1
+    titulo: Operaciones
+    temas: [multiplicación]
+  - numero: 4
+    titulo: Entradas enteras
+    temas: [int, try, except]
+  - id: colecciones
+    numero: 6
+    titulo: Colecciones
+    pagina: 10
+    temas: [append, índices, len]
+  - numero: 7
+    titulo: Mapas de valores
+    pagina: 17
+    temas: [diccionarios]

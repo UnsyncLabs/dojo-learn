@@ -1,0 +1,47 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+# SPDX-License-Identifier: MIT
+id: py-01-museum-door
+titulo:
+  es: Puerta del museo
+  en: Museum door
+tema:
+  es: cadenas literales
+  en: string literals
+dificultad: facil
+enunciado:
+  es: |
+    No leas entrada. Si la mesa contiene líneas, déjalas sin leer.
+    Imprime `OPEN!` en una sola línea.
+  en: |
+    Read no input. If the practice desk contains any lines, leave them unread.
+    Print `OPEN!` on a single line.
+pistas:
+  es:
+  - El aviso es una cadena.
+  - Copia el texto entre comillas.
+  - Conserva las mayúsculas y el signo final.
+  en:
+  - The sign is a string.
+  - Put the exact text inside quotes.
+  - Keep the capitalization and final punctuation.
+casos:
+- entrada: []
+  salida_esperada: |
+    OPEN!
+- entrada:
+  - '0'
+  salida_esperada: |
+    OPEN!
+- entrada:
+  - ''
+  - '7'
+  salida_esperada: |
+    OPEN!
+solucion: |
+  print("OPEN!")
+trampas:
+- |
+  print("OPEN")
+- |
+  print("Open!")

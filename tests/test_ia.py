@@ -1,0 +1,337 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+"""Offline transport, schema and subprocess coverage for the AI providers."""
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import httpx
+import pytest
+import yaml
+
+from servidor import ia
+from servidor.ia import cli, rest
+from servidor.ia.secrets import KEY_NAMES
+
+SECRET = "private-test-credential-never-log"
+SCHEMA = {
+    "type": "object", "required": ["answer"], "additionalProperties": False,
+    "properties": {"answer": {"type": "string", "maxLength": 10}},
+}
+RESULT = {"answer": "OK"}
+API = {
+    "anthropic_api": ("https://api.anthropic.com/v1/messages", "x-api-key", SECRET),
+    "openai_api": ("https://api.openai.com/v1/responses", "Authorization", "Bearer " + SECRET),
+    "gemini_api": (
+        "https://generativelanguage.googleapis.com/v1beta/models/test-model:generateContent",
+        "x-goog-api-key", SECRET,
+    ),
+}
+
+
+@pytest.fixture
+def profile(tmp_path, monkeypatch):
+    monkeypatch.setenv("DOJO_DATOS", str(tmp_path / "data"))
+    data = tmp_path / "data"
+    data.mkdir()
+    for name in KEY_NAMES.values():
+        monkeypatch.delenv(name, raising=False)
+
+    def choose(provider, model=None):
+        options = {"proveedor": provider}
+        if model:
+            options["modelos"] = {"rapido": model, "listo": model}
+        (data / "perfil.yaml").write_text(yaml.safe_dump({"ia": options}))
+        return data
+
+    return choose
+
+
+def complete(schema=SCHEMA, timeout=2):
+    return ia.completar("Prompt", "System", esquema=schema, nivel="rapido", idioma="en", timeout_s=timeout)
+
+
+def mock_transport(monkeypatch, handler):
+    client_type = httpx.Client
+    monkeypatch.setattr(rest.httpx, "Client", lambda **kwargs: client_type(
+        transport=httpx.MockTransport(handler), **kwargs))
+    monkeypatch.setattr(rest.time, "sleep", lambda _seconds: None)
+
+
+def api_payload(provider, result, schema):
+    text = json.dumps(result) if schema else result
+    if provider == "anthropic_api":
+        return {"stop_reason": "end_turn", "content": [
+            {"type": "thinking"}, {"type": "text", "text": text}]}
+    if provider == "openai_api":
+        return {"status": "completed", "output": [
+            {"type": "reasoning"}, {"type": "message", "content": [{"type": "output_text", "text": text}]}]}
+    return {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": text}]}}]}
+
+
+@pytest.mark.parametrize("provider", API)
+@pytest.mark.parametrize("schema", [None, SCHEMA], ids=["text", "structured"])
+def test_api_request_and_response(provider, schema, profile, monkeypatch):
+    profile(provider, "test-model")
+    monkeypatch.setenv(KEY_NAMES[provider], SECRET)
+    result = RESULT if schema else "OK"
+    requests = []
+
+    def respond(request):
+        requests.append(request)
+        assert request.method == "POST"
+        url, header, expected = API[provider]
+        assert str(request.url) == url and request.headers[header] == expected
+        assert SECRET.encode() not in request.content
+        body = json.loads(request.content)
+        assert "Write all prose in English" in request.content.decode()
+        assert "Prompt" in request.content.decode()
+        assert request.extensions["timeout"]["read"] == 2
+        if provider == "anthropic_api":
+            assert request.headers["anthropic-version"] == "2023-06-01"
+            assert body["model"] == "test-model"
+            if schema:
+                output = body["output_config"]["format"]
+                assert output["type"] == "json_schema"
+                assert output["schema"]["properties"]["answer"] == {
+                    "type": "string", "description": "At most 10 characters.",
+                }
+                assert output["schema"]["additionalProperties"] is False
+            else:
+                assert "output_config" not in body
+        elif provider == "openai_api":
+            assert body["model"] == "test-model" and body["store"] is False
+            if schema:
+                assert body["text"]["format"] == {"type": "json_schema", "name": "dojo_response",
+                                                  "strict": True, "schema": SCHEMA}
+            else:
+                assert "text" not in body
+        elif schema:
+            config = body["generationConfig"]
+            assert config["responseMimeType"] == "application/json"
+            assert config["responseSchema"]["properties"] == {"answer": {"type": "STRING", "description": "At most 10 characters."}}
+        else:
+            assert "generationConfig" not in body
+        return httpx.Response(200, json=api_payload(provider, result, schema))
+
+    mock_transport(monkeypatch, respond)
+    assert complete(schema) == result
+    assert len(requests) == 1
+
+
+@pytest.mark.parametrize("provider", API)
+@pytest.mark.parametrize("statuses, code", [
+    ([401], "sin_clave"), ([429, 429], "limite"), ([500, 503], "proveedor"),
+    ([503, 200], None), ([200], "respuesta_invalida"),
+])
+def test_api_error_retry_and_no_key_leaks(provider, statuses, code, profile, monkeypatch, caplog):
+    profile(provider, "test-model")
+    monkeypatch.setenv(KEY_NAMES[provider], SECRET)
+    seen = []
+
+    def respond(request):
+        status = statuses[len(seen)]
+        seen.append(status)
+        result = RESULT if code is None else {"answer": SECRET}
+        return httpx.Response(status, json=api_payload(provider, result, SCHEMA))
+
+    mock_transport(monkeypatch, respond)
+    with caplog.at_level("DEBUG"):
+        if code:
+            with pytest.raises(ia.ErrorIA, match=code) as error:
+                complete()
+            assert SECRET not in str(error.value)
+        else:
+            assert complete() == RESULT
+    assert seen == statuses
+    assert SECRET not in caplog.text
+
+
+def test_rest_timeout(profile, monkeypatch):
+    profile("anthropic_api")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", SECRET)
+
+    def respond(request):
+        raise httpx.ReadTimeout("provider text " + SECRET, request=request)
+
+    mock_transport(monkeypatch, respond)
+    with pytest.raises(ia.ErrorIA, match="tiempo"):
+        complete()
+
+
+@pytest.mark.parametrize("value", [
+    {}, {"answer": True}, {"answer": "too long for this schema"},
+    {"answer": "OK", "extra": "ignored?"}, '{"answer":}',
+])
+def test_schema_validation(value):
+    with pytest.raises(ia.ErrorIA, match="respuesta_invalida"):
+        ia.validate(value, SCHEMA)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="requires POSIX file mode bits")
+def test_insecure_credentials_are_ignored(profile, monkeypatch, caplog):
+    data = profile("anthropic_api")
+    path = data / "claves.env"
+    path.write_text(f"ANTHROPIC_API_KEY={SECRET}\n")
+    path.chmod(0o644)
+    assert ia.status()["motivo"] == "sin_clave"
+    assert "expected mode 600" in caplog.text and SECRET not in caplog.text
+    with pytest.raises(ia.ErrorIA, match="sin_clave"):
+        complete()
+    path.chmod(0o600)
+    assert ia.status()["disponible"]
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "environment-first")
+    assert ia.get_key("anthropic_api") == "environment-first"
+
+
+def test_openai_models_have_no_defaults(profile, monkeypatch):
+    profile("openai_api")
+    monkeypatch.setenv("OPENAI_API_KEY", SECRET)
+    assert ia.status()["motivo"] == "configura_modelos"
+    assert ia.status()["nivel_modelos"] == {"rapido": None, "listo": None}
+
+
+FAKE_CLI = r"""
+import json
+import os
+from pathlib import Path
+import sys
+import time
+
+args = sys.argv[1:]
+stdin = sys.stdin.read()
+name = Path(sys.argv[0]).name
+if args[:2] == ["debug", "prompt-input"]:
+    assert stdin == "Report-only local diagnostic."
+    assert list(Path(os.environ["CODEX_HOME"]).iterdir()) == []
+    assert not os.listdir()
+    manifest = [{"type": "message"}]
+    if EXPOSE_TOOLS is True:
+        manifest.append({"type": "additional_tools", "tools": [{"name": "example_tool"}]})
+    elif EXPOSE_TOOLS is False:
+        manifest.append({"type": "additional_tools", "tools": []})
+    print(json.dumps(manifest))
+    sys.exit(0)
+event = {"args": args, "stdin": stdin, "files": os.listdir(), "env": list(os.environ),
+         "workspace": str(Path.cwd())}
+if name == "codex" and "--output-schema" in args:
+    event["schema"] = json.loads(Path(args[args.index("--output-schema") + 1]).read_text())
+elif "--json-schema" in args:
+    event["schema"] = json.loads(args[args.index("--json-schema") + 1])
+if name == "agy":
+    agent = args[args.index("--agent") + 1]
+    root = Path(args[args.index("--add-dir") + 1])
+    event["agent"] = (root / ".agents" / "agents" / (agent + ".md")).read_text()
+Path(LOG).write_text(json.dumps(event))
+if SLOW:
+    time.sleep(5)
+if name == "codex":
+    Path(args[args.index("--output-last-message") + 1]).write_text('{"answer":"OK"}')
+elif name == "agy":
+    print(json.dumps({"event": "result", "result": {"status": "SUCCESS", "structured_output": {"answer": "OK"}}}))
+else:
+    print(json.dumps({"status": "SUCCESS", "is_error": False, "structured_output": {"answer": "OK"}}))
+"""
+
+
+@pytest.fixture
+def fake_cli(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("PATH", str(tmp_path) + os.pathsep + os.environ.get("PATH", ""))
+    which = cli.shutil.which
+    monkeypatch.setattr(cli.shutil, "which", lambda name, **kw: (
+        None if name == "bwrap" else which(name, **kw)
+    ))
+
+    if os.name == "nt":
+        # A Windows Python process does not dispatch a script by its shebang.
+        popen = cli.subprocess.Popen
+        monkeypatch.setattr(cli, "executable", lambda provider: str(tmp_path / cli.BINARIES[provider]))
+
+        def run_script(argv, **options):
+            return popen([sys.executable, *argv], **options)
+
+        monkeypatch.setattr(cli, "subprocess", SimpleNamespace(
+            Popen=run_script, PIPE=subprocess.PIPE, DEVNULL=subprocess.DEVNULL,
+            TimeoutExpired=subprocess.TimeoutExpired, CREATE_NO_WINDOW=subprocess.CREATE_NO_WINDOW,
+        ))
+
+    def make(provider, slow=False, expose_tools=False):
+        log = tmp_path / "cli.json"
+        executable = tmp_path / cli.BINARIES[provider]
+        executable.write_text(f"#!{sys.executable}\nLOG = {str(log)!r}\nSLOW = {slow!r}\nEXPOSE_TOOLS = {expose_tools!r}\n" + FAKE_CLI)
+        executable.chmod(0o700)
+        for variable in (*KEY_NAMES.values(), "AWS_SECRET_ACCESS_KEY", "ANTHROPIC_AUTH_TOKEN"):
+            monkeypatch.setenv(variable, SECRET)
+        return log
+
+    return make
+
+
+@pytest.mark.parametrize("provider", cli.BINARIES)
+def test_cli_flags_private_environment_and_empty_workspace(provider, profile, fake_cli):
+    profile(provider, "test-model")
+    log = fake_cli(provider)
+    assert complete() == RESULT
+    event = json.loads(log.read_text())
+    assert not event["files"]
+    assert not Path(event["workspace"]).exists()
+    assert not any(name.endswith(("_KEY", "_TOKEN")) for name in event["env"])
+    assert event["schema"] == SCHEMA
+    args = event["args"]
+    if provider == "codex_cli":
+        assert args[:4] == ["exec", "--sandbox", "read-only", "--skip-git-repo-check"]
+        assert {"--ignore-user-config", "--output-schema", "--ephemeral", "test-model",
+                "features.shell_tool=false", "features.plugins=false", 'web_search="disabled"',
+                "mcp_servers={}"} <= set(args)
+        assert args[args.index("-C") + 1] == event["workspace"]
+        assert event["stdin"] == "Prompt"
+        assert any(arg.startswith("developer_instructions=") and "System" in arg for arg in args)
+    elif provider == "claude_cli":
+        assert {"-p", "test-model", "--strict-mcp-config", "--safe-mode", "--no-session-persistence"} <= set(args)
+        assert args[args.index("--tools") + 1] == ""
+        assert args[args.index("--system-prompt") + 1].startswith("System\n")
+        assert event["stdin"] == "Prompt"
+    else:
+        assert {"--input-format", "stream-json", "test-model", "--sandbox", "--disable-slash-commands",
+                "--json-schema", "--mode", "plan"} <= set(args)
+        assert "Prompt" not in args
+        assert json.loads(event["stdin"])["message"]["content"].endswith("Prompt")
+        assert "tools: []" in event["agent"] and "mcpServers: []" in event["agent"]
+        assert "System\nWrite all prose in English" in event["agent"]
+
+
+@pytest.mark.parametrize("provider", cli.BINARIES)
+def test_cli_timeout(provider, profile, fake_cli):
+    profile(provider)
+    log = fake_cli(provider, slow=True)
+    with pytest.raises(ia.ErrorIA, match="tiempo"):
+        complete(timeout=0.5)
+    event = json.loads(log.read_text())
+    assert "-m" not in event["args"] and "--model" not in event["args"]
+    assert not Path(event["workspace"]).exists()
+
+
+def test_cli_missing(profile, monkeypatch, tmp_path):
+    profile("codex_cli")
+    monkeypatch.setenv("PATH", "")
+    monkeypatch.setattr(cli.Path, "home", staticmethod(lambda: tmp_path))
+    monkeypatch.setenv("MISE_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    assert ia.status()["motivo"] == "sin_proveedor"
+    with pytest.raises(ia.ErrorIA, match="sin_proveedor"):
+        complete()
+
+
+def test_gemini_invalid_key_400_maps_to_sin_clave(profile, monkeypatch):
+    profile("gemini_api", "test-model")
+    monkeypatch.setenv(KEY_NAMES["gemini_api"], SECRET)
+    mock_transport(monkeypatch, lambda request: httpx.Response(
+        400, json={"error": {"code": 400, "status": "INVALID_ARGUMENT",
+                             "details": [{"reason": "API_KEY_INVALID"}]}}))
+    with pytest.raises(ia.ErrorIA, match="sin_clave"):
+        complete()
