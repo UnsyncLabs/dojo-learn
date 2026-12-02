@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex
+# Escrito con Codex, Claude
 """Compile and run single-file Rust jobs in a separate Linux process."""
 
 import json
@@ -24,7 +24,9 @@ MAX_CASE_INPUT = 8_192
 COMPILE_FLAGS = ("--edition", "2021", "-O", "--crate-name", "dojo", "--crate-type", "bin",
                  "-C", "linker=/usr/bin/cc", "-C", "link-arg=-fuse-ld=bfd")
 HELLO = 'fn main() { println!("dojo-sandbox"); }'
-TOOLCHAIN_DIRS = ("/usr/bin", "/usr/lib", "/usr/lib64", "/usr/lib32", "/usr/libx32", "/usr/include")
+# /usr/libexec holds the GCC linker plugins on Debian and Ubuntu.
+TOOLCHAIN_DIRS = ("/usr/bin", "/usr/lib", "/usr/lib64", "/usr/lib32", "/usr/libx32", "/usr/include",
+                  "/usr/libexec")
 RUNTIME_LIBS = ("ld-linux*.so.*", "libc.so.6", "libgcc_s.so.1", "libm.so.6",
                 "libpthread.so.0", "libdl.so.2", "librt.so.1", "libsmartcols.so.1")
 
