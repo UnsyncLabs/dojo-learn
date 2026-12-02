@@ -92,7 +92,9 @@ def browser(tmp_path):
         session_info = command("/session", {"capabilities": {"alwaysMatch": {
             "browserName": "chrome",
             "goog:chromeOptions": {"binary": CHROMIUM,
-                                   "args": ["--headless", "--disable-dev-shm-usage", "--no-proxy-server", "--lang=es"],
+                                   "args": ["--headless", "--disable-dev-shm-usage", "--no-proxy-server", "--lang=es",
+                                            # GitHub runners block Chrome's sandbox.
+                                            *(["--no-sandbox"] if os.environ.get("CI") else [])],
                                    "prefs": {"intl.accept_languages": "es"}},
             "timeouts": {"script": 120_000},
         }}})

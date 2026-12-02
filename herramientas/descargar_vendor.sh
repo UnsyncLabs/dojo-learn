@@ -60,6 +60,8 @@ for paquete in jedi parso; do
 import json, sys
 p = json.load(open(sys.argv[1]))["packages"][sys.argv[2]]
 print(p["file_name"], p["sha256"])' "$VENDOR/pyodide/pyodide-lock.json" "$paquete")
+  # Python on Windows prints CRLF; drop the carriage return before comparing.
+  suma="${suma%$'\r'}"
   echo "Descargando $archivo..."
   curl -fsSL "https://cdn.jsdelivr.net/pyodide/v$PYODIDE_VER/full/$archivo" -o "$VENDOR/pyodide/$archivo"
   if [[ "$(openssl dgst -sha256 -r "$VENDOR/pyodide/$archivo" | cut -d" " -f1)" != "$suma" ]]; then
