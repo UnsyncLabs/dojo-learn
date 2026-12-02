@@ -42,3 +42,8 @@ test("markdown: cursiva sin romper multiplicaciones", async () => {
   assert.equal(enLinea("se corta *antes* de"), "se corta <em>antes</em> de");
   assert.equal(enLinea("3 * numero + 1"), "3 * numero + 1");
 });
+
+test("the lesson author header comment is not rendered", () => {
+  const html = aHtml("<!-- Copyright X\nEscrito con Codex\nSPDX-License-Identifier: MIT -->\n\n# Title\n");
+  assert.equal(html, "<h1>Title</h1>");
+});

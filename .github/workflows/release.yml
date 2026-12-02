@@ -1,0 +1,107 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex
+
+name: Desktop release
+"on":
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-release-${{ github.ref }}
+
+jobs:
+  draft:
+    runs-on: ubuntu-22.04
+    outputs:
+      release_id: ${{ steps.release.outputs.id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Create or reuse the draft
+        id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(python3 -c 'import json; print(json.load(open("escritorio/src-tauri/tauri.conf.json"))["version"])')
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "The tag must match the Tauri version: v$version" >&2
+            exit 1
+          fi
+          release=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" |
+            jq -r --arg tag "$GITHUB_REF_NAME" '.[] | select(.tag_name == $tag) | [.id, .draft] | @tsv')
+          if [[ -z "$release" ]]; then
+            id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --method POST \
+              -f tag_name="$GITHUB_REF_NAME" -f name="Dojo $GITHUB_REF_NAME" -F draft=true --jq .id)
+          else
+            read -r id is_draft <<< "$release"
+            if [[ "$is_draft" != true || "$release" == *$'\n'* ]]; then
+              echo "Expected exactly one draft for $GITHUB_REF_NAME" >&2
+              exit 1
+            fi
+          fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+  bundle:
+    needs: draft
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            bundles: appimage
+          - os: windows-latest
+            bundles: msi,nsis
+          - os: macos-15
+            bundles: dmg
+          - os: macos-15-intel
+            bundles: dmg
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils
+      - name: Prepare local browser libraries
+        shell: bash
+        env:
+          DOJO_VENDOR_PYTHON: python
+        run: bash herramientas/descargar_vendor.sh
+      - name: Build the native sidecar
+        shell: bash
+        run: |
+          python -m pip install . "PyInstaller==6.22.3"
+          python escritorio/construir_sidecar.py
+      - name: Build and upload installers to the draft
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # For future Developer ID signing and notarization:
+          # APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          # APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          # APPLE_ID: ${{ secrets.APPLE_ID }}
+          # APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          # APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          # For future Windows signing, configure a Windows bundle signCommand.
+        with:
+          projectPath: escritorio
+          releaseId: ${{ needs.draft.outputs.release_id }}
+          releaseDraft: true
+          uploadUpdaterJson: false
+          args: --bundles ${{ matrix.bundles }}

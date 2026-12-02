@@ -1,0 +1,267 @@
+// SPDX-License-Identifier: MIT
+// Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+// Escrito con Codex
+
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use std::{
+    io::{self, BufRead, BufReader},
+    process::{Child, Command, Stdio},
+    sync::{
+        atomic::{AtomicU16, Ordering},
+        mpsc::{self, Receiver, Sender},
+        Arc, Mutex,
+    },
+    thread,
+    time::{Duration, Instant},
+};
+use tauri::{
+    webview::NewWindowResponse, AppHandle, Manager, RunEvent, Url, WebviewUrl,
+    WebviewWindowBuilder, WindowEvent,
+};
+
+const WINDOW: &str = "dojo";
+const START_TIMEOUT: Duration = Duration::from_secs(30);
+const STOP_TIMEOUT: Duration = Duration::from_secs(3);
+const RUNNER_PATH: &str = "/runner/runner.html";
+const APP_HOST: &str = "127.0.0.1";
+
+#[cfg(windows)]
+const SHELL_ORIGIN: &str = "http://tauri.localhost";
+#[cfg(not(windows))]
+const SHELL_ORIGIN: &str = "tauri://localhost";
+
+enum ServerEvent {
+    Ready(u16),
+    Closed,
+    Stop,
+}
+
+fn launch_sidecar(events: Sender<ServerEvent>) -> io::Result<Child> {
+    let executable = tauri::utils::platform::current_exe()?;
+    let sidecar = executable.with_file_name(if cfg!(windows) {
+        "dojo-servidor.exe"
+    } else {
+        "dojo-servidor"
+    });
+    let mut command = Command::new(sidecar);
+    command
+        .args(["--desktop-parent", "--no-browser", "--port", "0"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::inherit());
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+
+    let mut child = command.spawn()?;
+    let stdout = child.stdout.take().expect("sidecar stdout is piped");
+    thread::spawn(move || {
+        let mut stdout = BufReader::new(stdout);
+        let mut line = String::new();
+        while stdout.read_line(&mut line).is_ok_and(|count| count > 0) {
+            if let Some(port) = line
+                .trim_end_matches(['\r', '\n'])
+                .strip_prefix("DOJO_PORT=")
+            {
+                if let Ok(port @ 1..) = port.parse::<u16>() {
+                    let _ = events.send(ServerEvent::Ready(port));
+                    break;
+                }
+            }
+            line.clear();
+        }
+        let _ = io::copy(&mut stdout, &mut io::sink());
+        let _ = events.send(ServerEvent::Closed);
+    });
+    Ok(child)
+}
+
+fn stop_sidecar(mut child: Child) {
+    // Let Uvicorn finish its shutdown and the PyInstaller bootloader clean up.
+    drop(child.stdin.take());
+    let deadline = Instant::now() + STOP_TIMEOUT;
+    while matches!(child.try_wait(), Ok(None)) && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(25));
+    }
+    if matches!(child.try_wait(), Ok(Some(_))) {
+        return;
+    }
+
+    // The onefile bootloader and its Python child share the process group.
+    #[cfg(unix)]
+    // SAFETY: a negative PID passed to kill selects the child's process group.
+    unsafe {
+        libc::kill(-(child.id() as i32), libc::SIGKILL);
+    }
+    #[cfg(windows)]
+    {
+        use std::{os::windows::process::CommandExt, path::PathBuf};
+
+        if let Some(root) = std::env::var_os("SystemRoot") {
+            let _ = Command::new(PathBuf::from(root).join("System32/taskkill.exe"))
+                .args(["/PID", &child.id().to_string(), "/T", "/F"])
+                .creation_flags(0x08000000)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+        }
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
+fn navigate(app: &AppHandle, url: Url) {
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(window) = handle.get_webview_window(WINDOW) {
+            if let Err(error) = window.navigate(url) {
+                eprintln!("Dojo navigation failed: {error}");
+                let _ = window.navigate(error_url());
+            }
+        }
+    });
+}
+
+fn error_url() -> Url {
+    format!("{SHELL_ORIGIN}/error.html").parse().unwrap()
+}
+
+fn serve(
+    app: AppHandle,
+    events: Sender<ServerEvent>,
+    incoming: Receiver<ServerEvent>,
+    allowed_port: Arc<AtomicU16>,
+) {
+    let child = match launch_sidecar(events) {
+        Ok(child) => child,
+        Err(error) => {
+            eprintln!("Dojo sidecar could not launch: {error}");
+            navigate(&app, error_url());
+            return;
+        }
+    };
+    match incoming.recv_timeout(START_TIMEOUT) {
+        Ok(ServerEvent::Ready(port)) => {
+            allowed_port.store(port, Ordering::Release);
+            navigate(&app, format!("http://{APP_HOST}:{port}/").parse().unwrap());
+            if !matches!(incoming.recv(), Ok(ServerEvent::Stop)) {
+                allowed_port.store(0, Ordering::Release);
+                navigate(&app, error_url());
+            }
+        }
+        Ok(ServerEvent::Stop) => (),
+        _ => navigate(&app, error_url()),
+    }
+    stop_sidecar(child);
+}
+
+fn same_origin(url: &Url, host: &str, port: u16) -> bool {
+    port != 0
+        && url.scheme() == "http"
+        && url.host_str() == Some(host)
+        && url.port_or_known_default() == Some(port)
+        && url.username().is_empty()
+        && url.password().is_none()
+}
+
+fn shell_page(url: &Url) -> bool {
+    // Windows serves the bundled pages under an HTTP(S) protocol alias.
+    ["", "/", "/index.html", "/error.html"]
+        .iter()
+        .any(|path| url.as_str() == format!("{SHELL_ORIGIN}{path}"))
+}
+
+fn open_external(url: &Url) {
+    if matches!(url.scheme(), "https" | "http")
+        && url.host_str().is_some()
+        && url.username().is_empty()
+        && url.password().is_none()
+    {
+        if let Err(error) = tauri_plugin_opener::open_url(url.as_str(), None::<&str>) {
+            eprintln!("Dojo could not open the system browser: {error}");
+        }
+    }
+}
+
+fn main() {
+    let (events, incoming) = mpsc::channel();
+    let worker_events = events.clone();
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            if let Some(window) = app.get_webview_window(WINDOW) {
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+            }
+        }))
+        .setup(move |app| {
+            let port = Arc::new(AtomicU16::new(0));
+            let navigation_port = Arc::clone(&port);
+            let new_window_port = Arc::clone(&port);
+            WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::App("index.html".into()))
+                .title("Dojo")
+                .inner_size(1200.0, 800.0)
+                .on_navigation(move |url| {
+                    let port = navigation_port.load(Ordering::Acquire);
+                    if shell_page(url) || same_origin(url, APP_HOST, port) {
+                        return true;
+                    }
+                    // WebKit reports iframe requests through this URL-only hook too.
+                    if same_origin(url, "localhost", port) {
+                        return !cfg!(windows) && url.path() == RUNNER_PATH;
+                    }
+                    open_external(url);
+                    false
+                })
+                .initialization_script(
+                    r#"if (window === window.top && location.protocol === "http:" &&
+                          location.hostname === "localhost" && location.pathname === "/runner/runner.html") {
+                        location.replace("http://127.0.0.1:" + (location.port || "80") + "/");
+                    }"#,
+                )
+                .on_new_window(move |url, _| {
+                    let port = new_window_port.load(Ordering::Acquire);
+                    if !shell_page(&url)
+                        && !same_origin(&url, APP_HOST, port)
+                        && !same_origin(&url, "localhost", port)
+                    {
+                        open_external(&url);
+                    }
+                    NewWindowResponse::Deny
+                })
+                .build()?;
+            let handle = app.handle().clone();
+            let worker = thread::spawn(move || serve(handle, worker_events, incoming, port));
+            app.manage(Mutex::new(Some(worker)));
+            Ok(())
+        })
+        .build(tauri::generate_context!())
+        .expect("could not initialize Dojo")
+        .run(move |app, event| match event {
+            RunEvent::WindowEvent {
+                label,
+                event: WindowEvent::Destroyed,
+                ..
+            } if label == WINDOW => {
+                let _ = events.send(ServerEvent::Stop);
+            }
+            RunEvent::Exit => {
+                let _ = events.send(ServerEvent::Stop);
+                let worker = app.state::<Mutex<Option<thread::JoinHandle<()>>>>();
+                if let Some(thread) = worker.lock().unwrap().take() {
+                    let _ = thread.join();
+                };
+            }
+            _ => (),
+        });
+}

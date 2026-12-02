@@ -18,7 +18,9 @@ export function enLinea(texto) {
 }
 
 export function aHtml(markdown, { runnable } = {}) {
-  const lineas = markdown.replace(/\r\n/g, "\n").split("\n");
+  // A leading HTML comment (the author header of lesson files) is not content.
+  const lineas = markdown.replace(/\r\n/g, "\n").replace(/^\s*<!--[\s\S]*?-->\s*\n?/, "")
+    .split("\n");
   let html = "";
   let parrafo = [];
   // Pila de listas abiertas: { sangria, etiqueta }.

@@ -66,6 +66,46 @@ def test_launcher_uses_an_ephemeral_port_when_8810_is_busy(monkeypatch):
     sock.close.assert_not_called()
 
 
+def test_launcher_announces_the_bound_port_after_startup(monkeypatch, tmp_path, capsys):
+    import asyncio
+    import os
+    from unittest.mock import Mock
+
+    import uvicorn
+    from servidor import launcher
+
+    sock = Mock()
+    sock.__enter__ = Mock(return_value=sock)
+    sock.__exit__ = Mock(return_value=False)
+    sock.getsockname.return_value = ("127.0.0.1", 43123)
+    monkeypatch.setattr(launcher, "socket", Mock(wraps=launcher.socket, socket=Mock(return_value=sock)))
+    monkeypatch.setattr(launcher, "data_dir", lambda: tmp_path)
+    monkeypatch.setattr(sys, "argv", ["dojo", "--no-browser", "--port", "0"])
+    monkeypatch.setenv("DOJO_PUERTO", "8810")
+    browser = Mock()
+    monkeypatch.setattr(launcher.webbrowser, "open", browser)
+
+    class Server:
+        def __init__(self, config):
+            assert config.port == 43123
+
+        def run(self, sockets):
+            asyncio.run(self.startup(sockets=sockets))
+
+        async def startup(self, sockets):
+            assert sockets == [sock]
+            assert os.environ["DOJO_PUERTO"] == "43123"
+            assert capsys.readouterr().out == ""
+            self.started = True
+
+    monkeypatch.setattr(uvicorn, "Server", Server)
+    assert launcher.main() == 0
+    sock.bind.assert_called_once_with(("127.0.0.1", 0))
+    sock.listen.assert_called_once()
+    assert capsys.readouterr().out == "DOJO_PORT=43123\n"
+    browser.assert_not_called()
+
+
 def test_windows_timeout_targets_the_process_tree(monkeypatch):
     from types import SimpleNamespace
     from unittest.mock import Mock

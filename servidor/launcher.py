@@ -19,13 +19,17 @@ HOST = "127.0.0.1"
 PREFERRED_PORT = 8810
 
 
-def listener():
+def listener(port=None):
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
         if sys.platform == "win32":
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         else:
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        if port is not None:
+            sock.bind((HOST, port))
+            sock.listen()
+            return sock
         try:
             sock.bind((HOST, PREFERRED_PORT))
             sock.listen()
@@ -41,9 +45,17 @@ def listener():
         raise
 
 
+def port_number(value):
+    port = int(value)
+    if not 0 <= port <= 65535:
+        raise argparse.ArgumentTypeError("port must be between 0 and 65535")
+    return port
+
+
 def main():
     parser = argparse.ArgumentParser(prog="dojo", description="Start Dojo on this computer.")
     parser.add_argument("--no-browser", action="store_true", help="do not open the browser")
+    parser.add_argument("--port", type=port_number, help="listen on this port (0 picks a free port)")
     args = parser.parse_args()
 
     import uvicorn
@@ -51,13 +63,16 @@ def main():
     class DojoServer(uvicorn.Server):
         async def startup(self, sockets=None):
             await super().startup(sockets=sockets)
-            if self.started and not args.no_browser:
-                Thread(target=webbrowser.open, args=(url,), daemon=True).start()
+            if self.started:
+                if args.port is not None:
+                    print(f"DOJO_PORT={port}", flush=True)
+                if not args.no_browser:
+                    Thread(target=webbrowser.open, args=(url,), daemon=True).start()
 
     root = data_dir()
     root.mkdir(parents=True, exist_ok=True)
     logfile = root / "dojo.log"
-    with listener() as sock:
+    with listener(args.port) as sock:
         port = sock.getsockname()[1]
         os.environ["DOJO_PUERTO"] = str(port)
         url = f"http://{HOST}:{port}"

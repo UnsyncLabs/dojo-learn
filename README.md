@@ -6,6 +6,29 @@ retos verificados.
 La práctica funciona sin configurar un proveedor de IA. El servidor escucha en `127.0.0.1`
 y rechaza peticiones de otros orígenes.
 
+## Descargar
+
+Cuando haya una versión publicada, abre [GitHub Releases](https://github.com/UnsyncLabs/dojo-learn/releases)
+y descarga el archivo para tu equipo en **Assets**.
+
+| Sistema | Archivo | Cómo abrirlo |
+| --- | --- | --- |
+| Windows (64 bits) | `-setup.exe` o `.msi` | Abre uno de los instaladores y luego busca **Dojo** en el menú Inicio. |
+| macOS | `.dmg` | Elige Apple Silicon (M1 o posterior) o Intel según **Acerca de esta Mac**. Abre el archivo, arrastra **Dojo** a **Aplicaciones** y ábrelo desde allí. |
+| Linux (x86_64) | `.AppImage` | En las propiedades del archivo, permite ejecutarlo como programa y luego haz doble clic. |
+
+Las primeras versiones se distribuyen sin firma de desarrollador. Si descargaste Dojo de la
+publicación oficial y tu equipo ofrece una excepción para ese archivo:
+
+- **Windows.** Si sale «Windows protegió su PC», pulsa **Más información** y después
+  **Ejecutar de todas formas**.
+- **macOS.** Tras intentar abrir Dojo, entra en **Ajustes del Sistema → Privacidad y
+  seguridad**. Pulsa **Abrir igualmente** junto al aviso de Dojo y confirma **Abrir**.
+  [Guía de Apple con captura](https://support.apple.com/es-es/102445).
+
+La app incluye Python y las rutas de ejemplo. Linux necesita Bubblewrap para ejecutar Rust
+o generar retos. La importación de PDF en Linux necesita también `qpdf` y `pdftotext`.
+
 ## Cómo se usa
 
 1. **Ruta** (arriba a la izquierda): una por libro o tema. **＋ Nueva ruta**:
@@ -69,7 +92,9 @@ Navegador ──► FastAPI (127.0.0.1:8810) ──► ejemplos/ + DOJO_DATOS
   propósito). El servidor ejecuta todo aislado y sólo guarda el reto si la solución da cada salida
   exacta y cada trampa falla algún caso. Si no, reintenta una vez diciéndole a la IA qué falló.
 
-## Instalación provisional (Windows, macOS y Linux)
+## Para desarrolladores
+
+### Modo navegador (Windows, macOS y Linux)
 
 Necesitas Python 3.11 o posterior. Desde la carpeta del proyecto, prepara primero las librerías
 del navegador con `bash herramientas/descargar_vendor.sh`. En Windows, descarga el código como
@@ -91,7 +116,32 @@ La ruta de Python funciona en el navegador. Para ejecutar Rust o generar retos c
 requiere Bubblewrap en Linux. La importación de PDF requiere además `qpdf` y `pdftotext`.
 Las rutas de ejemplo, las lecciones y el progreso siguen disponibles sin esas herramientas.
 
-## Instalación (una vez)
+### Compilar la app de escritorio
+
+Instala Python 3.11 o posterior, Rust estable y las
+[dependencias de Tauri 2 para tu sistema](https://v2.tauri.app/start/prerequisites/).
+Usa Python y Rust nativos de la misma arquitectura. Prepara `web/vendor/` y activa el
+entorno virtual como en el apartado anterior. Desde la raíz del proyecto, ejecuta
+
+```bash
+python -m pip install . "PyInstaller==6.22.3"
+cargo install tauri-cli --version "^2" --locked
+python escritorio/construir_sidecar.py
+cargo check --manifest-path escritorio/src-tauri/Cargo.toml
+cd escritorio
+cargo tauri build --bundles appimage
+```
+
+En Windows usa `--bundles msi,nsis` y en macOS usa `--bundles dmg`. Busca los
+instaladores en `escritorio/src-tauri/target/release/bundle/`. Vuelve a construir el
+sidecar si cambias el servidor, la web o los ejemplos. El script escribe el ejecutable en
+`escritorio/src-tauri/binaries/` con el target triple nativo. Usa PyInstaller en modo
+`--onefile` para que Tauri pueda instalar un solo ejecutable con sus dependencias y recursos.
+
+El workflow de release usa tags `v*` que coincidan con la versión de `tauri.conf.json`.
+Los instaladores se suben a un borrador de GitHub Release. Las actualizaciones son manuales.
+
+### Dependencias opcionales y entorno local en Arch Linux
 
 ```bash
 # Desde el directorio del proyecto
@@ -109,7 +159,7 @@ archivos necesarios. Las ruedas de Jedi y parso (autocompletado) no vienen en el
 bajan de la CDN de Pyodide y se comprueban con el sha256 de `pyodide-lock.json`. Después la página
 no depende de ningún CDN.
 
-## Arrancar
+### Arrancar desde el repositorio
 
 ```bash
 ./dojo.sh            # abre http://127.0.0.1:8810
@@ -240,6 +290,9 @@ node --test tests/js/*.test.mjs
 
 ## Límites conocidos
 
+- La app de escritorio elige un puerto libre al arrancar. El progreso y el perfil se guardan
+  en disco. Los borradores y chats del WebView dependen del puerto y pueden no reaparecer
+  al volver a abrir Dojo.
 - Rutas y retos se leen al arrancar; los que creas desde la página se añaden solos, pero si
   editas un YAML a mano hay que reiniciar el servidor.
 - Para leer un libro hacen falta marcadores (bookmarks) en el PDF. Sin ellos, la IA arma la
