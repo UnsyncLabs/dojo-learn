@@ -272,7 +272,15 @@ def fake_cli(tmp_path, monkeypatch):
     return make
 
 
-@pytest.mark.parametrize("provider", cli.BINARIES)
+# ChatGPT (Codex CLI) is offered only on Linux inside bwrap (DOJO-005g2).
+CLI_PROVIDERS = [
+    pytest.param(name, marks=pytest.mark.skipif(
+        name == "codex_cli" and sys.platform != "linux", reason="Codex CLI is Linux only"))
+    for name in cli.BINARIES
+]
+
+
+@pytest.mark.parametrize("provider", CLI_PROVIDERS)
 def test_cli_flags_private_environment_and_empty_workspace(provider, profile, fake_cli):
     profile(provider, "test-model")
     log = fake_cli(provider)
@@ -305,7 +313,7 @@ def test_cli_flags_private_environment_and_empty_workspace(provider, profile, fa
         assert "System\nWrite all prose in English" in event["agent"]
 
 
-@pytest.mark.parametrize("provider", cli.BINARIES)
+@pytest.mark.parametrize("provider", CLI_PROVIDERS)
 def test_cli_timeout(provider, profile, fake_cli):
     profile(provider)
     log = fake_cli(provider, slow=True)

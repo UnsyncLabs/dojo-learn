@@ -3,7 +3,11 @@
 # Escrito con Codex (gpt-6.2-sol)
 
 name: CI
-on: [push, pull_request]
+# Branches run once through their pull request; main runs again after a merge.
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 
