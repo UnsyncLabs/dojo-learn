@@ -190,8 +190,9 @@ variable de entorno o en `DOJO_DATOS/claves.env` (una entrada `VARIABLE=valor` p
 Las variables de entorno tienen prioridad. En Linux y macOS, el archivo requiere permisos
 `600`. En Windows usa los permisos de la carpeta de datos del usuario.
 
-Puedes cambiar `ia.modelos.rapido` e `ia.modelos.listo` en `perfil.yaml`. Para OpenAI,
-elige modelos compatibles con salidas estructuradas. Revisa esos ajustes si cambias proveedor.
+El asistente guarda el modelo de cada API para ambos niveles. Para elegir modelos distintos,
+edita `ia.por_proveedor.<proveedor>.modelos.rapido` y `ia.por_proveedor.<proveedor>.modelos.listo`
+en `perfil.yaml`. Para OpenAI, elige modelos compatibles con salidas estructuradas.
 Antigravity necesita un perfil sin hooks ni plugins personales. Las protecciones de las
 integraciones se describen en la [política de seguridad](../SECURITY.md#threat-model).
 

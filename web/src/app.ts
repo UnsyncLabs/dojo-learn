@@ -55,6 +55,11 @@ const guardado = {
 };
 
 // ---------- Llamadas a la API ----------
+const aiActions = new Set([
+  "/api/ayuda", "/api/ayuda-libre", "/api/revisar", "/api/generar",
+  "/api/rutas/ia", "/api/rutas/libro", "/api/ia/probar",
+]);
+
 async function api<T = unknown>(ruta: string,
   { metodo = "GET", cuerpo, crudo, tipo, keepalive = false }: ApiOptions = {}): Promise<T> {
   const opciones: RequestInit & { headers: Record<string, string> } = { method: metodo, headers: {}, keepalive };
@@ -69,6 +74,12 @@ async function api<T = unknown>(ruta: string,
   if (language) url.searchParams.set("lang", language);
   const respuesta = await fetch(url, opciones);
   const datos: unknown = await respuesta.json().catch(() => ({}));
+  if (metodo === "POST" && aiActions.has(url.pathname)) {
+    const notice = url.pathname === "/api/ia/probar" ? null : respuesta.headers.get("X-Dojo-AI-Notice");
+    const status = $("aviso-ia");
+    status.textContent = notice ? decodeURIComponent(notice) : "";
+    status.hidden = !status.textContent;
+  }
   if (!respuesta.ok) {
     const detail = datos as { detail?: string } | null;
     throw new Error(detail?.detail || t("apiStatus", { status: respuesta.status }));
@@ -88,6 +99,7 @@ const drafts = new Drafts(api, guardado, (key, error) => {
 let challengeDraft: string | null = null;
 let deskDraft: string | null = null;
 let viewRequest = 0;
+let routeRequest = 0;
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") drafts.flushAll();
 });
@@ -426,28 +438,38 @@ async function cargarRutas() {
 }
 
 async function cambiarRuta(id: string, { vista = "mapa" }: { vista?: "mapa" | "ninguna" } = {}) {
-  if (vista === "mapa") viewRequest++;
+  const request = ++routeRequest;
+  const navigation = vista === "mapa" ? ++viewRequest : viewRequest;
   if (id !== rutaId) {
     drafts.flushAll();
     deskDraft = challengeDraft = null;
     lector = null;
     reto = null;
+    mapa = null;
+    updateNavigation();
     $("mapa-unidades").replaceChildren();
   }
   rutaId = id;
   $("selector-ruta").value = id;
   await api("/api/rutas/activa", { metodo: "POST", cuerpo: { ruta_id: id } });
+  if (request !== routeRequest) return;
   await cargarMapa();
+  if (request !== routeRequest) return;
   await cargarRetos();
+  if (request !== routeRequest) return;
   renderAIButtons();
   updateNavigation();
-  if (vista === "mapa") irAlMapa();
+  if (vista === "mapa" && navigation === viewRequest) irAlMapa();
 }
 
 async function cargarMapa() {
   if (!rutaId) return;
-  mapa = await api<RouteMap>("/api/rutas/" + encodeURIComponent(rutaId));
+  const request = routeRequest;
+  const data = await api<RouteMap>("/api/rutas/" + encodeURIComponent(rutaId));
+  if (request !== routeRequest) return;
+  mapa = data;
   pintarMapa(mapa);
+  updateNavigation();
 }
 
 function updateNavigation() {
@@ -904,7 +926,10 @@ async function retoDeSeccion() {
 // ---------- Retos ----------
 async function cargarRetos() {
   if (!rutaId) return;
-  retos = await api<ChallengeSummary[]>("/api/retos?ruta=" + encodeURIComponent(rutaId));
+  const request = routeRequest;
+  const data = await api<ChallengeSummary[]>("/api/retos?ruta=" + encodeURIComponent(rutaId));
+  if (request !== routeRequest) return;
+  retos = data;
   llenarSelector();
 }
 

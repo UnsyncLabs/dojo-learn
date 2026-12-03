@@ -34,6 +34,7 @@
     </select>
   </header>
   <p id="estado-idioma" class="nota estado-idioma" role="status"></p>
+  <p id="aviso-ia" class="nota estado-idioma" role="status" hidden></p>
   <p id="estado-borrador" class="nota estado-idioma" role="status"></p>
   <p id="aviso-actualizacion" class="aviso aviso-en-linea" role="status" hidden>
     <span id="version-disponible"></span>
@@ -368,6 +369,16 @@
               <label><span data-i18n="aiGeminiPasteKey"></span>
                 <input id="ia-clave-gemini" type="password" autocomplete="off" maxlength="4096" pattern=".*\S.*" required>
               </label>
+              <label><span data-i18n="aiModel"></span>
+                <select id="ia-modelo-gemini"></select>
+              </label>
+              <label id="ia-modelo-otro-gemini" hidden><span data-i18n="aiModelId"></span>
+                <input id="ia-modelo-id-gemini" type="text" autocomplete="off" spellcheck="false"
+                       maxlength="100" pattern="[A-Za-z0-9._\/\-]{1,100}">
+              </label>
+              <label class="ai-flash-fallback" id="ia-respaldo-opcion-gemini" hidden>
+                <input id="ia-respaldo-gemini" type="checkbox"> <span data-i18n="aiFlashFallback"></span>
+              </label>
               <p class="ai-card-help" data-i18n="aiGeminiData"></p>
               <div class="ai-card-actions">
                 <button id="ia-guardar-gemini" type="submit" class="btn btn-run" data-i18n="aiGeminiSaveTest"></button>
@@ -391,6 +402,17 @@
           </label>
           <label><span data-i18n="aiKey"></span>
             <input id="ia-clave" type="password" autocomplete="off" maxlength="4096">
+          </label>
+          <label><span data-i18n="aiModel"></span>
+            <select id="ia-modelo"></select>
+          </label>
+          <label id="ia-modelo-otro" hidden><span data-i18n="aiModelId"></span>
+            <input id="ia-modelo-id" type="text" autocomplete="off" spellcheck="false"
+                   maxlength="100" pattern="[A-Za-z0-9._\/\-]{1,100}">
+          </label>
+          <p id="ia-modelo-requerido" class="ai-card-help" data-i18n="aiOpenAIModelRequired" hidden></p>
+          <label class="ai-flash-fallback" id="ia-respaldo-opcion" hidden>
+            <input id="ia-respaldo" type="checkbox"> <span data-i18n="aiFlashFallback"></span>
           </label>
           <p class="ai-card-help" data-i18n="aiDisclosure"></p>
           <div class="ai-card-actions">

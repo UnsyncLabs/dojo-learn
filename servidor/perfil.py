@@ -64,15 +64,31 @@ def save_preferences(language: str | None = None, updates: bool | None = None) -
         return profile
 
 
-def save_ai(provider: str | None, before_replace=None) -> None:
+def save_ai(provider: str | None, before_replace=None, *, models=None, flash_fallback=None) -> dict:
     with _profile_lock:
         profile = load_profile()
         config = profile.get("ia")
         if not isinstance(config, dict):
             config = {}
+        by_provider = config.setdefault("por_proveedor", {})
+        if not isinstance(by_provider, dict):
+            raise ValueError("Invalid AI provider settings")
+        previous = config.get("proveedor")
+        if isinstance(previous, str) and "modelos" in config:
+            by_provider.setdefault(previous, {}).setdefault("modelos", config.pop("modelos"))
+        if models is not None or flash_fallback is not None:
+            selection = by_provider.setdefault(provider, {})
+            if not isinstance(selection, dict):
+                raise ValueError("Invalid AI provider settings")
+            if models is not None:
+                previous_models = selection.get("modelos")
+                selection["modelos"] = {**(previous_models if isinstance(previous_models, dict) else {}), **models}
+            if flash_fallback is not None:
+                selection["respaldo_flash"] = flash_fallback
         config["proveedor"] = provider
         profile["ia"] = config
         _save_profile(profile, before_replace)
+        return config
 
 
 def _save_profile(profile, before_replace=None):

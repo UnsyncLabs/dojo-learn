@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 from pathlib import Path
+from urllib.parse import unquote
 from types import SimpleNamespace
 
 import httpx
@@ -799,7 +800,8 @@ def test_ai_configuration_protects_keys(cliente, user_data, monkeypatch):
     key = "test-dojo-key-never-returned"
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     response = cliente.post("/api/ia", json={"proveedor": "anthropic_api", "clave": key}, headers=ORIGEN)
-    assert response.json() == {"clave_guardada": True}
+    assert response.json()["clave_guardada"] is True
+    assert key not in response.text
     assert key not in (user_data / "perfil.yaml").read_text()
     stored = user_data / "claves.env"
     if os.name != "nt":
@@ -814,13 +816,50 @@ def test_ai_configuration_protects_keys(cliente, user_data, monkeypatch):
     assert stored.exists()
 
 
+def test_api_model_settings_are_per_provider_and_probe_uses_the_saved_model(cliente, monkeypatch, user_data):
+    profile = user_data / "perfil.yaml"
+    profile.write_text("ia: {proveedor: gemini_api, modelos: {rapido: legacy-fast, listo: legacy-smart}}\n")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-openai-key")
+    calls = []
+    monkeypatch.setitem(ia.PROVIDERS, "openai_api", lambda *args: calls.append(args[3]) or "OK")
+
+    def save(provider, **settings):
+        response = cliente.post("/api/ia", json={"proveedor": provider, **settings}, headers=ORIGEN)
+        assert response.status_code == 200
+        return response.json()
+
+    assert cliente.get("/api/ia").json()["por_proveedor"]["openai_api"]["modelo"] is None
+    model = "org/custom-Model_2.0"
+    saved = save("openai_api", modelo=model)
+    assert saved["modelo"] == model
+    assert saved["nivel_modelos"] == {"rapido": model, "listo": model}
+    assert save("gemini_api")["nivel_modelos"] == {"rapido": "legacy-fast", "listo": "legacy-smart"}
+    assert save("gemini_api", nivel_modelos={"listo": "custom-smart"})["nivel_modelos"] == {
+        "rapido": "legacy-fast", "listo": "custom-smart",
+    }
+    save("openai_api")
+    settings = cliente.get("/api/ia").json()
+    assert settings["proveedor"] == "openai_api"
+    assert settings["por_proveedor"]["openai_api"]["nivel_modelos"] == saved["nivel_modelos"]
+    assert settings["por_proveedor"]["gemini_api"]["modelo"] == "legacy-fast"
+    assert cliente.post("/api/ia/probar", headers=ORIGEN).json() == {"ok": True, "modelo": model}
+    assert calls == [model]
+
+
+@pytest.mark.parametrize("model", ["", "x" * 101, "two words", "bad?query", "with:colon", "á", 7])
+def test_api_model_format_validation(cliente, model):
+    result = cliente.post("/api/ia", json={"proveedor": "openai_api", "modelo": model}, headers=ORIGEN)
+    assert result.status_code == 422
+    assert cliente.get("/api/ia").json()["proveedor"] is None
+
+
 def test_ai_configuration_bounds_streaming_bodies(cliente):
     chunks = iter([b"x" * 60_000, b"x" * 60_000])
     assert cliente.post("/api/ia", content=chunks, headers=ORIGEN).status_code == 413
 
 
 def test_ai_probe_uses_the_selected_backend(cliente, ia_falsa):
-    assert cliente.post("/api/ia/probar", headers=ORIGEN).json() == {"ok": True}
+    assert cliente.post("/api/ia/probar", headers=ORIGEN).json() == {"ok": True, "modelo": "fast-test"}
     [call] = llamadas(ia_falsa)
     assert call["stdin"] == "Reply OK."
 
@@ -849,13 +888,81 @@ def test_gemini_default_and_daily_free_quota(cliente, monkeypatch, language, mes
         transport=httpx.MockTransport(provider), **kwargs))
     monkeypatch.setattr(rest.time, "sleep", lambda _seconds: None)
     saved = cliente.post("/api/ia", json={"proveedor": "gemini_api", "clave": key}, headers=ORIGEN)
-    assert saved.json() == {"clave_guardada": True}
+    assert saved.json()["clave_guardada"] is True
+    assert saved.json()["modelo"] == "gemini-4-hydrogen"
     models = cliente.get("/api/estado").json()["ia"]["nivel_modelos"]
     assert models == {"rapido": "gemini-4-hydrogen", "listo": "gemini-4-hydrogen"}
     result = cliente.post(f"/api/ia/probar?lang={language}", headers=ORIGEN)
     assert result.status_code == 502
     assert result.json() == {"codigo": "gemini_cupo_diario", "detail": message}
-    assert len(requests) == 2
+    assert len(requests) == 1
+
+
+@pytest.mark.parametrize("status,error,model,enabled,backup_status,expected", [
+    (503, {}, "gemini-4-hydrogen", None, 200, "flash"),
+    (429, {"status": "RESOURCE_EXHAUSTED", "message": "The model is overloaded."},
+     "gemini-4-hydrogen", None, 200, "flash"),
+    (429, {"details": [{"reason": "MODEL_OVERLOADED"}]}, "custom-model", True, 200, "flash"),
+    (429, {"status": "RESOURCE_EXHAUSTED", "message": "Rate limit exceeded."},
+     "gemini-4-hydrogen", None, None, "limite"),
+    (429, {"message": "Daily quota exceeded.", "details": [{"reason": "MODEL_OVERLOADED"}]},
+     "gemini-4-hydrogen", None, None, "gemini_cupo_diario"),
+    (503, {}, "gemini-4-hydrogen", False, None, "gemini_saturado"),
+    (503, {}, "gemini-3.8-flash", True, None, "gemini_saturado"),
+    (503, {}, "custom-model", None, None, "gemini_saturado"),
+    (503, {}, "gemini-4-hydrogen", None, 503, "gemini_saturado"),
+])
+def test_gemini_overload_fallback(cliente, monkeypatch, status, error, model, enabled, backup_status, expected):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-overload-key")
+    calls = []
+    payload = {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "OK"}]}}]}
+
+    def provider(request):
+        calls.append(request.url.path.removeprefix("/v1beta/models/").removesuffix(":generateContent"))
+        if len(calls) > 1 and backup_status is not None:
+            return httpx.Response(backup_status, json=payload)
+        return httpx.Response(status, json={"error": error})
+
+    http_client = httpx.Client
+    monkeypatch.setattr(rest.httpx, "Client", lambda **kwargs: http_client(
+        transport=httpx.MockTransport(provider), **kwargs))
+    monkeypatch.setattr(rest.time, "sleep", lambda _seconds: None)
+    configured = cliente.post("/api/ia", json={"proveedor": "gemini_api", "modelo": model,
+                             "respaldo_flash": enabled}, headers=ORIGEN)
+    assert configured.status_code == 200
+    result = cliente.post("/api/ia/probar?lang=en", headers=ORIGEN)
+    if expected == "flash":
+        message = "Hydrogen was busy; Flash answered" if model == "gemini-4-hydrogen" else "The model was busy; Flash answered"
+        assert result.json() == {"ok": True, "modelo": "gemini-3.8-flash", "aviso": message}
+        assert unquote(result.headers["X-Dojo-AI-Notice"]) == message
+    else:
+        assert result.status_code == 502
+        assert result.json()["codigo"] == expected
+        assert "X-Dojo-AI-Notice" not in result.headers
+    if backup_status:
+        assert calls == [model, "gemini-3.8-flash"]
+    elif expected == "limite":
+        assert calls == [model, model]
+    else:
+        assert calls == [model]
+    assert cliente.get("/api/ia").json()["por_proveedor"]["gemini_api"]["modelo"] == model
+
+
+def test_gemini_fallback_notice_on_tutor_response(cliente, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-tutor-key")
+
+    def provider(_prompt, _system, _schema, model, _timeout, _key, *, retries=1):
+        if model == "gemini-4-hydrogen":
+            raise ia.ErrorIA("gemini_saturado")
+        assert model == "gemini-3.8-flash" and retries == 0
+        return "Pista"
+
+    monkeypatch.setitem(ia.PROVIDERS, "gemini_api", provider)
+    assert cliente.post("/api/ia", json={"proveedor": "gemini_api"}, headers=ORIGEN).status_code == 200
+    result = cliente.post("/api/ayuda?lang=es", json={"reto_id": "u04-convertir-entradas"}, headers=ORIGEN)
+    assert result.json() == {"pista": "Pista", "nivel": 1}
+    assert unquote(result.headers["X-Dojo-AI-Notice"]) == "Hydrogen estaba saturado; respondió Flash"
+    assert "X-Dojo-AI-Notice" not in cliente.get("/api/ia").headers
 
 
 @pytest.mark.parametrize("language", ["es", "en"])

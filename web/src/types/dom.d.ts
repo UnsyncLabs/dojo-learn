@@ -31,6 +31,12 @@ export interface DojoElements {
   "gen-ok": HTMLButtonElement;
   "gen-tema": HTMLInputElement;
   "gen-unidad": HTMLSelectElement;
+  "ia-modelo": HTMLSelectElement;
+  "ia-modelo-gemini": HTMLSelectElement;
+  "ia-modelo-id": HTMLInputElement;
+  "ia-modelo-id-gemini": HTMLInputElement;
+  "ia-respaldo": HTMLInputElement;
+  "ia-respaldo-gemini": HTMLInputElement;
   "ia-apagar": HTMLButtonElement;
   "ia-clave": HTMLInputElement;
   "ia-clave-gemini": HTMLInputElement;

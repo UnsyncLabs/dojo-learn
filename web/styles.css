@@ -456,6 +456,7 @@ li.CodeMirror-hint-active .pista-firma, li.CodeMirror-hint-active .pista-icono {
   font-size: 0.875rem;
 }
 .ai-card label input, .ai-card label select { min-width: 0; width: 100%; }
+.ai-card .ai-flash-fallback input { width: auto; }
 .ai-gemini-steps { margin: 12px 0 0; padding-inline-start: 22px; }
 .ai-gemini-steps li + li { margin-top: 12px; }
 .ai-gemini-steps li > p { margin: 0 0 8px; }
