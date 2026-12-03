@@ -131,6 +131,9 @@ def test_api_request_and_response(provider, schema, profile, monkeypatch):
 def test_api_error_retry_and_no_key_leaks(provider, statuses, code, profile, monkeypatch, caplog):
     profile(provider, "test-model")
     monkeypatch.setenv(KEY_NAMES[provider], SECRET)
+    if provider == "gemini_api" and 503 in statuses:
+        statuses = statuses[:statuses.index(503) + 1]
+        code = "gemini_saturado"
     seen = []
 
     def respond(request):

@@ -196,7 +196,8 @@ def test_free_gemini_is_first_and_saves_before_testing(browser):
             const path = new URL(url, location.origin).pathname;
             if (path === "/api/ia" && options?.method === "POST") {
                 posts.push([path, JSON.parse(options.body)]);
-                return new Response(JSON.stringify({ clave_guardada: true }));
+                // The test server keeps its data in a temporary folder.
+                return fetchActual(url, options);
             }
             if (path === "/api/estado" && posts.length) {
                 const state = await fetchActual(url, options).then(response => response.json());
@@ -211,7 +212,8 @@ def test_free_gemini_is_first_and_saves_before_testing(browser):
         document.getElementById("btn-bienvenida-ia").click();
         const card = document.getElementById("ia-tarjetas").firstElementChild;
         const link = card.querySelector("a");
-        const input = card.querySelector("input");
+        // The card also has a custom-model field since DOJO-009; use the key field.
+        const input = card.querySelector("#ia-clave-gemini");
         input.value = "test-dojo-gemini-key";
         card.querySelector("form").requestSubmit();
         await wait(() => document.getElementById("ia-estado-gemini").textContent === "El proveedor respondió OK.");
@@ -223,7 +225,8 @@ def test_free_gemini_is_first_and_saves_before_testing(browser):
     assert result == {
         "card": "ia-tarjeta-gemini", "title": "Gratis con tu cuenta de Google",
         "link": "https://aistudio.google.com/apikey", "target": "_blank", "input": "",
-        "posts": [["/api/ia", {"proveedor": "gemini_api", "clave": "test-dojo-gemini-key"}],
+        "posts": [["/api/ia", {"proveedor": "gemini_api", "clave": "test-dojo-gemini-key",
+                               "modelo": "gemini-4-hydrogen"}],
                   ["/api/ia/probar"]],
     }
 

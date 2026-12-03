@@ -6,7 +6,7 @@ Rutas de la API:
 - GET  /api/lenguajes                   lenguajes con retos y disponibilidad
 - GET  /api/estado                      diagnóstico de dependencias y estado de IA
 - GET  /api/entorno                     estado resumido para la bienvenida
-- POST /api/ia | /api/ia/probar         configurar IA y probar el proveedor
+- GET/POST /api/ia | POST /api/ia/probar  configurar IA y probar el proveedor
 - POST /api/ejecutar                    ejecutar un trabajo Rust aislado
 - GET  /api/rutas                       rutas de aprendizaje y cuál está activa
 - GET  /api/rutas/{id}                  mapa: unidades con estado, retos y progreso
@@ -38,6 +38,7 @@ from collections import defaultdict
 from contextlib import asynccontextmanager, closing
 from pathlib import Path
 from typing import Literal
+from urllib.parse import quote
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -168,7 +169,14 @@ async def proteger(request: Request, call_next):
         if len(length) > len(str(limit)) or int(length) > limit:
             return error_response(request, 413, "too_large")
 
-    response = await call_next(request)
+    ai_metadata = {}
+    token = ia.response_metadata.set(ai_metadata)
+    try:
+        response = await call_next(request)
+    finally:
+        ia.response_metadata.reset(token)
+    if response.status_code < 400 and (notice := ai_metadata.get("notice")):
+        response.headers["X-Dojo-AI-Notice"] = quote(notice, safe="")
     # The PDF viewer is an app-origin frame.
     if path.endswith("/libro"):
         response.headers["Content-Security-Policy"] = "frame-ancestors 'self'"
@@ -293,6 +301,17 @@ class AISettings(BaseModel):
     proveedor: Literal["anthropic_api", "openai_api", "gemini_api", "codex_cli",
                        "antigravity_cli", "claude_cli"] | None
     clave: str | None = Field(default=None, min_length=1, max_length=4096)
+    modelo: str | None = None
+    nivel_modelos: dict[Literal["rapido", "listo"], str] | None = None
+    respaldo_flash: bool | None = Field(default=None, strict=True)
+
+
+@app.get("/api/ia")
+def get_ai_settings():
+    try:
+        return ia.model_preferences()
+    except (OSError, ValueError, TypeError):
+        raise HTTPException(500, "profile_read") from None
 
 
 @app.post("/api/ia")
@@ -305,24 +324,31 @@ async def configure_ai(request: Request):
         body.extend(chunk)
     try:
         settings = AISettings.model_validate_json(body)
-        await run_in_threadpool(ia.configure, settings.proveedor, settings.clave)
+        preferences = await run_in_threadpool(
+            ia.configure, settings.proveedor, settings.clave, model=settings.modelo,
+            models=settings.nivel_modelos, flash_fallback=settings.respaldo_flash)
     except ia.ErrorIA as exc:
         raise HTTPException(422, exc.codigo) from None
     except ValueError:
         raise HTTPException(422, "invalid_request") from None
     except OSError:
         raise HTTPException(500, "profile_save") from None
-    return {"clave_guardada": settings.clave is not None}
+    return {"clave_guardada": settings.clave is not None, **preferences}
 
 
 @app.post("/api/ia/probar")
 async def probe_ai(request: Request):
     exigir_origen(request)
     try:
-        await run_in_threadpool(ia.probe, request.state.language)
+        model, notice = await run_in_threadpool(ia.probe, request.state.language)
     except ia.ErrorIA as exc:
         return error_ai(request, exc)
-    return {"ok": True}
+    result: dict[str, bool | str] = {"ok": True}
+    if model is not None:
+        result["modelo"] = model
+    if notice is not None:
+        result["aviso"] = notice
+    return result
 
 
 SubscriptionCLI = Literal["claude_cli", "codex_cli", "antigravity_cli"]
