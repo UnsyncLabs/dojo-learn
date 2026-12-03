@@ -446,7 +446,8 @@ def isolation_probe(provider):
         output = run(provider, root, system_directory() / "cmd.exe",
                      ["/d", "/v:off", "/c", "probe-parent.cmd"], None, 5, source, probe_env=values,
                      merge_errors=True)
-        return (output == "dojo-session-probe" and not outside.exists()
+        # Denied writes print "Access is denied." on the merged error stream first.
+        return (output.strip().splitlines()[-1:] == ["dojo-session-probe"] and not outside.exists()
                 and (workspace / "written.txt").read_bytes().strip() == b"workspace")
 
 
