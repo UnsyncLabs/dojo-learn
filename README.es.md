@@ -4,6 +4,8 @@ Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
 Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 -->
 
+<p align="center"><img src="docs/marca/banner-es.jpg" alt="Dojo: aprende a programar, un reto a la vez" width="100%"></p>
+
 # Dojo
 
 [Read in English](README.md)
