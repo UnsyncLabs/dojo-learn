@@ -55,7 +55,7 @@ from pydantic import BaseModel, Field, ValidationError
 from herramientas import doctor
 from servidor import ia, compiled_client, creador_rutas, generador, lenguajes, progreso, runner_rust, rust_client, tutor
 from servidor import actualizaciones, ejecutor, i18n, libros, perfil
-from servidor.ia import conexion
+from servidor.ia import cli, conexion
 from servidor import retos as modulo_retos
 from servidor.paths import ROOT, WEB, data_dir
 from servidor import rutas as modulo_rutas
@@ -105,6 +105,8 @@ mimetypes.add_type("application/wasm", ".wasm")
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     global RUTAS, RETOS, PROGRESO
+    if os.name == "nt":
+        await run_in_threadpool(cli.appcontainer_works)
     RUTAS = modulo_rutas.cargar_rutas()
     RETOS = modulo_retos.cargar_retos()
     with closing(progreso.Progreso(routes=RUTAS)) as PROGRESO:

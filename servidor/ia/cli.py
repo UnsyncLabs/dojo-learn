@@ -49,11 +49,21 @@ def bwrap_works(bwrap):
         return False
 
 
+def appcontainer_works():
+    try:
+        from servidor.ia import appcontainer
+    except (ImportError, AttributeError, OSError):
+        return False
+    return appcontainer.works()
+
+
 def unavailable_reason(provider):
     if provider not in ISOLATED_CLIS:
         return None
+    if sys.platform == "win32":
+        return None if appcontainer_works() else "ai_cli_needs_appcontainer"
     if sys.platform != "linux":
-        return "ai_cli_linux_only"
+        return "ai_cli_macos_pending"
     bwrap = shutil.which("bwrap")
     if not bwrap or not bwrap_works(bwrap):
         return "ai_cli_needs_bwrap"
@@ -62,6 +72,8 @@ def unavailable_reason(provider):
 
 def agy_token_file():
     # Antigravity keeps its sign-in in this single file; the sandbox mounts only it.
+    if sys.platform == "win32":
+        return windows_session_file(".gemini", "antigravity-cli", "antigravity-oauth-token")
     folder = Path.home().resolve() / ".gemini" / "antigravity-cli"
     token = folder / "antigravity-oauth-token"
     if not folder.is_symlink() and not token.is_symlink() and token.is_file():
@@ -70,10 +82,27 @@ def agy_token_file():
 
 
 def codex_auth_file():
+    if sys.platform == "win32":
+        return windows_session_file(".codex", "auth.json")
     config = Path.home().resolve() / ".codex"
     auth = config / "auth.json"
     if not config.is_symlink() and not auth.is_symlink() and auth.is_file():
         return auth
+    return None
+
+
+def windows_session_file(*parts):
+    path = Path.home()
+    try:
+        for part in parts:
+            path /= part
+            metadata = path.lstat()
+            if metadata.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                return None
+        if stat.S_ISREG(metadata.st_mode):
+            return path
+    except OSError:
+        pass
     return None
 
 
@@ -182,15 +211,36 @@ def codex_answer(path):
         os.close(fd)
 
 
+def run_windows(provider, binary, build, prompt, timeout_s, output_file):
+    from servidor.ia import appcontainer
+
+    if provider == "codex_cli":
+        source = codex_auth_file()
+        sign_in = "ai_codex_sign_in"
+    else:
+        source = agy_token_file()
+        sign_in = "ai_antigravity_sign_in"
+    if source is None:
+        raise ErrorIA(sign_in)
+    with tempfile.TemporaryDirectory(prefix=f"dojo-{BINARIES[provider]}-") as temp:
+        root = Path(temp).resolve()
+        (root / "workspace").mkdir()
+        flags, stdin = build(root, prompt)
+        return appcontainer.run(provider, root, Path(binary), flags, stdin, timeout_s, source,
+                                output_file=output_file)
+
+
 def run(provider, build, prompt, timeout_s, *, output_file=None):
     if reason := unavailable_reason(provider):
         raise ErrorIA(reason)
     binary = executable(provider)
     if binary is None:
         raise ErrorIA("sin_proveedor")
-    env = environment()
     try:
-        directory = "/tmp" if provider == "codex_cli" else None
+        if sys.platform == "win32" and provider in ISOLATED_CLIS:
+            return run_windows(provider, binary, build, prompt, timeout_s, output_file)
+        env = environment()
+        directory = "/tmp" if provider == "codex_cli" and sys.platform == "linux" else None
         with tempfile.TemporaryDirectory(prefix=f"dojo-{BINARIES[provider]}-", dir=directory) as temp:
             root = Path(temp).resolve()
             workspace = root / "workspace"
@@ -215,9 +265,11 @@ def run(provider, build, prompt, timeout_s, *, output_file=None):
                     return codex_answer(root / output_file)
                 except OSError:
                     raise ErrorIA("respuesta_invalida") from None
+    except TimeoutError:
+        raise ErrorIA("tiempo") from None
     except FileNotFoundError:
         raise ErrorIA("sin_proveedor") from None
-    except OSError:
+    except (OSError, subprocess.CalledProcessError):
         raise ErrorIA("proveedor") from None
     except UnicodeError:
         raise ErrorIA("respuesta_invalida") from None

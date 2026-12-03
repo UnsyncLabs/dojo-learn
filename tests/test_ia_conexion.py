@@ -165,8 +165,9 @@ def test_reject_installer_redirect_official_host_boundary(tmp_path, monkeypatch)
 
 
 @pytest.mark.parametrize(("platform", "bwrap", "works", "codex_reason", "agy_reason"), (
-    ("win32", None, False, "ai_cli_linux_only", "ai_cli_linux_only"),
-    ("darwin", None, False, "ai_cli_linux_only", "ai_cli_linux_only"),
+    ("win32", None, False, "ai_cli_needs_appcontainer", "ai_cli_needs_appcontainer"),
+    ("win32", None, True, None, None),
+    ("darwin", None, False, "ai_cli_macos_pending", "ai_cli_macos_pending"),
     ("linux", None, False, "ai_cli_needs_bwrap", "ai_cli_needs_bwrap"),
     ("linux", "/usr/bin/bwrap", False, "ai_cli_needs_bwrap", "ai_cli_needs_bwrap"),
     ("linux", "/usr/bin/bwrap", True, None, None),
@@ -175,6 +176,7 @@ def test_cli_availability(platform, bwrap, works, codex_reason, agy_reason, monk
     monkeypatch.setattr(cli, "sys", SimpleNamespace(platform=platform))
     monkeypatch.setattr(cli.shutil, "which", lambda name: bwrap if name == "bwrap" else None)
     monkeypatch.setattr(cli, "bwrap_works", lambda _: works)
+    monkeypatch.setattr(cli, "appcontainer_works", lambda: works)
     assert cli.unavailable_reason("claude_cli") is None
     for provider, reason in (("codex_cli", codex_reason), ("antigravity_cli", agy_reason)):
         assert cli.unavailable_reason(provider) == reason
@@ -185,6 +187,21 @@ def test_cli_availability(platform, bwrap, works, codex_reason, agy_reason, monk
             assert info["installer"] is info["download_page"] is info["login_page"] is None
             with pytest.raises(cli.ErrorIA, match=reason):
                 cli.run(provider, None, "", 1)
+
+
+@pytest.mark.parametrize("provider", ("codex_cli", "antigravity_cli"))
+def test_windows_completion_dispatches_to_appcontainer(provider, monkeypatch):
+    def run_windows(name, binary, build, prompt, timeout, output_file):
+        assert (name, binary, prompt, timeout, output_file) == (
+            provider, "provider.exe", "prompt", 1, "answer.txt",
+        )
+        return "answer"
+
+    monkeypatch.setattr(cli, "sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setattr(cli, "executable", lambda _: "provider.exe")
+    monkeypatch.setattr(cli, "appcontainer_works", lambda: True)
+    monkeypatch.setattr(cli, "run_windows", run_windows)
+    assert cli.run(provider, None, "prompt", 1, output_file="answer.txt") == "answer"
 
 
 @pytest.mark.parametrize("provider", ("codex_cli", "claude_cli"))

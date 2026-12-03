@@ -23,7 +23,7 @@ def complete(prompt, system, schema, model, timeout_s, _key):
               "-c", "allow_login_shell=false", "-c", "agents.enabled=false", "-c", cli.CODEX_FILE_AUTH]
     for feature in DISABLED_FEATURES:
         config += ["-c", f"features.{feature}=false"]
-    # The outer Linux sandbox exposes only auth.json from the user's Codex home.
+    # The outer sandbox exposes only auth.json from the user's Codex home.
 
     def build(root, prompt):
         flags = ["exec", "--sandbox", "read-only", "--skip-git-repo-check",
