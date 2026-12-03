@@ -3,6 +3,8 @@ Escrito con Codex (gpt-6.2-sol) -->
 
 # Vectors and iterators
 
+**Vector**. An ordered collection that can grow. `vec![3, 4]` starts with two integers.
+
 An array has a fixed length. When the amount of data depends on what comes in, a vector lets you start with what you have and grow it as you read.
 
 ## Build a collection that grows
@@ -18,9 +20,19 @@ fn main() {
 }
 ```
 
-Predict before running. What gets appended? Which element is first in the slice?
+Predict before you run: What gets appended? Which element is first in the slice?
+
+Check the example output.
+
+```text
+3 9
+```
 
 ## Transform and sum
+
+**Iterator**. A value that yields items one at a time. `scores.iter()` borrows one item per step.
+
+**Closure**. A short function written without a name. `|price| price * 2` receives a price and doubles it.
 
 `iter()` visits references to items while leaving the vector available. For `Copy` data such as integers, add `copied()` to iterate over values. An expression such as `|price| price * 2` is a closure. Its parameters go between the bars. `map` applies the closure to each item and yields another iterator. `sum` pulls all those results and adds them. Annotate the total to tell Rust the type it should return.
 
@@ -32,7 +44,13 @@ fn main() {
 }
 ```
 
-Predict before running. What does the iterator sum to? Did the first stored price change?
+Predict before you run: What does the iterator sum to? Did the first stored price change?
+
+Check the example output.
+
+```text
+20 3
+```
 
 ## Filter while keeping positions
 
@@ -47,15 +65,33 @@ fn main() {
 }
 ```
 
-Predict before running. Does the position of 5 print? Which indices would you expect if you filtered before numbering?
+Predict before you run: Does the position of 5 print? Which indices would you expect if you filtered before numbering?
 
-## Common mistakes
+Check the example output.
+
+```text
+1 7
+2 5
+```
+
+## Common errors
+
+`for score in scores` consumes the vector. Afterward, `scores.len()` tries to borrow it after it moved. If you need the vector after the loop, iterate with `scores.iter()`. The message looks like this.
+
+```text
+error[E0382]: borrow of moved value: `scores`
+```
 
 - An index equal to the length is out of bounds. If the index comes from input, check the limit before using it.
-- `for value in scores` takes the vector. Using it afterward can give E0382, `borrow of moved value`. Iterate through a borrow with `scores.iter()`.
 - A filter using `>` drops values equal to the minimum. Test the boundary value itself.
 
 ## Try it
 
 - Append three distances to a vector and sum only the odd values.
 - Number a vector of scores and show the positions where the value is zero.
+
+## New words
+
+- **Vector**. An ordered collection that can grow.
+- **Iterator**. A value that yields items one at a time.
+- **Closure**. A short function written without a name.

@@ -11,11 +11,46 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee una línea con un código de casillero en mayúscula. Guarda en un diccionario una capacidad de 4 para `S`, de 6 para `M` y de 10 para `L`.
-    2. Imprime la capacidad asociada al código. Si el código no está entre los tres, imprime `0`.
+    **Objetivo:** Escribe un programa que busque la capacidad de un casillero por su código.
+
+    **Entrada:** Lee una línea con un código de casillero en mayúscula. Guarda en un diccionario una capacidad de 4 para `S`, de 6 para `M` y de 10 para `L`.
+
+    **Salida:** Imprime la capacidad asociada al código. Si el código no está entre los tres, imprime `0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    S
+    ```
+
+    Salida:
+    ```
+    4
+    ```
   en: |
-    1. Read one line with an uppercase locker code. Use a dictionary to store a capacity of 4 for `S`, 6 for `M`, and 10 for `L`.
-    2. Print the capacity associated with the code. If the code is outside those three, print `0`.
+    **Goal:** Write a program that looks up a locker capacity by code.
+
+    **Input:** Read one line with an uppercase locker code. Use a dictionary to store a capacity of 4 for `S`, 6 for `M`, and 10 for `L`.
+
+    **Output:** Print the capacity associated with the code. If the code is outside those three, print `0`.
+
+    **Example:**
+
+    Input:
+    ```
+    S
+    ```
+
+    Output:
+    ```
+    4
+    ```
+codigo_inicial: |
+  # 1. Read the locker code
+  # 2. Store the three capacities in a dictionary
+  # 3. Print the capacity or the fallback
+  # Write your code below
 pistas:
   es:
   - La entrada identifica una clave, y la salida es su valor.

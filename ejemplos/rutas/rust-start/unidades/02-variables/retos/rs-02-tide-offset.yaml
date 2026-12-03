@@ -11,9 +11,48 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    Lee una línea con la lectura entera de un sensor, de -1000 a 1000. El sensor marca 3 unidades de más. Imprime la lectura corregida en una línea, sólo como entero.
+    **Objetivo:** Escribe un programa que corrija la lectura de un sensor.
+
+    **Entrada:** Lee una línea con la lectura entera de un sensor, de -1000 a 1000.
+
+    **Salida:** El sensor marca 3 unidades de más. Imprime la lectura corregida en una línea, sólo como entero.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    8
+    ```
+
+    Salida:
+    ```
+    5
+    ```
   en: |
-    Read one line with a whole-number sensor reading from -1000 through 1000. The sensor reads 3 units too high. Print the corrected reading on one line as an integer only.
+    **Goal:** Write a program that corrects a sensor reading.
+
+    **Input:** Read one line with a whole-number sensor reading from -1000 through 1000.
+
+    **Output:** The sensor reads 3 units too high. Print the corrected reading on one line as an integer only.
+
+    **Example:**
+
+    Input:
+    ```
+    8
+    ```
+
+    Output:
+    ```
+    5
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the signed reading
+      // 2. Subtract the offset
+      // 3. Print the corrected reading
+      // Write your code below
+  }
 pistas:
   es:
   - Una lectura puede quedar bajo cero.

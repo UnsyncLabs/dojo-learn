@@ -11,9 +11,50 @@ tema:
 dificultad: medio
 enunciado:
   es: |
-    Lee el largo y el ancho de un huerto rectangular, uno por línea. Son múltiplos no negativos de 0.25 hasta 100, con punto decimal. Imprime una línea con el perímetro, sin unidad ni relleno decimal. En estas medidas, si el perímetro es entero, muéstralo sin punto.
+    **Objetivo:** Escribe un programa que calcule el perímetro de un huerto.
+
+    **Entrada:** Lee el largo y el ancho de un huerto rectangular, uno por línea. Son múltiplos no negativos de 0.25 hasta 100, con punto decimal.
+
+    **Salida:** Imprime una línea con el perímetro, sin unidad ni relleno decimal. En estas medidas, si el perímetro es entero, muéstralo sin punto.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    2.50
+    1.25
+    ```
+
+    Salida:
+    ```
+    7.5
+    ```
   en: |
-    Read a rectangular garden's length and width, one per line. They are nonnegative multiples of 0.25 up through 100 and use a decimal point. Print one line with the perimeter, with no unit or decimal padding. For these measurements, display a whole-number perimeter without a decimal point.
+    **Goal:** Write a program that calculates the perimeter of a garden.
+
+    **Input:** Read a rectangular garden's length and width, one per line. They are nonnegative multiples of 0.25 up through 100 and use a decimal point.
+
+    **Output:** Print one line with the perimeter, with no unit or decimal padding. For these measurements, display a whole-number perimeter without a decimal point.
+
+    **Example:**
+
+    Input:
+    ```
+    2.50
+    1.25
+    ```
+
+    Output:
+    ```
+    7.5
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read both dimensions
+      // 2. Add all four sides
+      // 3. Print the value without decimal padding
+      // Write your code below
+  }
 pistas:
   es:
   - Cada medida se repite en el borde.

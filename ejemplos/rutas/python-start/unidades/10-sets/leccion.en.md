@@ -4,6 +4,8 @@ SPDX-License-Identifier: MIT -->
 
 # Sets and duplicates
 
+**Set**. A collection that keeps one copy of each value. `{2, 2, 3}` contains 2 and 3.
+
 A list of sign-ups may include the same code several times. If you only need to know who signed up or who also appears in another activity, a set lets you work with each code once. If you also care who arrived first, you can use a set alongside a list.
 
 ## Store unique values
@@ -18,9 +20,20 @@ print(len(badges))
 print("D" in badges)
 ```
 
-Predict before running. How many times does `"C"` count? Does either call to `add()` leave the size unchanged?
+Predict before you run: How many times does `"C"` count? Does either call to `add()` leave the size unchanged?
+
+Check the example output.
+
+```text
+3
+False
+```
 
 ## Combine sets
+
+**Union**. All the values that appear in at least one set. `{1, 2} | {2, 3}` gives all three values.
+
+**Intersection**. Values that appear in both sets. `{1, 2} & {2, 3}` gives only `{2}`.
 
 The union contains values present in either set. Use `|` to combine two attendance lists that you've already represented as sets. The intersection, written as `&`, contains only values that appear in both. Each operation produces a new set and leaves the originals available. A duplicate code still counts as a single element in either operation. Use lengths or membership checks when display order doesn't matter.
 
@@ -34,7 +47,15 @@ print(len(both))
 print("C" in both)
 ```
 
-Predict before running. Which code appears in both shifts? How many codes appear in at least one?
+Predict before you run: Which code appears in both shifts? How many codes appear in at least one?
+
+Check the example output.
+
+```text
+3
+1
+False
+```
 
 ## Preserve arrival order
 
@@ -52,11 +73,24 @@ for code in unique:
     print(code)
 ```
 
-Predict before running. What will the first line be? Will there be a second line for `"C"`?
+Predict before you run: What will the first line be? Will there be a second line for `"C"`?
 
-## Common mistakes
+Check the example output.
 
-- `{}` creates an empty dictionary. Calling `add()` on it raises `AttributeError: 'dict' object has no attribute 'add'`.
+```text
+C
+B
+A
+```
+
+## Common errors
+
+With `badges = {}`, Python creates a dictionary. Calling `badges.add("C")` then raises the error. Create the empty set with `set()`. The message looks like this.
+
+```text
+AttributeError: 'dict' object has no attribute 'add'
+```
+
 - Sets don't support indexing. `badges[0]` raises `TypeError: 'set' object is not subscriptable`.
 - If you print by looping directly over a set, the order may vary between runs. Use the arrival list if order matters for the result.
 
@@ -64,3 +98,9 @@ Predict before running. What will the first line be? Will there be a second line
 
 - Count how many codes appear on both reservation lists and how many appear on at least one.
 - Clean up a queue with duplicate reservations. Include one that repeats right at the end.
+
+## New words
+
+- **Set**. A collection that keeps one copy of each value.
+- **Union**. All the values that appear in at least one set.
+- **Intersection**. Values that appear in both sets.

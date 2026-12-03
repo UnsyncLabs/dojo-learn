@@ -1,0 +1,100 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+id: rs-00-fix-character
+titulo:
+  es: Arregla un carácter
+  en: Fix one character
+tema:
+  es: leer un error
+  en: reading an error
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que dé la señal de salida de una carrera. Ejecuta el código inicial y corrige el error de un carácter.
+
+    **Entrada:** No hay entrada. Ignora cualquier línea que llegue.
+
+    **Salida:** Tres líneas en este orden: `Ready`, `Set` y `Go`.
+
+    **Ejemplo:**
+
+    Entrada: (sin líneas)
+
+    Salida:
+    ```
+    Ready
+    Set
+    Go
+    ```
+  en: |
+    **Goal:** Write a program that signals the start of a race. Run the starter and fix its one-character mistake.
+
+    **Input:** There is no input. Ignore any lines you receive.
+
+    **Output:** Three lines in this order: `Ready`, `Set`, and `Go`.
+
+    **Example:**
+
+    Input: (no lines)
+
+    Output:
+    ```
+    Ready
+    Set
+    Go
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Run the program and read the first error
+      // 2. Add one missing character below and run again
+      println!("Ready");
+      println!("Set")
+      println!("Go");
+  }
+pistas:
+  es:
+  - Busca el número de línea en el primer mensaje del error.
+  - Compara el final de la segunda instrucción con las otras.
+  - Revisa que cada línea tenga punto y coma.
+  en:
+  - Look for a line number in the first error message.
+  - Compare the end of the second instruction with the others.
+  - Check that each line ends in a semicolon.
+casos:
+- entrada: []
+  salida_esperada: |
+    Ready
+    Set
+    Go
+- entrada:
+  - other
+  salida_esperada: |
+    Ready
+    Set
+    Go
+- entrada:
+  - ''
+  salida_esperada: |
+    Ready
+    Set
+    Go
+solucion: |
+  fn main() {
+      println!("Ready");
+      println!("Set");
+      println!("Go");
+  }
+trampas:
+- |
+  fn main() {
+      println!("Ready");
+      println!("Go");
+  }
+- |
+  fn main() {
+      println!("Ready");
+      println!("Set");
+      println!("Go");
+      println!("Go");
+  }

@@ -11,13 +11,50 @@ tema:
 dificultad: medio
 enunciado:
   es: |
-    1. Lee el número de inscripciones del primer taller (de 0 a 30), seguido de los códigos de participante, un entero positivo por línea. Repite el formato para el segundo taller. Un código puede repetirse dentro de un taller.
-    2. Imprime cuántos participantes distintos se apuntaron al menos a uno de los talleres.
-    3. Imprime en la siguiente línea cuántos participantes distintos se apuntaron a los dos.
+    **Objetivo:** Escribe un programa que compare las inscripciones de dos talleres.
+
+    **Entrada:** Lee el número de inscripciones del primer taller (de 0 a 30), seguido de los códigos de participante, un entero positivo por línea. Repite el formato para el segundo taller. Un código puede repetirse dentro de un taller.
+
+    **Salida:** Imprime cuántos participantes distintos se apuntaron al menos a uno de los talleres. Imprime en la siguiente línea cuántos participantes distintos se apuntaron a los dos. Si ambos talleres están vacíos, escribe `0` en ambas líneas.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    0
+    ```
+
+    Salida:
+    ```
+    0
+    0
+    ```
   en: |
-    1. Read the first workshop's registration count (from 0 to 30), followed by the participant codes, one positive integer per line. Repeat that format for the second workshop. Codes may repeat within a workshop.
-    2. Print how many distinct participants signed up for at least one workshop.
-    3. On the next line, print how many distinct participants signed up for both.
+    **Goal:** Write a program that compares registrations for two workshops.
+
+    **Input:** Read the first workshop's registration count (from 0 to 30), followed by the participant codes, one positive integer per line. Repeat that format for the second workshop. Codes may repeat within a workshop.
+
+    **Output:** Print how many distinct participants signed up for at least one workshop. On the next line, print how many distinct participants signed up for both. If both workshops are empty, write `0` on both lines.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    0
+    ```
+
+    Output:
+    ```
+    0
+    0
+    ```
+codigo_inicial: |
+  # 1. Read the registrations into two sets
+  # 2. Find the codes in either set and in both
+  # 3. Print the two counts
+  # Write your code below
 pistas:
   es:
   - Trabaja con un conjunto separado para cada taller.

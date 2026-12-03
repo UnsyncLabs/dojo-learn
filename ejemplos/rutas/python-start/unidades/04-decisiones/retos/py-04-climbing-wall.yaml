@@ -11,11 +11,46 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee una altura entera no negativa en centímetros, en una línea.
-    2. Imprime `OK` si la altura es de al menos 140 centímetros. En cualquier otro caso, imprime `NO`.
+    **Objetivo:** Escribe un programa que decida si la altura permite usar el muro.
+
+    **Entrada:** Lee una altura entera no negativa en centímetros, en una línea.
+
+    **Salida:** Imprime `OK` si la altura es de al menos 140 centímetros. En cualquier otro caso, imprime `NO`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    140
+    ```
+
+    Salida:
+    ```
+    OK
+    ```
   en: |
-    1. Read a nonnegative whole-number height in centimeters on one line.
-    2. Print `OK` if the height is at least 140 centimeters. Otherwise, print `NO`.
+    **Goal:** Write a program that decides whether a height qualifies for the climbing wall.
+
+    **Input:** Read a nonnegative whole-number height in centimeters on one line.
+
+    **Output:** Print `OK` if the height is at least 140 centimeters. Otherwise, print `NO`.
+
+    **Example:**
+
+    Input:
+    ```
+    140
+    ```
+
+    Output:
+    ```
+    OK
+    ```
+codigo_inicial: |
+  # 1. Read the height
+  # 2. Compare it to the minimum
+  # 3. Print the decision
+  # Write your code below
 pistas:
   es:
   - Identifica el umbral del enunciado.

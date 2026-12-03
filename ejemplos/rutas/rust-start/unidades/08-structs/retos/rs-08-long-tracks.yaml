@@ -11,13 +11,50 @@ tema:
 dificultad: dificil
 enunciado:
   es: |
-    1. Lee N (de 0 a 6) y un mínimo en segundos (de 0 a 300), un entero por línea.
-    2. Lee N pares de minutos (de 0 a 5) y segundos (de 0 a 59), primero los minutos y después los segundos, un entero por línea. Guarda cada pista como un struct en un vector.
-    3. Usa un método para convertir la duración de cada pista a segundos. Imprime cuántas duran al menos el mínimo y la suma en segundos de esas pistas, en una línea con un espacio entre las cifras.
+    **Objetivo:** Escribe un programa que resuma las pistas que alcanzan una duración mínima.
+
+    **Entrada:** Lee N (de 0 a 6) y un mínimo en segundos (de 0 a 300), un entero por línea. Lee N pares de minutos (de 0 a 5) y segundos (de 0 a 59), primero los minutos y después los segundos, un entero por línea. Guarda cada pista como un struct en un vector.
+
+    **Salida:** Usa un método para convertir la duración de cada pista a segundos. Imprime cuántas duran al menos el mínimo y la suma en segundos de esas pistas, en una línea con un espacio entre las cifras. Si no hay pistas que alcancen el mínimo, imprime `0 0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    0
+    ```
+
+    Salida:
+    ```
+    0 0
+    ```
   en: |
-    1. Read N (0 to 6) and a minimum in seconds (0 to 300), one integer per line.
-    2. Read N pairs of minutes (0 to 5) and seconds (0 to 59), minutes first, one integer per line. Store each track as a struct in a vector.
-    3. Use a method to convert each track duration to seconds. Print how many last at least the minimum and the sum in seconds for those tracks, on one line with a space between the numbers.
+    **Goal:** Write a program that summarizes tracks that reach a minimum duration.
+
+    **Input:** Read N (0 to 6) and a minimum in seconds (0 to 300), one integer per line. Read N pairs of minutes (0 to 5) and seconds (0 to 59), minutes first, one integer per line. Store each track as a struct in a vector.
+
+    **Output:** Use a method to convert each track duration to seconds. Print how many last at least the minimum and the sum in seconds for those tracks, on one line with a space between the numbers. If no tracks meet the minimum, print `0 0`.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    0
+    ```
+
+    Output:
+    ```
+    0 0
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the threshold and build a vector of track structs
+      // 2. Use a method to check each duration in seconds
+      // 3. Print the qualifying count and sum
+      // Write your code below
+  }
 pistas:
   es:
   - Cada pista reúne dos datos.

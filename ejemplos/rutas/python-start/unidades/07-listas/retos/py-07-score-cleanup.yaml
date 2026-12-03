@@ -11,13 +11,48 @@ tema:
 dificultad: medio
 enunciado:
   es: |
-    1. Lee el número de puntuaciones, de 0 a 30, y luego esas puntuaciones, enteros no negativos, una por línea. Lee una última línea con la puntuación anulada.
-    2. Si la puntuación anulada aparece en la lista, quita solo su primera aparición. Ordena las puntuaciones que queden de menor a mayor.
-    3. Si la lista queda vacía, imprime solo `-1`. En otro caso, extrae e imprime la mayor puntuación y luego imprime las restantes en orden ascendente, una por línea.
+    **Objetivo:** Escribe un programa que depure un marcador y separe la puntuación mayor.
+
+    **Entrada:** Lee el número de puntuaciones, de 0 a 30, y luego esas puntuaciones, enteros no negativos, una por línea. Lee una última línea con la puntuación anulada.
+
+    **Salida:** Si la puntuación anulada aparece en la lista, quita solo su primera aparición. Ordena las puntuaciones que queden de menor a mayor. Si la lista queda vacía, imprime solo `-1`. En otro caso, extrae e imprime la mayor puntuación y luego imprime las restantes en orden ascendente, una por línea.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    8
+    ```
+
+    Salida:
+    ```
+    -1
+    ```
   en: |
-    1. Read the number of scores, from 0 to 30, followed by those scores as nonnegative integers, one per line. Read one last line with the canceled score.
-    2. If the canceled score appears in the list, remove only its first occurrence. Sort the remaining scores in ascending order.
-    3. If the list is empty, print only `-1`. Otherwise, take out and print the highest score, then print the remaining scores in ascending order, one per line.
+    **Goal:** Write a program that cleans up a scoreboard and separates the highest score.
+
+    **Input:** Read the number of scores, from 0 to 30, followed by those scores as nonnegative integers, one per line. Read one last line with the canceled score.
+
+    **Output:** If the canceled score appears in the list, remove only its first occurrence. Sort the remaining scores in ascending order. If the list is empty, print only `-1`. Otherwise, take out and print the highest score, then print the remaining scores in ascending order, one per line.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    8
+    ```
+
+    Output:
+    ```
+    -1
+    ```
+codigo_inicial: |
+  # 1. Read the scores and the canceled value
+  # 2. Remove its first match and sort
+  # 3. Handle an empty list or print the highest and the remaining scores
+  # Write your code below
 pistas:
   es:
   - Separa la baja por valor de la extracción por posición.

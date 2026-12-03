@@ -11,13 +11,48 @@ tema:
 dificultad: dificil
 enunciado:
   es: |
-    1. Lee N, un entero de 0 a 10 en la primera línea. El resto de la entrada es el texto. Puede incluir líneas vacías y palabras de letras ASCII minúsculas, como `fern`, `moss` y `reed`, separadas por espacios en blanco.
-    2. Imprime en una línea la cantidad de líneas del texto (incluye las vacías y excluye la primera línea con N), un espacio y la cantidad total de apariciones de palabras.
-    3. Imprime hasta N palabras distintas a continuación, una por línea, seguidas de un espacio y su frecuencia. Ordena por frecuencia descendente y, en empate, por palabra ascendente. Si faltan palabras para llegar a N, imprime las que haya.
+    **Objetivo:** Escribe un programa que resuma un texto y muestre sus palabras más frecuentes.
+
+    **Entrada:** Lee N, un entero de 0 a 10 en la primera línea. El resto de la entrada es el texto. Puede incluir líneas vacías y palabras de letras ASCII minúsculas, como `fern`, `moss` y `reed`, separadas por espacios en blanco.
+
+    **Salida:** Imprime en una línea la cantidad de líneas del texto (incluye las vacías y excluye la primera línea con N), un espacio y la cantidad total de apariciones de palabras. Imprime hasta N palabras distintas a continuación, una por línea, seguidas de un espacio y su frecuencia. Ordena por frecuencia descendente y, en empate, por palabra ascendente. Si faltan palabras para llegar a N, imprime las que haya. Con `N = 0`, imprime solo la primera línea del resumen. Con el texto vacío, esa línea es `0 0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    4
+    ```
+
+    Salida:
+    ```
+    0 0
+    ```
   en: |
-    1. Read N, an integer from 0 to 10 on the first line. The rest of the input is the text. It may include empty lines and lowercase ASCII words such as `fern`, `moss`, and `reed`, separated by whitespace.
-    2. Print the number of text lines (including empty lines and excluding the first line with N), one space, and the total number of word occurrences on one line.
-    3. Print up to N distinct words below that, one per line followed by one space and its count. Sort by descending frequency and break ties by ascending word. If fewer than N words are available, print all available words.
+    **Goal:** Write a program that summarizes a text and displays its most frequent words.
+
+    **Input:** Read N, an integer from 0 to 10 on the first line. The rest of the input is the text. It may include empty lines and lowercase ASCII words such as `fern`, `moss`, and `reed`, separated by whitespace.
+
+    **Output:** Print the number of text lines (including empty lines and excluding the first line with N), one space, and the total number of word occurrences on one line. Print up to N distinct words below that, one per line followed by one space and its count. Sort by descending frequency and break ties by ascending word. If fewer than N words are available, print all available words. With `N = 0`, print only the first summary line. For empty text, that line is `0 0`.
+
+    **Example:**
+
+    Input:
+    ```
+    4
+    ```
+
+    Output:
+    ```
+    0 0
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the limit and count lines and words
+      // 2. Count occurrences by word and sort with the tie rule
+      // 3. Print the summary and at most the requested number of words
+      // Write your code below
+  }
 pistas:
   es:
   - Lee el límite antes de empezar el recuento del texto.

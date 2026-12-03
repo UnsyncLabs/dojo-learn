@@ -11,11 +11,48 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee N, un entero de 0 a 8. Lee después N pesos enteros entre 1 y 30, uno por línea, y añádelos a un vector.
-    2. Imprime la longitud del vector en la primera línea y cada peso en una línea aparte, en el orden de entrada.
+    **Objetivo:** Escribe un programa que guarde y enumere los pesos de unos paquetes.
+
+    **Entrada:** Lee N, un entero de 0 a 8. Lee después N pesos enteros entre 1 y 30, uno por línea, y añádelos a un vector.
+
+    **Salida:** Imprime la longitud del vector en la primera línea y cada peso en una línea aparte, en el orden de entrada. Con cero paquetes, imprime solo `0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    ```
+
+    Salida:
+    ```
+    0
+    ```
   en: |
-    1. Read N, an integer from 0 to 8. Then read N integer weights from 1 to 30, one per line, and append them to a vector.
-    2. Print the vector length on the first line, then print each weight on its own line in input order.
+    **Goal:** Write a program that stores and lists parcel weights.
+
+    **Input:** Read N, an integer from 0 to 8. Then read N integer weights from 1 to 30, one per line, and append them to a vector.
+
+    **Output:** Print the vector length on the first line, then print each weight on its own line in input order. With zero parcels, print only `0`.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    ```
+
+    Output:
+    ```
+    0
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the weights into a vector
+      // 2. Print its length
+      // 3. Print each weight in order
+      // Write your code below
+  }
 pistas:
   es:
   - El vector puede empezar vacío.

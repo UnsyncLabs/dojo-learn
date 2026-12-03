@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+id: rs-00-hello-dojo
+titulo:
+  es: Hola, Dojo
+  en: Hello, Dojo
+tema:
+  es: mostrar texto
+  en: displaying text
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que muestre un saludo.
+
+    **Entrada:** No hay entrada. Ignora cualquier línea que llegue.
+
+    **Salida:** Una línea con `Hello`.
+
+    **Ejemplo:**
+
+    Entrada: (sin líneas)
+
+    Salida:
+    ```
+    Hello
+    ```
+  en: |
+    **Goal:** Write a program that displays a greeting.
+
+    **Input:** There is no input. Ignore any lines you receive.
+
+    **Output:** One line containing `Hello`.
+
+    **Example:**
+
+    Input: (no lines)
+
+    Output:
+    ```
+    Hello
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Add one instruction to display a line
+      // 2. Run it and compare the spelling
+      // Write your code below
+  }
+pistas:
+  es:
+  - Usa `println!` para mostrar una línea.
+  - Pon el texto entre comillas dobles.
+  - La H de Hello va en mayúscula.
+  en:
+  - Use `println!` to display a line.
+  - Put the text inside double quotes.
+  - The H in Hello is uppercase.
+casos:
+- entrada: []
+  salida_esperada: |
+    Hello
+- entrada:
+  - other
+  salida_esperada: |
+    Hello
+- entrada:
+  - ''
+  salida_esperada: |
+    Hello
+solucion: |
+  fn main() {
+      println!("Hello");
+  }
+trampas:
+- |
+  fn main() {
+      println!("hello");
+  }
+- |
+  fn main() {
+      println!("Hello!");
+  }

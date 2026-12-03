@@ -11,11 +11,46 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee una línea con el ajuste de un contador. La línea es válida si `int()` puede convertirla a un entero. Se admiten valores negativos y cero.
-    2. Si es válida, imprime 10 más el ajuste. Si la conversión falla, imprime `ERROR`.
+    **Objetivo:** Escribe un programa que ajuste un contador si el dato es válido.
+
+    **Entrada:** Lee una línea con el ajuste de un contador. La línea es válida si `int()` puede convertirla a un entero. Se admiten valores negativos y cero.
+
+    **Salida:** Si es válida, imprime 10 más el ajuste. Si la conversión falla, imprime `ERROR`.
+
+    **Ejemplo:**
+
+    Entrada (una línea vacía):
+    ```
+
+    ```
+
+    Salida:
+    ```
+    ERROR
+    ```
   en: |
-    1. Read one line containing a counter adjustment. The line is valid if `int()` can convert it to an integer. Negative values and zero are allowed.
-    2. If it is valid, print 10 plus the adjustment. If conversion fails, print `ERROR`.
+    **Goal:** Write a program that adjusts a counter if the input is valid.
+
+    **Input:** Read one line containing a counter adjustment. The line is valid if `int()` can convert it to an integer. Negative values and zero are allowed.
+
+    **Output:** If it is valid, print 10 plus the adjustment. If conversion fails, print `ERROR`.
+
+    **Example:**
+
+    Input (one blank line):
+    ```
+
+    ```
+
+    Output:
+    ```
+    ERROR
+    ```
+codigo_inicial: |
+  # 1. Read the adjustment as text
+  # 2. Try to convert it to an integer
+  # 3. Print the updated counter or the error
+  # Write your code below
 pistas:
   es:
   - La línea llega como texto antes de poder sumarla.

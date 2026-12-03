@@ -11,13 +11,46 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee una sola línea de inventario, que puede estar vacía. Una línea válida tiene exactamente dos campos separados por un solo signo de dos puntos, con el formato `código:cantidad`. Quita los espacios en blanco de los extremos de ambos campos.
-    2. El código debe ser `A`, `B` o `C` en mayúscula. La cantidad debe poder convertirse con `int()` y ser mayor o igual a cero.
-    3. Imprime `1` si la línea es válida o `0` si es inválida.
+    **Objetivo:** Escribe un programa que compruebe si un lote de inventario es válido.
+
+    **Entrada:** Lee una sola línea de inventario, que puede estar vacía. Una línea válida tiene exactamente dos campos separados por un solo signo de dos puntos, con el formato `código:cantidad`. Quita los espacios en blanco de los extremos de ambos campos.
+
+    **Salida:** El código debe ser `A`, `B` o `C` en mayúscula. La cantidad debe poder convertirse con `int()` y ser mayor o igual a cero. Imprime `1` si la línea es válida o `0` si es inválida.
+
+    **Ejemplo:**
+
+    Entrada (una línea vacía):
+    ```
+
+    ```
+
+    Salida:
+    ```
+    0
+    ```
   en: |
-    1. Read one inventory line, which may be empty. A valid line has exactly two fields separated by a single colon, in the format `code:quantity`. Trim whitespace from the ends of both fields.
-    2. The code must be uppercase `A`, `B`, or `C`. The quantity must convert with `int()` and be at least zero.
-    3. Print `1` if the line is valid or `0` if it is invalid.
+    **Goal:** Write a program that checks whether an inventory batch is valid.
+
+    **Input:** Read one inventory line, which may be empty. A valid line has exactly two fields separated by a single colon, in the format `code:quantity`. Trim whitespace from the ends of both fields.
+
+    **Output:** The code must be uppercase `A`, `B`, or `C`. The quantity must convert with `int()` and be at least zero. Print `1` if the line is valid or `0` if it is invalid.
+
+    **Example:**
+
+    Input (one blank line):
+    ```
+
+    ```
+
+    Output:
+    ```
+    0
+    ```
+codigo_inicial: |
+  # 1. Split and trim the fields
+  # 2. Check the product code and quantity
+  # 3. Print the validity result
+  # Write your code below
 pistas:
   es:
   - Comprueba la forma de la línea antes de usar sus campos.

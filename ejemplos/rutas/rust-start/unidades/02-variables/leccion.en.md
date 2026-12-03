@@ -3,11 +3,17 @@ Escrito con Codex (gpt-6.2-sol) -->
 
 # Variables, mutability, and types
 
+**Type**. A rule for the values a piece of data can hold. `i32` accepts integers such as `-3`.
+
+**Binding**. An association between a name and a value. `let score = 3;` binds `score` to 3.
+
 A name tells you what a value stands for, from an admission count to a rainfall measurement. Rust checks types and asks you to mark the bindings whose values you intend to update.
 
 ## Choose types for your data
 
-Use `let` to bind a name to a value. Write the type after a colon or let Rust infer it from the rest of the program. `i32` and `i64` are signed integers with 32 and 64 bits respectively. The second can hold values of larger magnitude. Use `f64` for measurements that can have a fractional part and write them with a decimal point. A `bool` holds `true` or `false`. A `char` holds one Unicode scalar, such as a letter, and uses single quotes. The strings from the previous unit use double quotes.
+**Bit**. A binary digit with a value of 0 or 1. An integer with more bits can hold a larger range of values.
+
+Use `let` to bind a name to a value. Write the type after a colon or let Rust infer it from the rest of the program. `i32` and `i64` are signed integers with 32 and 64 bits respectively. The second can hold values of larger magnitude. Use `f64` for measurements that can have a fractional part and write them with a decimal point. A `bool` holds `true` or `false`. A `char` holds one Unicode value, such as the letter A, and uses single quotes. The strings from the previous unit use double quotes.
 
 ```rust run
 fn main() {
@@ -20,9 +26,17 @@ fn main() {
 }
 ```
 
-Predict before running. Will the underscores in the visit count appear in the output?
+Predict before you run: Will the underscores in the visit count appear in the output?
+
+Check the example output.
+
+```text
+-2 3000000000 2.5 true A
+```
 
 ## Update or declare again
+
+**Mutable**. Able to change. With `let mut score = 3;`, you can assign a different integer to `score`.
 
 A `let` binding is immutable by default. With `let mut` you can assign a new value of the same type. The `=` operator stores the result of the expression on the right. For integers, `/` drops the fractional part toward zero and `%` gives the remainder. If you use `let` again with the same name, you create a new binding that hides the old one. This is called shadowing. The right side can still use the old value. The new binding can even have a different type.
 
@@ -37,7 +51,14 @@ fn main() {
 }
 ```
 
-Predict before running. How many pairs are there and how many tickets are left over? What will the shadowed name print?
+Predict before you run: How many pairs are there and how many tickets are left over? What will the shadowed name print?
+
+Check the example output.
+
+```text
+6 1
+OK
+```
 
 ## Use the input recipe
 
@@ -52,11 +73,22 @@ fn main() {
 }
 ```
 
-Predict before running. What prints for 8? Do you get the same number if you put spaces on both sides of 8?
+Predict before you run: What prints for 8? Do you get the same number if you put spaces on both sides of 8?
 
-## Common mistakes
+Check the example output.
 
-- Reassigning an immutable binding gives E0384, `cannot assign twice to immutable variable`. Add `mut` if its value will change.
+```text
+9
+```
+
+## Common errors
+
+After `let score = 3;`, assigning `score = 4;` fails because the binding is immutable. Use `let mut score = 3;` if you need to update it. The message looks like this.
+
+```text
+error[E0384]: cannot assign twice to immutable variable `score`
+```
+
 - Assigning a decimal literal to an `i32` binding gives E0308, `mismatched types`. Check the annotated type and the literal.
 - If you forget `clear()`, the next read appends to the old text. The combined text no longer represents the second line's number.
 
@@ -64,3 +96,10 @@ Predict before running. What prints for 8? Do you get the same number if you put
 
 - Read a whole number of eggs and show how many boxes of six you can fill and how many eggs remain.
 - Read a decimal measurement, update a mutable total, and display the total after adding the measurement twice.
+
+## New words
+
+- **Type**. A rule for the values a piece of data can hold.
+- **Binding**. An association between a name and a value.
+- **Bit**. A binary digit with a value of 0 or 1.
+- **Mutable**. Able to change.

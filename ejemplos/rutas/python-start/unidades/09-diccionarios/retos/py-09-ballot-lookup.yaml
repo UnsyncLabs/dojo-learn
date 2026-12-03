@@ -11,11 +11,48 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee el número de votos, un entero de 0 a 30. Después lee ese número de códigos de opción, uno por línea. Cada código es un entero positivo y puede repetirse.
-    2. Lee un código de consulta, también entero positivo. Imprime cuántos votos recibió ese código, o `0` si no recibió ninguno.
+    **Objetivo:** Escribe un programa que cuente los votos de una opción consultada.
+
+    **Entrada:** Lee el número de votos, un entero de 0 a 30. Después lee ese número de códigos de opción, uno por línea. Cada código es un entero positivo y puede repetirse.
+
+    **Salida:** Lee un código de consulta, también entero positivo. Imprime cuántos votos recibió ese código, o `0` si no recibió ninguno.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    3
+    ```
+
+    Salida:
+    ```
+    0
+    ```
   en: |
-    1. Read the number of ballots, an integer from 0 to 30. Then read that many option codes, one per line. Each code is a positive integer and may repeat.
-    2. Read a query code, also a positive integer. Print how many votes that code received, or `0` if it received none.
+    **Goal:** Write a program that counts the votes for one requested option.
+
+    **Input:** Read the number of ballots, an integer from 0 to 30. Then read that many option codes, one per line. Each code is a positive integer and may repeat.
+
+    **Output:** Read a query code, also a positive integer. Print how many votes that code received, or `0` if it received none.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    3
+    ```
+
+    Output:
+    ```
+    0
+    ```
+codigo_inicial: |
+  # 1. Read the ballots and count codes
+  # 2. Read the lookup code
+  # 3. Print its count or zero
+  # Write your code below
 pistas:
   es:
   - Los códigos sirven como claves para llevar varios recuentos a la vez.

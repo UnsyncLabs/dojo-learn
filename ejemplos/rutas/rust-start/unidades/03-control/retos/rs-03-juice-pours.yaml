@@ -11,11 +11,50 @@ tema:
 dificultad: medio
 enunciado:
   es: |
-    1. Lee una línea con las tazas de jugo disponibles, un entero de 0 a 100. Cada jarra llena requiere 4 tazas. Llena jarras de una en una mientras haya jugo suficiente.
-    2. Imprime cuántas jarras llenaste y cuántas tazas quedaron, una cantidad por línea.
+    **Objetivo:** Escribe un programa que cuente cuántas jarras se pueden llenar.
+
+    **Entrada:** Lee una línea con las tazas de jugo disponibles, un entero de 0 a 100. Cada jarra llena requiere 4 tazas. Llena jarras de una en una mientras haya jugo suficiente.
+
+    **Salida:** Imprime cuántas jarras llenaste y cuántas tazas quedaron, una cantidad por línea. Si no hay para una jarra, imprime `0` y deja todas las tazas como sobrantes.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    9
+    ```
+
+    Salida:
+    ```
+    2
+    1
+    ```
   en: |
-    1. Read one line with the available cups of juice, an integer from 0 through 100. Each full pitcher needs 4 cups. Fill pitchers one at a time while there is enough juice.
-    2. Print the number of pitchers filled and the cups left over, one number per line.
+    **Goal:** Write a program that counts how many pitchers can be filled.
+
+    **Input:** Read one line with the available cups of juice, an integer from 0 through 100. Each full pitcher needs 4 cups. Fill pitchers one at a time while there is enough juice.
+
+    **Output:** Print the number of pitchers filled and the cups left over, one number per line. If there is not enough for one pitcher, print `0` and count all cups as leftovers.
+
+    **Example:**
+
+    Input:
+    ```
+    9
+    ```
+
+    Output:
+    ```
+    2
+    1
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the starting cups
+      // 2. Fill one pitcher per loop while enough cups remain
+      // 3. Print full pitchers and leftover cups
+      // Write your code below
+  }
 pistas:
   es:
   - Comprueba cuánto jugo queda antes de llenar cada jarra.

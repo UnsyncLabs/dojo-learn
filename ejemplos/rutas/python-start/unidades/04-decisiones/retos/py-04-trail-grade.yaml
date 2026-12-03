@@ -11,11 +11,46 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee en una línea el desnivel entero en metros, que puede ser negativo, cero o positivo.
-    2. Imprime `U` si es positivo, `D` si es negativo y `F` si es cero. Imprime una sola letra.
+    **Objetivo:** Escribe un programa que clasifique un cambio de elevación.
+
+    **Entrada:** Lee en una línea el desnivel entero en metros, que puede ser negativo, cero o positivo.
+
+    **Salida:** Imprime `U` si es positivo, `D` si es negativo y `F` si es cero. Imprime una sola letra.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    ```
+
+    Salida:
+    ```
+    F
+    ```
   en: |
-    1. Read one integer elevation change in meters. It can be negative, zero, or positive.
-    2. Print `U` for a positive value, `D` for a negative value, or `F` for zero. Print one letter.
+    **Goal:** Write a program that classifies a change in elevation.
+
+    **Input:** Read one integer elevation change in meters. It can be negative, zero, or positive.
+
+    **Output:** Print `U` for a positive value, `D` for a negative value, or `F` for zero. Print one letter.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    ```
+
+    Output:
+    ```
+    F
+    ```
+codigo_inicial: |
+  # 1. Read the elevation change
+  # 2. Compare it with zero
+  # 3. Print the matching letter
+  # Write your code below
 pistas:
   es:
   - El cero divide las dos direcciones.

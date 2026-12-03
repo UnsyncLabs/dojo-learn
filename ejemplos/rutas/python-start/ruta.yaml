@@ -13,6 +13,24 @@ descripcion:
   es: Aprende Python con programas cortos hasta construir un informe de inventario.
   en: Learn Python through short programs and work up to an inventory report.
 unidades:
+- id: antes
+  orden: 0
+  titulo:
+    es: Antes de programar
+    en: Before you code
+  resumen:
+    es: Ejecuta un ejemplo, lee un mensaje de error y prueba tu primer reto.
+    en: Run an example, read an error message, and try your first challenge.
+  temas:
+    es:
+    - programas
+    - entrada y salida
+    - mensajes de error
+    en:
+    - programs
+    - input and output
+    - error messages
+  prerrequisitos: []
 - id: primer-programa
   orden: 1
   titulo:
@@ -32,7 +50,8 @@ unidades:
     - strings
     - comments
     - output formatting
-  prerrequisitos: []
+  prerrequisitos:
+  - antes
 - id: variables
   orden: 2
   titulo:

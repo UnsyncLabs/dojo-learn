@@ -11,11 +11,46 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee un número entero de tramos de escalera entre 0 y 100, en una línea.
-    2. Cada tramo completo tiene siete escalones. Usa un bucle `while` para añadir los escalones de cada tramo e imprime un entero con el total.
+    **Objetivo:** Escribe un programa que cuente los escalones de varios tramos.
+
+    **Entrada:** Lee un número entero de tramos de escalera entre 0 y 100, en una línea.
+
+    **Salida:** Cada tramo completo tiene siete escalones. Usa un bucle `while` para añadir los escalones de cada tramo e imprime un entero con el total. Con cero tramos, imprime `0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    ```
+
+    Salida:
+    ```
+    0
+    ```
   en: |
-    1. Read one whole number of flights of stairs from 0 through 100 on one line.
-    2. Each full flight has seven steps. Use a `while` loop to add the steps for each flight and print the total as one integer.
+    **Goal:** Write a program that counts the steps across several flights of stairs.
+
+    **Input:** Read one whole number of flights of stairs from 0 through 100 on one line.
+
+    **Output:** Each full flight has seven steps. Use a `while` loop to add the steps for each flight and print the total as one integer. For zero flights, print `0`.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    ```
+
+    Output:
+    ```
+    0
+    ```
+codigo_inicial: |
+  # 1. Read the number of flights
+  # 2. Add the steps of each flight in a while loop
+  # 3. Print the total
+  # Write your code below
 pistas:
   es:
   - La cantidad de tramos pendientes puede controlar el bucle.

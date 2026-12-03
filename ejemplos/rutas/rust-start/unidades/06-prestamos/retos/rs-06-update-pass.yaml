@@ -11,9 +11,50 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    Lee una línea de 0 a 12 dígitos ASCII, sin espacios. Presta el texto a una función que reciba `&mut String`, le agregue `+` al final y no devuelva ningún texto. Imprime la etiqueta antes y después de la llamada, una versión por línea.
+    **Objetivo:** Escribe un programa que actualice una etiqueta mediante un préstamo mutable.
+
+    **Entrada:** Lee una línea de 0 a 12 dígitos ASCII, sin espacios.
+
+    **Salida:** Presta el texto a una función que reciba `&mut String`, le agregue `+` al final y no devuelva ningún texto. Imprime la etiqueta antes y después de la llamada, una versión por línea.
+
+    **Ejemplo:**
+
+    Entrada (una línea vacía):
+    ```
+
+    ```
+
+    Salida:
+    ```
+
+    +
+    ```
   en: |
-    Read a line of 0 through 12 ASCII digits with no spaces. Borrow it for a function taking `&mut String` that appends `+` and returns no text. Print the label before and after the call, one version per line.
+    **Goal:** Write a program that updates a label through a mutable borrow.
+
+    **Input:** Read a line of 0 through 12 ASCII digits with no spaces.
+
+    **Output:** Borrow it for a function taking `&mut String` that appends `+` and returns no text. Print the label before and after the call, one version per line.
+
+    **Example:**
+
+    Input (one blank line):
+    ```
+
+    ```
+
+    Output:
+    ```
+
+    +
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read and print the label
+      // 2. Pass it as a mutable reference to an editing function
+      // 3. Print the updated label
+      // Write your code below
+  }
 pistas:
   es:
   - Quien llama conserva el texto después de prestarlo.

@@ -11,11 +11,50 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee una línea de 0 a 12 letras, cada una `A`, `B` o `é`, sin espacios. Pasa la etiqueta prestada a una función que reciba `&str` y devuelva su longitud en bytes. La letra `é` ocupa dos bytes en UTF-8.
-    2. Imprime la longitud y después la etiqueta sin cambiar, una por línea. Por ejemplo, `AB` ocupa 2 bytes, `Aé` ocupa 3 y `éé` ocupa 4.
+    **Objetivo:** Escribe un programa que mida en bytes una etiqueta prestada.
+
+    **Entrada:** Lee una línea de 0 a 12 letras, cada una `A`, `B` o `é`, sin espacios. Pasa la etiqueta prestada a una función que reciba `&str` y devuelva su longitud en bytes. La letra `é` ocupa dos bytes en UTF-8.
+
+    **Salida:** Imprime la longitud y después la etiqueta sin cambiar, una por línea. Por ejemplo, `AB` ocupa 2 bytes, `Aé` ocupa 3 y `éé` ocupa 4. Para una etiqueta vacía, imprime `0` y después una línea vacía.
+
+    **Ejemplo:**
+
+    Entrada (una línea vacía):
+    ```
+
+    ```
+
+    Salida:
+    ```
+    0
+
+    ```
   en: |
-    1. Read a line of 0 through 12 letters, each one `A`, `B`, or `é`, with no spaces. Borrow the label for a function taking `&str` and returning its byte length. The letter `é` takes two bytes in UTF-8.
-    2. Print the length and then the unchanged label, one per line. For example, `AB` takes 2 bytes, `Aé` takes 3, and `éé` takes 4.
+    **Goal:** Write a program that measures the byte length of a borrowed label.
+
+    **Input:** Read a line of 0 through 12 letters, each one `A`, `B`, or `é`, with no spaces. Borrow the label for a function taking `&str` and returning its byte length. The letter `é` takes two bytes in UTF-8.
+
+    **Output:** Print the length and then the unchanged label, one per line. For example, `AB` takes 2 bytes, `Aé` takes 3, and `éé` takes 4. For an empty label, print `0` and then a blank line.
+
+    **Example:**
+
+    Input (one blank line):
+    ```
+
+    ```
+
+    Output:
+    ```
+    0
+
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the line
+      // 2. Borrow it as a string slice in a function
+      // 3. Print the byte length and the original label
+      // Write your code below
+  }
 pistas:
   es:
   - La función sólo necesita leer el texto.

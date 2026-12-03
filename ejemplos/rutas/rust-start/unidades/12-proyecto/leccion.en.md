@@ -7,6 +7,8 @@ Build a report that shows how many lines and words a text contains and which wor
 
 ## Separate the header from the text
 
+**Header**. The first line with an instruction for the report. `2` asks for up to two distinct words.
+
 The report starts with a choice: how many words to show. Read that N with `next()` before the loop and convert it to `usize`, the type for lengths and indices. This project guarantees a header and allows empty text. Count the lines remaining after the header. A blank line still counts. At the workbench enter `2` and then `mint`, each on its own line. Try an input with just the header as well.
 
 ```rust run
@@ -22,9 +24,17 @@ fn main() {
 }
 ```
 
-Predict before running. Which number is the limit and which is the line count? What happens if you enter just 2?
+Predict before you run: Which number is the limit and which is the line count? What happens if you enter just 2?
+
+Check the example output.
+
+```text
+2 1
+```
 
 ## Count words on each line
+
+**Occurrence**. Each appearance of a word. `mint mint` contains two occurrences of `mint`.
 
 Here a word is a span between whitespace. `split_whitespace()` separates words across multiple spaces or tabs and produces no empty words. Count lines in the outer loop and words in the inner loop. To check just the word count of one line first, call `count()` on its iterator. In free text, capitalization and punctuation stay part of each word. The ranking challenges use lowercase ASCII words to pin down alphabetical order.
 
@@ -37,9 +47,19 @@ fn main() {
 }
 ```
 
-Predict before running. What does the blank line contribute? How many words are there in all?
+Predict before you run: What does the blank line contribute? How many words are there in all?
+
+Check the example output.
+
+```text
+2
+0
+2
+```
 
 ## Keep the frequencies
+
+**Frequency**. The number of occurrences of a word. In `mint moss mint`, the frequency of `mint` is 2.
 
 Add per-word counts to the same loop that counts occurrences. Each `&str` from `split_whitespace()` is borrowed from the current line. To keep the key in the map after that iteration ends, make a `String` with `to_string()`. Increment that word's entry every time it appears. When testing this piece, check that a word on two separate lines increments the same counter.
 
@@ -58,9 +78,17 @@ fn main() {
 }
 ```
 
-Predict before running. How often is the mint entry updated? How many keys remain at the end?
+Predict before you run: How often is the mint entry updated? How many keys remain at the end?
+
+Check the example output.
+
+```text
+2
+```
 
 ## Rank and limit the report
+
+**Tie-break**. A rule that decides order when two counts match. Here the word that comes first alphabetically wins.
 
 Move the pairs into a vector and use `sort_by`, which asks a closure to order two rows. `cmp` reports the ordering of its two values. Comparing the second count to the first puts the largest counts first. Use `then_with` to compare words only when counts tie. Apply `take(N)` after sorting to keep the first available rows. When you assemble the report, print the totals before the ranking.
 
@@ -76,9 +104,22 @@ fn main() {
 }
 ```
 
-Predict before running. Which word wins the tie for second place? What prints if the limit drops to zero?
+Predict before you run: Which word wins the tie for second place? What prints if the limit drops to zero?
 
-## Common mistakes
+Check the example output.
+
+```text
+mint 3
+basil 2
+```
+
+## Common errors
+
+If the header is `two`, converting it to `usize` returns `Err`. Calling `unwrap()` on that error stops the program. The challenge supplies a valid integer header. For manual practice, enter a number such as `2`. The message looks like this.
+
+```text
+called `Result::unwrap()` on an `Err` value: ParseIntError { kind: InvalidDigit }
+```
 
 - Counting the header as text adds a line and may add a word that was never in the message. Read it before the loop.
 - Sorting only by frequency leaves tied rows in map iteration order. Compare words when counts tie.
@@ -88,3 +129,10 @@ Predict before running. Which word wins the tie for second place? What prints if
 
 - Try empty text, one blank line, and text with a repeated word.
 - Change the limit so two words tie for the last printed slot.
+
+## New words
+
+- **Header**. The first line with an instruction for the report.
+- **Occurrence**. Each appearance of a word.
+- **Frequency**. The number of occurrences of a word.
+- **Tie-break**. A rule that decides order when two counts match.

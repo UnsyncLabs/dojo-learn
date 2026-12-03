@@ -11,13 +11,50 @@ tema:
 dificultad: dificil
 enunciado:
   es: |
-    1. Lee el número de sectores y luego el umbral de ocupación, ambos enteros de 0 a 20 en líneas separadas.
-    2. Por cada sector, lee su número de asientos, de 0 a 20. Después lee una línea por asiento. Cada línea contiene `0` si el asiento está libre o `1` si está ocupado.
-    3. Imprime la cantidad total de asientos ocupados. En otra línea, imprime cuántos sectores tienen al menos tantos asientos ocupados como indica el umbral. Un sector sin asientos cuenta si el umbral es cero.
+    **Objetivo:** Escribe un programa que resuma la ocupación de una grada.
+
+    **Entrada:** Lee el número de sectores y luego el umbral de ocupación, ambos enteros de 0 a 20 en líneas separadas. Por cada sector, lee su número de asientos, de 0 a 20. Después lee una línea por asiento. Cada línea contiene `0` si el asiento está libre o `1` si está ocupado.
+
+    **Salida:** Imprime la cantidad total de asientos ocupados. En otra línea, imprime cuántos sectores tienen al menos tantos asientos ocupados como indica el umbral. Un sector sin asientos cuenta si el umbral es cero. Si no hay secciones, ambos resultados son `0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    0
+    ```
+
+    Salida:
+    ```
+    0
+    0
+    ```
   en: |
-    1. Read the number of sections and then the occupancy threshold, both integers from 0 to 20 on separate lines.
-    2. For each section, read its seat count, from 0 to 20. Then read one line per seat. Each line contains `0` for a free seat or `1` for an occupied seat.
-    3. Print the total number of occupied seats. On another line, print how many sections have at least as many occupied seats as the threshold. A section with no seats counts if the threshold is zero.
+    **Goal:** Write a program that summarizes the occupancy of a stand.
+
+    **Input:** Read the number of sections and then the occupancy threshold, both integers from 0 to 20 on separate lines. For each section, read its seat count, from 0 to 20. Then read one line per seat. Each line contains `0` for a free seat or `1` for an occupied seat.
+
+    **Output:** Print the total number of occupied seats. On another line, print how many sections have at least as many occupied seats as the threshold. A section with no seats counts if the threshold is zero. If there are no sections, both results are `0`.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    0
+    ```
+
+    Output:
+    ```
+    0
+    0
+    ```
+codigo_inicial: |
+  # 1. Read the section count and the threshold
+  # 2. Count occupied seats in each section
+  # 3. Print the seat total and the number of qualifying sections
+  # Write your code below
 pistas:
   es:
   - Cada sector tiene sus propios asientos, aunque esté vacío.
