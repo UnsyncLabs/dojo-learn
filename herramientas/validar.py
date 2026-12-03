@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Claude (Opus 5.5)
+# Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 """Validate catalog metadata, challenge solutions and traps in isolation."""
 
 import argparse
@@ -78,7 +78,8 @@ def metadata_errors(routes, challenges, strict, lookup=None):
 
 
 def main(args: list[str]) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     epilog="Exercise runners: Python, Rust, C++17 and Java 17+.")
     parser.add_argument("ids", metavar="ID", nargs="*")
     parser.add_argument("--usuario", action="store_true", help="validar los datos del usuario")
     parser.add_argument("--estricto", action="store_true", help="exigir contenido bilingüe")

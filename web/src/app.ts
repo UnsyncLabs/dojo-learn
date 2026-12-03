@@ -347,7 +347,8 @@ function prepararRunner(lenguaje: string | null, retry = false) {
   runner = null;
   completador = null;
   lenguajeRunner = lenguaje;
-  const mode = lenguaje === "rust" ? "rust" : "python";
+  const modes: Record<string, string> = { rust: "rust", cpp: "text/x-c++src", java: "text/x-java" };
+  const mode = (lenguaje && modes[lenguaje]) || "python";
   editor.setOption("mode", mode);
   editorMesa.setOption("mode", mode);
   setRunnerStatus("", "");
@@ -1084,7 +1085,7 @@ async function ejecutar() {
   let lista: RunResult[] = [];
   try {
     if (active.correrCasos) {
-      ponerEstadoRun(t("rustCompiling"), "");
+      ponerEstadoRun(t(challenge.lenguaje === "rust" ? "rustCompiling" : "compiledCompiling"), "");
       lista = await active.correrCasos(codigo, challenge.casos.map(({ entrada }) => ({ entrada })));
     } else {
       for (let i = 0; i < total; i++) {
@@ -1188,7 +1189,7 @@ function pintarCaso() {
   const caso = reto.casos[casoVisto];
   const entrada = $("entrada-caso");
   entrada.hidden = !caso.entrada.length;
-  const label = reto.lenguaje === "rust" ? t("stdin") : t("inputReceives");
+  const label = reto.lenguaje === "python" ? t("inputReceives") : t("stdin");
   entrada.innerHTML = label + caso.entrada.map((e) => `<code>${enLinea(e)}</code>`).join(", ");
 
   const r = resultados && resultados[casoVisto];

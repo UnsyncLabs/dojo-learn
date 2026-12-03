@@ -35,6 +35,16 @@ Rust exercises need Linux, a Rust compiler that supports edition 2024 (Rust 1.85
 
 If Rust or the sandbox is unavailable, you can still read the Rust lessons, save your progress and run the Python exercises. On Windows or macOS, use a Linux system with working Bubblewrap to run the Rust exercises.
 
+## C++ and Java exercises
+
+These runners require Linux with working Bubblewrap and `prlimit` (util-linux). C++ uses g++ or clang++. Java requires a JDK 17 or newer and runs a public class named `Main`.
+
+- On Arch, run `sudo pacman -S bubblewrap util-linux gcc jdk-openjdk`
+- On Debian/Ubuntu, run `sudo apt install bubblewrap util-linux g++ openjdk-17-jdk`
+- On Fedora, run `sudo dnf install bubblewrap util-linux gcc-c++ java-17-openjdk-devel`
+
+Dojo also looks for Java through `JAVA_HOME`, the system path, mise, SDKMAN and common Temurin install locations. To see which JDK it found, run `python herramientas/doctor.py --lang en` from a source checkout.
+
 ## Importing EPUB, Markdown, and HTML
 
 Dojo imports DRM-free EPUB, Markdown, HTML, and ZIP collections of Markdown or HTML on Windows, macOS, and Linux. These imports need no extra tools or AI provider.

@@ -153,3 +153,31 @@ test("Rust retries a busy probe and run silently, with three retries at most", a
   assert.equal(runs, 8);
   assert.equal(statuses.length, 2);
 });
+
+for (const language of ["cpp", "java"]) {
+  test(`${language} uses its own status and sends test cases in one request`, async (t) => {
+    const requests = [];
+    t.mock.method(globalThis, "fetch", async (url, options) => {
+      if (url === "/api/estado") return {
+        ok: true, json: async () => ({ comprobaciones: { [language]: { estado: "ok" } } }),
+      };
+      requests.push(JSON.parse(options.body));
+      return { ok: true, json: async () => ({
+        compilacion: { error: "Compilation failed", stderr: "compiler diagnostic" },
+      }) };
+    });
+    const { crearRunner } = await import("../../web/dist/runners/index.js");
+    let ready;
+    const loaded = new Promise((resolve) => { ready = resolve; });
+    const runner = await crearRunner(language, (_text, state) => {
+      if (state === "ok") ready();
+    }, () => undefined, false);
+    t.after(() => runner.detener());
+    await loaded;
+    assert.equal(runner.listo, true);
+    const casos = [{ entrada: [] }, { entrada: ["1"] }];
+    const results = await runner.correrCasos("source", casos);
+    assert.deepEqual(requests, [{ lenguaje: language, codigo: "source", casos }]);
+    assert.deepEqual(results.map((result) => result.stderr), Array(2).fill("compiler diagnostic"));
+  });
+}

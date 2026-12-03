@@ -659,6 +659,29 @@ def test_rust_run_validates_origin_and_limits(cliente, monkeypatch):
     assert calls == [(job["codigo"], [["one"], []])]
 
 
+@pytest.mark.parametrize("language", ("cpp", "java"))
+def test_compiled_registry_and_run_api(cliente, monkeypatch, language):
+    client = modulo_app.compiled_client
+    monkeypatch.setattr(client, "status", lambda name: {"ok": True, "codigo": "compiled_ready"})
+    registry = {item["id"]: item for item in cliente.get("/api/lenguajes").json()}
+    assert registry[language]["runner_web"] == language and registry[language]["disponible"]
+
+    outcome = {"codigo": "compiled_compile", "stderr": "compiler diagnostic", "returncode": 1}
+    calls = []
+
+    def execute(name, code, cases):
+        calls.append((name, code, cases))
+        return {"compilacion": outcome, "casos": []}
+
+    monkeypatch.setattr(client, "execute", execute)
+    job = {"lenguaje": language, "codigo": "invalid", "casos": [{"entrada": ["one"]}]}
+    assert cliente.post("/api/ejecutar", json=job).status_code == 403
+    result = cliente.post("/api/ejecutar?lang=en", json=job, headers=ORIGEN).json()
+    assert calls == [(language, "invalid", [["one"]])]
+    assert result["compilacion"]["error"] == "The code did not compile."
+    assert result["compilacion"]["stderr"] == "compiler diagnostic"
+
+
 def test_rust_route_readable_even_when_rustc_is_missing(cliente, monkeypatch):
     monkeypatch.setenv("PATH", "")
     mapa = cliente.get("/api/rutas/rust-start").json()
@@ -1036,6 +1059,8 @@ def test_optional_features_report_missing_sandbox(cliente, monkeypatch, user_dat
     # The Rust probe is cached per process: drop earlier results and ours.
     rust_client.invalidate_status()
     request.addfinalizer(rust_client.invalidate_status)
+    modulo_app.compiled_client.invalidate_status()
+    request.addfinalizer(modulo_app.compiled_client.invalidate_status)
 
     def unexpected_spawn(*args, **kwargs):
         pytest.fail("Dojo tried to start a local utility without isolation")
@@ -1045,6 +1070,7 @@ def test_optional_features_report_missing_sandbox(cliente, monkeypatch, user_dat
     state = cliente.get("/api/estado" + query).json()["comprobaciones"]
     environment = cliente.get("/api/entorno" + query).json()
     assert state["rust"]["codigo"] == "rust_no_sandbox"
+    assert state["cpp"]["codigo"] == state["java"]["codigo"] == "compiled_no_sandbox"
     assert environment["rust"] == "falta"
     assert environment["rust_detalle"] == state["rust"]["detalle"] == i18n.message("rust_no_sandbox", language)
     assert state["pdf"]["detalle"] == i18n.message("pdf_no_sandbox", language)

@@ -51,7 +51,7 @@ export function aHtml(markdown: string, { runnable }: { runnable?: string } = {}
       for (i++; i < lineas.length && !lineas[i].trim().startsWith("```"); i++) {
         codigo.push(lineas[i].slice(Math.min(sangria, lineas[i].search(/\S|$/))));
       }
-      const marker = linea.trim().match(/^```(python|rust) run$/);
+      const marker = linea.trim().match(/^```(python|rust|cpp|java) run$/);
       const run = marker && marker[1] === runnable ? " data-run-example" : "";
       html += `<pre${run}><code>${escapar(codigo.join("\n"))}</code></pre>`;
       continue;
