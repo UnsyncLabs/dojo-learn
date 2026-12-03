@@ -1,0 +1,167 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-05-largest
+titulo:
+  es: El más grande
+  en: The largest
+tema:
+  es: Recorrer y comparar
+  en: Walking and comparing
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea varios números enteros e imprima el mayor.
+
+    **Entrada:** La primera línea es un número entero N (0 o más): cuántos números vienen después. Luego hay N líneas, cada una con un número entero. Pueden ser todos negativos.
+
+    **Salida:** Una sola línea con el mayor de los N números. Si N es 0, imprime la palabra `empty`.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    4
+    3
+    17
+    8
+    17
+    ```
+
+    El programa imprime:
+
+    ```
+    17
+    ```
+  en: |
+    **Goal:** Write a program that reads several whole numbers and prints the largest.
+
+    **Input:** The first line is a whole number N (0 or more): how many numbers follow. Then there are N lines, each with a whole number. They may all be negative.
+
+    **Output:** A single line with the largest of the N numbers. If N is 0, print the word `empty`.
+
+    **Example:**
+
+    Input:
+
+    ```
+    4
+    3
+    17
+    8
+    17
+    ```
+
+    The program prints:
+
+    ```
+    17
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read N
+          // 2. If N is 0, print empty
+          // 3. Otherwise, read the numbers and keep the largest one seen so far
+          // 4. Print the largest
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - Trata primero el caso de N igual a 0.
+  - Guarda en una variable el mayor visto hasta ahora y actualízalo cuando llegue uno más grande.
+  - 'No empieces el mayor en 0: si todos son negativos, el 0 ganaría sin estar en la lista. Empieza con el primer número leído.'
+  en:
+  - Handle the case where N is 0 first.
+  - Keep the largest seen so far in a variable and update it when a bigger one arrives.
+  - 'Don''t start the largest at 0: if all numbers are negative, 0 would win without being in the list. Start with the first number you read.'
+casos:
+- entrada:
+  - '4'
+  - '3'
+  - '17'
+  - '8'
+  - '17'
+  salida_esperada: |
+    17
+- entrada:
+  - '0'
+  salida_esperada: |
+    empty
+- entrada:
+  - '3'
+  - '-5'
+  - '-2'
+  - '-9'
+  salida_esperada: |
+    -2
+- entrada:
+  - '1'
+  - '42'
+  salida_esperada: |
+    42
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int n = in.nextInt();
+          if (n == 0) {
+              System.out.println("empty");
+          } else {
+              int largest = in.nextInt();
+              for (int i = 1; i < n; i++) {
+                  int value = in.nextInt();
+                  if (value > largest) {
+                      largest = value;
+                  }
+              }
+              System.out.println(largest);
+          }
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int n = in.nextInt();
+          if (n == 0) {
+              System.out.println("empty");
+          } else {
+              int largest = 0;
+              for (int i = 0; i < n; i++) {
+                  int value = in.nextInt();
+                  if (value > largest) {
+                      largest = value;
+                  }
+              }
+              System.out.println(largest);
+          }
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int n = in.nextInt();
+          int largest = 0;
+          for (int i = 0; i < n; i++) {
+              int value = in.nextInt();
+              if (i == 0 || value > largest) {
+                  largest = value;
+              }
+          }
+          System.out.println(largest);
+      }
+  }

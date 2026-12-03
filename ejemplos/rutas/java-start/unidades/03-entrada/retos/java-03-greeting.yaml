@@ -1,0 +1,116 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-03-greeting
+titulo:
+  es: Saludo con nombre
+  en: Greeting by name
+tema:
+  es: nextLine
+  en: nextLine
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea un nombre completo y salude a esa persona.
+
+    **Entrada:** La primera línea es un texto: el nombre. Puede tener espacios, como `Jo Ann Lee`, o ser corto, como `Li`.
+
+    **Salida:** Una sola línea con el formato `Hello, <nombre>!`: la palabra `Hello`, una coma, un espacio, el nombre completo tal cual y un signo de exclamación. Con `Li` imprime `Hello, Li!`.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    Ana Maria
+    ```
+
+    El programa imprime:
+
+    ```
+    Hello, Ana Maria!
+    ```
+  en: |
+    **Goal:** Write a program that reads a full name and greets that person.
+
+    **Input:** The first line is text: the name. It may contain spaces, like `Jo Ann Lee`, or be short, like `Li`.
+
+    **Output:** A single line in the format `Hello, <name>!`: the word `Hello`, a comma, a space, the full name as it is and an exclamation mark. With `Li` it prints `Hello, Li!`.
+
+    **Example:**
+
+    Input:
+
+    ```
+    Ana Maria
+    ```
+
+    The program prints:
+
+    ```
+    Hello, Ana Maria!
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read the whole line with the name
+          // 2. Print the greeting
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - El nombre puede tener espacios, así que necesitas leer la línea entera.
+  - '`next()` se para en el primer espacio; `nextLine()` no.'
+  - 'Une los trozos con `+`: el texto fijo, el nombre y el signo final.'
+  en:
+  - The name may contain spaces, so you need to read the whole line.
+  - '`next()` stops at the first space; `nextLine()` does not.'
+  - 'Join the pieces with `+`: the fixed text, the name and the final mark.'
+casos:
+- entrada:
+  - Ana Maria
+  salida_esperada: |
+    Hello, Ana Maria!
+- entrada:
+  - Li
+  salida_esperada: |
+    Hello, Li!
+- entrada:
+  - Jo Ann Lee
+  salida_esperada: |
+    Hello, Jo Ann Lee!
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          String name = in.nextLine();
+          System.out.println("Hello, " + name + "!");
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          String name = in.next();
+          System.out.println("Hello, " + name + "!");
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          String name = in.nextLine();
+          System.out.println("Hello " + name + "!");
+      }
+  }

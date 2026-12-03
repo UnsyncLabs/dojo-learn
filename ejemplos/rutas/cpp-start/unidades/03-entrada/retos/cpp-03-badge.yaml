@@ -1,0 +1,140 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-03-badge
+titulo:
+  es: Tarjeta de socio
+  en: Member badge
+tema:
+  es: mezclar >> y std::getline
+  en: mixing >> and std::getline
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea una edad y un nombre completo y prepare una tarjeta de socio.
+
+    **Entrada:** La primera línea es un número entero de 0 a 120: la edad. La segunda es el nombre completo, que puede tener espacios: por ejemplo `Ada Lovelace`, `Grace Hopper`, `Alan Mathison Turing` o solo `Linus`.
+
+    **Salida:** Dos líneas. La primera es el nombre, un espacio y la edad entre paréntesis, como `Linus (0)`. La segunda es la edad que tendrá el año que viene.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    36
+    Ada Lovelace
+    ```
+
+    Salida:
+    ```
+    Ada Lovelace (36)
+    37
+    ```
+  en: |
+    **Goal:** Write a program that reads an age and a full name and prepares a member badge.
+
+    **Input:** The first line is a whole number from 0 to 120: the age. The second is the full name, which may contain spaces: for example `Ada Lovelace`, `Grace Hopper`, `Alan Mathison Turing` or just `Linus`.
+
+    **Output:** Two lines. The first is the name, a space and the age in parentheses, like `Linus (0)`. The second is the age they will be next year.
+
+    **Example:**
+
+    Input:
+    ```
+    36
+    Ada Lovelace
+    ```
+
+    Output:
+    ```
+    Ada Lovelace (36)
+    37
+    ```
+codigo_inicial: |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      int age;
+      std::string name;
+      // 1. Read the age with >>
+      // 2. Read the whole next line into name (careful with the leftover newline)
+      // 3. Print the badge line
+      // 4. Print next year's age
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - La edad es un número suelto y el nombre es una línea entera. Cada uno se lee de una forma distinta.
+  - Después de `std::cin >> age` queda un salto de línea pendiente. Si `std::getline` lo lee, el nombre sale vacío.
+  - Usa `std::getline(std::cin >> std::ws, name)`. Luego revisa el espacio antes del paréntesis.
+  en:
+  - The age is a single number and the name is a whole line. Each one is read in a different way.
+  - After `std::cin >> age` a newline is still pending. If `std::getline` reads it, the name comes out empty.
+  - Use `std::getline(std::cin >> std::ws, name)`. Then check the space before the parenthesis.
+casos:
+- entrada:
+  - '36'
+  - Ada Lovelace
+  salida_esperada: |
+    Ada Lovelace (36)
+    37
+- entrada:
+  - '0'
+  - Linus
+  salida_esperada: |
+    Linus (0)
+    1
+- entrada:
+  - '85'
+  - Grace Hopper
+  salida_esperada: |
+    Grace Hopper (85)
+    86
+- entrada:
+  - '41'
+  - Alan Mathison Turing
+  salida_esperada: |
+    Alan Mathison Turing (41)
+    42
+solucion: |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      int age;
+      std::string name;
+      std::cin >> age;
+      std::getline(std::cin >> std::ws, name);
+      std::cout << name << " (" << age << ")" << '\n';
+      std::cout << age + 1 << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      int age;
+      std::string name;
+      std::cin >> age;
+      std::getline(std::cin, name);
+      std::cout << name << " (" << age << ")" << '\n';
+      std::cout << age + 1 << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      int age;
+      std::string name;
+      std::cin >> age >> name;
+      std::cout << name << " (" << age << ")" << '\n';
+      std::cout << age + 1 << '\n';
+      return 0;
+  }

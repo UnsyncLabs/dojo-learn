@@ -1,0 +1,231 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-12-class-stats
+titulo:
+  es: 'Paso 2: resumen de la clase'
+  en: 'Step 2: class summary'
+tema:
+  es: vector de structs y acumuladores
+  en: vector of structs and accumulators
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea la nota de cada estudiante de una clase y muestre la media, el mejor y cuántos aprueban.
+
+    **Entrada:** La primera línea es cuántos estudiantes hay, de 1 a 20. Después, una línea por estudiante con su nombre (una palabra), un espacio y su nota, un entero de 0 a 100. Cada nombre aparece una sola vez.
+
+    **Salida:** Tres líneas. `average X`, con X la suma de notas dividida entre el número de estudiantes, sin decimales (división entera). `best NAME`, con el nombre de la nota más alta; si empatan, el que llegó primero. `passed X of Y`, con cuántos tienen 50 o más y cuántos hay en total.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    3
+    ana 90
+    luis 45
+    eva 70
+    ```
+
+    Salida:
+    ```
+    average 68
+    best ana
+    passed 2 of 3
+    ```
+  en: |
+    **Goal:** Write a program that reads each student's score in a class and shows the average, the best student and how many pass.
+
+    **Input:** The first line is how many students there are, from 1 to 20. Then one line per student with their name (one word), a space and their score, a whole number from 0 to 100. Each name appears only once.
+
+    **Output:** Three lines. `average X`, where X is the sum of scores divided by the number of students, without decimals (whole-number division). `best NAME`, with the name of the highest score; if there is a tie, the one that arrived first. `passed X of Y`, with how many have 50 or more and how many there are in total.
+
+    **Example:**
+
+    Input:
+    ```
+    3
+    ana 90
+    luis 45
+    eva 70
+    ```
+
+    Output:
+    ```
+    average 68
+    best ana
+    passed 2 of 3
+    ```
+codigo_inicial: |
+  #include <iostream>
+  #include <string>
+  #include <vector>
+
+  struct Record {
+      std::string name;
+      int score;
+  };
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<Record> records;
+      // 1. Read n records (name and score) into records
+      // 2. Add up the scores, count who has 50 or more, and keep the best record
+      // 3. Print average, best and passed lines
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - Un solo recorrido del vector basta para sumar, contar aprobados y buscar el mejor.
+  - Guarda el mejor como un `Record` completo empezando por `records[0]`, y cámbialo solo si la nota es estrictamente mayor, para que en un empate gane el primero.
+  - 'Aprobar es `>= 50`: un 50 aprueba. `total / n` con dos `int` ya da la división entera.'
+  en:
+  - A single pass over the vector is enough to add up, count passes and find the best.
+  - Keep the best as a whole `Record` starting with `records[0]`, and change it only if the score is strictly greater, so the first one wins a tie.
+  - 'Passing is `>= 50`: a 50 passes. `total / n` with two `int` values already gives whole-number division.'
+casos:
+- entrada:
+  - '3'
+  - ana 90
+  - luis 45
+  - eva 70
+  salida_esperada: |
+    average 68
+    best ana
+    passed 2 of 3
+- entrada:
+  - '1'
+  - ana 50
+  salida_esperada: |
+    average 50
+    best ana
+    passed 1 of 1
+- entrada:
+  - '3'
+  - luis 80
+  - ana 80
+  - leo 10
+  salida_esperada: |
+    average 56
+    best luis
+    passed 2 of 3
+- entrada:
+  - '2'
+  - mia 0
+  - eva 49
+  salida_esperada: |
+    average 24
+    best eva
+    passed 0 of 2
+solucion: |
+  #include <iostream>
+  #include <string>
+  #include <vector>
+
+  struct Record {
+      std::string name;
+      int score;
+  };
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<Record> records;
+      for (int i = 0; i < n; i++) {
+          Record r;
+          std::cin >> r.name >> r.score;
+          records.push_back(r);
+      }
+      int total = 0;
+      int passed = 0;
+      Record best = records[0];
+      for (const Record& r : records) {
+          total += r.score;
+          if (r.score >= 50) {
+              passed++;
+          }
+          if (r.score > best.score) {
+              best = r;
+          }
+      }
+      std::cout << "average " << total / n << '\n';
+      std::cout << "best " << best.name << '\n';
+      std::cout << "passed " << passed << " of " << n << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+  #include <string>
+  #include <vector>
+
+  struct Record {
+      std::string name;
+      int score;
+  };
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<Record> records;
+      for (int i = 0; i < n; i++) {
+          Record r;
+          std::cin >> r.name >> r.score;
+          records.push_back(r);
+      }
+      int total = 0;
+      int passed = 0;
+      Record best = records[0];
+      for (const Record& r : records) {
+          total += r.score;
+          if (r.score >= 50) {
+              passed++;
+          }
+          if (r.score >= best.score) {
+              best = r;
+          }
+      }
+      std::cout << "average " << total / n << '\n';
+      std::cout << "best " << best.name << '\n';
+      std::cout << "passed " << passed << " of " << n << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+  #include <string>
+  #include <vector>
+
+  struct Record {
+      std::string name;
+      int score;
+  };
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<Record> records;
+      for (int i = 0; i < n; i++) {
+          Record r;
+          std::cin >> r.name >> r.score;
+          records.push_back(r);
+      }
+      int total = 0;
+      int passed = 0;
+      Record best = records[0];
+      for (const Record& r : records) {
+          total += r.score;
+          if (r.score > 50) {
+              passed++;
+          }
+          if (r.score > best.score) {
+              best = r;
+          }
+      }
+      std::cout << "average " << total / n << '\n';
+      std::cout << "best " << best.name << '\n';
+      std::cout << "passed " << passed << " of " << n << '\n';
+      return 0;
+  }

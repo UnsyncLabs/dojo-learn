@@ -1,0 +1,330 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+id: java-12-report
+titulo:
+  es: 'Paso 4: informe completo'
+  en: 'Step 4: the full report'
+tema:
+  es: programa completo
+  en: complete program
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea los exámenes de una clase y genere un informe de notas.
+
+    **Entrada:** La primera línea contiene el número de exámenes, de 1 a 30. Cada línea siguiente contiene un nombre de una sola palabra (letras de a a z), un espacio y una nota entera de 0 a 100. Un nombre puede repetirse.
+
+    **Salida:** Primero imprime una línea por estudiante en orden alfabético con su nombre, su media entera y su letra, separados por espacios. Calcula la media como en el paso 3: divide la suma de sus notas entre su número de exámenes y descarta la parte decimal. Usa `A` para 90 a 100, `B` para 75 a 89, `C` para 50 a 74 y `F` para 0 a 49. Después imprime `best NAME`, donde NAME es el nombre con la media entera más alta. Si hay empate, elige el primero en orden alfabético. Al final imprime `passed X of Y`: X cuenta los estudiantes con media entera de 50 o más e Y cuenta todos los estudiantes distintos.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    5
+    luis 80
+    ana 95
+    luis 60
+    eva 40
+    ana 88
+    ```
+
+    Salida:
+    ```
+    ana 91 A
+    eva 40 F
+    luis 70 C
+    best ana
+    passed 2 of 3
+    ```
+  en: |
+    **Goal:** Write a program that reads a class's exams and produces a grade report.
+
+    **Input:** The first line contains the number of exams, from 1 to 30. Each following line contains a one-word name (letters a to z), a space, and a whole-number score from 0 to 100. A name can appear more than once.
+
+    **Output:** First print one line per student in alphabetical order with their name, whole-number average, and letter, separated by spaces. Compute the average as in step 3: divide their score sum by their exam count and drop the fractional part. Use `A` for 90 to 100, `B` for 75 to 89, `C` for 50 to 74, and `F` for 0 to 49. Then print `best NAME`, where NAME is the name with the highest whole-number average. In a tie, pick the first name in alphabetical order. Finally print `passed X of Y`: X counts students with a whole-number average of 50 or more, and Y counts all distinct students.
+
+    **Example:**
+
+    Input:
+    ```
+    5
+    luis 80
+    ana 95
+    luis 60
+    eva 40
+    ana 88
+    ```
+
+    Output:
+    ```
+    ana 91 A
+    eva 40 F
+    luis 70 C
+    best ana
+    passed 2 of 3
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+  import java.util.TreeMap;
+
+  public class Main {
+      public static void main(String[] args) {
+          // 1. Reuse the grading method and the totals by name
+          // 2. Print each row while tracking the top average and pass count
+          // 3. Print the two summary lines
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - Une la conversión a letra del paso 1 con el mapa del paso 3.
+  - Mientras imprimes el informe, guarda el mejor nombre y su media. Puedes empezar con una media menor
+    que cualquier nota válida.
+  - Cambia el mejor nombre solo si la nueva media es mayor. Usa la cantidad de claves para contar estudiantes.
+  en:
+  - Combine the letter conversion from step 1 with the map from step 3.
+  - While printing the report, keep the best name and average. You can start below any valid score.
+  - Change the best name only when the new average is greater. Use the number of keys to count students.
+casos:
+- entrada:
+  - '5'
+  - luis 80
+  - ana 95
+  - luis 60
+  - eva 40
+  - ana 88
+  salida_esperada: |
+    ana 91 A
+    eva 40 F
+    luis 70 C
+    best ana
+    passed 2 of 3
+- entrada:
+  - '1'
+  - eva 0
+  salida_esperada: |
+    eva 0 F
+    best eva
+    passed 0 of 1
+- entrada:
+  - '4'
+  - luis 90
+  - ana 91
+  - ana 90
+  - eva 75
+  salida_esperada: |
+    ana 90 A
+    eva 75 B
+    luis 90 A
+    best ana
+    passed 3 of 3
+- entrada:
+  - '3'
+  - luis 50
+  - ana 50
+  - ana 49
+  salida_esperada: |
+    ana 49 F
+    luis 50 C
+    best luis
+    passed 1 of 2
+solucion: |
+  import java.util.Scanner;
+  import java.util.TreeMap;
+
+  public class Main {
+      static char letterFor(int score) {
+          if (score >= 90) {
+              return 'A';
+          }
+          if (score >= 75) {
+              return 'B';
+          }
+          if (score >= 50) {
+              return 'C';
+          }
+          return 'F';
+      }
+
+      public static void main(String[] args) {
+          Scanner input = new Scanner(System.in);
+          int exams = input.nextInt();
+          TreeMap<String, Totals> byName = new TreeMap<>();
+
+          for (int i = 0; i < exams; i++) {
+              String name = input.next();
+              int score = input.nextInt();
+              if (!byName.containsKey(name)) {
+                  byName.put(name, new Totals());
+              }
+              byName.get(name).add(score);
+          }
+
+          String bestName = "";
+          int bestAverage = -1;
+          int passed = 0;
+
+          for (String name : byName.keySet()) {
+              int average = byName.get(name).average();
+              System.out.println(name + " " + average + " " + letterFor(average));
+              if (average > bestAverage) {
+                  bestName = name;
+                  bestAverage = average;
+              }
+              if (average >= 50) {
+                  passed++;
+              }
+          }
+
+          System.out.println("best " + bestName);
+          System.out.println("passed " + passed + " of " + byName.size());
+      }
+  }
+
+  class Totals {
+      private int sum;
+      private int count;
+
+      void add(int score) {
+          sum += score;
+          count++;
+      }
+
+      int average() {
+          return sum / count;
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+  import java.util.TreeMap;
+
+  public class Main {
+      static char letterFor(int score) {
+          if (score >= 90) {
+              return 'A';
+          }
+          if (score >= 75) {
+              return 'B';
+          }
+          if (score >= 50) {
+              return 'C';
+          }
+          return 'F';
+      }
+
+      public static void main(String[] args) {
+          Scanner input = new Scanner(System.in);
+          int exams = input.nextInt();
+          TreeMap<String, Totals> byName = new TreeMap<>();
+
+          for (int i = 0; i < exams; i++) {
+              String name = input.next();
+              int score = input.nextInt();
+              if (!byName.containsKey(name)) {
+                  byName.put(name, new Totals());
+              }
+              byName.get(name).add(score);
+          }
+
+          String bestName = "";
+          int bestAverage = -1;
+          int passed = 0;
+
+          for (String name : byName.keySet()) {
+              int average = byName.get(name).average();
+              System.out.println(name + " " + average + " " + letterFor(average));
+              if (average >= bestAverage) {
+                  bestName = name;
+                  bestAverage = average;
+              }
+              if (average >= 50) {
+                  passed++;
+              }
+          }
+
+          System.out.println("best " + bestName);
+          System.out.println("passed " + passed + " of " + byName.size());
+      }
+  }
+
+  class Totals {
+      private int sum;
+      private int count;
+
+      void add(int score) {
+          sum += score;
+          count++;
+      }
+
+      int average() {
+          return sum / count;
+      }
+  }
+- |
+  import java.util.Scanner;
+  import java.util.TreeMap;
+
+  public class Main {
+      static char letterFor(int score) {
+          if (score >= 90) {
+              return 'A';
+          }
+          if (score >= 75) {
+              return 'B';
+          }
+          if (score >= 50) {
+              return 'C';
+          }
+          return 'F';
+      }
+
+      public static void main(String[] args) {
+          Scanner input = new Scanner(System.in);
+          int exams = input.nextInt();
+          TreeMap<String, Totals> byName = new TreeMap<>();
+
+          for (int i = 0; i < exams; i++) {
+              String name = input.next();
+              int score = input.nextInt();
+              if (!byName.containsKey(name)) {
+                  byName.put(name, new Totals());
+              }
+              byName.get(name).add(score);
+          }
+
+          String bestName = "";
+          int bestAverage = -1;
+          int passed = 0;
+
+          for (String name : byName.keySet()) {
+              int average = byName.get(name).average();
+              System.out.println(name + " " + average + " " + letterFor(average));
+              if (average > bestAverage) {
+                  bestName = name;
+                  bestAverage = average;
+              }
+              if (average >= 50) {
+                  passed++;
+              }
+          }
+
+          System.out.println("best " + bestName);
+          System.out.println("passed " + passed + " of " + exams);
+      }
+  }
+
+  class Totals {
+      private int sum;
+      private int count;
+
+      void add(int score) {
+          sum += score;
+          count++;
+      }
+
+      int average() {
+          return sum / count;
+      }
+  }

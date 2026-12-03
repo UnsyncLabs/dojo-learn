@@ -1,0 +1,148 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-05-sum-n
+titulo:
+  es: Suma de una lista
+  en: Sum of a list
+tema:
+  es: Acumuladores
+  en: Accumulators
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea varios números enteros y imprima su suma.
+
+    **Entrada:** La primera línea es un número entero N (0 o más): cuántos números vienen después. Luego hay N líneas, cada una con un número entero, que puede ser negativo.
+
+    **Salida:** Una sola línea con la suma de los N números. Si N es 0, imprime 0.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    3
+    4
+    10
+    1
+    ```
+
+    El programa imprime:
+
+    ```
+    15
+    ```
+  en: |
+    **Goal:** Write a program that reads several whole numbers and prints their sum.
+
+    **Input:** The first line is a whole number N (0 or more): how many numbers follow. Then there are N lines, each with a whole number, which may be negative.
+
+    **Output:** A single line with the sum of the N numbers. If N is 0, print 0.
+
+    **Example:**
+
+    Input:
+
+    ```
+    3
+    4
+    10
+    1
+    ```
+
+    The program prints:
+
+    ```
+    15
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read N
+          // 2. Create the total before the loop
+          // 3. Read N numbers and add each one to the total
+          // 4. Print the total
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - Crea `int total = 0;` antes del bucle.
+  - Dentro del bucle, lee un número y súmalo con `total += ...`.
+  - 'El bucle da exactamente N vueltas: ni una más ni una menos.'
+  en:
+  - Create `int total = 0;` before the loop.
+  - Inside the loop, read a number and add it with `total += ...`.
+  - 'The loop runs exactly N times: not one more, not one less.'
+casos:
+- entrada:
+  - '3'
+  - '4'
+  - '10'
+  - '1'
+  salida_esperada: |
+    15
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '1'
+  - '-8'
+  salida_esperada: |
+    -8
+- entrada:
+  - '4'
+  - '5'
+  - '-2'
+  - '10'
+  - '-1'
+  salida_esperada: |
+    12
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int n = in.nextInt();
+          int total = 0;
+          for (int i = 0; i < n; i++) {
+              total += in.nextInt();
+          }
+          System.out.println(total);
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int n = in.nextInt();
+          int total = 0;
+          for (int i = 0; i < n; i++) {
+              total = in.nextInt();
+          }
+          System.out.println(total);
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int n = in.nextInt();
+          int total = 0;
+          for (int i = 1; i < n; i++) {
+              total += in.nextInt();
+          }
+          System.out.println(total);
+      }
+  }

@@ -1,0 +1,164 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-06-max-of-three
+titulo:
+  es: El mayor de tres
+  en: The largest of three
+tema:
+  es: Reutilizar un método
+  en: Reusing a method
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que imprima el mayor de tres números enteros, usando un método `max` que compara dos.
+
+    **Entrada:** Tres líneas, cada una con un número entero. Pueden ser negativos o iguales.
+
+    **Salida:** Una sola línea con el mayor de los tres. Si hay empate, imprime ese valor una vez.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    3
+    9
+    4
+    ```
+
+    El programa imprime:
+
+    ```
+    9
+    ```
+  en: |
+    **Goal:** Write a program that prints the largest of three whole numbers, using a method `max` that compares two.
+
+    **Input:** Three lines, each with a whole number. They may be negative or equal.
+
+    **Output:** A single line with the largest of the three. If there is a tie, print that value once.
+
+    **Example:**
+
+    Input:
+
+    ```
+    3
+    9
+    4
+    ```
+
+    The program prints:
+
+    ```
+    9
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      // 1. Make this method return the larger of a and b
+      static int max(int a, int b) {
+          return a;
+      }
+
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 2. Read the three numbers
+          // 3. Use max twice to find the largest of the three, then print it
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - 'Primero completa `max`: con un `if`, devuelve `a` si es mayor que `b`, y si no, `b`.'
+  - El mayor de tres es el mayor entre el tercero y el mayor de los dos primeros.
+  - 'Puedes poner una llamada dentro de otra: `max(max(x, y), z)`.'
+  en:
+  - 'First finish `max`: with an `if`, return `a` if it is larger than `b`, otherwise `b`.'
+  - The largest of three is the larger of the third one and the larger of the first two.
+  - 'You can put one call inside another: `max(max(x, y), z)`.'
+casos:
+- entrada:
+  - '3'
+  - '9'
+  - '4'
+  salida_esperada: |
+    9
+- entrada:
+  - '1'
+  - '2'
+  - '8'
+  salida_esperada: |
+    8
+- entrada:
+  - '-1'
+  - '-5'
+  - '-3'
+  salida_esperada: |
+    -1
+- entrada:
+  - '7'
+  - '7'
+  - '7'
+  salida_esperada: |
+    7
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      static int max(int a, int b) {
+          if (a > b) {
+              return a;
+          }
+          return b;
+      }
+
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int x = in.nextInt();
+          int y = in.nextInt();
+          int z = in.nextInt();
+          System.out.println(max(max(x, y), z));
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      static int max(int a, int b) {
+          if (a > b) {
+              return a;
+          }
+          return b;
+      }
+
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int x = in.nextInt();
+          int y = in.nextInt();
+          int z = in.nextInt();
+          System.out.println(max(x, y));
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      static int max(int a, int b) {
+          if (a > b) {
+              return b;
+          }
+          return a;
+      }
+
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int x = in.nextInt();
+          int y = in.nextInt();
+          int z = in.nextInt();
+          System.out.println(max(max(x, y), z));
+      }
+  }

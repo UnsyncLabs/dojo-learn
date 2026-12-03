@@ -1,0 +1,138 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-05-countdown
+titulo:
+  es: Cuenta atrás
+  en: Countdown
+tema:
+  es: for hacia atrás
+  en: counting down with for
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que haga una cuenta atrás desde un número hasta 1 y luego anuncie el despegue.
+
+    **Entrada:** Una línea con un número entero de 0 a 100.
+
+    **Salida:** Los números desde el recibido hasta 1, uno por línea, y después una línea con `liftoff`. El 0 no se imprime nunca: si llega `0`, solo sale `liftoff`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    3
+    ```
+
+    Salida:
+    ```
+    3
+    2
+    1
+    liftoff
+    ```
+  en: |
+    **Goal:** Write a program that counts down from a number to 1 and then announces the launch.
+
+    **Input:** One line with a whole number from 0 to 100.
+
+    **Output:** The numbers from the one received down to 1, one per line, and then a line with `liftoff`. 0 is never printed: if `0` arrives, only `liftoff` comes out.
+
+    **Example:**
+
+    Input:
+    ```
+    3
+    ```
+
+    Output:
+    ```
+    3
+    2
+    1
+    liftoff
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      // 1. Loop from n down to 1, printing each number
+      // 2. After the loop, print liftoff
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - Un `for` puede empezar en `n` y restar 1 en cada vuelta con `i--`.
+  - La condición decide el último número que se imprime. Debe parar antes del 0.
+  - '`liftoff` va fuera del bucle, para que salga una sola vez.'
+  en:
+  - A `for` can start at `n` and subtract 1 on each pass with `i--`.
+  - The condition decides the last number printed. It must stop before 0.
+  - '`liftoff` goes outside the loop, so it comes out only once.'
+casos:
+- entrada:
+  - '3'
+  salida_esperada: |
+    3
+    2
+    1
+    liftoff
+- entrada:
+  - '0'
+  salida_esperada: |
+    liftoff
+- entrada:
+  - '1'
+  salida_esperada: |
+    1
+    liftoff
+- entrada:
+  - '5'
+  salida_esperada: |
+    5
+    4
+    3
+    2
+    1
+    liftoff
+solucion: |
+  #include <iostream>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      for (int i = n; i >= 1; i--) {
+          std::cout << i << '\n';
+      }
+      std::cout << "liftoff" << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      for (int i = n; i >= 0; i--) {
+          std::cout << i << '\n';
+      }
+      std::cout << "liftoff" << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      for (int i = 1; i <= n; i++) {
+          std::cout << i << '\n';
+      }
+      std::cout << "liftoff" << '\n';
+      return 0;
+  }

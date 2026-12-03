@@ -1,0 +1,164 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-05-digits
+titulo:
+  es: Cifras de un número
+  en: Digits of a number
+tema:
+  es: do while
+  en: do while
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que cuente las cifras de un número y las sume.
+
+    **Entrada:** La primera línea es un número entero de 0 o más.
+
+    **Salida:** Dos líneas:
+    1. Cuántas cifras tiene el número.
+    2. La suma de sus cifras.
+
+    El 0 tiene una cifra y su suma es 0, así que con `0` imprime `1` y después `0`. Por ejemplo, `4096` tiene 4 cifras que suman 19.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    4096
+    ```
+
+    El programa imprime:
+
+    ```
+    4
+    19
+    ```
+  en: |
+    **Goal:** Write a program that counts the digits of a number and adds them up.
+
+    **Input:** The first line is a whole number, 0 or more.
+
+    **Output:** Two lines:
+    1. How many digits the number has.
+    2. The sum of its digits.
+
+    0 has one digit and its sum is 0, so with `0` print `1` and then `0`. For example, `4096` has 4 digits that add up to 19.
+
+    **Example:**
+
+    Input:
+
+    ```
+    4096
+    ```
+
+    The program prints:
+
+    ```
+    4
+    19
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read the number
+          // 2. Repeat: take the last digit, add it, count it, remove it
+          // 3. Print the count, then the sum
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - '`number % 10` te da la última cifra y `number / 10` la quita.'
+  - Repite esos dos pasos hasta que el número llegue a 0, contando y sumando cada cifra.
+  - Con un `while (number > 0)` el 0 da cero vueltas. Un `do while` hace siempre la primera.
+  en:
+  - '`number % 10` gives you the last digit and `number / 10` removes it.'
+  - Repeat those two steps until the number reaches 0, counting and adding each digit.
+  - With `while (number > 0)` the number 0 does no iterations. A `do while` always does the first one.
+casos:
+- entrada:
+  - '4096'
+  salida_esperada: |
+    4
+    19
+- entrada:
+  - '0'
+  salida_esperada: |
+    1
+    0
+- entrada:
+  - '7'
+  salida_esperada: |
+    1
+    7
+- entrada:
+  - '1000'
+  salida_esperada: |
+    4
+    1
+- entrada:
+  - '99999'
+  salida_esperada: |
+    5
+    45
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int number = in.nextInt();
+          int count = 0;
+          int sum = 0;
+          do {
+              sum += number % 10;
+              count++;
+              number = number / 10;
+          } while (number > 0);
+          System.out.println(count);
+          System.out.println(sum);
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int number = in.nextInt();
+          int count = 0;
+          int sum = 0;
+          while (number > 0) {
+              sum += number % 10;
+              count++;
+              number = number / 10;
+          }
+          System.out.println(count);
+          System.out.println(sum);
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int number = in.nextInt();
+          int count = 0;
+          int sum = 0;
+          do {
+              sum += number / 10;
+              count++;
+              number = number / 10;
+          } while (number > 0);
+          System.out.println(count);
+          System.out.println(sum);
+      }
+  }

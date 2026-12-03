@@ -1,0 +1,196 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-10-sum-valid
+titulo:
+  es: 'Sumar solo lo válido'
+  en: 'Add up only what is valid'
+tema:
+  es: 'try y catch dentro de un bucle'
+  en: 'try and catch inside a loop'
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que sume los números enteros de una lista y cuente cuántas líneas no lo eran, sin detenerse en la primera mala.
+
+    **Entrada:** La primera línea es un número entero N (0 o más). Luego hay N líneas, cada una con un texto sin espacios. Algunos son números enteros (pueden ser negativos, como `-3`) y otros no, como `abc`, `7x` o `2.5`.
+
+    **Salida:** Dos líneas:
+    1. `sum: ` seguido de la suma de los textos que sí son números enteros.
+    2. `invalid: ` seguido de cuántos textos no lo son.
+
+    Si N es 0, o si ningún texto es un número, la suma es 0. Las líneas malas pueden estar en cualquier sitio, también al principio: hay que seguir leyendo después de cada una.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    5
+    10
+    abc
+    -3
+    2.5
+    8
+    ```
+
+    El programa imprime:
+
+    ```
+    sum: 15
+    invalid: 2
+    ```
+  en: |
+    **Goal:** Write a program that adds up the whole numbers in a list and counts how many lines were not whole numbers, without stopping at the first bad one.
+
+    **Input:** The first line is a whole number N (0 or more). Then there are N lines, each with a text without spaces. Some are whole numbers (they may be negative, like `-3`) and others are not, like `abc`, `7x` or `2.5`.
+
+    **Output:** Two lines:
+    1. `sum: ` followed by the sum of the texts that are whole numbers.
+    2. `invalid: ` followed by how many texts are not.
+
+    If N is 0, or if no text is a number, the sum is 0. Bad lines can be anywhere, including at the start: you must keep reading after each one.
+
+    **Example:**
+
+    Input:
+
+    ```
+    5
+    10
+    abc
+    -3
+    2.5
+    8
+    ```
+
+    The program prints:
+
+    ```
+    sum: 15
+    invalid: 2
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read N
+          // 2. For each of the N lines: read it as text
+          // 3. Inside try: add Integer.parseInt(line) to the sum
+          // 4. In catch: count one more invalid line
+          // 5. Print the two result lines
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - 'Lee todo con `nextLine()`, también N: `Integer.parseInt(in.nextLine().trim())`. Así no te topas con la trampa de `nextLine` tras `nextInt`.'
+  - 'El `try` y el `catch` van **dentro** del bucle. Si rodean el bucle entero, la primera línea mala lo termina.'
+  - 'Deja que `parseInt` decida qué es un número. Comprobar a mano que todo sean dígitos rechaza los negativos como `-3`.'
+  en:
+  - 'Read everything with `nextLine()`, N too: `Integer.parseInt(in.nextLine().trim())`. That way you avoid the `nextLine` after `nextInt` trap.'
+  - 'The `try` and `catch` go **inside** the loop. If they wrap the whole loop, the first bad line ends it.'
+  - 'Let `parseInt` decide what a number is. Checking by hand that everything is a digit rejects negatives like `-3`.'
+casos:
+- entrada:
+  - '5'
+  - '10'
+  - 'abc'
+  - '-3'
+  - '2.5'
+  - '8'
+  salida_esperada: |
+    sum: 15
+    invalid: 2
+- entrada:
+  - '0'
+  salida_esperada: |
+    sum: 0
+    invalid: 0
+- entrada:
+  - '3'
+  - '7x'
+  - 'x7'
+  - '1'
+  salida_esperada: |
+    sum: 1
+    invalid: 2
+- entrada:
+  - '2'
+  - '-4'
+  - '-6'
+  salida_esperada: |
+    sum: -10
+    invalid: 0
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int n = Integer.parseInt(in.nextLine().trim());
+          int sum = 0;
+          int invalid = 0;
+          for (int i = 0; i < n; i++) {
+              String line = in.nextLine().trim();
+              try {
+                  sum = sum + Integer.parseInt(line);
+              } catch (NumberFormatException e) {
+                  invalid++;
+              }
+          }
+          System.out.println("sum: " + sum);
+          System.out.println("invalid: " + invalid);
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int n = Integer.parseInt(in.nextLine().trim());
+          int sum = 0;
+          int invalid = 0;
+          try {
+              for (int i = 0; i < n; i++) {
+                  String line = in.nextLine().trim();
+                  sum = sum + Integer.parseInt(line);
+              }
+          } catch (NumberFormatException e) {
+              invalid++;
+          }
+          System.out.println("sum: " + sum);
+          System.out.println("invalid: " + invalid);
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int n = Integer.parseInt(in.nextLine().trim());
+          int sum = 0;
+          int invalid = 0;
+          for (int i = 0; i < n; i++) {
+              String line = in.nextLine().trim();
+              boolean digits = line.length() > 0;
+              for (int j = 0; j < line.length(); j++) {
+                  if (line.charAt(j) < '0' || line.charAt(j) > '9') {
+                      digits = false;
+                  }
+              }
+              if (digits) {
+                  sum = sum + Integer.parseInt(line);
+              } else {
+                  invalid++;
+              }
+          }
+          System.out.println("sum: " + sum);
+          System.out.println("invalid: " + invalid);
+      }
+  }

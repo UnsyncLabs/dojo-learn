@@ -1,0 +1,160 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-07-reverse
+titulo:
+  es: Al revés
+  en: Backwards
+tema:
+  es: Guardar en un arreglo y recorrerlo
+  en: Storing in an array and walking through it
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea varios números enteros y los imprima en orden inverso.
+
+    **Entrada:** La primera línea es un número entero N (1 o más): cuántos números vienen después. Luego hay N líneas, cada una con un número entero.
+
+    **Salida:** Los N números, uno por línea, empezando por el último que leíste y terminando por el primero. Si N es 1, imprime ese único número.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    3
+    10
+    20
+    30
+    ```
+
+    El programa imprime:
+
+    ```
+    30
+    20
+    10
+    ```
+  en: |
+    **Goal:** Write a program that reads several whole numbers and prints them in reverse order.
+
+    **Input:** The first line is a whole number N (1 or more): how many numbers follow. Then there are N lines, each with a whole number.
+
+    **Output:** The N numbers, one per line, starting with the last one you read and ending with the first. If N is 1, print that single number.
+
+    **Example:**
+
+    Input:
+
+    ```
+    3
+    10
+    20
+    30
+    ```
+
+    The program prints:
+
+    ```
+    30
+    20
+    10
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read N and create an int array of size N
+          // 2. Fill the array with N numbers
+          // 3. Walk the array from the last index down to 0 and print each value
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - Crea el arreglo con `new int[n]` y llénalo con un `for` que lea un número en cada vuelta.
+  - Para ir hacia atrás, empieza el `for` en el último índice y resta 1 en cada vuelta.
+  - El último índice es `n - 1` y el primero es `0`. La condición tiene que dejar pasar el 0, así que usa `i >= 0`.
+  en:
+  - Create the array with `new int[n]` and fill it with a `for` that reads one number per round.
+  - To go backwards, start the `for` at the last index and subtract 1 each round.
+  - The last index is `n - 1` and the first is `0`. The condition must let 0 through, so use `i >= 0`.
+casos:
+- entrada:
+  - '3'
+  - '10'
+  - '20'
+  - '30'
+  salida_esperada: |
+    30
+    20
+    10
+- entrada:
+  - '1'
+  - '7'
+  salida_esperada: |
+    7
+- entrada:
+  - '5'
+  - '-1'
+  - '0'
+  - '4'
+  - '4'
+  - '9'
+  salida_esperada: |
+    9
+    4
+    4
+    0
+    -1
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int n = in.nextInt();
+          int[] nums = new int[n];
+          for (int i = 0; i < n; i++) {
+              nums[i] = in.nextInt();
+          }
+          for (int i = n - 1; i >= 0; i--) {
+              System.out.println(nums[i]);
+          }
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int n = in.nextInt();
+          int[] nums = new int[n];
+          for (int i = 0; i < n; i++) {
+              nums[i] = in.nextInt();
+          }
+          for (int i = n - 1; i > 0; i--) {
+              System.out.println(nums[i]);
+          }
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int n = in.nextInt();
+          int[] nums = new int[n];
+          for (int i = 0; i < n; i++) {
+              nums[i] = in.nextInt();
+          }
+          for (int i = 0; i < n; i++) {
+              System.out.println(nums[i]);
+          }
+      }
+  }

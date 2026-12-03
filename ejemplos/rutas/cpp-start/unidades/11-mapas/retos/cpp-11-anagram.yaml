@@ -1,0 +1,174 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-11-anagram
+titulo:
+  es: Anagramas
+  en: Anagrams
+tema:
+  es: mapa de caracteres
+  en: a map of characters
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que diga si dos palabras son anagramas, es decir, si usan exactamente las mismas letras el mismo número de veces.
+
+    **Entrada:** Dos líneas, cada una con una palabra en minúsculas, sin espacios, de 1 a 30 letras.
+
+    **Salida:** Una línea: `yes` si son anagramas y `no` si no. Cada letra tiene que aparecer las mismas veces en las dos: `aab` y `abb` son `no`. Una palabra es anagrama de sí misma.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    listen
+    silent
+    ```
+
+    Salida:
+    ```
+    yes
+    ```
+  en: |
+    **Goal:** Write a program that says whether two words are anagrams, that is, whether they use exactly the same letters the same number of times.
+
+    **Input:** Two lines, each with a lowercase word, without spaces, from 1 to 30 letters.
+
+    **Output:** One line: `yes` if they are anagrams and `no` if not. Each letter must appear the same number of times in both: `aab` and `abb` are `no`. A word is an anagram of itself.
+
+    **Example:**
+
+    Input:
+    ```
+    listen
+    silent
+    ```
+
+    Output:
+    ```
+    yes
+    ```
+codigo_inicial: |
+  #include <iostream>
+  #include <map>
+  #include <string>
+
+  int main() {
+      std::string first;
+      std::string second;
+      std::cin >> first >> second;
+      // 1. Count each letter of first in a std::map<char, int>
+      // 2. Subtract each letter of second from the same map
+      // 3. They are anagrams only if every count ended at 0; print yes or no
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - 'Una clave de un mapa puede ser un `char`: `std::map<char, int>` cuenta cuántas veces sale cada letra.'
+  - Suma 1 por cada letra de la primera palabra y resta 1 por cada letra de la segunda.
+  - 'Si todo vale 0 al final, las letras coinciden. Mirar solo si cada letra aparece, o solo la longitud, no basta: falla con `aab` y `abb`.'
+  en:
+  - 'A map key can be a `char`: `std::map<char, int>` counts how many times each letter appears.'
+  - Add 1 for every letter of the first word and subtract 1 for every letter of the second.
+  - 'If everything is 0 at the end, the letters match. Only checking that each letter appears, or only the length, is not enough: it fails with `aab` and `abb`.'
+casos:
+- entrada:
+  - listen
+  - silent
+  salida_esperada: |
+    yes
+- entrada:
+  - aab
+  - abb
+  salida_esperada: |
+    no
+- entrada:
+  - dojo
+  - dojo
+  salida_esperada: |
+    yes
+- entrada:
+  - code
+  - coda
+  salida_esperada: |
+    no
+- entrada:
+  - a
+  - ab
+  salida_esperada: |
+    no
+solucion: |
+  #include <iostream>
+  #include <map>
+  #include <string>
+
+  int main() {
+      std::string first;
+      std::string second;
+      std::cin >> first >> second;
+      std::map<char, int> balance;
+      for (char c : first) {
+          balance[c]++;
+      }
+      for (char c : second) {
+          balance[c]--;
+      }
+      bool same = true;
+      for (const auto& entry : balance) {
+          if (entry.second != 0) {
+              same = false;
+          }
+      }
+      if (same) {
+          std::cout << "yes" << '\n';
+      } else {
+          std::cout << "no" << '\n';
+      }
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+  #include <map>
+  #include <string>
+
+  int main() {
+      std::string first;
+      std::string second;
+      std::cin >> first >> second;
+      bool same = first.size() == second.size();
+      if (same) {
+          std::cout << "yes" << '\n';
+      } else {
+          std::cout << "no" << '\n';
+      }
+      return 0;
+  }
+- |
+  #include <iostream>
+  #include <map>
+  #include <string>
+
+  int main() {
+      std::string first;
+      std::string second;
+      std::cin >> first >> second;
+      std::map<char, int> seen;
+      for (char c : second) {
+          seen[c] = 1;
+      }
+      bool same = first.size() == second.size();
+      for (char c : first) {
+          if (seen.count(c) == 0) {
+              same = false;
+          }
+      }
+      if (same) {
+          std::cout << "yes" << '\n';
+      } else {
+          std::cout << "no" << '\n';
+      }
+      return 0;
+  }

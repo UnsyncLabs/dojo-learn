@@ -1,0 +1,280 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-09-students
+titulo:
+  es: 'Lista de alumnos'
+  en: 'Student list'
+tema:
+  es: 'Una lista de objetos'
+  en: 'A list of objects'
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que guarde alumnos como objetos de una clase `Student` en un `ArrayList` y escriba un pequeño resumen.
+
+    **Entrada:** La primera línea es un número entero N (1 o más). Luego hay N líneas, cada una con un nombre (una palabra sin espacios) y una nota entera de 0 a 100, separados por un espacio.
+
+    **Salida:**
+    1. Una línea por alumno, en el orden de entrada: el nombre, dos puntos, un espacio y `pass` si la nota es 60 o más, o `fail` si es menor. Por ejemplo `Ana: pass`. Una nota de exactamente 60 aprueba.
+    2. Una línea `best: ` seguida del nombre del alumno con la nota más alta. Si hay empate, gana el que apareció primero.
+    3. Una línea `passed: ` seguida de cuántos alumnos aprobaron.
+
+    Con un solo alumno, `Sam 59`, imprime `Sam: fail`, `best: Sam` y `passed: 0`. Con `Eva 60` y `Leo 60` imprime `Eva: pass`, `Leo: pass`, `best: Eva` y `passed: 2`.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    3
+    Ana 75
+    Leo 40
+    Mia 90
+    ```
+
+    El programa imprime:
+
+    ```
+    Ana: pass
+    Leo: fail
+    Mia: pass
+    best: Mia
+    passed: 2
+    ```
+  en: |
+    **Goal:** Write a program that stores students as objects of a `Student` class in an `ArrayList` and prints a short summary.
+
+    **Input:** The first line is a whole number N (1 or more). Then there are N lines, each with a name (one word without spaces) and a whole-number grade from 0 to 100, separated by a space.
+
+    **Output:**
+    1. One line per student, in input order: the name, a colon, a space and `pass` if the grade is 60 or more, or `fail` if it is lower. For example `Ana: pass`. A grade of exactly 60 passes.
+    2. A line `best: ` followed by the name of the student with the highest grade. If there is a tie, the one who appeared first wins.
+    3. A line `passed: ` followed by how many students passed.
+
+    With a single student, `Sam 59`, it prints `Sam: fail`, `best: Sam` and `passed: 0`. With `Eva 60` and `Leo 60` it prints `Eva: pass`, `Leo: pass`, `best: Eva` and `passed: 2`.
+
+    **Example:**
+
+    Input:
+
+    ```
+    3
+    Ana 75
+    Leo 40
+    Mia 90
+    ```
+
+    The program prints:
+
+    ```
+    Ana: pass
+    Leo: fail
+    Mia: pass
+    best: Mia
+    passed: 2
+    ```
+codigo_inicial: |
+  import java.util.ArrayList;
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          ArrayList<Student> students = new ArrayList<>();
+          // 4. Read N, then each name and grade, and add a new Student to the list
+          // 5. Walk the list: print pass or fail, count passes and keep the best student
+          // 6. Print the best line and the passed line
+          // Write your code below
+      }
+  }
+
+  class Student {
+      // 1. Fields: name and grade
+      // 2. Constructor that receives both
+      // 3. Method passed() that returns true if grade is 60 or more
+  }
+pistas:
+  es:
+  - 'Crea cada alumno con `new Student(name, grade)` y guárdalo con `students.add(...)`.'
+  - 'Para el mejor, guarda un `Student best` que empiece con `students.get(0)` y cámbialo cuando encuentres una nota mayor.'
+  - 'Usa `>` y no `>=` al buscar el mejor, para que en un empate se quede el primero. Y en `passed()` usa `>= 60`.'
+  en:
+  - 'Create each student with `new Student(name, grade)` and store it with `students.add(...)`.'
+  - 'For the best one, keep a `Student best` that starts as `students.get(0)` and change it when you find a higher grade.'
+  - 'Use `>` and not `>=` when looking for the best, so that in a tie the first one stays. And in `passed()` use `>= 60`.'
+casos:
+- entrada:
+  - '3'
+  - 'Ana 75'
+  - 'Leo 40'
+  - 'Mia 90'
+  salida_esperada: |
+    Ana: pass
+    Leo: fail
+    Mia: pass
+    best: Mia
+    passed: 2
+- entrada:
+  - '1'
+  - 'Sam 59'
+  salida_esperada: |
+    Sam: fail
+    best: Sam
+    passed: 0
+- entrada:
+  - '2'
+  - 'Eva 60'
+  - 'Leo 60'
+  salida_esperada: |
+    Eva: pass
+    Leo: pass
+    best: Eva
+    passed: 2
+- entrada:
+  - '3'
+  - 'Mia 10'
+  - 'Ana 95'
+  - 'Sam 95'
+  salida_esperada: |
+    Mia: fail
+    Ana: pass
+    Sam: pass
+    best: Ana
+    passed: 2
+solucion: |
+  import java.util.ArrayList;
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int n = in.nextInt();
+          ArrayList<Student> students = new ArrayList<>();
+          for (int i = 0; i < n; i++) {
+              String name = in.next();
+              int grade = in.nextInt();
+              students.add(new Student(name, grade));
+          }
+          Student best = students.get(0);
+          int passed = 0;
+          for (Student s : students) {
+              if (s.passed()) {
+                  System.out.println(s.name + ": pass");
+                  passed++;
+              } else {
+                  System.out.println(s.name + ": fail");
+              }
+              if (s.grade > best.grade) {
+                  best = s;
+              }
+          }
+          System.out.println("best: " + best.name);
+          System.out.println("passed: " + passed);
+      }
+  }
+
+  class Student {
+      String name;
+      int grade;
+
+      Student(String name, int grade) {
+          this.name = name;
+          this.grade = grade;
+      }
+
+      boolean passed() {
+          return grade >= 60;
+      }
+  }
+trampas:
+- |
+  import java.util.ArrayList;
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int n = in.nextInt();
+          ArrayList<Student> students = new ArrayList<>();
+          for (int i = 0; i < n; i++) {
+              String name = in.next();
+              int grade = in.nextInt();
+              students.add(new Student(name, grade));
+          }
+          Student best = students.get(0);
+          int passed = 0;
+          for (Student s : students) {
+              if (s.passed()) {
+                  System.out.println(s.name + ": pass");
+                  passed++;
+              } else {
+                  System.out.println(s.name + ": fail");
+              }
+              if (s.grade >= best.grade) {
+                  best = s;
+              }
+          }
+          System.out.println("best: " + best.name);
+          System.out.println("passed: " + passed);
+      }
+  }
+
+  class Student {
+      String name;
+      int grade;
+
+      Student(String name, int grade) {
+          this.name = name;
+          this.grade = grade;
+      }
+
+      boolean passed() {
+          return grade >= 60;
+      }
+  }
+- |
+  import java.util.ArrayList;
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int n = in.nextInt();
+          ArrayList<Student> students = new ArrayList<>();
+          for (int i = 0; i < n; i++) {
+              String name = in.next();
+              int grade = in.nextInt();
+              students.add(new Student(name, grade));
+          }
+          Student best = students.get(0);
+          int passed = 0;
+          for (Student s : students) {
+              if (s.passed()) {
+                  System.out.println(s.name + ": pass");
+                  passed++;
+              } else {
+                  System.out.println(s.name + ": fail");
+              }
+              if (s.grade > best.grade) {
+                  best = s;
+              }
+          }
+          System.out.println("best: " + best.name);
+          System.out.println("passed: " + passed);
+      }
+  }
+
+  class Student {
+      String name;
+      int grade;
+
+      Student(String name, int grade) {
+          this.name = name;
+          this.grade = grade;
+      }
+
+      boolean passed() {
+          return grade > 60;
+      }
+  }

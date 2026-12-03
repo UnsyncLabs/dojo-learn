@@ -1,0 +1,113 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-00-echo-number
+titulo:
+  es: Repite el número
+  en: Repeat the number
+tema:
+  es: primera entrada
+  en: first input
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea un número entero y lo vuelva a escribir tal cual.
+
+    **Entrada:** Una línea con un número entero. Puede ser 0 o negativo.
+
+    **Salida:** Una línea con el mismo número. Si llega `0`, imprime `0`. Si llega `-15`, imprime `-15`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    7
+    ```
+
+    Salida:
+    ```
+    7
+    ```
+  en: |
+    **Goal:** Write a program that reads a whole number and writes it back unchanged.
+
+    **Input:** One line with a whole number. It can be 0 or negative.
+
+    **Output:** One line with the same number. If `0` arrives, print `0`. If `-15` arrives, print `-15`.
+
+    **Example:**
+
+    Input:
+    ```
+    7
+    ```
+
+    Output:
+    ```
+    7
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  int main() {
+      int number;
+      // 1. Read the number with std::cin >> number;
+      // 2. Print number followed by '\n'
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - La caja `number` ya existe. Primero hay que llenarla con lo que llega de la entrada.
+  - '`std::cin >>` lee y `std::cout <<` escribe. Usa los dos, en ese orden.'
+  - Para escribir lo que hay dentro de la caja, pon su nombre sin comillas. Con comillas saldría la palabra, no el número.
+  en:
+  - The box `number` already exists. First you need to fill it with what arrives as input.
+  - '`std::cin >>` reads and `std::cout <<` writes. Use both, in that order.'
+  - To print what is inside the box, write its name without quotes. With quotes you would print the word, not the number.
+casos:
+- entrada:
+  - '7'
+  salida_esperada: |
+    7
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '-15'
+  salida_esperada: |
+    -15
+- entrada:
+  - '2026'
+  salida_esperada: |
+    2026
+solucion: |
+  #include <iostream>
+
+  int main() {
+      int number;
+      std::cin >> number;
+      std::cout << number << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  int main() {
+      int number;
+      std::cin >> number;
+      std::cout << 7 << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  int main() {
+      int number;
+      std::cin >> number;
+      std::cout << "number" << '\n';
+      return 0;
+  }

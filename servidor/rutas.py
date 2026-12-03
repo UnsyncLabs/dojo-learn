@@ -126,11 +126,11 @@ def load_folder_route(folder: Path) -> dict:
         if not isinstance(unit, dict):
             raise ValueError(f"{folder.name}: each unit must be a map")
         order = unit.get("orden")
-        if (type(order) is not int or order < 1
+        if (type(order) is not int or order < 0
                 or not isinstance(unit.get("id"), str)
                 or not unit["id"].strip() or unit["id"] in (".", "..")
                 or "/" in unit["id"]):
-            raise ValueError(f"{folder.name}: each unit needs an ID and positive integer order")
+            raise ValueError(f"{folder.name}: each unit needs an ID and a non-negative integer order")
         unit["numero"] = order
     data = normalizar_ruta(data, folder.name)
     data["unidades"].sort(key=lambda unit: unit["numero"])

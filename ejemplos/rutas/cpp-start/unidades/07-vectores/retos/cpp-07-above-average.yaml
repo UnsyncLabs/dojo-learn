@@ -1,0 +1,213 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-07-above-average
+titulo:
+  es: Por encima de la media
+  en: Above average
+tema:
+  es: recorrer un vector dos veces
+  en: looping over a vector twice
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que imprima los números de una lista que están por encima de la media de la lista.
+
+    **Entrada:** La primera línea es cuántos números vienen, un entero de 1 a 20. Después llega un número entero por línea, entre -1000 y 1000.
+
+    **Salida:** Los números estrictamente mayores que la media, uno por línea, en el mismo orden en que llegaron. La media es la suma dividida entre la cantidad, con decimales: la media de `-1`, `-2` y `-2` es `-1.66...`, así que sale `-1`. Si ningún número es mayor que la media (por ejemplo, si todos son iguales), imprime `none`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    4
+    10
+    20
+    30
+    40
+    ```
+
+    Salida:
+    ```
+    30
+    40
+    ```
+  en: |
+    **Goal:** Write a program that prints the numbers in a list that are above the list's average.
+
+    **Input:** The first line is how many numbers follow, a whole number from 1 to 20. Then one whole number arrives per line, between -1000 and 1000.
+
+    **Output:** The numbers strictly greater than the average, one per line, in the order they arrived. The average is the sum divided by the count, with decimals: the average of `-1`, `-2` and `-2` is `-1.66...`, so `-1` comes out. If no number is greater than the average (for example, when they are all equal), print `none`.
+
+    **Example:**
+
+    Input:
+    ```
+    4
+    10
+    20
+    30
+    40
+    ```
+
+    Output:
+    ```
+    30
+    40
+    ```
+codigo_inicial: |
+  #include <iostream>
+  #include <vector>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      // 1. Read n numbers into values
+      // 2. Add them up and compute the average as a double
+      // 3. Loop again and print each value greater than the average
+      // 4. If none was printed, print none
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - 'Necesitas dos recorridos: uno para sumar y calcular la media, y otro para comparar cada número con ella.'
+  - Si divides dos `int`, se pierden los decimales. Convierte uno a `double`, por ejemplo `total / (double) n`.
+  - Usa un `bool` que empiece en `false` y se ponga a `true` al imprimir algo; al final, si sigue en `false`, imprime `none`.
+  en:
+  - 'You need two passes: one to add up and compute the average, and another to compare each number with it.'
+  - If you divide two `int` values, the decimals are lost. Turn one into a `double`, for example `total / (double) n`.
+  - Use a `bool` that starts as `false` and becomes `true` when you print something; at the end, if it is still `false`, print `none`.
+casos:
+- entrada:
+  - '4'
+  - '10'
+  - '20'
+  - '30'
+  - '40'
+  salida_esperada: |
+    30
+    40
+- entrada:
+  - '3'
+  - '5'
+  - '5'
+  - '5'
+  salida_esperada: |
+    none
+- entrada:
+  - '3'
+  - '-1'
+  - '-2'
+  - '-2'
+  salida_esperada: |
+    -1
+- entrada:
+  - '1'
+  - '7'
+  salida_esperada: |
+    none
+- entrada:
+  - '5'
+  - '1'
+  - '9'
+  - '2'
+  - '8'
+  - '3'
+  salida_esperada: |
+    9
+    8
+solucion: |
+  #include <iostream>
+  #include <vector>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      for (int i = 0; i < n; i++) {
+          int value;
+          std::cin >> value;
+          values.push_back(value);
+      }
+      int total = 0;
+      for (int value : values) {
+          total += value;
+      }
+      double average = total / (double) n;
+      bool found = false;
+      for (int value : values) {
+          if (value > average) {
+              std::cout << value << '\n';
+              found = true;
+          }
+      }
+      if (!found) {
+          std::cout << "none" << '\n';
+      }
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+  #include <vector>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      for (int i = 0; i < n; i++) {
+          int value;
+          std::cin >> value;
+          values.push_back(value);
+      }
+      int total = 0;
+      for (int value : values) {
+          total += value;
+      }
+      double average = total / (double) n;
+      bool found = false;
+      for (int value : values) {
+          if (value >= average) {
+              std::cout << value << '\n';
+              found = true;
+          }
+      }
+      if (!found) {
+          std::cout << "none" << '\n';
+      }
+      return 0;
+  }
+- |
+  #include <iostream>
+  #include <vector>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      for (int i = 0; i < n; i++) {
+          int value;
+          std::cin >> value;
+          values.push_back(value);
+      }
+      int total = 0;
+      for (int value : values) {
+          total += value;
+      }
+      int average = total / n;
+      bool found = false;
+      for (int value : values) {
+          if (value > average) {
+              std::cout << value << '\n';
+              found = true;
+          }
+      }
+      if (!found) {
+          std::cout << "none" << '\n';
+      }
+      return 0;
+  }

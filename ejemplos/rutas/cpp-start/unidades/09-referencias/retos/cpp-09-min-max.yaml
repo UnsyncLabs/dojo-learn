@@ -1,0 +1,226 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-09-min-max
+titulo:
+  es: Mínimo y máximo a la vez
+  en: Min and max at once
+tema:
+  es: devolver dos resultados
+  en: giving back two results
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa con una función `minMax` que encuentre el menor y el mayor de una lista y los deje en dos variables por referencia.
+
+    **Entrada:** La primera línea es cuántos números vienen, un entero de 1 a 20. Después llega un número entero por línea, entre -1000 y 1000. El `main` del código inicial ya lee la lista, llama a `minMax` e imprime los resultados.
+
+    **Salida:** Dos líneas: el menor número y el mayor. Si la lista tiene un solo número, ese número sale en las dos líneas. Los números pueden ser todos negativos o todos positivos.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    4
+    7
+    -2
+    15
+    3
+    ```
+
+    Salida:
+    ```
+    -2
+    15
+    ```
+  en: |
+    **Goal:** Write a program with a function `minMax` that finds the smallest and the largest number in a list and leaves them in two reference variables.
+
+    **Input:** The first line is how many numbers follow, a whole number from 1 to 20. Then one whole number arrives per line, between -1000 and 1000. The `main` in the starter code already reads the list, calls `minMax` and prints the results.
+
+    **Output:** Two lines: the smallest number and the largest. If the list has a single number, that number comes out on both lines. The numbers may be all negative or all positive.
+
+    **Example:**
+
+    Input:
+    ```
+    4
+    7
+    -2
+    15
+    3
+    ```
+
+    Output:
+    ```
+    -2
+    15
+    ```
+codigo_inicial: |
+  #include <iostream>
+  #include <vector>
+
+  void minMax(const std::vector<int>& values, int& smallest, int& largest) {
+      // 1. Start smallest and largest with the first element
+      // 2. Go through values and update smallest and largest
+      // Write your code below
+  }
+
+  int main() {
+      // 3. Already done: read the list, call minMax and print the results
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      for (int i = 0; i < n; i++) {
+          int value;
+          std::cin >> value;
+          values.push_back(value);
+      }
+      int smallest = 0;
+      int largest = 0;
+      minMax(values, smallest, largest);
+      std::cout << smallest << '\n';
+      std::cout << largest << '\n';
+      return 0;
+  }
+pistas:
+  es:
+  - '`values` llega por `const &`: lo lees sin copiarlo. `smallest` y `largest` llegan por `&`: lo que les asignes se ve en `main`.'
+  - Si empiezas en 0, una lista de positivos nunca baja el mínimo y una de negativos nunca sube el máximo.
+  - Empieza los dos con `values[0]` y luego compara cada elemento con ellos.
+  en:
+  - '`values` arrives by `const &`: you read it without copying it. `smallest` and `largest` arrive by `&`: what you assign to them is seen in `main`.'
+  - If you start at 0, a list of positives never lowers the minimum and a list of negatives never raises the maximum.
+  - Start both with `values[0]` and then compare every element with them.
+casos:
+- entrada:
+  - '4'
+  - '7'
+  - '-2'
+  - '15'
+  - '3'
+  salida_esperada: |
+    -2
+    15
+- entrada:
+  - '1'
+  - '9'
+  salida_esperada: |
+    9
+    9
+- entrada:
+  - '3'
+  - '5'
+  - '8'
+  - '6'
+  salida_esperada: |
+    5
+    8
+- entrada:
+  - '3'
+  - '-4'
+  - '-9'
+  - '-1'
+  salida_esperada: |
+    -9
+    -1
+solucion: |
+  #include <iostream>
+  #include <vector>
+
+  void minMax(const std::vector<int>& values, int& smallest, int& largest) {
+      smallest = values[0];
+      largest = values[0];
+      for (int value : values) {
+          if (value < smallest) {
+              smallest = value;
+          }
+          if (value > largest) {
+              largest = value;
+          }
+      }
+  }
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      for (int i = 0; i < n; i++) {
+          int value;
+          std::cin >> value;
+          values.push_back(value);
+      }
+      int smallest = 0;
+      int largest = 0;
+      minMax(values, smallest, largest);
+      std::cout << smallest << '\n';
+      std::cout << largest << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+  #include <vector>
+
+  void minMax(const std::vector<int>& values, int& smallest, int& largest) {
+      smallest = 0;
+      largest = 0;
+      for (int value : values) {
+          if (value < smallest) {
+              smallest = value;
+          }
+          if (value > largest) {
+              largest = value;
+          }
+      }
+  }
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      for (int i = 0; i < n; i++) {
+          int value;
+          std::cin >> value;
+          values.push_back(value);
+      }
+      int smallest = 0;
+      int largest = 0;
+      minMax(values, smallest, largest);
+      std::cout << smallest << '\n';
+      std::cout << largest << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+  #include <vector>
+
+  void minMax(const std::vector<int>& values, int smallest, int largest) {
+      smallest = values[0];
+      largest = values[0];
+      for (int value : values) {
+          if (value < smallest) {
+              smallest = value;
+          }
+          if (value > largest) {
+              largest = value;
+          }
+      }
+  }
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      for (int i = 0; i < n; i++) {
+          int value;
+          std::cin >> value;
+          values.push_back(value);
+      }
+      int smallest = 0;
+      int largest = 0;
+      minMax(values, smallest, largest);
+      std::cout << smallest << '\n';
+      std::cout << largest << '\n';
+      return 0;
+  }

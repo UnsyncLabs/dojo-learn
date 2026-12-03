@@ -1,0 +1,168 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-04-grade
+titulo:
+  es: Nota con letra
+  en: Letter grade
+tema:
+  es: else if
+  en: else if
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que convierta una puntuación en una letra.
+
+    **Entrada:** La primera línea es un número entero de 0 a 100: la puntuación.
+
+    **Salida:** Una sola línea con una letra:
+    - `A` si la puntuación es 90 o más.
+    - `B` si es de 80 a 89.
+    - `C` si es de 70 a 79.
+    - `D` si es de 60 a 69.
+    - `F` si es menos de 60.
+
+    Los límites cuentan: 90 es `A`, 89 es `B` y 0 es `F`.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    85
+    ```
+
+    El programa imprime:
+
+    ```
+    B
+    ```
+  en: |
+    **Goal:** Write a program that turns a score into a letter.
+
+    **Input:** The first line is a whole number from 0 to 100: the score.
+
+    **Output:** A single line with one letter:
+    - `A` if the score is 90 or more.
+    - `B` if it is from 80 to 89.
+    - `C` if it is from 70 to 79.
+    - `D` if it is from 60 to 69.
+    - `F` if it is below 60.
+
+    The limits count: 90 is `A`, 89 is `B` and 0 is `F`.
+
+    **Example:**
+
+    Input:
+
+    ```
+    85
+    ```
+
+    The program prints:
+
+    ```
+    B
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read the score
+          // 2. Check from the highest letter to the lowest with if / else if / else
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - Encadena `if`, varios `else if` y un `else` final.
+  - Java entra en la primera condición verdadera. Empieza preguntando por la nota más alta.
+  - '"90 o más" se escribe `>= 90`, no `> 90`.'
+  en:
+  - Chain an `if`, several `else if` and a final `else`.
+  - Java enters the first true condition. Start by asking about the highest grade.
+  - '"90 or more" is written `>= 90`, not `> 90`.'
+casos:
+- entrada:
+  - '85'
+  salida_esperada: |
+    B
+- entrada:
+  - '90'
+  salida_esperada: |
+    A
+- entrada:
+  - '89'
+  salida_esperada: |
+    B
+- entrada:
+  - '60'
+  salida_esperada: |
+    D
+- entrada:
+  - '0'
+  salida_esperada: |
+    F
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int score = in.nextInt();
+          if (score >= 90) {
+              System.out.println("A");
+          } else if (score >= 80) {
+              System.out.println("B");
+          } else if (score >= 70) {
+              System.out.println("C");
+          } else if (score >= 60) {
+              System.out.println("D");
+          } else {
+              System.out.println("F");
+          }
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int score = in.nextInt();
+          if (score >= 60) {
+              System.out.println("D");
+          } else if (score >= 70) {
+              System.out.println("C");
+          } else if (score >= 80) {
+              System.out.println("B");
+          } else if (score >= 90) {
+              System.out.println("A");
+          } else {
+              System.out.println("F");
+          }
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int score = in.nextInt();
+          if (score > 90) {
+              System.out.println("A");
+          } else if (score > 80) {
+              System.out.println("B");
+          } else if (score > 70) {
+              System.out.println("C");
+          } else if (score > 60) {
+              System.out.println("D");
+          } else {
+              System.out.println("F");
+          }
+      }
+  }

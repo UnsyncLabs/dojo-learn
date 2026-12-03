@@ -1,0 +1,195 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-07-unique-words
+titulo:
+  es: Palabras sin repetir
+  en: Words without repeats
+tema:
+  es: ArrayList y contains
+  en: ArrayList and contains
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea varias palabras y las imprima sin repetidas, en el orden en que aparecieron por primera vez.
+
+    **Entrada:** La primera línea es un número entero N (0 o más). Luego hay N líneas, cada una con una palabra en minúsculas, sin espacios.
+
+    **Salida:**
+    1. Cada palabra distinta, una por línea, en el orden de su primera aparición. Si una palabra se repite, solo sale la primera vez.
+    2. Una última línea con `total: ` seguido de cuántas palabras distintas hay.
+
+    Si N es 0, imprime solo `total: 0`. Con `cat`, `cat`, `cat` imprime `cat` y luego `total: 1`.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    5
+    red
+    blue
+    red
+    green
+    blue
+    ```
+
+    El programa imprime:
+
+    ```
+    red
+    blue
+    green
+    total: 3
+    ```
+  en: |
+    **Goal:** Write a program that reads several words and prints them without repeats, in the order they first appeared.
+
+    **Input:** The first line is a whole number N (0 or more). Then there are N lines, each with a lowercase word without spaces.
+
+    **Output:**
+    1. Each different word, one per line, in the order it first appeared. If a word repeats, it only comes out the first time.
+    2. A last line with `total: ` followed by how many different words there are.
+
+    If N is 0, print only `total: 0`. With `cat`, `cat`, `cat` it prints `cat` and then `total: 1`.
+
+    **Example:**
+
+    Input:
+
+    ```
+    5
+    red
+    blue
+    red
+    green
+    blue
+    ```
+
+    The program prints:
+
+    ```
+    red
+    blue
+    green
+    total: 3
+    ```
+codigo_inicial: |
+  import java.util.ArrayList;
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          ArrayList<String> words = new ArrayList<>();
+          // 1. Read N
+          // 2. Read each word with in.next()
+          // 3. Add it to the list only if the list doesn't contain it yet
+          // 4. Print every word of the list, then the total line
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - No sabes cuántas palabras distintas habrá, así que un `ArrayList` va mejor que un arreglo.
+  - '`words.contains(w)` devuelve `true` si `w` ya está en la lista. Añade solo cuando devuelve `false`: `if (!words.contains(w))`.'
+  - El total es el tamaño de la lista al final, `words.size()`, no N.
+  en:
+  - You don't know how many different words there will be, so an `ArrayList` fits better than an array.
+  - '`words.contains(w)` returns `true` if `w` is already in the list. Only add when it returns `false`: `if (!words.contains(w))`.'
+  - The total is the size of the list at the end, `words.size()`, not N.
+casos:
+- entrada:
+  - '5'
+  - red
+  - blue
+  - red
+  - green
+  - blue
+  salida_esperada: |
+    red
+    blue
+    green
+    total: 3
+- entrada:
+  - '0'
+  salida_esperada: |
+    total: 0
+- entrada:
+  - '3'
+  - cat
+  - cat
+  - cat
+  salida_esperada: |
+    cat
+    total: 1
+- entrada:
+  - '2'
+  - blue
+  - green
+  salida_esperada: |
+    blue
+    green
+    total: 2
+solucion: |
+  import java.util.ArrayList;
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          ArrayList<String> words = new ArrayList<>();
+          int n = in.nextInt();
+          for (int i = 0; i < n; i++) {
+              String w = in.next();
+              if (!words.contains(w)) {
+                  words.add(w);
+              }
+          }
+          for (String w : words) {
+              System.out.println(w);
+          }
+          System.out.println("total: " + words.size());
+      }
+  }
+trampas:
+- |
+  import java.util.ArrayList;
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          ArrayList<String> words = new ArrayList<>();
+          int n = in.nextInt();
+          for (int i = 0; i < n; i++) {
+              String w = in.next();
+              if (!words.contains(w)) {
+                  words.add(w);
+              }
+          }
+          for (String w : words) {
+              System.out.println(w);
+          }
+          System.out.println("total: " + n);
+      }
+  }
+- |
+  import java.util.ArrayList;
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          ArrayList<String> words = new ArrayList<>();
+          int n = in.nextInt();
+          for (int i = 0; i < n; i++) {
+              String w = in.next();
+              words.add(w);
+          }
+          for (String w : words) {
+              System.out.println(w);
+          }
+          System.out.println("total: " + words.size());
+      }
+  }

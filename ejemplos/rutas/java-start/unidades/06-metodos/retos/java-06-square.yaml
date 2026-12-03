@@ -1,0 +1,137 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-06-square
+titulo:
+  es: Un método para el cuadrado
+  en: A method for the square
+tema:
+  es: return
+  en: return
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea un número entero e imprima su cuadrado, calculado en un método `square`.
+
+    **Entrada:** La primera línea es un número entero. Puede ser 0 o negativo.
+
+    **Salida:** Una sola línea con el número multiplicado por sí mismo. El cuadrado de 0 es 0 y el de un negativo es positivo: el de -3 es 9.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    5
+    ```
+
+    El programa imprime:
+
+    ```
+    25
+    ```
+  en: |
+    **Goal:** Write a program that reads a whole number and prints its square, worked out in a method called `square`.
+
+    **Input:** The first line is a whole number. It may be 0 or negative.
+
+    **Output:** A single line with the number multiplied by itself. The square of 0 is 0 and the square of a negative number is positive: the square of -3 is 9.
+
+    **Example:**
+
+    Input:
+
+    ```
+    5
+    ```
+
+    The program prints:
+
+    ```
+    25
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      // 1. Make this method return n times n
+      static int square(int n) {
+          return 0;
+      }
+
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 2. Read the number
+          // 3. Call square and print the result
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - Cambia el `return 0;` del método por el cálculo correcto.
+  - En Java `^` no es una potencia. Multiplica el número por sí mismo con `*`.
+  - En `main`, escribe `square(number)` dentro de `System.out.println(...)`.
+  en:
+  - Replace the method's `return 0;` with the right calculation.
+  - In Java `^` is not a power. Multiply the number by itself with `*`.
+  - In `main`, write `square(number)` inside `System.out.println(...)`.
+casos:
+- entrada:
+  - '5'
+  salida_esperada: |
+    25
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '-3'
+  salida_esperada: |
+    9
+- entrada:
+  - '1'
+  salida_esperada: |
+    1
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      static int square(int n) {
+          return n * n;
+      }
+
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int number = in.nextInt();
+          System.out.println(square(number));
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      static int square(int n) {
+          return n * 2;
+      }
+
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int number = in.nextInt();
+          System.out.println(square(number));
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      static int square(int n) {
+          return n ^ 2;
+      }
+
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int number = in.nextInt();
+          System.out.println(square(number));
+      }
+  }

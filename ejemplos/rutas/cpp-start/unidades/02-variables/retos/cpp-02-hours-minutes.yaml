@@ -1,0 +1,132 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-02-hours-minutes
+titulo:
+  es: Horas y minutos
+  en: Hours and minutes
+tema:
+  es: división entera y %
+  en: integer division and %
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que convierta una cantidad de minutos en horas completas y minutos sobrantes.
+
+    **Entrada:** Una línea con un número entero de minutos, de 0 a 10000. El código inicial ya la lee en `minutes`.
+
+    **Salida:** Dos líneas: primero las horas completas y después los minutos que sobran (de 0 a 59). Si llega `0`, imprime `0` y `0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    135
+    ```
+
+    Salida:
+    ```
+    2
+    15
+    ```
+  en: |
+    **Goal:** Write a program that turns a number of minutes into full hours and leftover minutes.
+
+    **Input:** One line with a whole number of minutes, from 0 to 10000. The starter code already reads it into `minutes`.
+
+    **Output:** Two lines: first the full hours and then the leftover minutes (from 0 to 59). If `0` arrives, print `0` and `0`.
+
+    **Example:**
+
+    Input:
+    ```
+    135
+    ```
+
+    Output:
+    ```
+    2
+    15
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  int main() {
+      int minutes;
+      // 1. Already done: read the minutes
+      std::cin >> minutes;
+      // 2. Calculate the full hours
+      // 3. Calculate the leftover minutes
+      // 4. Print hours, then minutes, one per line
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - Una hora tiene 60 minutos.
+  - Con dos `int`, `/` quita los decimales y `%` da lo que sobra.
+  - Las horas son `minutes / 60`. Piensa qué operador da los minutos que sobran.
+  en:
+  - One hour has 60 minutes.
+  - With two `int` values, `/` drops the decimals and `%` gives what is left over.
+  - The hours are `minutes / 60`. Think about which operator gives the leftover minutes.
+casos:
+- entrada:
+  - '135'
+  salida_esperada: |
+    2
+    15
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - '59'
+  salida_esperada: |
+    0
+    59
+- entrada:
+  - '120'
+  salida_esperada: |
+    2
+    0
+- entrada:
+  - '10000'
+  salida_esperada: |
+    166
+    40
+solucion: |
+  #include <iostream>
+
+  int main() {
+      int minutes;
+      std::cin >> minutes;
+      int hours = minutes / 60;
+      int rest = minutes % 60;
+      std::cout << hours << '\n';
+      std::cout << rest << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  int main() {
+      int minutes;
+      std::cin >> minutes;
+      std::cout << minutes / 60.0 << '\n';
+      std::cout << minutes % 60 << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  int main() {
+      int minutes;
+      std::cin >> minutes;
+      std::cout << minutes / 60 << '\n';
+      std::cout << minutes - 60 << '\n';
+      return 0;
+  }

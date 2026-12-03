@@ -1,0 +1,150 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-08-palindrome
+titulo:
+  es: Palíndromo
+  en: Palindrome
+tema:
+  es: Construir un texto y compararlo con equals
+  en: Building a text and comparing it with equals
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que diga si una palabra es un palíndromo, es decir, si se lee igual de izquierda a derecha que de derecha a izquierda.
+
+    **Entrada:** La primera línea es una palabra sin espacios, con al menos una letra. Puede mezclar mayúsculas y minúsculas.
+
+    **Salida:** Una sola línea: `yes` si es un palíndromo y `no` si no lo es. Mayúsculas y minúsculas cuentan como la misma letra, así que `Ana` es un palíndromo. Una palabra de una sola letra siempre es un palíndromo.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    level
+    ```
+
+    El programa imprime:
+
+    ```
+    yes
+    ```
+  en: |
+    **Goal:** Write a program that says whether a word is a palindrome, that is, whether it reads the same left to right as right to left.
+
+    **Input:** The first line is a word without spaces, with at least one letter. It may mix uppercase and lowercase.
+
+    **Output:** A single line: `yes` if it is a palindrome and `no` if it isn't. Uppercase and lowercase count as the same letter, so `Ana` is a palindrome. A one-letter word is always a palindrome.
+
+    **Example:**
+
+    Input:
+
+    ```
+    level
+    ```
+
+    The program prints:
+
+    ```
+    yes
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read the word and turn it into lowercase
+          // 2. Build the reversed word, walking from the last index to 0
+          // 3. Compare both texts with equals
+          // 4. Print yes or no
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - Pasa la palabra a minúsculas con `toLowerCase()` antes de nada, para que `A` y `a` sean iguales.
+  - Empieza con `String reversed = "";` y en un `for` desde el último índice hasta 0 haz `reversed = reversed + word.charAt(i);`.
+  - Compara con `word.equals(reversed)`. Con `==` siempre saldría `no`, porque `reversed` es otro objeto aunque tenga las mismas letras.
+  en:
+  - Turn the word into lowercase with `toLowerCase()` before anything else, so `A` and `a` are equal.
+  - Start with `String reversed = "";` and in a `for` from the last index down to 0 do `reversed = reversed + word.charAt(i);`.
+  - Compare with `word.equals(reversed)`. With `==` you would always get `no`, because `reversed` is another object even with the same letters.
+casos:
+- entrada:
+  - level
+  salida_esperada: |
+    yes
+- entrada:
+  - Ana
+  salida_esperada: |
+    yes
+- entrada:
+  - java
+  salida_esperada: |
+    no
+- entrada:
+  - x
+  salida_esperada: |
+    yes
+- entrada:
+  - ab
+  salida_esperada: |
+    no
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          String word = in.next().toLowerCase();
+          String reversed = "";
+          for (int i = word.length() - 1; i >= 0; i--) {
+              reversed = reversed + word.charAt(i);
+          }
+          if (word.equals(reversed)) {
+              System.out.println("yes");
+          } else {
+              System.out.println("no");
+          }
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          String word = in.next().toLowerCase();
+          String reversed = "";
+          for (int i = word.length() - 1; i >= 0; i--) {
+              reversed = reversed + word.charAt(i);
+          }
+          if (word == reversed) {
+              System.out.println("yes");
+          } else {
+              System.out.println("no");
+          }
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          String word = in.next();
+          String reversed = "";
+          for (int i = word.length() - 1; i >= 0; i--) {
+              reversed = reversed + word.charAt(i);
+          }
+          if (word.equals(reversed)) {
+              System.out.println("yes");
+          } else {
+              System.out.println("no");
+          }
+      }
+  }

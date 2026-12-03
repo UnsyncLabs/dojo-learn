@@ -1,0 +1,166 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-06-max-three
+titulo:
+  es: El mayor de tres
+  en: Largest of three
+tema:
+  es: reutilizar una función
+  en: reusing a function
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa con una función `maxOf(a, b)` que devuelva el mayor de dos enteros, y úsala para encontrar el mayor de tres.
+
+    **Entrada:** Tres líneas, cada una con un número entero entre -1000 y 1000. Pueden repetirse y pueden ser negativos.
+
+    **Salida:** Una línea con el mayor de los tres. Con `-5`, `-1`, `-9` sale `-1`. Si hay empates, el valor es el mismo: con `4`, `4`, `2` sale `4`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    3
+    9
+    5
+    ```
+
+    Salida:
+    ```
+    9
+    ```
+  en: |
+    **Goal:** Write a program with a function `maxOf(a, b)` that returns the larger of two whole numbers, and use it to find the largest of three.
+
+    **Input:** Three lines, each with a whole number between -1000 and 1000. They may repeat and may be negative.
+
+    **Output:** One line with the largest of the three. With `-5`, `-1`, `-9` it prints `-1`. With ties the value is the same: with `4`, `4`, `2` it prints `4`.
+
+    **Example:**
+
+    Input:
+    ```
+    3
+    9
+    5
+    ```
+
+    Output:
+    ```
+    9
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  int maxOf(int a, int b) {
+      // 1. Return the larger of a and b
+      // Replace the line below
+      return 0;
+  }
+
+  int main() {
+      int a;
+      int b;
+      int c;
+      std::cin >> a >> b >> c;
+      // 2. Use maxOf to get the largest of a, b and c, and print it
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - Dentro de `maxOf`, un `if` compara `a` y `b` y devuelve uno de los dos.
+  - 'Después del `if` puede ir directamente el otro `return`: si el primero se ejecutó, la función ya terminó.'
+  - 'El resultado de una llamada puede ser el argumento de otra: el mayor de `a` y `b`, comparado con `c`.'
+  en:
+  - Inside `maxOf`, an `if` compares `a` and `b` and returns one of them.
+  - 'The other `return` can go right after the `if`: if the first one ran, the function has already ended.'
+  - 'The result of one call can be the argument of another: the larger of `a` and `b`, compared with `c`.'
+casos:
+- entrada:
+  - '3'
+  - '9'
+  - '5'
+  salida_esperada: |
+    9
+- entrada:
+  - '-5'
+  - '-1'
+  - '-9'
+  salida_esperada: |
+    -1
+- entrada:
+  - '4'
+  - '4'
+  - '2'
+  salida_esperada: |
+    4
+- entrada:
+  - '1'
+  - '2'
+  - '8'
+  salida_esperada: |
+    8
+- entrada:
+  - '7'
+  - '0'
+  - '0'
+  salida_esperada: |
+    7
+solucion: |
+  #include <iostream>
+
+  int maxOf(int a, int b) {
+      if (a > b) {
+          return a;
+      }
+      return b;
+  }
+
+  int main() {
+      int a;
+      int b;
+      int c;
+      std::cin >> a >> b >> c;
+      std::cout << maxOf(maxOf(a, b), c) << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  int maxOf(int a, int b) {
+      if (a < b) {
+          return a;
+      }
+      return b;
+  }
+
+  int main() {
+      int a;
+      int b;
+      int c;
+      std::cin >> a >> b >> c;
+      std::cout << maxOf(maxOf(a, b), c) << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  int maxOf(int a, int b) {
+      if (a > b) {
+          return a;
+      }
+      return b;
+  }
+
+  int main() {
+      int a;
+      int b;
+      int c;
+      std::cin >> a >> b >> c;
+      std::cout << maxOf(a, b) << '\n';
+      return 0;
+  }

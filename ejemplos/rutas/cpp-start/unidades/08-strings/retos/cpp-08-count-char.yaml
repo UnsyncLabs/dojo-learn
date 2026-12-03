@@ -1,0 +1,149 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-08-count-char
+titulo:
+  es: Contar una letra
+  en: Count a letter
+tema:
+  es: recorrer un texto
+  en: walking through a text
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que cuente cuántas veces aparece un carácter dentro de una frase.
+
+    **Entrada:** La primera línea es una frase, que puede tener espacios. La segunda línea es un solo carácter, que no es un espacio.
+
+    **Salida:** Una línea con cuántas veces aparece ese carácter en la frase. Mayúsculas y minúsculas son distintas: `A` no cuenta como `a`. Si no aparece, imprime `0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    hello world
+    o
+    ```
+
+    Salida:
+    ```
+    2
+    ```
+  en: |
+    **Goal:** Write a program that counts how many times a character appears in a sentence.
+
+    **Input:** The first line is a sentence, which may contain spaces. The second line is a single character, which is not a space.
+
+    **Output:** One line with how many times that character appears in the sentence. Upper and lower case are different: `A` does not count as `a`. If it doesn't appear, print `0`.
+
+    **Example:**
+
+    Input:
+    ```
+    hello world
+    o
+    ```
+
+    Output:
+    ```
+    2
+    ```
+codigo_inicial: |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      std::string text;
+      // 1. Read the whole first line into text (it may have spaces)
+      char target;
+      // 2. Read the character into target
+      // 3. Count how many characters of text are equal to target, then print the count
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - 'La frase tiene espacios: `std::cin >> text` solo leería la primera palabra. Usa `std::getline`.'
+  - Después de `getline`, el carácter se lee con `std::cin >> target`.
+  - Recorre todos los caracteres, desde el índice 0, y compara cada uno con `target` usando `==`.
+  en:
+  - 'The sentence has spaces: `std::cin >> text` would only read the first word. Use `std::getline`.'
+  - After `getline`, read the character with `std::cin >> target`.
+  - Go through every character, from index 0, and compare each one with `target` using `==`.
+casos:
+- entrada:
+  - hello world
+  - o
+  salida_esperada: |
+    2
+- entrada:
+  - aardvark
+  - a
+  salida_esperada: |
+    3
+- entrada:
+  - Dojo is fun
+  - z
+  salida_esperada: |
+    0
+- entrada:
+  - Ana and ANA
+  - A
+  salida_esperada: |
+    3
+solucion: |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      std::string text;
+      std::getline(std::cin, text);
+      char target;
+      std::cin >> target;
+      int count = 0;
+      for (int i = 0; i < text.size(); i++) {
+          if (text[i] == target) {
+              count++;
+          }
+      }
+      std::cout << count << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      std::string text;
+      std::cin >> text;
+      char target;
+      std::cin >> target;
+      int count = 0;
+      for (int i = 0; i < text.size(); i++) {
+          if (text[i] == target) {
+              count++;
+          }
+      }
+      std::cout << count << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      std::string text;
+      std::getline(std::cin, text);
+      char target;
+      std::cin >> target;
+      int count = 0;
+      for (int i = 1; i < text.size(); i++) {
+          if (text[i] == target) {
+              count++;
+          }
+      }
+      std::cout << count << '\n';
+      return 0;
+  }

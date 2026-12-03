@@ -1,0 +1,145 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-10-double-it
+titulo:
+  es: 'El doble, si se puede'
+  en: 'Double it, if you can'
+tema:
+  es: 'parseInt con try y catch'
+  en: 'parseInt with try and catch'
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea un texto y, si es un número entero, imprima su doble.
+
+    **Entrada:** La primera línea es un texto sin espacios. Puede ser un número entero, como `21` o `-5`, o cualquier otra cosa, como `abc` o `3.5`.
+
+    **Salida:** Una sola línea:
+    - Si el texto es un número entero, su doble.
+    - Si no lo es, las palabras `not a number`. Un número con decimales, como `3.5`, no es entero, así que también imprime `not a number`.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    21
+    ```
+
+    El programa imprime:
+
+    ```
+    42
+    ```
+  en: |
+    **Goal:** Write a program that reads a text and, if it is a whole number, prints its double.
+
+    **Input:** The first line is a text without spaces. It may be a whole number, like `21` or `-5`, or anything else, like `abc` or `3.5`.
+
+    **Output:** A single line:
+    - If the text is a whole number, its double.
+    - If it isn't, the words `not a number`. A number with decimals, like `3.5`, is not whole, so it also prints `not a number`.
+
+    **Example:**
+
+    Input:
+
+    ```
+    21
+    ```
+
+    The program prints:
+
+    ```
+    42
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read the whole line as text
+          // 2. Inside try: convert it with Integer.parseInt and print the double
+          // 3. In catch (NumberFormatException e): print not a number
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - 'Lee la línea con `in.nextLine()`. No uses `nextInt()`: con `abc` el programa se caería antes de que puedas hacer nada.'
+  - 'Pon `Integer.parseInt(line)` y el `println` del doble dentro del `try`.'
+  - 'Si imprimes el doble después del bloque `try`/`catch`, también saldrá cuando el texto no era un número. Déjalo dentro del `try`.'
+  en:
+  - 'Read the line with `in.nextLine()`. Don''t use `nextInt()`: with `abc` the program would crash before you can do anything.'
+  - 'Put `Integer.parseInt(line)` and the `println` of the double inside the `try`.'
+  - 'If you print the double after the `try`/`catch` block, it will also come out when the text was not a number. Keep it inside the `try`.'
+casos:
+- entrada:
+  - '21'
+  salida_esperada: |
+    42
+- entrada:
+  - 'abc'
+  salida_esperada: |
+    not a number
+- entrada:
+  - '-5'
+  salida_esperada: |
+    -10
+- entrada:
+  - '3.5'
+  salida_esperada: |
+    not a number
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          String line = in.nextLine().trim();
+          try {
+              int n = Integer.parseInt(line);
+              System.out.println(n * 2);
+          } catch (NumberFormatException e) {
+              System.out.println("not a number");
+          }
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          String line = in.nextLine().trim();
+          int n = 0;
+          try {
+              n = Integer.parseInt(line);
+          } catch (NumberFormatException e) {
+              System.out.println("not a number");
+          }
+          System.out.println(n * 2);
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          String line = in.nextLine().trim();
+          try {
+              double n = Double.parseDouble(line);
+              System.out.println(n * 2);
+          } catch (NumberFormatException e) {
+              System.out.println("not a number");
+          }
+      }
+  }

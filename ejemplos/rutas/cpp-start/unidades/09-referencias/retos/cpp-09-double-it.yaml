@@ -1,0 +1,133 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-09-double-it
+titulo:
+  es: Duplica el original
+  en: Double the original
+tema:
+  es: parámetro por referencia
+  en: reference parameter
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que complete la función `doubleIt`, que multiplica por 2 la variable que recibe, de forma que el cambio se vea fuera de la función.
+
+    **Entrada:** Una línea con un número entero entre -10000 y 10000. El `main` del código inicial ya lo lee, llama a `doubleIt(n)` y luego imprime `n`.
+
+    **Salida:** Una línea con el doble del número. Con `0` sale `0`; con `-3` sale `-6`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    21
+    ```
+
+    Salida:
+    ```
+    42
+    ```
+  en: |
+    **Goal:** Write a program that completes the function `doubleIt`, which multiplies the variable it receives by 2, so that the change is visible outside the function.
+
+    **Input:** One line with a whole number between -10000 and 10000. The `main` in the starter code already reads it, calls `doubleIt(n)` and then prints `n`.
+
+    **Output:** One line with twice the number. With `0` it prints `0`; with `-3` it prints `-6`.
+
+    **Example:**
+
+    Input:
+    ```
+    21
+    ```
+
+    Output:
+    ```
+    42
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  void doubleIt(int& n) {
+      // 1. Multiply n by 2 (n is a reference to the caller's variable)
+      // Write your code below
+  }
+
+  int main() {
+      // 2. Already done: read n, double it and print it
+      int n;
+      std::cin >> n;
+      doubleIt(n);
+      std::cout << n << '\n';
+      return 0;
+  }
+pistas:
+  es:
+  - 'La función no devuelve nada (`void`): tiene que cambiar `n` directamente.'
+  - El `&` de `int& n` hace que `n` sea la misma variable que la de `main`.
+  - 'Basta una asignación: `n` pasa a valer `n` por 2. No quites el `&`.'
+  en:
+  - 'The function returns nothing (`void`): it has to change `n` directly.'
+  - The `&` in `int& n` makes `n` the same variable as the one in `main`.
+  - 'One assignment is enough: `n` becomes `n` times 2. Don''t remove the `&`.'
+casos:
+- entrada:
+  - '21'
+  salida_esperada: |
+    42
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '-3'
+  salida_esperada: |
+    -6
+- entrada:
+  - '10000'
+  salida_esperada: |
+    20000
+solucion: |
+  #include <iostream>
+
+  void doubleIt(int& n) {
+      n = n * 2;
+  }
+
+  int main() {
+      int n;
+      std::cin >> n;
+      doubleIt(n);
+      std::cout << n << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  void doubleIt(int n) {
+      n = n * 2;
+  }
+
+  int main() {
+      int n;
+      std::cin >> n;
+      doubleIt(n);
+      std::cout << n << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  void doubleIt(int& n) {
+      n = n + 2;
+  }
+
+  int main() {
+      int n;
+      std::cin >> n;
+      doubleIt(n);
+      std::cout << n << '\n';
+      return 0;
+  }

@@ -1,0 +1,159 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+id: java-12-letters
+titulo:
+  es: 'Paso 1: nota en letras'
+  en: 'Step 1: letter grades'
+tema:
+  es: decisiones
+  en: decisions
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que convierta una nota en una letra.
+
+    **Entrada:** Una línea con una nota entera de 0 a 100.
+
+    **Salida:** Imprime una sola letra. Usa `A` para 90 a 100, `B` para 75 a 89, `C` para 50 a 74 y `F` para 0 a 49.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    90
+    ```
+
+    Salida:
+    ```
+    A
+    ```
+  en: |
+    **Goal:** Write a program that turns a score into a letter.
+
+    **Input:** One line with a whole-number score from 0 to 100.
+
+    **Output:** Print a single letter. Use `A` for 90 to 100, `B` for 75 to 89, `C` for 50 to 74, and `F` for 0 to 49.
+
+    **Example:**
+
+    Input:
+    ```
+    90
+    ```
+
+    Output:
+    ```
+    A
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          // 1. Read the score
+          // 2. Choose the letter for its range
+          // 3. Print the letter
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - Busca primero los límites que separan las cuatro letras.
+  - Una cadena de condiciones puede revisar los límites de mayor a menor.
+  - Prueba tu condición con 90 y con 89. Solo la primera nota debe dar `A`.
+  en:
+  - Find the boundaries between the four letters first.
+  - A chain of conditions can check boundaries from highest to lowest.
+  - Try your condition with 90 and 89. Only the first score should give `A`.
+casos:
+- entrada:
+  - '90'
+  salida_esperada: |
+    A
+- entrada:
+  - '75'
+  salida_esperada: |
+    B
+- entrada:
+  - '50'
+  salida_esperada: |
+    C
+- entrada:
+  - '49'
+  salida_esperada: |
+    F
+- entrada:
+  - '100'
+  salida_esperada: |
+    A
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      static char letterFor(int score) {
+          if (score >= 90) {
+              return 'A';
+          }
+          if (score >= 75) {
+              return 'B';
+          }
+          if (score >= 50) {
+              return 'C';
+          }
+          return 'F';
+      }
+
+      public static void main(String[] args) {
+          Scanner input = new Scanner(System.in);
+          int score = input.nextInt();
+          System.out.println(letterFor(score));
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      static char letterFor(int score) {
+          if (score > 90) {
+              return 'A';
+          }
+          if (score > 75) {
+              return 'B';
+          }
+          if (score > 50) {
+              return 'C';
+          }
+          return 'F';
+      }
+
+      public static void main(String[] args) {
+          Scanner input = new Scanner(System.in);
+          int score = input.nextInt();
+          System.out.println(letterFor(score));
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      static char letterFor(int score) {
+          if (score >= 90) {
+              return 'A';
+          }
+          if (score >= 70) {
+              return 'B';
+          }
+          if (score >= 49) {
+              return 'C';
+          }
+          return 'F';
+      }
+
+      public static void main(String[] args) {
+          Scanner input = new Scanner(System.in);
+          int score = input.nextInt();
+          System.out.println(letterFor(score));
+      }
+  }

@@ -1,0 +1,142 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+id: java-12-average
+titulo:
+  es: 'Paso 2: media de un estudiante'
+  en: 'Step 2: one student''s average'
+tema:
+  es: media entera
+  en: whole-number average
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que calcule la media de las notas de un estudiante.
+
+    **Entrada:** La primera línea tiene el número de exámenes, de 1 a 30. Cada línea siguiente contiene una nota entera de 0 a 100.
+
+    **Salida:** Imprime la suma de las notas dividida entre el número de exámenes, descartando la parte decimal.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    3
+    90
+    80
+    70
+    ```
+
+    Salida:
+    ```
+    80
+    ```
+  en: |
+    **Goal:** Write a program that computes the average of one student's scores.
+
+    **Input:** The first line contains the number of exams, from 1 to 30. Each following line contains a whole-number score from 0 to 100.
+
+    **Output:** Print the sum of the scores divided by the number of exams, dropping the fractional part.
+
+    **Example:**
+
+    Input:
+    ```
+    3
+    90
+    80
+    70
+    ```
+
+    Output:
+    ```
+    80
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          // 1. Read the exam count
+          // 2. Add each score to a running sum
+          // 3. Print the whole-number average
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - Lee el total de exámenes antes de entrar al bucle.
+  - Usa un acumulador que empiece en cero y suma una nota por vuelta.
+  - Divide al acabar el bucle. Conserva ambos valores como enteros para descartar los decimales.
+  en:
+  - Read the exam count before entering the loop.
+  - Start an accumulator at zero and add one score on each pass.
+  - Divide after the loop. Keep both values as integers to drop the fractional part.
+casos:
+- entrada:
+  - '3'
+  - '90'
+  - '80'
+  - '70'
+  salida_esperada: |
+    80
+- entrada:
+  - '1'
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '2'
+  - '89'
+  - '90'
+  salida_esperada: |
+    89
+- entrada:
+  - '2'
+  - '0'
+  - '100'
+  salida_esperada: |
+    50
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner input = new Scanner(System.in);
+          int exams = input.nextInt();
+          int sum = 0;
+          for (int i = 0; i < exams; i++) {
+              sum += input.nextInt();
+          }
+          System.out.println(sum / exams);
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner input = new Scanner(System.in);
+          int exams = input.nextInt();
+          int sum = 0;
+          for (int i = 0; i < exams; i++) {
+              sum = input.nextInt();
+          }
+          System.out.println(sum / exams);
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner input = new Scanner(System.in);
+          int exams = input.nextInt();
+          int sum = 0;
+          for (int i = 0; i < exams; i++) {
+              sum += input.nextInt();
+          }
+          System.out.println(Math.round((double) sum / exams));
+      }
+  }

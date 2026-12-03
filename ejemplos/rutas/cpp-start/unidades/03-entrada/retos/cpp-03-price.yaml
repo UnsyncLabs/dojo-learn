@@ -1,0 +1,122 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-03-price
+titulo:
+  es: Precio por cantidad
+  en: Price times quantity
+tema:
+  es: leer double e int
+  en: reading double and int
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que calcule cuánto cuesta comprar varias unidades de un producto.
+
+    **Entrada:** La primera línea es un número con decimales: el precio de una unidad, como `2.5`. La segunda es un número entero de 0 a 100: la cantidad.
+
+    **Salida:** Una línea con precio por cantidad, impreso directamente con `std::cout` (por ejemplo `10` o `3.75`). Si la cantidad es 0, imprime `0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    2.5
+    4
+    ```
+
+    Salida:
+    ```
+    10
+    ```
+  en: |
+    **Goal:** Write a program that calculates how much several units of a product cost.
+
+    **Input:** The first line is a number with decimals: the price of one unit, like `2.5`. The second is a whole number from 0 to 100: the quantity.
+
+    **Output:** One line with price times quantity, printed directly with `std::cout` (for example `10` or `3.75`). If the quantity is 0, print `0`.
+
+    **Example:**
+
+    Input:
+    ```
+    2.5
+    4
+    ```
+
+    Output:
+    ```
+    10
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  int main() {
+      // 1. Declare a variable for the price and one for the quantity
+      // 2. Read both
+      // 3. Print price times quantity
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - 'Elige el tipo de cada variable según el dato: ¿lleva decimales o no?'
+  - '`std::cin >>` lee según el tipo de la variable. En un `int`, `2.5` se corta.'
+  - El precio va en un `double` y la cantidad en un `int`. Multiplícalos al imprimir.
+  en:
+  - 'Pick each variable''s type from the data: does it have decimals or not?'
+  - '`std::cin >>` reads according to the variable''s type. Into an `int`, `2.5` gets cut.'
+  - The price goes in a `double` and the quantity in an `int`. Multiply them when you print.
+casos:
+- entrada:
+  - '2.5'
+  - '4'
+  salida_esperada: |
+    10
+- entrada:
+  - '1.25'
+  - '3'
+  salida_esperada: |
+    3.75
+- entrada:
+  - '9.99'
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '0.5'
+  - '7'
+  salida_esperada: |
+    3.5
+solucion: |
+  #include <iostream>
+
+  int main() {
+      double price;
+      int quantity;
+      std::cin >> price >> quantity;
+      std::cout << price * quantity << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  int main() {
+      int price;
+      int quantity;
+      std::cin >> price >> quantity;
+      std::cout << price * quantity << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  int main() {
+      double price;
+      int quantity;
+      std::cin >> price >> quantity;
+      std::cout << static_cast<int>(price) * quantity << '\n';
+      return 0;
+  }

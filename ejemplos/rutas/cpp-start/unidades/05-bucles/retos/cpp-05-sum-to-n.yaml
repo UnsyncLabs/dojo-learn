@@ -1,0 +1,131 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-05-sum-to-n
+titulo:
+  es: Suma hasta n
+  en: Sum up to n
+tema:
+  es: acumulador
+  en: accumulator
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que sume todos los enteros desde 1 hasta un número dado.
+
+    **Entrada:** Una línea con un número entero n de 0 a 10000.
+
+    **Salida:** Una línea con 1 + 2 + ... + n. Si n es 0, la suma está vacía e imprimes `0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    4
+    ```
+
+    Salida:
+    ```
+    10
+    ```
+  en: |
+    **Goal:** Write a program that adds up all whole numbers from 1 to a given number.
+
+    **Input:** One line with a whole number n from 0 to 10000.
+
+    **Output:** One line with 1 + 2 + ... + n. If n is 0, the sum is empty and you print `0`.
+
+    **Example:**
+
+    Input:
+    ```
+    4
+    ```
+
+    Output:
+    ```
+    10
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      // 1. Create the accumulator total, starting at 0
+      // 2. Loop from 1 to n, adding each number
+      // 3. Print total after the loop
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - Necesitas una variable que empiece en 0 antes del bucle y que vaya creciendo.
+  - 'En cada vuelta suma el número actual a lo que ya llevabas: `total += i`.'
+  - 'Comprueba que la última vuelta usa `n` incluido: con `n = 4` la suma es 10.'
+  en:
+  - You need a variable that starts at 0 before the loop and keeps growing.
+  - 'On each pass add the current number to what you already had: `total += i`.'
+  - 'Check that the last pass includes `n` itself: with `n = 4` the sum is 10.'
+casos:
+- entrada:
+  - '4'
+  salida_esperada: |
+    10
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '1'
+  salida_esperada: |
+    1
+- entrada:
+  - '100'
+  salida_esperada: |
+    5050
+- entrada:
+  - '10000'
+  salida_esperada: |
+    50005000
+solucion: |
+  #include <iostream>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      int total = 0;
+      for (int i = 1; i <= n; i++) {
+          total += i;
+      }
+      std::cout << total << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      int total = 0;
+      for (int i = 1; i < n; i++) {
+          total += i;
+      }
+      std::cout << total << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      int total = 0;
+      for (int i = 1; i <= n; i++) {
+          total = i;
+      }
+      std::cout << total << '\n';
+      return 0;
+  }

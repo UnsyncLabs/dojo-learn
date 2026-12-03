@@ -1,0 +1,148 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-09-swap
+titulo:
+  es: Intercambio
+  en: Swap
+tema:
+  es: dos parámetros por referencia
+  en: two reference parameters
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa con una función `swapValues(a, b)` que intercambie los valores de dos variables enteras.
+
+    **Entrada:** Dos líneas, cada una con un número entero. El `main` del código inicial ya los lee en `a` y `b`, llama a `swapValues(a, b)` e imprime `a` y `b`.
+
+    **Salida:** Una línea con los dos números intercambiados, separados por un espacio: primero el que llegó en la segunda línea. Si son iguales, salen igual.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    3
+    8
+    ```
+
+    Salida:
+    ```
+    8 3
+    ```
+  en: |
+    **Goal:** Write a program with a function `swapValues(a, b)` that swaps the values of two whole-number variables.
+
+    **Input:** Two lines, each with a whole number. The `main` in the starter code already reads them into `a` and `b`, calls `swapValues(a, b)` and prints `a` and `b`.
+
+    **Output:** One line with the two numbers swapped, separated by a space: first the one that arrived on the second line. If they are equal, they come out the same.
+
+    **Example:**
+
+    Input:
+    ```
+    3
+    8
+    ```
+
+    Output:
+    ```
+    8 3
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  void swapValues(int& a, int& b) {
+      // 1. Swap a and b. You will need a third variable
+      // Write your code below
+  }
+
+  int main() {
+      // 2. Already done: read, swap and print
+      int a;
+      int b;
+      std::cin >> a >> b;
+      swapValues(a, b);
+      std::cout << a << " " << b << '\n';
+      return 0;
+  }
+pistas:
+  es:
+  - Si haces `a = b;` primero, el valor antiguo de `a` se pierde.
+  - Guarda una copia de `a` en una variable auxiliar, por ejemplo `int old = a;`.
+  - 'Después: `a` toma el valor de `b`, y `b` toma el valor guardado. Los dos parámetros llevan `&`.'
+  en:
+  - If you do `a = b;` first, the old value of `a` is lost.
+  - Keep a copy of `a` in a helper variable, for example `int old = a;`.
+  - 'Then: `a` takes the value of `b`, and `b` takes the saved value. Both parameters have `&`.'
+casos:
+- entrada:
+  - '3'
+  - '8'
+  salida_esperada: |
+    8 3
+- entrada:
+  - '5'
+  - '5'
+  salida_esperada: |
+    5 5
+- entrada:
+  - '-1'
+  - '0'
+  salida_esperada: |
+    0 -1
+- entrada:
+  - '100'
+  - '-100'
+  salida_esperada: |
+    -100 100
+solucion: |
+  #include <iostream>
+
+  void swapValues(int& a, int& b) {
+      int old = a;
+      a = b;
+      b = old;
+  }
+
+  int main() {
+      int a;
+      int b;
+      std::cin >> a >> b;
+      swapValues(a, b);
+      std::cout << a << " " << b << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  void swapValues(int& a, int& b) {
+      a = b;
+      b = a;
+  }
+
+  int main() {
+      int a;
+      int b;
+      std::cin >> a >> b;
+      swapValues(a, b);
+      std::cout << a << " " << b << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  void swapValues(int a, int b) {
+      int old = a;
+      a = b;
+      b = old;
+  }
+
+  int main() {
+      int a;
+      int b;
+      std::cin >> a >> b;
+      swapValues(a, b);
+      std::cout << a << " " << b << '\n';
+      return 0;
+  }

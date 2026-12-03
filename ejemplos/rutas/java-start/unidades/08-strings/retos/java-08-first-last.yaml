@@ -1,0 +1,144 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-08-first-last
+titulo:
+  es: Primera y última letra
+  en: First and last letter
+tema:
+  es: length y charAt
+  en: length and charAt
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea una palabra e imprima su primera letra, su última letra y su longitud.
+
+    **Entrada:** La primera línea es una palabra sin espacios, con al menos una letra.
+
+    **Salida:** Tres líneas:
+    1. La primera letra.
+    2. La última letra.
+    3. Cuántas letras tiene la palabra.
+
+    Con `hello` imprime `h`, `o` y `5`. Si la palabra tiene una sola letra, como `x`, esa letra es la primera y la última: imprime `x`, `x` y `1`.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    Java
+    ```
+
+    El programa imprime:
+
+    ```
+    J
+    a
+    4
+    ```
+  en: |
+    **Goal:** Write a program that reads a word and prints its first letter, its last letter and its length.
+
+    **Input:** The first line is a word without spaces, with at least one letter.
+
+    **Output:** Three lines:
+    1. The first letter.
+    2. The last letter.
+    3. How many letters the word has.
+
+    With `hello` it prints `h`, `o` and `5`. If the word has a single letter, like `x`, that letter is both first and last: print `x`, `x` and `1`.
+
+    **Example:**
+
+    Input:
+
+    ```
+    Java
+    ```
+
+    The program prints:
+
+    ```
+    J
+    a
+    4
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read the word
+          // 2. Print the character at the first index
+          // 3. Print the character at the last index
+          // 4. Print the length
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - '`charAt(i)` te da la letra del índice `i`. ¿Cuál es el primer índice?'
+  - El primer índice es `0`, no `1`.
+  - El último índice es `word.length() - 1`. La longitud es `word.length()` sin restar nada.
+  en:
+  - '`charAt(i)` gives you the letter at index `i`. What is the first index?'
+  - The first index is `0`, not `1`.
+  - The last index is `word.length() - 1`. The length is `word.length()` with nothing subtracted.
+casos:
+- entrada:
+  - Java
+  salida_esperada: |
+    J
+    a
+    4
+- entrada:
+  - x
+  salida_esperada: |
+    x
+    x
+    1
+- entrada:
+  - hello
+  salida_esperada: |
+    h
+    o
+    5
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          String word = in.next();
+          System.out.println(word.charAt(0));
+          System.out.println(word.charAt(word.length() - 1));
+          System.out.println(word.length());
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          String word = in.next();
+          System.out.println(word.charAt(0));
+          System.out.println(word.charAt(word.length() - 1));
+          System.out.println(word.length() - 1);
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          String word = in.next();
+          System.out.println(word.substring(0, 1));
+          System.out.println(word.substring(word.length() - 2, word.length() - 1));
+          System.out.println(word.length());
+      }
+  }

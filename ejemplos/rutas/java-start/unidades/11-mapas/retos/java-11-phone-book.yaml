@@ -1,0 +1,183 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-11-phone-book
+titulo:
+  es: 'Agenda de teléfonos'
+  en: 'Phone book'
+tema:
+  es: 'put, get y containsKey'
+  en: 'put, get and containsKey'
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que guarde nombres con su teléfono en un `HashMap` y luego busque uno.
+
+    **Entrada:**
+    1. La primera línea es un número entero N (0 o más).
+    2. Luego hay N líneas, cada una con un nombre y un teléfono separados por un espacio, por ejemplo `Ana 555-1234`. Ninguno tiene espacios dentro.
+    3. La última línea es el nombre que hay que buscar.
+
+    Si un nombre aparece dos veces, vale el último teléfono que llegó.
+
+    **Salida:** Una sola línea: el teléfono del nombre buscado, o `not found` si ese nombre no está (también si N es 0).
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    2
+    Ana 555-1234
+    Leo 555-9876
+    Leo
+    ```
+
+    El programa imprime:
+
+    ```
+    555-9876
+    ```
+  en: |
+    **Goal:** Write a program that stores names with their phone number in a `HashMap` and then looks one up.
+
+    **Input:**
+    1. The first line is a whole number N (0 or more).
+    2. Then there are N lines, each with a name and a phone number separated by a space, for example `Ana 555-1234`. Neither has spaces inside.
+    3. The last line is the name to look up.
+
+    If a name appears twice, the last phone number that arrived counts.
+
+    **Output:** A single line: the phone number of the searched name, or `not found` if that name isn't there (also if N is 0).
+
+    **Example:**
+
+    Input:
+
+    ```
+    2
+    Ana 555-1234
+    Leo 555-9876
+    Leo
+    ```
+
+    The program prints:
+
+    ```
+    555-9876
+    ```
+codigo_inicial: |
+  import java.util.HashMap;
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          HashMap<String, String> phones = new HashMap<>();
+          // 1. Read N, then each name and number with in.next(), and put them in the map
+          // 2. Read the name to look up
+          // 3. If the map contains it, print its number; otherwise print not found
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - 'El teléfono tiene guiones, así que guárdalo como `String`: `HashMap<String, String>`.'
+  - '`put` con una clave que ya existe reemplaza el valor viejo, que es justo lo que pide el enunciado.'
+  - 'Si el nombre no está, `get` devuelve `null` y `println` imprimiría `null`. Comprueba antes con `containsKey`.'
+  en:
+  - 'The phone number has dashes, so store it as a `String`: `HashMap<String, String>`.'
+  - '`put` with a key that already exists replaces the old value, which is just what the statement asks for.'
+  - 'If the name isn''t there, `get` returns `null` and `println` would print `null`. Check first with `containsKey`.'
+casos:
+- entrada:
+  - '2'
+  - 'Ana 555-1234'
+  - 'Leo 555-9876'
+  - 'Leo'
+  salida_esperada: |
+    555-9876
+- entrada:
+  - '1'
+  - 'Ana 555-1234'
+  - 'Bob'
+  salida_esperada: |
+    not found
+- entrada:
+  - '0'
+  - 'Ana'
+  salida_esperada: |
+    not found
+- entrada:
+  - '3'
+  - 'Ana 555-1111'
+  - 'Leo 555-2222'
+  - 'Ana 555-3333'
+  - 'Ana'
+  salida_esperada: |
+    555-3333
+solucion: |
+  import java.util.HashMap;
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          HashMap<String, String> phones = new HashMap<>();
+          int n = in.nextInt();
+          for (int i = 0; i < n; i++) {
+              String name = in.next();
+              String number = in.next();
+              phones.put(name, number);
+          }
+          String query = in.next();
+          if (phones.containsKey(query)) {
+              System.out.println(phones.get(query));
+          } else {
+              System.out.println("not found");
+          }
+      }
+  }
+trampas:
+- |
+  import java.util.HashMap;
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          HashMap<String, String> phones = new HashMap<>();
+          int n = in.nextInt();
+          for (int i = 0; i < n; i++) {
+              String name = in.next();
+              String number = in.next();
+              if (!phones.containsKey(name)) {
+                  phones.put(name, number);
+              }
+          }
+          String query = in.next();
+          if (phones.containsKey(query)) {
+              System.out.println(phones.get(query));
+          } else {
+              System.out.println("not found");
+          }
+      }
+  }
+- |
+  import java.util.HashMap;
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          HashMap<String, String> phones = new HashMap<>();
+          int n = in.nextInt();
+          for (int i = 0; i < n; i++) {
+              String name = in.next();
+              String number = in.next();
+              phones.put(name, number);
+          }
+          String query = in.next();
+          System.out.println(phones.get(query));
+      }
+  }

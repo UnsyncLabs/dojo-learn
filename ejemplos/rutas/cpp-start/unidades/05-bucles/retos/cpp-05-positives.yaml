@@ -1,0 +1,178 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-05-positives
+titulo:
+  es: Cuántos positivos
+  en: How many positives
+tema:
+  es: contador y acumulador juntos
+  en: counter and accumulator together
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea una lista de números, cuente cuántos son positivos y sume todos.
+
+    **Entrada:** La primera línea es un número entero n de 0 a 100: cuántos números vienen. Después llegan n líneas, cada una con un entero que puede ser negativo o 0.
+
+    **Salida:** Dos líneas. La primera es cuántos números son mayores que 0 (el 0 no es positivo). La segunda es la suma de **todos** los números, positivos o no. Si n es 0, imprime `0` y `0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    4
+    5
+    -2
+    0
+    3
+    ```
+
+    Salida:
+    ```
+    2
+    6
+    ```
+  en: |
+    **Goal:** Write a program that reads a list of numbers, counts how many are positive and adds them all up.
+
+    **Input:** The first line is a whole number n from 0 to 100: how many numbers follow. Then n lines arrive, each with a whole number that may be negative or 0.
+
+    **Output:** Two lines. The first is how many numbers are greater than 0 (0 is not positive). The second is the sum of **all** the numbers, positive or not. If n is 0, print `0` and `0`.
+
+    **Example:**
+
+    Input:
+    ```
+    4
+    5
+    -2
+    0
+    3
+    ```
+
+    Output:
+    ```
+    2
+    6
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      // 1. Create a counter and an accumulator, both at 0
+      // 2. Repeat n times: read a value
+      // 3. Count it if it is positive, and always add it to the total
+      // 4. Print the counter, then the total
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - Usa `for (int i = 0; i < n; i++)` y lee un valor dentro de cada vuelta.
+  - El contador solo sube dentro de un `if`; la suma va fuera de ese `if`.
+  - '"Mayor que 0" es `> 0`. Con `>= 0`, los ceros se contarían como positivos.'
+  en:
+  - Use `for (int i = 0; i < n; i++)` and read one value inside each pass.
+  - The counter only goes up inside an `if`; the sum goes outside that `if`.
+  - '"Greater than 0" is `> 0`. With `>= 0`, zeros would be counted as positive.'
+casos:
+- entrada:
+  - '4'
+  - '5'
+  - '-2'
+  - '0'
+  - '3'
+  salida_esperada: |
+    2
+    6
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - '3'
+  - '-1'
+  - '-2'
+  - '-3'
+  salida_esperada: |
+    0
+    -6
+- entrada:
+  - '2'
+  - '0'
+  - '0'
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - '1'
+  - '7'
+  salida_esperada: |
+    1
+    7
+solucion: |
+  #include <iostream>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      int positives = 0;
+      int total = 0;
+      for (int i = 0; i < n; i++) {
+          int value;
+          std::cin >> value;
+          if (value > 0) {
+              positives++;
+          }
+          total += value;
+      }
+      std::cout << positives << '\n';
+      std::cout << total << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      int positives = 0;
+      int total = 0;
+      for (int i = 0; i < n; i++) {
+          int value;
+          std::cin >> value;
+          if (value >= 0) {
+              positives++;
+          }
+          total += value;
+      }
+      std::cout << positives << '\n';
+      std::cout << total << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      int positives = 0;
+      int total = 0;
+      for (int i = 0; i < n; i++) {
+          int value;
+          std::cin >> value;
+          if (value > 0) {
+              positives++;
+              total += value;
+          }
+      }
+      std::cout << positives << '\n';
+      std::cout << total << '\n';
+      return 0;
+  }

@@ -1,0 +1,184 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-10-rectangle
+titulo:
+  es: Área y perímetro
+  en: Area and perimeter
+tema:
+  es: funciones miembro
+  en: member functions
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que complete las funciones miembro `area` y `perimeter` del struct `Rectangle`.
+
+    **Entrada:** Dos líneas: el ancho y el alto, enteros de 0 a 1000. El `main` del código inicial ya los lee en `r.width` y `r.height` e imprime `r.area()` y `r.perimeter()`.
+
+    **Salida:** Dos líneas: el área (ancho por alto) y el perímetro (la suma de los cuatro lados). Con ancho `0` y alto `5` salen `0` y `10`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    3
+    4
+    ```
+
+    Salida:
+    ```
+    12
+    14
+    ```
+  en: |
+    **Goal:** Write a program that completes the member functions `area` and `perimeter` of the struct `Rectangle`.
+
+    **Input:** Two lines: the width and the height, whole numbers from 0 to 1000. The `main` in the starter code already reads them into `r.width` and `r.height` and prints `r.area()` and `r.perimeter()`.
+
+    **Output:** Two lines: the area (width times height) and the perimeter (the sum of the four sides). With width `0` and height `5` it prints `0` and `10`.
+
+    **Example:**
+
+    Input:
+    ```
+    3
+    4
+    ```
+
+    Output:
+    ```
+    12
+    14
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  struct Rectangle {
+      int width;
+      int height;
+
+      int area() const {
+          // 1. Return width times height
+          // Replace the line below
+          return 0;
+      }
+
+      int perimeter() const {
+          // 2. Return the sum of the four sides
+          // Replace the line below
+          return 0;
+      }
+  };
+
+  int main() {
+      // 3. Already done: read the sides and print area and perimeter
+      Rectangle r;
+      std::cin >> r.width >> r.height;
+      std::cout << r.area() << '\n';
+      std::cout << r.perimeter() << '\n';
+      return 0;
+  }
+pistas:
+  es:
+  - Dentro de una función miembro puedes usar `width` y `height` directamente, sin punto.
+  - Un rectángulo tiene dos lados de ancho y dos de alto.
+  - El perímetro es `2 * width + 2 * height`. Cuidado con el orden de las operaciones si lo escribes de otra forma.
+  en:
+  - Inside a member function you can use `width` and `height` directly, without a dot.
+  - A rectangle has two sides as long as the width and two as long as the height.
+  - The perimeter is `2 * width + 2 * height`. Watch the order of operations if you write it another way.
+casos:
+- entrada:
+  - '3'
+  - '4'
+  salida_esperada: |
+    12
+    14
+- entrada:
+  - '0'
+  - '5'
+  salida_esperada: |
+    0
+    10
+- entrada:
+  - '1'
+  - '1'
+  salida_esperada: |
+    1
+    4
+- entrada:
+  - '10'
+  - '2'
+  salida_esperada: |
+    20
+    24
+solucion: |
+  #include <iostream>
+
+  struct Rectangle {
+      int width;
+      int height;
+
+      int area() const {
+          return width * height;
+      }
+
+      int perimeter() const {
+          return 2 * width + 2 * height;
+      }
+  };
+
+  int main() {
+      Rectangle r;
+      std::cin >> r.width >> r.height;
+      std::cout << r.area() << '\n';
+      std::cout << r.perimeter() << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  struct Rectangle {
+      int width;
+      int height;
+
+      int area() const {
+          return width * height;
+      }
+
+      int perimeter() const {
+          return width + height * 2;
+      }
+  };
+
+  int main() {
+      Rectangle r;
+      std::cin >> r.width >> r.height;
+      std::cout << r.area() << '\n';
+      std::cout << r.perimeter() << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  struct Rectangle {
+      int width;
+      int height;
+
+      int area() const {
+          return width * height;
+      }
+
+      int perimeter() const {
+          return width * 2 + height;
+      }
+  };
+
+  int main() {
+      Rectangle r;
+      std::cin >> r.width >> r.height;
+      std::cout << r.area() << '\n';
+      std::cout << r.perimeter() << '\n';
+      return 0;
+  }

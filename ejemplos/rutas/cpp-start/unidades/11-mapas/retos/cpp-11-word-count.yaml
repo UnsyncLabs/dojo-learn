@@ -1,0 +1,186 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-11-word-count
+titulo:
+  es: Contar palabras
+  en: Count words
+tema:
+  es: contar con un mapa
+  en: counting with a map
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que cuente cuántas veces aparece cada palabra de una lista.
+
+    **Entrada:** La primera línea es cuántas palabras vienen, de 1 a 30. Después llega una palabra por línea, en minúsculas y sin espacios.
+
+    **Salida:** Una línea por palabra distinta, en orden alfabético, con la palabra, un espacio y cuántas veces apareció. Cada palabra sale una sola vez.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    5
+    pear
+    apple
+    pear
+    fig
+    pear
+    ```
+
+    Salida:
+    ```
+    apple 1
+    fig 1
+    pear 3
+    ```
+  en: |
+    **Goal:** Write a program that counts how many times each word in a list appears.
+
+    **Input:** The first line is how many words follow, from 1 to 30. Then one word arrives per line, in lowercase and without spaces.
+
+    **Output:** One line per different word, in alphabetical order, with the word, a space and how many times it appeared. Each word comes out only once.
+
+    **Example:**
+
+    Input:
+    ```
+    5
+    pear
+    apple
+    pear
+    fig
+    pear
+    ```
+
+    Output:
+    ```
+    apple 1
+    fig 1
+    pear 3
+    ```
+codigo_inicial: |
+  #include <iostream>
+  #include <map>
+  #include <string>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::map<std::string, int> counts;
+      // 1. Read n words and add 1 to the count of each one
+      // 2. Loop over the map and print each word and its count
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - '`counts[word]++` suma 1. Si la palabra es nueva, el mapa la crea con 0 antes de sumar.'
+  - 'Recorre el mapa, no la lista de palabras: así cada palabra sale una vez y en orden alfabético.'
+  - 'En `for (const auto& entry : counts)`, la palabra es `entry.first` y el número `entry.second`.'
+  en:
+  - '`counts[word]++` adds 1. If the word is new, the map creates it with 0 before adding.'
+  - 'Loop over the map, not over the list of words: that way each word comes out once and in alphabetical order.'
+  - 'In `for (const auto& entry : counts)`, the word is `entry.first` and the number is `entry.second`.'
+casos:
+- entrada:
+  - '5'
+  - pear
+  - apple
+  - pear
+  - fig
+  - pear
+  salida_esperada: |
+    apple 1
+    fig 1
+    pear 3
+- entrada:
+  - '1'
+  - apple
+  salida_esperada: |
+    apple 1
+- entrada:
+  - '4'
+  - pear
+  - apple
+  - pear
+  - apple
+  salida_esperada: |
+    apple 2
+    pear 2
+- entrada:
+  - '3'
+  - fig
+  - fig
+  - fig
+  salida_esperada: |
+    fig 3
+solucion: |
+  #include <iostream>
+  #include <map>
+  #include <string>
+  #include <vector>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<std::string> words;
+      std::map<std::string, int> counts;
+      for (int i = 0; i < n; i++) {
+          std::string word;
+          std::cin >> word;
+          words.push_back(word);
+          counts[word]++;
+      }
+      for (const auto& entry : counts) {
+          std::cout << entry.first << " " << entry.second << '\n';
+      }
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+  #include <map>
+  #include <string>
+  #include <vector>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<std::string> words;
+      std::map<std::string, int> counts;
+      for (int i = 0; i < n; i++) {
+          std::string word;
+          std::cin >> word;
+          words.push_back(word);
+          counts[word] = 1;
+      }
+      for (const auto& entry : counts) {
+          std::cout << entry.first << " " << entry.second << '\n';
+      }
+      return 0;
+  }
+- |
+  #include <iostream>
+  #include <map>
+  #include <string>
+  #include <vector>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<std::string> words;
+      std::map<std::string, int> counts;
+      for (int i = 0; i < n; i++) {
+          std::string word;
+          std::cin >> word;
+          words.push_back(word);
+          counts[word]++;
+      }
+      for (const std::string& word : words) {
+          std::cout << word << " " << counts[word] << '\n';
+      }
+      return 0;
+  }

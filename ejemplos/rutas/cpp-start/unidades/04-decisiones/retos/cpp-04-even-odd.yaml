@@ -1,0 +1,130 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-04-even-odd
+titulo:
+  es: Par o impar
+  en: Even or odd
+tema:
+  es: if, else y %
+  en: if, else and %
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que diga si un número entero es par o impar.
+
+    **Entrada:** Una línea con un número entero, que puede ser 0 o negativo.
+
+    **Salida:** Una línea: `even` si el número es par y `odd` si es impar. El 0 es par. Los negativos también cuentan: `-3` es `odd` y `-8` es `even`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    4
+    ```
+
+    Salida:
+    ```
+    even
+    ```
+  en: |
+    **Goal:** Write a program that says whether a whole number is even or odd.
+
+    **Input:** One line with a whole number, which may be 0 or negative.
+
+    **Output:** One line: `even` if the number is even and `odd` if it is odd. 0 is even. Negative numbers count too: `-3` is `odd` and `-8` is `even`.
+
+    **Example:**
+
+    Input:
+    ```
+    4
+    ```
+
+    Output:
+    ```
+    even
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      // 1. Check whether n is even
+      // 2. Print even or odd
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - Un número es par cuando al dividirlo entre 2 no sobra nada.
+  - El resto se calcula con `%`. Compara ese resto con 0 usando `==`.
+  - En C++, `-3 % 2` da `-1`, no `1`. Comparar con 0 funciona también con negativos.
+  en:
+  - A number is even when dividing it by 2 leaves nothing over.
+  - The remainder comes from `%`. Compare that remainder with 0 using `==`.
+  - In C++, `-3 % 2` gives `-1`, not `1`. Comparing with 0 also works for negative numbers.
+casos:
+- entrada:
+  - '4'
+  salida_esperada: |
+    even
+- entrada:
+  - '7'
+  salida_esperada: |
+    odd
+- entrada:
+  - '0'
+  salida_esperada: |
+    even
+- entrada:
+  - '-3'
+  salida_esperada: |
+    odd
+- entrada:
+  - '-8'
+  salida_esperada: |
+    even
+solucion: |
+  #include <iostream>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      if (n % 2 == 0) {
+          std::cout << "even" << '\n';
+      } else {
+          std::cout << "odd" << '\n';
+      }
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      if (n % 2 == 1) {
+          std::cout << "odd" << '\n';
+      } else {
+          std::cout << "even" << '\n';
+      }
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      if (n / 2 == 0) {
+          std::cout << "even" << '\n';
+      } else {
+          std::cout << "odd" << '\n';
+      }
+      return 0;
+  }

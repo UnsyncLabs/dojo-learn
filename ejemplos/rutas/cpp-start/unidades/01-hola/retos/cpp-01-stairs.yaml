@@ -1,0 +1,130 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-01-stairs
+titulo:
+  es: Escalera de ida y vuelta
+  en: Up and down stairs
+tema:
+  es: '''\n'' dentro de cadenas'
+  en: '''\n'' inside strings'
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que dibuje una escalera que sube y otra que baja, separadas por una línea vacía.
+
+    **Entrada:** No hay entrada. Si llega alguna línea, ignórala.
+
+    **Salida:** Siete líneas: `#`, `##`, `###`, una línea vacía, `###`, `##` y `#`. Ninguna línea lleva espacios. Intenta hacerlo con solo dos instrucciones `std::cout`, usando `\n` dentro de las cadenas.
+
+    **Ejemplo:**
+
+    Entrada: (vacía)
+
+    Salida:
+    ```
+    #
+    ##
+    ###
+
+    ###
+    ##
+    #
+    ```
+  en: |
+    **Goal:** Write a program that draws a staircase going up and another going down, separated by an empty line.
+
+    **Input:** There is no input. If any line arrives, ignore it.
+
+    **Output:** Seven lines: `#`, `##`, `###`, an empty line, `###`, `##` and `#`. No line has spaces. Try to do it with only two `std::cout` statements, using `\n` inside the strings.
+
+    **Example:**
+
+    Input: (empty)
+
+    Output:
+    ```
+    #
+    ##
+    ###
+
+    ###
+    ##
+    #
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  int main() {
+      // 1. Print the staircase going up (3 lines)
+      // 2. Print one empty line
+      // 3. Print the staircase going down (3 lines)
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - Dentro de una cadena, `\n` corta la línea en ese punto, así que una cadena puede contener varias líneas.
+  - La línea vacía aparece cuando escribes dos saltos de línea seguidos.
+  - Comprueba que la última escalera empieza con el escalón de tres y acaba con el de uno.
+  en:
+  - Inside a string, `\n` breaks the line at that point, so one string can hold several lines.
+  - The empty line appears when you write two newlines in a row.
+  - Check that the last staircase starts with the three-step row and ends with the one-step row.
+casos:
+- entrada: []
+  salida_esperada: |
+    #
+    ##
+    ###
+
+    ###
+    ##
+    #
+- entrada:
+  - '5'
+  salida_esperada: |
+    #
+    ##
+    ###
+
+    ###
+    ##
+    #
+- entrada:
+  - ''
+  - Ana
+  salida_esperada: |
+    #
+    ##
+    ###
+
+    ###
+    ##
+    #
+solucion: |
+  #include <iostream>
+
+  int main() {
+      std::cout << "#\n##\n###\n\n";
+      std::cout << "###\n##\n#\n";
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  int main() {
+      std::cout << "#\n##\n###\n";
+      std::cout << "###\n##\n#\n";
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  int main() {
+      std::cout << "#\n##\n###\n\n";
+      std::cout << "#\n##\n###\n";
+      return 0;
+  }

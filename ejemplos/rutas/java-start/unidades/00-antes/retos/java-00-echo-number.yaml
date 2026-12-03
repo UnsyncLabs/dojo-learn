@@ -1,0 +1,122 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-00-echo-number
+titulo:
+  es: El eco
+  en: The echo
+tema:
+  es: Leer un número
+  en: Reading a number
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea un número entero y lo imprima tal cual.
+
+    **Entrada:** La primera línea es un número entero. Puede ser 0 o negativo.
+
+    **Salida:** Una sola línea con el mismo número. Si el número es 0, imprime 0. Si es negativo, imprímelo con su signo menos.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    7
+    ```
+
+    El programa imprime:
+
+    ```
+    7
+    ```
+  en: |
+    **Goal:** Write a program that reads a whole number and prints it back unchanged.
+
+    **Input:** The first line is a whole number. It may be 0 or negative.
+
+    **Output:** A single line with the same number. If the number is 0, print 0. If it is negative, print it with its minus sign.
+
+    **Example:**
+
+    Input:
+
+    ```
+    7
+    ```
+
+    The program prints:
+
+    ```
+    7
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read the number (already done for you)
+          int number = in.nextInt();
+          // 2. Print the number
+          // Write your code below
+
+      }
+  }
+pistas:
+  es:
+  - El número ya está guardado con el nombre `number`.
+  - Usa `System.out.println(...)` para imprimirlo.
+  - Dentro de los paréntesis va el nombre `number`, sin comillas. Con comillas imprimirías la palabra.
+  en:
+  - The number is already stored under the name `number`.
+  - Use `System.out.println(...)` to print it.
+  - Inside the parentheses goes the name `number`, without quotes. With quotes you would print the word.
+casos:
+- entrada:
+  - '7'
+  salida_esperada: |
+    7
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '-15'
+  salida_esperada: |
+    -15
+- entrada:
+  - '2026'
+  salida_esperada: |
+    2026
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int number = in.nextInt();
+          System.out.println(number);
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int number = in.nextInt();
+          System.out.println("number");
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int number = in.nextInt();
+          System.out.println(7);
+      }
+  }

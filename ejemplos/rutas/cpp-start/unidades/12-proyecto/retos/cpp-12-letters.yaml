@@ -1,0 +1,199 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-12-letters
+titulo:
+  es: 'Paso 1: la letra'
+  en: 'Step 1: the letter'
+tema:
+  es: función de apoyo
+  en: a helper function
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que complete la función `letterFor`, que convierte una nota en letra, primera pieza del informe final.
+
+    **Entrada:** La primera línea es cuántas notas vienen, de 1 a 20. Después llega una nota entera por línea, de 0 a 100. El `main` del código inicial ya las lee y llama a `letterFor`.
+
+    **Salida:** Una línea por nota, en el mismo orden: la nota, un espacio y su letra. `A` para 90 o más, `B` para 75 o más, `C` para 50 o más y `F` para menos de 50. Los límites cuentan: 90 es `A`, 75 es `B` y 50 es `C`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    4
+    95
+    80
+    55
+    10
+    ```
+
+    Salida:
+    ```
+    95 A
+    80 B
+    55 C
+    10 F
+    ```
+  en: |
+    **Goal:** Write a program that completes the function `letterFor`, which turns a score into a letter, the first piece of the final report.
+
+    **Input:** The first line is how many scores follow, from 1 to 20. Then one whole-number score arrives per line, from 0 to 100. The `main` in the starter code already reads them and calls `letterFor`.
+
+    **Output:** One line per score, in the same order: the score, a space and its letter. `A` for 90 or more, `B` for 75 or more, `C` for 50 or more and `F` for less than 50. The boundaries count: 90 is `A`, 75 is `B` and 50 is `C`.
+
+    **Example:**
+
+    Input:
+    ```
+    4
+    95
+    80
+    55
+    10
+    ```
+
+    Output:
+    ```
+    95 A
+    80 B
+    55 C
+    10 F
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  char letterFor(int score) {
+      // 1. Return 'A' from 90, 'B' from 75, 'C' from 50, otherwise 'F'
+      // Replace the line below
+      return 'F';
+  }
+
+  int main() {
+      // 2. Already done: read the scores and print each one with its letter
+      int n;
+      std::cin >> n;
+      for (int i = 0; i < n; i++) {
+          int score;
+          std::cin >> score;
+          std::cout << score << " " << letterFor(score) << '\n';
+      }
+      return 0;
+  }
+pistas:
+  es:
+  - Usa `if`, `else if` y `return` con el carácter entre comillas simples, por ejemplo `return 'A';`.
+  - 'Empieza por la letra más alta: si preguntas primero por 50, un 95 también lo cumple y saldría `C`.'
+  - '"90 o más" se escribe `score >= 90`. Con `>` el 90 se quedaría en `B`.'
+  en:
+  - Use `if`, `else if` and `return` with the character in single quotes, for example `return 'A';`.
+  - 'Start with the highest letter: if you ask about 50 first, a 95 also meets it and would come out as `C`.'
+  - '"90 or more" is written `score >= 90`. With `>`, 90 would stay as `B`.'
+casos:
+- entrada:
+  - '4'
+  - '95'
+  - '80'
+  - '55'
+  - '10'
+  salida_esperada: |
+    95 A
+    80 B
+    55 C
+    10 F
+- entrada:
+  - '4'
+  - '90'
+  - '75'
+  - '50'
+  - '49'
+  salida_esperada: |
+    90 A
+    75 B
+    50 C
+    49 F
+- entrada:
+  - '2'
+  - '100'
+  - '0'
+  salida_esperada: |
+    100 A
+    0 F
+- entrada:
+  - '1'
+  - '74'
+  salida_esperada: |
+    74 C
+solucion: |
+  #include <iostream>
+
+  char letterFor(int score) {
+      if (score >= 90) {
+          return 'A';
+      } else if (score >= 75) {
+          return 'B';
+      } else if (score >= 50) {
+          return 'C';
+      }
+      return 'F';
+  }
+
+  int main() {
+      int n;
+      std::cin >> n;
+      for (int i = 0; i < n; i++) {
+          int score;
+          std::cin >> score;
+          std::cout << score << " " << letterFor(score) << '\n';
+      }
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  char letterFor(int score) {
+      if (score > 90) {
+          return 'A';
+      } else if (score > 75) {
+          return 'B';
+      } else if (score > 50) {
+          return 'C';
+      }
+      return 'F';
+  }
+
+  int main() {
+      int n;
+      std::cin >> n;
+      for (int i = 0; i < n; i++) {
+          int score;
+          std::cin >> score;
+          std::cout << score << " " << letterFor(score) << '\n';
+      }
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  char letterFor(int score) {
+      if (score >= 50) {
+          return 'C';
+      } else if (score >= 75) {
+          return 'B';
+      } else if (score >= 90) {
+          return 'A';
+      }
+      return 'F';
+  }
+
+  int main() {
+      int n;
+      std::cin >> n;
+      for (int i = 0; i < n; i++) {
+          int score;
+          std::cin >> score;
+          std::cout << score << " " << letterFor(score) << '\n';
+      }
+      return 0;
+  }
