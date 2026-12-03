@@ -106,6 +106,16 @@ def windows_session_file(*parts):
     return None
 
 
+def native(path):
+    # The Linux sandbox mounts only this one file, so a wrapper script (an npm
+    # launcher or a mise/asdf wrapper) cannot reach the tool it starts.
+    try:
+        with open(path, "rb") as file:
+            return file.read(4) == b"\x7fELF"
+    except OSError:
+        return False
+
+
 def executable(provider):
     name = BINARIES[provider]
     windows = sys.platform == "win32"
@@ -120,7 +130,8 @@ def executable(provider):
         paths += [Path("/opt/homebrew/bin"), Path("/usr/local/bin")]
     for directory in (None, *paths):
         found = shutil.which(name, path=str(directory) if directory else None)
-        if found and Path(found).resolve().name != "mise":
+        if (found and Path(found).resolve().name != "mise"
+                and (provider not in ISOLATED_CLIS or sys.platform != "linux" or native(found))):
             return str(Path(found).absolute())
     if not windows:
         # A shim by itself may try to download a missing tool. Use an installed binary.

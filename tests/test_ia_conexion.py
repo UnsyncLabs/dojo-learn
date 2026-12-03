@@ -61,6 +61,8 @@ def fake_auth(fake_home, monkeypatch):
     monkeypatch.setattr(cli, "unavailable_reason", lambda _: None)
     monkeypatch.setattr(conexion, "_job", None)
     monkeypatch.setattr(conexion, "POLL_SECONDS", 0.08)
+    # The fake CLIs are Python scripts, which the real sandbox would skip.
+    monkeypatch.setattr(cli, "native", lambda _: True)
     if os.name == "nt":
         # Windows requires a native executable; use Python to launch the fake.
         monkeypatch.setattr(conexion.subprocess, "Popen", lambda argv, **kw: popen(
