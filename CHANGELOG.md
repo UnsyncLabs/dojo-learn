@@ -10,6 +10,11 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Connect Groq from its free-tier setup card or add OpenRouter with the free model router or a custom model ID.
+- Retry an overloaded or rate-limited request once with another configured free-tier provider, and show which provider answered.
+
 ## [0.2.0]
 
 ### Added

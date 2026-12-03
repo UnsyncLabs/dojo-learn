@@ -389,6 +389,32 @@
           </li>
         </ol>
       </section>
+      <section class="ai-card" id="ia-tarjeta-groq" aria-labelledby="ia-groq-titulo">
+        <h3 id="ia-groq-titulo" data-i18n="aiGroqFree"></h3>
+        <ol class="ai-gemini-steps">
+          <li>
+            <p data-i18n="aiGroqCreateKey"></p>
+            <a class="btn" href="https://console.groq.com/keys" target="_blank"
+               rel="noopener noreferrer" data-i18n="aiGroqOpenConsole"></a>
+          </li>
+          <li>
+            <form id="form-ia-groq">
+              <label><span data-i18n="aiGeminiPasteKey"></span>
+                <input id="ia-clave-groq" type="password" autocomplete="off" maxlength="4096" pattern=".*\S.*" required>
+              </label>
+              <label><span data-i18n="aiModel"></span>
+                <select id="ia-modelo-groq"></select>
+              </label>
+              <p class="ai-card-help" data-i18n="aiGroqData"></p>
+              <div class="ai-card-actions">
+                <button id="ia-guardar-groq" type="submit" class="btn btn-run" data-i18n="aiGeminiSaveTest"></button>
+              </div>
+              <p id="ia-groq-activo" class="ai-card-help ai-card-ok" hidden></p>
+              <p id="ia-estado-groq" class="ai-card-help" role="status"></p>
+            </form>
+          </li>
+        </ol>
+      </section>
       <section class="ai-card" id="ia-tarjeta-api" aria-labelledby="ia-api-titulo">
         <h3 id="ia-api-titulo" data-i18n="aiHaveKey"></h3>
         <ol id="ia-api-pasos" class="ai-steps"></ol>
@@ -398,6 +424,7 @@
               <option value="anthropic_api" data-i18n="aiProvider.anthropic_api"></option>
               <option value="openai_api" data-i18n="aiProvider.openai_api"></option>
               <option value="gemini_api" data-i18n="aiProvider.gemini_api"></option>
+              <option value="openrouter_api" data-i18n="aiProvider.openrouter_api"></option>
             </select>
           </label>
           <label><span data-i18n="aiKey"></span>
@@ -411,6 +438,7 @@
                    maxlength="100" pattern="[A-Za-z0-9._\/\-]{1,100}">
           </label>
           <p id="ia-modelo-requerido" class="ai-card-help" data-i18n="aiOpenAIModelRequired" hidden></p>
+          <p id="ia-cupo-openrouter" class="ai-card-help" data-i18n="aiOpenRouterQuota" hidden></p>
           <label class="ai-flash-fallback" id="ia-respaldo-opcion" hidden>
             <input id="ia-respaldo" type="checkbox"> <span data-i18n="aiFlashFallback"></span>
           </label>
@@ -422,6 +450,10 @@
         </form>
       </section>
     </div>
+    <label class="ai-free-fallback">
+      <input id="ia-respaldo-gratis" type="checkbox" checked disabled>
+      <span data-i18n="aiFreeProviderFallback"></span>
+    </label>
     <footer class="ai-wizard-footer">
       <p id="ia-estado" role="status"></p>
       <button type="button" id="ia-apagar" class="btn" data-i18n="aiNone"></button>

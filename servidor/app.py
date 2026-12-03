@@ -235,29 +235,35 @@ def error_ai(request, exc) -> JSONResponse:
 @app.get("/api/perfil")
 def get_profile(request: Request):
     try:
-        enabled = perfil.check_updates(perfil.load_profile())
+        saved = perfil.load_profile()
     except (OSError, ValueError):
-        enabled = False
-    return {"idioma": request.state.language, "buscar_actualizaciones": enabled,
+        saved = {"buscar_actualizaciones": False}
+    return {"idioma": request.state.language, "buscar_actualizaciones": perfil.check_updates(saved),
+            "respaldo_proveedor_gratis": perfil.free_fallback_enabled(saved),
             "version": actualizaciones.VERSION, "escritorio": actualizaciones.desktop()}
 
 
 class ProfilePreference(BaseModel):
     idioma: Literal["es", "en"] | None = None
     buscar_actualizaciones: bool | None = Field(default=None, strict=True)
+    respaldo_proveedor_gratis: bool | None = Field(default=None, strict=True)
 
 
 @app.post("/api/perfil")
 def put_profile(preference: ProfilePreference, request: Request):
     exigir_origen(request)
-    if preference.idioma is None and preference.buscar_actualizaciones is None:
+    if all(value is None for value in (
+        preference.idioma, preference.buscar_actualizaciones, preference.respaldo_proveedor_gratis
+    )):
         raise HTTPException(422, "invalid_request")
     try:
-        saved = perfil.save_preferences(preference.idioma, preference.buscar_actualizaciones)
+        saved = perfil.save_preferences(preference.idioma, preference.buscar_actualizaciones,
+                                        free_fallback=preference.respaldo_proveedor_gratis)
     except (OSError, ValueError):
         raise HTTPException(500, "profile_save")
     return {"idioma": saved.get("idioma", request.state.language),
-            "buscar_actualizaciones": perfil.check_updates(saved)}
+            "buscar_actualizaciones": perfil.check_updates(saved),
+            "respaldo_proveedor_gratis": perfil.free_fallback_enabled(saved)}
 
 
 @app.post("/api/actualizaciones")
@@ -321,7 +327,7 @@ def lista_lenguajes():
 
 
 class AISettings(BaseModel):
-    proveedor: Literal["anthropic_api", "openai_api", "gemini_api", "codex_cli",
+    proveedor: Literal["anthropic_api", "openai_api", "gemini_api", "groq_api", "openrouter_api", "codex_cli",
                        "antigravity_cli", "claude_cli"] | None
     clave: str | None = Field(default=None, min_length=1, max_length=4096)
     modelo: str | None = None

@@ -437,6 +437,7 @@ li.CodeMirror-hint-active .pista-firma, li.CodeMirror-hint-active .pista-icono {
 .ai-wizard-footer { margin-top: 16px; }
 .ai-wizard-footer p { margin: 0; color: var(--color-muted); }
 .ai-wizard-footer button { flex: none; }
+.ai-wizard .ai-free-fallback { flex-direction: row; align-items: center; gap: 8px; margin: 12px 0 0; }
 .ai-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
