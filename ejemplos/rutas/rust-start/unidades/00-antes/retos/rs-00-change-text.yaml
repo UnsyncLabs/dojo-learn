@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+id: rs-00-change-text
+titulo:
+  es: Cambia el texto
+  en: Change the text
+tema:
+  es: editar texto entre comillas
+  en: editing quoted text
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que muestre un mensaje nuevo a partir de la línea de ejemplo del editor.
+
+    **Entrada:** No hay entrada. Ignora cualquier línea que llegue.
+
+    **Salida:** Una línea con `Go`.
+
+    **Ejemplo:**
+
+    Entrada: (sin líneas)
+
+    Salida:
+    ```
+    Go
+    ```
+  en: |
+    **Goal:** Write a program that displays a new message based on the example line in the editor.
+
+    **Input:** There is no input. Ignore any lines you receive.
+
+    **Output:** One line containing `Go`.
+
+    **Example:**
+
+    Input: (no lines)
+
+    Output:
+    ```
+    Go
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Copy the example to a new line without the comment marker
+      // println!("Ready");
+      // 2. Change the word inside the quotes
+      // Write your code below
+  }
+pistas:
+  es:
+  - Una línea que empieza con el símbolo de comentario solo es una nota.
+  - Cambia únicamente el contenido entre comillas al copiarla.
+  - El mensaje empieza con G mayúscula.
+  en:
+  - A line starting with the comment marker is just a note.
+  - Change just the text inside the quotes when you copy it.
+  - The message starts with an uppercase G.
+casos:
+- entrada: []
+  salida_esperada: |
+    Go
+- entrada:
+  - other
+  salida_esperada: |
+    Go
+- entrada:
+  - ''
+  salida_esperada: |
+    Go
+solucion: |
+  fn main() {
+      println!("Go");
+  }
+trampas:
+- |
+  fn main() {
+      println!("Ready");
+  }
+- |
+  fn main() {
+      println!("go");
+  }

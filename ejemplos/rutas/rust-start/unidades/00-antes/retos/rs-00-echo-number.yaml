@@ -1,0 +1,100 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+id: rs-00-echo-number
+titulo:
+  es: Repite el número
+  en: Echo the number
+tema:
+  es: leer y mostrar un número
+  en: reading and displaying a number
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea un número y lo vuelva a mostrar.
+
+    **Entrada:** Una línea con un número entero de -100 a 100.
+
+    **Salida:** Una línea con el mismo valor, sin texto adicional. Conserva el signo si es negativo. Omite los ceros a la izquierda. Si vale cero, imprime `0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    7
+    ```
+
+    Salida:
+    ```
+    7
+    ```
+  en: |
+    **Goal:** Write a program that reads a number and displays it again.
+
+    **Input:** One line containing a whole number from -100 to 100.
+
+    **Output:** One line with the same value and no extra text. Keep the sign for a negative number. Omit leading zeros. If the value is zero, print `0`.
+
+    **Example:**
+
+    Input:
+    ```
+    7
+    ```
+
+    Output:
+    ```
+    7
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read one line of input
+      // 2. Convert the line to a whole number
+      // 3. Display that number
+      // Write your code below
+  }
+pistas:
+  es:
+  - Vuelve al ejemplo con entrada y localiza las líneas que leen el número.
+  - Quita el salto de línea con `trim()` antes de convertir el texto con `parse()`.
+  - '`println!` usa las llaves para insertar el valor del número.'
+  en:
+  - Return to the input example and find the lines that read the number.
+  - Remove the newline with `trim()` before converting the text with `parse()`.
+  - '`println!` uses braces to insert the number.'
+casos:
+- entrada:
+  - '7'
+  salida_esperada: |
+    7
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '-9'
+  salida_esperada: |
+    -9
+- entrada:
+  - '004'
+  salida_esperada: |
+    4
+solucion: |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let number: i32 = line.trim().parse().unwrap();
+      println!("{number}");
+  }
+trampas:
+- |
+  fn main() {
+      println!("7");
+  }
+- |
+  fn main() {
+      let mut line = String::new();
+      std::io::stdin().read_line(&mut line).unwrap();
+      let number: i32 = line.trim().parse().unwrap();
+      println!("{}", number.abs());
+  }

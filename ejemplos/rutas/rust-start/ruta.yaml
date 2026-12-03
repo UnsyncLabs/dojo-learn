@@ -13,6 +13,24 @@ descripcion:
   es: Aprende Rust con programas de consola hasta crear un resumen de texto.
   en: Learn Rust through short console programs and work up to a text summary.
 unidades:
+- id: antes
+  orden: 0
+  titulo:
+    es: Antes de programar
+    en: Before you code
+  resumen:
+    es: Ejecuta un ejemplo, lee un mensaje de error y prueba tu primer reto.
+    en: Run an example, read an error message, and try your first challenge.
+  temas:
+    es:
+    - programas
+    - entrada y salida
+    - mensajes de error
+    en:
+    - programs
+    - input and output
+    - error messages
+  prerrequisitos: []
 - id: hola
   orden: 1
   titulo:
@@ -34,7 +52,8 @@ unidades:
     - macros
     - '{} formatting'
     - comments
-  prerrequisitos: []
+  prerrequisitos:
+  - antes
 - id: variables
   orden: 2
   titulo:
