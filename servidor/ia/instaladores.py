@@ -31,7 +31,8 @@ INSTALLERS = {
                                  "bash"),
 }
 OFFICIAL_HOSTS = frozenset({
-    "claude.ai", "code.claude.com", "chatgpt.com", "releases.openai.com",
+    # claude.ai/install.* redirect to downloads.claude.ai (checked 2026-12-03).
+    "claude.ai", "code.claude.com", "downloads.claude.ai", "chatgpt.com", "releases.openai.com",
     "github.com", "antigravity.google",
 })
 
