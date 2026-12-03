@@ -11,11 +11,43 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee el ancho y el alto de un marco rectangular, dos enteros no negativos en líneas separadas.
-    2. Escribe una función que reciba las dos medidas y devuelva el perímetro, la suma de los cuatro lados. Llama a la función e imprime solo el resultado.
+    **Objetivo:** Escribe un programa que calcule el perímetro de un marco.
+
+    **Entrada:** Lee el ancho y el alto de un marco rectangular, dos enteros no negativos en líneas separadas.
+
+    **Salida:** Escribe una función que reciba las dos medidas y devuelva el perímetro, la suma de los cuatro lados. Llama a la función e imprime solo el resultado.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    4
+    7
+    ```
+
+    Salida:
+    ```
+    22
+    ```
   en: |
-    1. Read the width and height of a rectangular frame as two nonnegative integers on separate lines.
-    2. Write a function that takes the two measurements and returns the perimeter, the sum of all four sides. Call it and print only the result.
+    **Goal:** Write a program that calculates the perimeter of a frame.
+
+    **Input:** Read the width and height of a rectangular frame as two nonnegative integers on separate lines.
+
+    **Output:** Write a function that takes the two measurements and returns the perimeter, the sum of all four sides. Call it and print only the result.
+
+    **Example:**
+
+    Input:
+    ```
+    4
+    7
+    ```
+
+    Output:
+    ```
+    22
+    ```
 pistas:
   es:
   - Distingue los datos que recibe la función del valor que entrega.

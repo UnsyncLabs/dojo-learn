@@ -11,13 +11,35 @@ tema:
 dificultad: dificil
 enunciado:
   es: |
-    1. Lee todas las líneas hasta el fin de la entrada. Tras quitar los espacios de los extremos, cada línea contiene un entero de -100 a 100 o un texto que no se convierte en i32, incluida la línea vacía.
-    2. Suma sólo los enteros válidos. Cuenta aparte las líneas no válidas y sigue leyendo después de cada una.
-    3. Imprime la suma y luego la cantidad no válida, en una sola línea con un espacio entre ambas cifras.
+    **Objetivo:** Escribe un programa que sume las lecturas válidas y cuente las inválidas.
+
+    **Entrada:** Lee todas las líneas hasta el fin de la entrada. Tras quitar los espacios de los extremos, cada línea contiene un entero de -100 a 100 o un texto que no se convierte en i32, incluida la línea vacía.
+
+    **Salida:** Suma sólo los enteros válidos. Cuenta aparte las líneas no válidas y sigue leyendo después de cada una. Imprime la suma y luego la cantidad no válida, en una sola línea con un espacio entre ambas cifras. Si no hay líneas, imprime `0 0`.
+
+    **Ejemplo:**
+
+    Entrada: (sin líneas)
+
+    Salida:
+    ```
+    0 0
+    ```
   en: |
-    1. Read all lines until end of input. After trimming surrounding whitespace, each line contains an integer from -100 to 100 or text that cannot be parsed as i32, including an empty line.
-    2. Add only the valid integers. Count invalid lines separately and keep reading after each one.
-    3. Print the sum followed by the invalid line count, with one space between the numbers on one line.
+    **Goal:** Write a program that adds the valid readings and counts the invalid ones.
+
+    **Input:** Read all lines until end of input. After trimming surrounding whitespace, each line contains an integer from -100 to 100 or text that cannot be parsed as i32, including an empty line.
+
+    **Output:** Add only the valid integers. Count invalid lines separately and keep reading after each one. Print the sum followed by the invalid line count, with one space between the numbers on one line. If there are no lines, print `0 0`.
+
+    **Example:**
+
+    Input: (no lines)
+
+    Output:
+    ```
+    0 0
+    ```
 pistas:
   es:
   - Distingue un fallo de lectura de uno de conversión.

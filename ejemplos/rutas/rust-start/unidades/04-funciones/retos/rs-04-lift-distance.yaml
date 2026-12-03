@@ -11,9 +11,45 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    Lee en dos líneas los pisos de dos ascensores, enteros de -20 a 20. El vestíbulo está en el piso 0. Usa la misma función para hallar la distancia de cada piso al 0. Imprime ambas distancias, una por línea y en el orden de lectura.
+    **Objetivo:** Escribe un programa que calcule la distancia de dos ascensores al vestíbulo.
+
+    **Entrada:** Lee en dos líneas los pisos de dos ascensores, enteros de -20 a 20.
+
+    **Salida:** El vestíbulo está en el piso 0. Usa la misma función para hallar la distancia de cada piso al 0. Imprime ambas distancias, una por línea y en el orden de lectura.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    0
+    ```
+
+    Salida:
+    ```
+    0
+    0
+    ```
   en: |
-    Read the floors of two elevators on two lines, as integers from -20 through 20. The lobby is on floor 0. Use the same function to find the distance of each floor from 0. Print both distances, one per line in input order.
+    **Goal:** Write a program that calculates how far two elevators are from the lobby.
+
+    **Input:** Read the floors of two elevators on two lines, as integers from -20 through 20.
+
+    **Output:** The lobby is on floor 0. Use the same function to find the distance of each floor from 0. Print both distances, one per line in input order.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    0
+    ```
+
+    Output:
+    ```
+    0
+    0
+    ```
 pistas:
   es:
   - Una distancia es mayor o igual que cero.

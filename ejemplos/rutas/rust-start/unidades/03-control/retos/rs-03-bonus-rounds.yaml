@@ -11,11 +11,43 @@ tema:
 dificultad: dificil
 enunciado:
   es: |
-    1. Lee el máximo de rondas (0 a 30) y la meta de puntos (1 a 100), un entero por línea. Empieza con 0 puntos. Desde la ronda 1, suma 1 punto en rondas impares y 3 en pares. Termina cuando alcances o superes la meta, o cuando se agoten las rondas.
-    2. Imprime las rondas jugadas y los puntos obtenidos separados por `|`, sin espacios.
+    **Objetivo:** Escribe un programa que simule rondas hasta alcanzar una meta o agotar el límite.
+
+    **Entrada:** Lee el máximo de rondas (0 a 30) y la meta de puntos (1 a 100), un entero por línea. Empieza con 0 puntos. Desde la ronda 1, suma 1 punto en rondas impares y 3 en pares. Termina cuando alcances o superes la meta, o cuando se agoten las rondas.
+
+    **Salida:** Imprime las rondas jugadas y los puntos obtenidos separados por `|`, sin espacios. Con un límite de cero rondas, imprime `0|0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    1
+    ```
+
+    Salida:
+    ```
+    0|0
+    ```
   en: |
-    1. Read the maximum rounds (0 through 30) and the score goal (1 through 100), one integer per line. Start with 0 points. Beginning at round 1, add 1 point on odd rounds and 3 on even rounds. Stop when the score reaches or exceeds the goal or when you run out of rounds.
-    2. Print the rounds played and the points earned separated by `|`, with no spaces.
+    **Goal:** Write a program that simulates rounds until a goal or round limit is reached.
+
+    **Input:** Read the maximum rounds (0 through 30) and the score goal (1 through 100), one integer per line. Start with 0 points. Beginning at round 1, add 1 point on odd rounds and 3 on even rounds. Stop when the score reaches or exceeds the goal or when you run out of rounds.
+
+    **Output:** Print the rounds played and the points earned separated by `|`, with no spaces. If the round limit is zero, print `0|0`.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    1
+    ```
+
+    Output:
+    ```
+    0|0
+    ```
 pistas:
   es:
   - Hay dos condiciones de parada. Una puede comprobarse antes de jugar.

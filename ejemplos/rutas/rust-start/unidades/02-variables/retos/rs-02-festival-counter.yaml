@@ -11,11 +11,45 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee dos enteros en líneas separadas. El primero es el total de visitas, de 0 a 5 000 000 000. El segundo son nuevas visitas, de 0 a 1000.
-    2. Imprime el total anterior y luego el total actualizado, un entero por línea.
+    **Objetivo:** Escribe un programa que actualice el contador de visitas de un festival.
+
+    **Entrada:** Lee dos enteros en líneas separadas. El primero es el total de visitas, de 0 a 5 000 000 000. El segundo son nuevas visitas, de 0 a 1000.
+
+    **Salida:** Imprime el total anterior y luego el total actualizado, un entero por línea.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    12
+    8
+    ```
+
+    Salida:
+    ```
+    12
+    20
+    ```
   en: |
-    1. Read two integers on separate lines. The first is the visit total, from 0 through 5,000,000,000. The second is the number of new visits, from 0 through 1,000.
-    2. Print the previous total followed by the updated total, one integer per line.
+    **Goal:** Write a program that updates a festival's visitor count.
+
+    **Input:** Read two integers on separate lines. The first is the visit total, from 0 through 5,000,000,000. The second is the number of new visits, from 0 through 1,000.
+
+    **Output:** Print the previous total followed by the updated total, one integer per line.
+
+    **Example:**
+
+    Input:
+    ```
+    12
+    8
+    ```
+
+    Output:
+    ```
+    12
+    20
+    ```
 pistas:
   es:
   - El total puede superar lo que cabe en 32 bits con signo.

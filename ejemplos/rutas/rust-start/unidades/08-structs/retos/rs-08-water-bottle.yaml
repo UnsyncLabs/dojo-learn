@@ -11,13 +11,47 @@ tema:
 dificultad: medio
 enunciado:
   es: |
-    1. Lee la capacidad C (de 0 a 30) y dos recargas (de 0 a 30 cada una), un entero por línea. Crea con un constructor una botella vacía mediante un struct.
-    2. Aplica las dos recargas en orden con un método que modifica la botella. Si una recarga supera la capacidad disponible, conserva sólo lo que cabe.
-    3. Imprime el contenido tras cada recarga, uno por línea.
+    **Objetivo:** Escribe un programa que simule dos recargas de una botella con capacidad limitada.
+
+    **Entrada:** Lee la capacidad C (de 0 a 30) y dos recargas (de 0 a 30 cada una), un entero por línea. Crea con un constructor una botella vacía mediante un struct.
+
+    **Salida:** Aplica las dos recargas en orden con un método que modifica la botella. Si una recarga supera la capacidad disponible, conserva sólo lo que cabe. Imprime el contenido tras cada recarga, uno por línea.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    2
+    8
+    ```
+
+    Salida:
+    ```
+    0
+    0
+    ```
   en: |
-    1. Read capacity C (0 to 30) and two refill amounts (0 to 30 each), one integer per line. Use a constructor to create an empty bottle represented by a struct.
-    2. Apply both refills in order with a method that updates the bottle. If a refill exceeds the remaining capacity, keep only what fits.
-    3. Print the contents after each refill, one number per line.
+    **Goal:** Write a program that simulates two refills of a bottle with limited capacity.
+
+    **Input:** Read capacity C (0 to 30) and two refill amounts (0 to 30 each), one integer per line. Use a constructor to create an empty bottle represented by a struct.
+
+    **Output:** Apply both refills in order with a method that updates the bottle. If a refill exceeds the remaining capacity, keep only what fits. Print the contents after each refill, one number per line.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    2
+    8
+    ```
+
+    Output:
+    ```
+    0
+    0
+    ```
 pistas:
   es:
   - La capacidad y el contenido son distintos.

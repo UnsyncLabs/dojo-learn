@@ -11,9 +11,45 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    Lee en una línea un entero de 0 a 20. Imprime los números de vuelta desde 1 hasta ese entero incluido, en orden ascendente y uno por línea. Si lees 0, deja la salida vacía.
+    **Objetivo:** Escribe un programa que muestre los números de vuelta de una carrera.
+
+    **Entrada:** Lee en una línea un entero de 0 a 20.
+
+    **Salida:** Imprime los números de vuelta desde 1 hasta ese entero incluido, en orden ascendente y uno por línea. Si lees 0, deja la salida vacía.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    3
+    ```
+
+    Salida:
+    ```
+    1
+    2
+    3
+    ```
   en: |
-    Read one integer from 0 through 20 on one line. Print lap numbers from 1 through that number in increasing order, one per line. If the input is 0, produce no output.
+    **Goal:** Write a program that displays the lap numbers for a race.
+
+    **Input:** Read one integer from 0 through 20 on one line.
+
+    **Output:** Print lap numbers from 1 through that number in increasing order, one per line. If the input is 0, produce no output.
+
+    **Example:**
+
+    Input:
+    ```
+    3
+    ```
+
+    Output:
+    ```
+    1
+    2
+    3
+    ```
 pistas:
   es:
   - El rango te da un valor distinto en cada vuelta.

@@ -11,11 +11,43 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee un código 0, 1 o 2 y un peso entero P de 0 a 30, uno por línea. Construye un enum para bolsa vacía (0), bolsa de mano (1) o bolsa facturada (2). Sólo las dos últimas variantes guardan P.
-    2. Usa match para imprimir un número en una línea: 0 para la bolsa vacía, P para la de mano o P más 2 para la facturada.
+    **Objetivo:** Escribe un programa que calcule el peso a registrar según el tipo de equipaje.
+
+    **Entrada:** Lee un código 0, 1 o 2 y un peso entero P de 0 a 30, uno por línea. Construye un enum para bolsa vacía (0), bolsa de mano (1) o bolsa facturada (2). Sólo las dos últimas variantes guardan P.
+
+    **Salida:** Usa match para imprimir un número en una línea: 0 para la bolsa vacía, P para la de mano o P más 2 para la facturada.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    7
+    ```
+
+    Salida:
+    ```
+    0
+    ```
   en: |
-    1. Read a code of 0, 1, or 2 and an integer weight P from 0 to 30, one per line. Create an enum value for an empty bag (0), carry-on (1), or checked bag (2). Only the last two variants store P.
-    2. Use match to print one number on one line: 0 for the empty bag, P for carry-on, or P plus 2 for a checked bag.
+    **Goal:** Write a program that calculates the weight to record for each bag type.
+
+    **Input:** Read a code of 0, 1, or 2 and an integer weight P from 0 to 30, one per line. Create an enum value for an empty bag (0), carry-on (1), or checked bag (2). Only the last two variants store P.
+
+    **Output:** Use match to print one number on one line: 0 for the empty bag, P for carry-on, or P plus 2 for a checked bag.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    7
+    ```
+
+    Output:
+    ```
+    0
+    ```
 pistas:
   es:
   - Una variante puede guardar un entero.

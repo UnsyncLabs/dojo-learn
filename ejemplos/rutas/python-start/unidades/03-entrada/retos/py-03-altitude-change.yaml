@@ -11,11 +11,43 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee la altitud inicial y luego la final, ambas enteras con signo en líneas separadas.
-    2. Imprime la altitud final menos la inicial en una sola línea.
+    **Objetivo:** Escribe un programa que calcule el cambio de altitud.
+
+    **Entrada:** Lee la altitud inicial y luego la final, ambas enteras con signo en líneas separadas.
+
+    **Salida:** Imprime la altitud final menos la inicial en una sola línea. El resultado puede ser negativo, cero o positivo.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    100
+    250
+    ```
+
+    Salida:
+    ```
+    150
+    ```
   en: |
-    1. Read the starting altitude and then the final altitude, each a signed integer on its own line.
-    2. Print the final altitude minus the starting altitude on one line.
+    **Goal:** Write a program that calculates a change in altitude.
+
+    **Input:** Read the starting altitude and then the final altitude, each a signed integer on its own line.
+
+    **Output:** Print the final altitude minus the starting altitude on one line. The result can be negative, zero, or positive.
+
+    **Example:**
+
+    Input:
+    ```
+    100
+    250
+    ```
+
+    Output:
+    ```
+    150
+    ```
 pistas:
   es:
   - Las líneas llegan como texto.

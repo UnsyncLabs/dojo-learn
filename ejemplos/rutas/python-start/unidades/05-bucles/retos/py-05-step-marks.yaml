@@ -11,11 +11,41 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee un entero no negativo entre 0 y 20 en una línea.
-    2. Imprime los enteros desde 0 hasta ese valor, incluidos ambos extremos, uno por línea en orden ascendente.
+    **Objetivo:** Escribe un programa que muestre los números de un sendero desde cero.
+
+    **Entrada:** Lee un entero no negativo entre 0 y 20 en una línea.
+
+    **Salida:** Imprime los enteros desde 0 hasta ese valor, incluidos ambos extremos, uno por línea en orden ascendente.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    ```
+
+    Salida:
+    ```
+    0
+    ```
   en: |
-    1. Read one nonnegative integer from 0 through 20 on one line.
-    2. Print the integers from zero through that value, including both endpoints, in ascending order and one per line.
+    **Goal:** Write a program that displays trail marker numbers starting at zero.
+
+    **Input:** Read one nonnegative integer from 0 through 20 on one line.
+
+    **Output:** Print the integers from zero through that value, including both endpoints, in ascending order and one per line.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    ```
+
+    Output:
+    ```
+    0
+    ```
 pistas:
   es:
   - Un rango genera los números en orden.

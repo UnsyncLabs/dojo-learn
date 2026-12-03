@@ -11,15 +11,47 @@ tema:
 dificultad: dificil
 enunciado:
   es: |
-    1. Lee el número de llegadas, de 0 a 30, seguido por ese número de códigos de reserva, un entero positivo por línea.
-    2. Lee el número de cancelaciones, de 0 a 30, seguido por ese número de códigos, también uno por línea. En cualquiera de las dos listas puede haber repeticiones.
-    3. Descarta las reservas canceladas y conserva solo la primera aparición de cada reserva restante.
-    4. Imprime la cantidad de reservas restantes y luego un código por línea, en el orden de primera llegada.
+    **Objetivo:** Escribe un programa que depure una lista de reservas para un sendero.
+
+    **Entrada:** Lee el número de llegadas, de 0 a 30, seguido por ese número de códigos de reserva, un entero positivo por línea. Lee el número de cancelaciones, de 0 a 30, seguido por ese número de códigos, también uno por línea. En cualquiera de las dos listas puede haber repeticiones.
+
+    **Salida:** Descarta las reservas canceladas y conserva solo la primera aparición de cada reserva restante. Imprime la cantidad de reservas restantes y luego un código por línea, en el orden de primera llegada. Si no queda ninguna reserva, imprime solo `0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    2
+    6
+    6
+    ```
+
+    Salida:
+    ```
+    0
+    ```
   en: |
-    1. Read the arrival count, from 0 to 30, followed by that many reservation codes, one positive integer per line.
-    2. Read the cancellation count, from 0 to 30, followed by that many codes, also one per line. Either list may contain duplicates.
-    3. Discard canceled reservations and keep only the first occurrence of each remaining reservation.
-    4. Print the number of remaining reservations, followed by one code per line in order of first arrival.
+    **Goal:** Write a program that cleans up a trail reservation list.
+
+    **Input:** Read the arrival count, from 0 to 30, followed by that many reservation codes, one positive integer per line. Read the cancellation count, from 0 to 30, followed by that many codes, also one per line. Either list may contain duplicates.
+
+    **Output:** Discard canceled reservations and keep only the first occurrence of each remaining reservation. Print the number of remaining reservations, followed by one code per line in order of first arrival. If no reservations remain, print only `0`.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    2
+    6
+    6
+    ```
+
+    Output:
+    ```
+    0
+    ```
 pistas:
   es:
   - Las cancelaciones sirven para comprobar pertenencia. Las llegadas traen el orden.

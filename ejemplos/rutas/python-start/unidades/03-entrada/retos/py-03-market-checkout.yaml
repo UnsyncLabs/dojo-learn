@@ -11,11 +11,47 @@ tema:
 dificultad: dificil
 enunciado:
   es: |
-    1. Lee la cantidad entera no negativa de frascos, el precio no negativo por frasco y el descuento total no negativo, en tres líneas. Los dos importes usan punto decimal y son múltiplos de 0.25, hasta 1000.00. La cantidad es de 0 a 1000. El descuento no supera el subtotal.
-    2. Imprime primero el subtotal y luego el importe tras descontar, en líneas separadas y con exactamente dos decimales.
+    **Objetivo:** Escribe un programa que calcule un subtotal y aplique un descuento.
+
+    **Entrada:** Lee la cantidad entera no negativa de frascos, el precio no negativo por frasco y el descuento total no negativo, en tres líneas. Los dos importes usan punto decimal y son múltiplos de 0.25, hasta 1000.00. La cantidad es de 0 a 1000. El descuento no supera el subtotal.
+
+    **Salida:** Imprime primero el subtotal y luego el importe tras descontar, en líneas separadas y con exactamente dos decimales. Si el descuento iguala el subtotal, la segunda línea es `0.00`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    3
+    2.50
+    1.25
+    ```
+
+    Salida:
+    ```
+    7.50
+    6.25
+    ```
   en: |
-    1. Read the nonnegative integer number of jars, the nonnegative unit price, and the nonnegative total discount on three lines. Both amounts use a decimal point and are multiples of 0.25 up to 1000.00. The quantity is from 0 through 1000. The discount does not exceed the subtotal.
-    2. Print the subtotal followed by the discounted total, one per line, with exactly two decimal places each.
+    **Goal:** Write a program that calculates a subtotal and applies a discount.
+
+    **Input:** Read the nonnegative integer number of jars, the nonnegative unit price, and the nonnegative total discount on three lines. Both amounts use a decimal point and are multiples of 0.25 up to 1000.00. The quantity is from 0 through 1000. The discount does not exceed the subtotal.
+
+    **Output:** Print the subtotal followed by the discounted total, one per line, with exactly two decimal places each. If the discount equals the subtotal, the second line is `0.00`.
+
+    **Example:**
+
+    Input:
+    ```
+    3
+    2.50
+    1.25
+    ```
+
+    Output:
+    ```
+    7.50
+    6.25
+    ```
 pistas:
   es:
   - Separa el recuento de los importes.

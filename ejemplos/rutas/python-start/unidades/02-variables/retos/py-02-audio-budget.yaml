@@ -11,15 +11,37 @@ tema:
 dificultad: dificil
 enunciado:
   es: |
-    No leas entrada. Si la mesa contiene líneas, déjalas sin leer.
-    Un estudio tiene `47` créditos, reserva `5` para la mezcla y paga `6` por cada toma completa. Guarda esas cantidades en variables.
-    1. Imprime cuántas tomas completas puede pagar tras apartar la reserva.
-    2. En la segunda línea, imprime cuántos créditos quedan fuera de la reserva tras pagar esas tomas. Imprime dos enteros.
+    **Objetivo:** Escribe un programa que calcule cuántas tomas permite un presupuesto.
+
+    **Entrada:** No hay entrada. Ignora cualquier línea que llegue.
+
+    **Salida:** Un estudio tiene `47` créditos, reserva `5` para la mezcla y paga `6` por cada toma completa. Guarda esas cantidades en variables. Imprime cuántas tomas completas puede pagar tras apartar la reserva. En la segunda línea, imprime cuántos créditos quedan fuera de la reserva tras pagar esas tomas. Imprime dos enteros.
+
+    **Ejemplo:**
+
+    Entrada: (sin líneas)
+
+    Salida:
+    ```
+    7
+    0
+    ```
   en: |
-    Read no input. If the practice desk contains any lines, leave them unread.
-    A studio has `47` credits, sets aside `5` for mixing, and pays `6` for each full take. Store those amounts in variables.
-    1. Print how many full takes it can pay for after setting aside the reserve.
-    2. On the next line, print how many credits remain outside the reserve after paying for those takes. Print two integers.
+    **Goal:** Write a program that calculates how many recording takes a budget covers.
+
+    **Input:** There is no input. Ignore any lines you receive.
+
+    **Output:** A studio has `47` credits, sets aside `5` for mixing, and pays `6` for each full take. Store those amounts in variables. Print how many full takes it can pay for after setting aside the reserve. On the next line, print how many credits remain outside the reserve after paying for those takes. Print two integers.
+
+    **Example:**
+
+    Input: (no lines)
+
+    Output:
+    ```
+    7
+    0
+    ```
 pistas:
   es:
   - Identifica qué créditos puedes gastar en tomas.

@@ -11,13 +11,43 @@ tema:
 dificultad: dificil
 enunciado:
   es: |
-    1. Lee el número de registros de un torneo, de 0 a 30. Por cada registro lee el código del equipo, un entero positivo, y el ajuste de puntos, un entero que puede ser negativo. Cada valor va en su propia línea.
-    2. Suma los ajustes por equipo. Si hay registros, imprime en la primera línea el código del equipo que tenga el mayor total final. Si hay empate, elige el equipo que apareció primero en la entrada. Imprime su total en la segunda línea.
-    3. Si no hay registros, imprime `0` en cada una de las dos líneas.
+    **Objetivo:** Escribe un programa que encuentre el equipo con mayor puntuación final.
+
+    **Entrada:** Lee el número de registros de un torneo, de 0 a 30. Por cada registro lee el código del equipo, un entero positivo, y el ajuste de puntos, un entero que puede ser negativo. Cada valor va en su propia línea.
+
+    **Salida:** Suma los ajustes por equipo. Si hay registros, imprime en la primera línea el código del equipo que tenga el mayor total final. Si hay empate, elige el equipo que apareció primero en la entrada. Imprime su total en la segunda línea. Si no hay registros, imprime `0` en cada una de las dos líneas.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    ```
+
+    Salida:
+    ```
+    0
+    0
+    ```
   en: |
-    1. Read the number of tournament records, from 0 to 30. For each record, read the team code as a positive integer and the point adjustment as an integer that may be negative. Read each value on its own line.
-    2. Add the adjustments for each team. If there are records, print the code of the team with the greatest final total on the first line. In a tie, choose the team that first appeared in the input. Print its total on the second line.
-    3. If there are no records, print `0` on each of the two lines.
+    **Goal:** Write a program that finds the team with the highest final score.
+
+    **Input:** Read the number of tournament records, from 0 to 30. For each record, read the team code as a positive integer and the point adjustment as an integer that may be negative. Read each value on its own line.
+
+    **Output:** Add the adjustments for each team. If there are records, print the code of the team with the greatest final total on the first line. In a tie, choose the team that first appeared in the input. Print its total on the second line. If there are no records, print `0` on each of the two lines.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    ```
+
+    Output:
+    ```
+    0
+    0
+    ```
 pistas:
   es:
   - Guarda un subtotal por equipo y espera a leer toda la entrada antes de elegir.

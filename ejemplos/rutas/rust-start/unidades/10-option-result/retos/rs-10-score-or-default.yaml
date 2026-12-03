@@ -11,11 +11,41 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee una línea, que puede estar vacía. Quita los espacios de los extremos e intenta convertir el texto a un entero i32.
-    2. Si la conversión tiene éxito, imprime el número. Si falla, imprime 10. En ambos casos, escribe una sola línea.
+    **Objetivo:** Escribe un programa que muestre una puntuación o use un valor predeterminado.
+
+    **Entrada:** Lee una línea, que puede estar vacía. Quita los espacios de los extremos e intenta convertir el texto a un entero i32.
+
+    **Salida:** Si la conversión tiene éxito, imprime el número. Si falla, imprime 10. En ambos casos, escribe una sola línea.
+
+    **Ejemplo:**
+
+    Entrada (una línea vacía):
+    ```
+
+    ```
+
+    Salida:
+    ```
+    10
+    ```
   en: |
-    1. Read one line, which may be empty. Trim surrounding whitespace and try to convert the text to an i32 integer.
-    2. If conversion succeeds, print the number. If it fails, print 10. In either case, write a single line.
+    **Goal:** Write a program that displays a score or uses a default value.
+
+    **Input:** Read one line, which may be empty. Trim surrounding whitespace and try to convert the text to an i32 integer.
+
+    **Output:** If conversion succeeds, print the number. If it fails, print 10. In either case, write a single line.
+
+    **Example:**
+
+    Input (one blank line):
+    ```
+
+    ```
+
+    Output:
+    ```
+    10
+    ```
 pistas:
   es:
   - El salto de línea no forma parte del número.

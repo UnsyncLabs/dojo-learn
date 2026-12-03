@@ -11,11 +11,43 @@ tema:
 dificultad: medio
 enunciado:
   es: |
-    1. Lee una línea de 0 a 12 dígitos ASCII, sin espacios. Conserva el texto y crea una copia. Agrega `#` sólo a la copia.
-    2. Imprime el original en una línea y la versión sellada en la siguiente. Si el original está vacío, imprime primero una línea vacía.
+    **Objetivo:** Escribe un programa que estampe una copia de una etiqueta sin alterar la original.
+
+    **Entrada:** Lee una línea de 0 a 12 dígitos ASCII, sin espacios. Conserva el texto y crea una copia. Agrega `#` sólo a la copia.
+
+    **Salida:** Imprime el original en una línea y la versión sellada en la siguiente. Si el original está vacío, imprime primero una línea vacía.
+
+    **Ejemplo:**
+
+    Entrada (una línea vacía):
+    ```
+
+    ```
+
+    Salida:
+    ```
+
+    #
+    ```
   en: |
-    1. Read one line of 0 through 12 ASCII digits with no spaces. Keep the text and make a copy. Append `#` to the copy only.
-    2. Print the original on one line and the stamped version on the next. If the original is empty, print an empty line first.
+    **Goal:** Write a program that stamps a copy of a label while keeping the original.
+
+    **Input:** Read one line of 0 through 12 ASCII digits with no spaces. Keep the text and make a copy. Append `#` to the copy only.
+
+    **Output:** Print the original on one line and the stamped version on the next. If the original is empty, print an empty line first.
+
+    **Example:**
+
+    Input (one blank line):
+    ```
+
+    ```
+
+    Output:
+    ```
+
+    #
+    ```
 pistas:
   es:
   - Al acabar necesitas poder usar dos versiones.

@@ -11,11 +11,37 @@ tema:
 dificultad: medio
 enunciado:
   es: |
-    1. Lee N (de 0 a 8) y el mínimo M (de 0 a 20), un entero por línea. Lee después N cantidades enteras de brotes entre 0 y 20, una por línea, y guárdalas en un vector.
-    2. Imprime los índices originales que tengan al menos M brotes. Empieza a contar desde 0 e imprime un índice por línea en orden ascendente. Si ninguno cumple, deja la salida vacía.
+    **Objetivo:** Escribe un programa que localice las bandejas con suficientes brotes.
+
+    **Entrada:** Lee N (de 0 a 8) y el mínimo M (de 0 a 20), un entero por línea. Lee después N cantidades enteras de brotes entre 0 y 20, una por línea, y guárdalas en un vector.
+
+    **Salida:** Imprime los índices originales que tengan al menos M brotes. Empieza a contar desde 0 e imprime un índice por línea en orden ascendente. Si ninguno cumple, deja la salida vacía.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    0
+    ```
+
+    Salida: (sin salida)
   en: |
-    1. Read N (0 to 8) and minimum M (0 to 20), one integer per line. Then read N integer sprout counts from 0 to 20, one per line, and store them in a vector.
-    2. Print the original indices with at least M sprouts. Start numbering at 0 and print one index per line in increasing order. If none qualify, leave the output empty.
+    **Goal:** Write a program that finds the trays with enough sprouts.
+
+    **Input:** Read N (0 to 8) and minimum M (0 to 20), one integer per line. Then read N integer sprout counts from 0 to 20, one per line, and store them in a vector.
+
+    **Output:** Print the original indices with at least M sprouts. Start numbering at 0 and print one index per line in increasing order. If none qualify, leave the output empty.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    0
+    ```
+
+    Output: (no output)
 pistas:
   es:
   - El índice pertenece a la bandeja original.

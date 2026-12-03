@@ -11,13 +11,43 @@ tema:
 dificultad: dificil
 enunciado:
   es: |
-    1. Lee el peso entero en kilogramos (1 a 20) y un indicador de entrega urgente (0 o 1), en ese orden y uno por línea.
-    2. Calcula la tarifa base: 4 créditos para 1 a 3 kg, 8 para 4 a 10 kg, y 12 para 11 a 20 kg. Si el indicador es 1, añade un recargo de 2 créditos por kg.
-    3. Imprime solo la tarifa final como entero.
+    **Objetivo:** Escribe un programa que calcule el precio final de un paquete.
+
+    **Entrada:** Lee el peso entero en kilogramos (1 a 20) y un indicador de entrega urgente (0 o 1), en ese orden y uno por línea.
+
+    **Salida:** Calcula la tarifa base: 4 créditos para 1 a 3 kg, 8 para 4 a 10 kg, y 12 para 11 a 20 kg. Si el indicador es 1, añade un recargo de 2 créditos por kg. Imprime solo la tarifa final como entero.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    3
+    1
+    ```
+
+    Salida:
+    ```
+    10
+    ```
   en: |
-    1. Read the weight in whole kilograms (1 to 20) and an express flag (0 or 1), in that order on separate lines.
-    2. Calculate the base price: 4 credits for 1 to 3 kg, 8 for 4 to 10 kg, and 12 for 11 to 20 kg. If the flag is 1, add 2 credits per kg.
-    3. Print only the final price as an integer.
+    **Goal:** Write a program that calculates the final price of a parcel.
+
+    **Input:** Read the weight in whole kilograms (1 to 20) and an express flag (0 or 1), in that order on separate lines.
+
+    **Output:** Calculate the base price: 4 credits for 1 to 3 kg, 8 for 4 to 10 kg, and 12 for 11 to 20 kg. If the flag is 1, add 2 credits per kg. Print only the final price as an integer.
+
+    **Example:**
+
+    Input:
+    ```
+    3
+    1
+    ```
+
+    Output:
+    ```
+    10
+    ```
 pistas:
   es:
   - El peso elige una sola tarifa base.

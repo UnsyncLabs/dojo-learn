@@ -11,11 +11,45 @@ tema:
 dificultad: medio
 enunciado:
   es: |
-    1. Lee tres indicadores enteros (cada uno vale 0 o 1), uno por línea: credencial, invitación y bloqueo. El 1 indica que el indicador está activo.
-    2. Imprime `OK` si hay credencial o invitación (también sirven ambas) y el bloqueo está inactivo. En otro caso imprime `NO`.
+    **Objetivo:** Escribe un programa que decida si alguien puede entrar al archivo.
+
+    **Entrada:** Lee tres indicadores enteros (cada uno vale 0 o 1), uno por línea: credencial, invitación y bloqueo. El 1 indica que el indicador está activo.
+
+    **Salida:** Imprime `OK` si hay credencial o invitación (también sirven ambas) y el bloqueo está inactivo. En otro caso imprime `NO`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    0
+    0
+    ```
+
+    Salida:
+    ```
+    NO
+    ```
   en: |
-    1. Read three integer flags, each either 0 or 1 and on its own line: badge, invitation, and lock. A 1 means the flag is active.
-    2. Print `OK` if a badge or an invitation is active (both are also allowed) and the lock is inactive. Otherwise print `NO`.
+    **Goal:** Write a program that decides whether someone can enter the archive.
+
+    **Input:** Read three integer flags, each either 0 or 1 and on its own line: badge, invitation, and lock. A 1 means the flag is active.
+
+    **Output:** Print `OK` if a badge or an invitation is active (both are also allowed) and the lock is inactive. Otherwise print `NO`.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    0
+    0
+    ```
+
+    Output:
+    ```
+    NO
+    ```
 pistas:
   es:
   - Trata cada indicador como una pregunta de sí o no.

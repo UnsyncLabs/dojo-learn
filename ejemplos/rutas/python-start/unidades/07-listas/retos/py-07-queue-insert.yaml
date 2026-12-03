@@ -11,13 +11,45 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee el tamaño de la fila, de 0 a 20, y luego ese número de códigos de reserva. Cada código es un entero en su propia línea.
-    2. Lee un índice de 0 al tamaño de la fila y, en la línea siguiente, un nuevo código. Insértalo antes del elemento que ocupa ese índice, empezando por 0. Si el índice es igual al tamaño, el código va al final.
-    3. Imprime la fila resultante, un código por línea.
+    **Objetivo:** Escribe un programa que coloque una reserva nueva en una fila.
+
+    **Entrada:** Lee el tamaño de la fila, de 0 a 20, y luego ese número de códigos de reserva. Cada código es un entero en su propia línea. Lee un índice de 0 al tamaño de la fila y, en la línea siguiente, un nuevo código. Insértalo antes del elemento que ocupa ese índice, empezando por 0. Si el índice es igual al tamaño, el código va al final.
+
+    **Salida:** Imprime la fila resultante, un código por línea.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    0
+    8
+    ```
+
+    Salida:
+    ```
+    8
+    ```
   en: |
-    1. Read the queue size, from 0 to 20, followed by that many reservation codes. Each code is an integer on its own line.
-    2. Read an index from 0 to the queue size and, on the next line, a new code. Insert it before the item at that zero-based index. If the index equals the size, place it at the end.
-    3. Print the resulting queue, one code per line.
+    **Goal:** Write a program that inserts a new reservation in a queue.
+
+    **Input:** Read the queue size, from 0 to 20, followed by that many reservation codes. Each code is an integer on its own line. Read an index from 0 to the queue size and, on the next line, a new code. Insert it before the item at that zero-based index. If the index equals the size, place it at the end.
+
+    **Output:** Print the resulting queue, one code per line.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    0
+    8
+    ```
+
+    Output:
+    ```
+    8
+    ```
 pistas:
   es:
   - Añadir al final y elegir una posición son operaciones distintas.

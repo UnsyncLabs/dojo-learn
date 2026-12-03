@@ -11,11 +11,35 @@ tema:
 dificultad: medio
 enunciado:
   es: |
-    No leas entrada. Si la mesa contiene líneas, déjalas sin leer.
-    Imprime una línea con `N/04/X`. Pasa `N`, `04` y `X` como tres cadenas en una sola llamada a `print()`. No dejes espacios.
+    **Objetivo:** Escribe un programa que muestre una señal de andén.
+
+    **Entrada:** No hay entrada. Ignora cualquier línea que llegue.
+
+    **Salida:** Imprime una línea con `N/04/X`. Pasa `N`, `04` y `X` como tres cadenas en una sola llamada a `print()`. No dejes espacios.
+
+    **Ejemplo:**
+
+    Entrada: (sin líneas)
+
+    Salida:
+    ```
+    N/04/X
+    ```
   en: |
-    Read no input. If the practice desk contains any lines, leave them unread.
-    Print one line containing `N/04/X`. Pass `N`, `04`, and `X` as three strings in a single call to `print()`. Leave no spaces.
+    **Goal:** Write a program that displays a platform sign.
+
+    **Input:** There is no input. Ignore any lines you receive.
+
+    **Output:** Print one line containing `N/04/X`. Pass `N`, `04`, and `X` as three strings in a single call to `print()`. Leave no spaces.
+
+    **Example:**
+
+    Input: (no lines)
+
+    Output:
+    ```
+    N/04/X
+    ```
 pistas:
   es:
   - Las tres piezas son texto.

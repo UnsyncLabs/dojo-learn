@@ -11,11 +11,41 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee un índice entero de 0 a 5 en una línea. Usa get para buscarlo, desde el índice 0, en el arreglo fijo [12, -1, 7].
-    2. Imprime el valor encontrado o -99 si el índice no existe, en una sola línea.
+    **Objetivo:** Escribe un programa que busque una lectura por su posición.
+
+    **Entrada:** Lee un índice entero de 0 a 5 en una línea. Usa get para buscarlo, desde el índice 0, en el arreglo fijo [12, -1, 7].
+
+    **Salida:** Imprime el valor encontrado o -99 si el índice no existe, en una sola línea.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    ```
+
+    Salida:
+    ```
+    12
+    ```
   en: |
-    1. Read an integer index from 0 to 5 on one line. Use get to look it up, starting at index 0, in the fixed array [12, -1, 7].
-    2. Print the value found or -99 if the index does not exist, on one line.
+    **Goal:** Write a program that looks up a reading by position.
+
+    **Input:** Read an integer index from 0 to 5 on one line. Use get to look it up, starting at index 0, in the fixed array [12, -1, 7].
+
+    **Output:** Print the value found or -99 if the index does not exist, on one line.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    ```
+
+    Output:
+    ```
+    12
+    ```
 pistas:
   es:
   - Buscar un índice puede devolver un valor ausente.

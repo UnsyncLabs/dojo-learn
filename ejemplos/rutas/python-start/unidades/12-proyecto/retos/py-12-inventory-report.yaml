@@ -11,13 +11,39 @@ tema:
 dificultad: dificil
 enunciado:
   es: |
-    1. Lee todas las líneas de la entrada estándar hasta que se agote, sin número de lotes al principio. Una línea válida tiene exactamente dos campos separados por un solo signo de dos puntos (`código:cantidad`). Quita los espacios en blanco de los extremos de ambos campos. El código válido es `A`, `B` o `C` en mayúscula. La cantidad debe poder convertirse con `int()` y ser mayor o igual a cero.
-    2. Suma las cantidades de los lotes válidos por producto y para todo el inventario. Cuenta cada línea inválida una vez, incluidas las líneas en blanco, y sigue leyendo. Un lote válido de cero unidades registra el producto aunque no aumente las sumas.
-    3. Imprime en tres líneas el total de unidades, la cantidad de líneas inválidas y la cantidad de productos distintos con al menos un lote válido, en ese orden. Después imprime una línea `código=subtotal` sin espacios por producto, en el orden de su primera línea válida.
+    **Objetivo:** Escribe un programa que prepare un informe completo de inventario.
+
+    **Entrada:** Lee todas las líneas de la entrada estándar hasta que se agote, sin número de lotes al principio. Una línea válida tiene exactamente dos campos separados por un solo signo de dos puntos (`código:cantidad`). Quita los espacios en blanco de los extremos de ambos campos. El código válido es `A`, `B` o `C` en mayúscula. La cantidad debe poder convertirse con `int()` y ser mayor o igual a cero.
+
+    **Salida:** Suma las cantidades de los lotes válidos por producto y para todo el inventario. Cuenta cada línea inválida una vez, incluidas las líneas en blanco, y sigue leyendo. Un lote válido de cero unidades registra el producto aunque no aumente las sumas. Imprime en tres líneas el total de unidades, la cantidad de líneas inválidas y la cantidad de productos distintos con al menos un lote válido, en ese orden. Después imprime una línea `código=subtotal` sin espacios por producto, en el orden de su primera línea válida. Con entrada vacía, imprime tres líneas con `0`, sin subtotales.
+
+    **Ejemplo:**
+
+    Entrada: (sin líneas)
+
+    Salida:
+    ```
+    0
+    0
+    0
+    ```
   en: |
-    1. Read all lines from standard input until it runs out, with no batch count at the beginning. A valid line has exactly two fields separated by a single colon (`code:quantity`). Trim whitespace from the ends of both fields. A valid code is uppercase `A`, `B`, or `C`. The quantity must convert with `int()` and be at least zero.
-    2. Add valid batch quantities per product and across the entire inventory. Count each invalid line once, including blank lines, and keep reading. A valid batch of zero units records the product even though it doesn't increase the sums.
-    3. Print the total units, number of invalid lines, and number of distinct products with at least one valid batch on three lines, in that order. Then print one `code=subtotal` line per product, with no spaces, in order of first valid appearance.
+    **Goal:** Write a program that builds a complete inventory report.
+
+    **Input:** Read all lines from standard input until it runs out, with no batch count at the beginning. A valid line has exactly two fields separated by a single colon (`code:quantity`). Trim whitespace from the ends of both fields. A valid code is uppercase `A`, `B`, or `C`. The quantity must convert with `int()` and be at least zero.
+
+    **Output:** Add valid batch quantities per product and across the entire inventory. Count each invalid line once, including blank lines, and keep reading. A valid batch of zero units records the product even though it doesn't increase the sums. Print the total units, number of invalid lines, and number of distinct products with at least one valid batch on three lines, in that order. Then print one `code=subtotal` line per product, with no spaces, in order of first valid appearance. For empty input, print three lines of `0` with no subtotals.
+
+    **Example:**
+
+    Input: (no lines)
+
+    Output:
+    ```
+    0
+    0
+    0
+    ```
 pistas:
   es:
   - Divide el trabajo en validar una línea, actualizar las cifras y finalmente formatear el informe.

@@ -11,15 +11,37 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    No leas entrada. Si la mesa contiene líneas, déjalas sin leer.
-    Guarda `20` baldosas y una capacidad de `5` por caja.
-    1. Imprime el número de cajas llenas.
-    2. Imprime cuántas baldosas sobran en otra línea. Ambos resultados son enteros.
+    **Objetivo:** Escribe un programa que reparta baldosas en cajas completas.
+
+    **Entrada:** No hay entrada. Ignora cualquier línea que llegue.
+
+    **Salida:** Guarda `20` baldosas y una capacidad de `5` por caja. Imprime el número de cajas llenas. Imprime cuántas baldosas sobran en otra línea. Ambos resultados son enteros.
+
+    **Ejemplo:**
+
+    Entrada: (sin líneas)
+
+    Salida:
+    ```
+    4
+    0
+    ```
   en: |
-    Read no input. If the practice desk contains any lines, leave them unread.
-    Store a count of `20` tiles and a capacity of `5` per box.
-    1. Print the number of full boxes.
-    2. Print the leftover tile count on a separate line. Both results are integers.
+    **Goal:** Write a program that packs tiles into full boxes.
+
+    **Input:** There is no input. Ignore any lines you receive.
+
+    **Output:** Store a count of `20` tiles and a capacity of `5` per box. Print the number of full boxes. Print the leftover tile count on a separate line. Both results are integers.
+
+    **Example:**
+
+    Input: (no lines)
+
+    Output:
+    ```
+    4
+    0
+    ```
 pistas:
   es:
   - Piensa en grupos completos y sobrantes.

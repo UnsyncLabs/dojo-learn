@@ -11,13 +11,43 @@ tema:
 dificultad: medio
 enunciado:
   es: |
-    1. Lee el número de usos registrados (de 0 a 30) y un umbral entero positivo, en dos líneas. Después lee un código de casillero por cada uso, un entero positivo por línea.
-    2. Recorre los códigos en orden de primera aparición. Imprime `código=recuento`, sin espacios, para cada código cuyo recuento sea mayor o igual que el umbral.
-    3. Si ningún código llega al umbral, imprime solo `0`.
+    **Objetivo:** Escribe un programa que muestre los casilleros que alcanzan un mínimo de usos.
+
+    **Entrada:** Lee el número de usos registrados (de 0 a 30) y un umbral entero positivo, en dos líneas. Después lee un código de casillero por cada uso, un entero positivo por línea.
+
+    **Salida:** Recorre los códigos en orden de primera aparición. Imprime `código=recuento`, sin espacios, para cada código cuyo recuento sea mayor o igual que el umbral. Si ningún código llega al umbral, imprime solo `0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    1
+    ```
+
+    Salida:
+    ```
+    0
+    ```
   en: |
-    1. Read the number of recorded uses (from 0 to 30) and a positive integer threshold on two lines. Then read one locker code per use, as a positive integer on its own line.
-    2. Visit the codes in order of first appearance. Print `code=count`, with no spaces, for each code whose count is at least the threshold.
-    3. If no code reaches the threshold, print only `0`.
+    **Goal:** Write a program that displays lockers that meet a usage threshold.
+
+    **Input:** Read the number of recorded uses (from 0 to 30) and a positive integer threshold on two lines. Then read one locker code per use, as a positive integer on its own line.
+
+    **Output:** Visit the codes in order of first appearance. Print `code=count`, with no spaces, for each code whose count is at least the threshold. If no code reaches the threshold, print only `0`.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    1
+    ```
+
+    Output:
+    ```
+    0
+    ```
 pistas:
   es:
   - Primero reúne las frecuencias. Luego decide qué códigos mostrar.

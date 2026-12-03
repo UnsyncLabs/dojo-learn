@@ -11,9 +11,41 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    Lee en una línea la altura entera del vehículo en centímetros, de 0 a 500. Imprime `OK` si mide como máximo 240 y `NO` en caso contrario.
+    **Objetivo:** Escribe un programa que decida si un vehículo cabe bajo un puente.
+
+    **Entrada:** Lee en una línea la altura entera del vehículo en centímetros, de 0 a 500.
+
+    **Salida:** Imprime `OK` si mide como máximo 240 y `NO` en caso contrario.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    239
+    ```
+
+    Salida:
+    ```
+    OK
+    ```
   en: |
-    Read the vehicle height in whole centimeters on one line, from 0 through 500. Print `OK` if it is at most 240 and `NO` otherwise.
+    **Goal:** Write a program that decides whether a vehicle fits under a bridge.
+
+    **Input:** Read the vehicle height in whole centimeters on one line, from 0 through 500.
+
+    **Output:** Print `OK` if it is at most 240 and `NO` otherwise.
+
+    **Example:**
+
+    Input:
+    ```
+    239
+    ```
+
+    Output:
+    ```
+    OK
+    ```
 pistas:
   es:
   - Una comparación produce un valor que puede guiar la decisión.

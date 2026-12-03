@@ -11,15 +11,41 @@ tema:
 dificultad: dificil
 enunciado:
   es: |
-    Si la mesa contiene líneas de entrada, déjalas sin leer.
+    **Objetivo:** Escribe un programa que muestre un cuadro de asientos con un resumen.
 
-    1. Escribe `{A|0}` en la primera línea y `{B|2}` en la segunda, sin espacios.
-    2. Deja la tercera línea vacía. En la cuarta, escribe `0|2` sin llaves. Las barras verticales y las llaves son parte de la salida.
+    **Entrada:** No hay entrada. Ignora cualquier línea que llegue.
+
+    **Salida:** Escribe `{A|0}` en la primera línea y `{B|2}` en la segunda, sin espacios. Deja la tercera línea vacía. En la cuarta, escribe `0|2` sin llaves. Las barras verticales y las llaves son parte de la salida.
+
+    **Ejemplo:**
+
+    Entrada: (sin líneas)
+
+    Salida:
+    ```
+    {A|0}
+    {B|2}
+
+    0|2
+    ```
   en: |
-    If the workbench contains input lines, leave them unread.
+    **Goal:** Write a program that displays a seat chart with a summary.
 
-    1. Write `{A|0}` on the first line and `{B|2}` on the second, with no spaces.
-    2. Leave the third line empty. On the fourth, write `0|2` without braces. Pipes and braces are part of the output.
+    **Input:** There is no input. Ignore any lines you receive.
+
+    **Output:** Write `{A|0}` on the first line and `{B|2}` on the second, with no spaces. Leave the third line empty. On the fourth, write `0|2` without braces. Pipes and braces are part of the output.
+
+    **Example:**
+
+    Input: (no lines)
+
+    Output:
+    ```
+    {A|0}
+    {B|2}
+
+    0|2
+    ```
 pistas:
   es:
   - El formato distingue los huecos de los caracteres que aparecen literalmente.

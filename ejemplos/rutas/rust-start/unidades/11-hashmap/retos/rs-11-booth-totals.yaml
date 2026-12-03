@@ -11,13 +11,29 @@ tema:
 dificultad: dificil
 enunciado:
   es: |
-    1. Lee hasta el fin de la entrada pares de líneas. Cada par contiene el número de puesto (entero de 0 a 20) y el ajuste a sus existencias (entero de -20 a 20), en ese orden.
-    2. Usa un HashMap para acumular los ajustes por puesto. Incluye todo puesto que aparezca, también si su total es cero o negativo.
-    3. Imprime una línea por puesto en orden numérico ascendente: número, un espacio y total. Con cero pares, no imprimas nada.
+    **Objetivo:** Escribe un programa que sume los ajustes de existencias por puesto.
+
+    **Entrada:** Lee hasta el fin de la entrada pares de líneas. Cada par contiene el número de puesto (entero de 0 a 20) y el ajuste a sus existencias (entero de -20 a 20), en ese orden.
+
+    **Salida:** Usa un HashMap para acumular los ajustes por puesto. Incluye todo puesto que aparezca, también si su total es cero o negativo. Imprime una línea por puesto en orden numérico ascendente: número, un espacio y total. Con cero pares, no imprimas nada.
+
+    **Ejemplo:**
+
+    Entrada: (sin líneas)
+
+    Salida: (sin salida)
   en: |
-    1. Read pairs of lines until end of input. Each pair contains a booth number (integer from 0 to 20) and its stock adjustment (integer from -20 to 20), in that order.
-    2. Use a HashMap to add adjustments by booth. Include every booth mentioned, even if its total is zero or negative.
-    3. Print one line per booth in ascending numeric order: booth number, one space, and total. For zero pairs, print nothing.
+    **Goal:** Write a program that totals stock adjustments by booth.
+
+    **Input:** Read pairs of lines until end of input. Each pair contains a booth number (integer from 0 to 20) and its stock adjustment (integer from -20 to 20), in that order.
+
+    **Output:** Use a HashMap to add adjustments by booth. Include every booth mentioned, even if its total is zero or negative. Print one line per booth in ascending numeric order: booth number, one space, and total. For zero pairs, print nothing.
+
+    **Example:**
+
+    Input: (no lines)
+
+    Output: (no output)
 pistas:
   es:
   - Una clave puede existir con cualquier total, incluso cero.

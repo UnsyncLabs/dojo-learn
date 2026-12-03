@@ -11,13 +11,43 @@ tema:
 dificultad: medio
 enunciado:
   es: |
-    1. Lee una cantidad de relevos (entero entre 0 y 20). A continuación hay una línea por relevo con su duración en segundos (entero positivo).
-    2. Cuenta los relevos de 30 segundos o menos y suma sus duraciones.
-    3. Imprime el recuento primero y la suma en la siguiente línea, ambos como enteros.
+    **Objetivo:** Escribe un programa que resuma las etapas rápidas de un relevo.
+
+    **Entrada:** Lee una cantidad de relevos (entero entre 0 y 20). A continuación hay una línea por relevo con su duración en segundos (entero positivo).
+
+    **Salida:** Cuenta los relevos de 30 segundos o menos y suma sus duraciones. Imprime el recuento primero y la suma en la siguiente línea, ambos como enteros. Si ninguna etapa cumple, ambas líneas son `0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    ```
+
+    Salida:
+    ```
+    0
+    0
+    ```
   en: |
-    1. Read the number of relay legs (an integer from 0 to 20). Then read one line per leg with its duration in seconds (a positive integer).
-    2. Count legs of 30 seconds or less and add up their durations.
-    3. Print the count first and the sum on the next line, both as integers.
+    **Goal:** Write a program that summarizes the fast legs of a relay.
+
+    **Input:** Read the number of relay legs (an integer from 0 to 20). Then read one line per leg with its duration in seconds (a positive integer).
+
+    **Output:** Count legs of 30 seconds or less and add up their durations. Print the count first and the sum on the next line, both as integers. If no legs qualify, both lines are `0`.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    ```
+
+    Output:
+    ```
+    0
+    0
+    ```
 pistas:
   es:
   - Necesitas dos valores que sobrevivan de una vuelta a otra.

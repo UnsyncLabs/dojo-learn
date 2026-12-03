@@ -11,13 +11,43 @@ tema:
 dificultad: dificil
 enunciado:
   es: |
-    1. Lee una línea de texto que puede estar vacía y contiene letras ASCII, dígitos, espacios o guiones.
-    2. Recorre los caracteres anteriores al primer guion (`-`). Si no hay guion, recorre toda la línea. Cuenta las vocales `a`, `e`, `i`, `o` y `u` en mayúsculas o minúsculas, y los dígitos del 0 al 9. Ignora el resto.
-    3. Imprime el recuento de vocales en una línea y el de dígitos en otra.
+    **Objetivo:** Escribe un programa que cuente vocales y dígitos antes del primer guion.
+
+    **Entrada:** Lee una línea de texto que puede estar vacía y contiene letras ASCII, dígitos, espacios o guiones.
+
+    **Salida:** Recorre los caracteres anteriores al primer guion (`-`). Si no hay guion, recorre toda la línea. Cuenta las vocales `a`, `e`, `i`, `o` y `u` en mayúsculas o minúsculas, y los dígitos del 0 al 9. Ignora el resto. Imprime el recuento de vocales en una línea y el de dígitos en otra. Con una línea vacía o un guion inicial, imprime `0` en ambas líneas.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    A7 bE-19a
+    ```
+
+    Salida:
+    ```
+    2
+    1
+    ```
   en: |
-    1. Read one line that may be empty and contains ASCII letters, digits, spaces, or hyphens.
-    2. Walk through the characters before the first hyphen (`-`), or the whole line if there is no hyphen. Count vowels `a`, `e`, `i`, `o`, and `u` in either case, and digits from 0 to 9. Ignore everything else.
-    3. Print the vowel count on one line and the digit count on the next.
+    **Goal:** Write a program that counts vowels and digits before the first hyphen.
+
+    **Input:** Read one line that may be empty and contains ASCII letters, digits, spaces, or hyphens.
+
+    **Output:** Walk through the characters before the first hyphen (`-`), or the whole line if there is no hyphen. Count vowels `a`, `e`, `i`, `o`, and `u` in either case, and digits from 0 to 9. Ignore everything else. Print the vowel count on one line and the digit count on the next. For an empty line or a leading hyphen, print `0` on both lines.
+
+    **Example:**
+
+    Input:
+    ```
+    A7 bE-19a
+    ```
+
+    Output:
+    ```
+    2
+    1
+    ```
 pistas:
   es:
   - Usa un contador por grupo de caracteres.

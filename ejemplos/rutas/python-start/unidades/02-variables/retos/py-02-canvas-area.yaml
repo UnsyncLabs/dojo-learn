@@ -11,11 +11,35 @@ tema:
 dificultad: medio
 enunciado:
   es: |
-    No leas entrada. Si la mesa contiene líneas, déjalas sin leer.
-    Una lona cuadrada tiene `6` metros de lado. Añade `2` metros por cada uno de los dos extremos de cada dimensión. Usa variables para estas medidas e imprime, en una sola línea, la nueva superficie en metros cuadrados como entero.
+    **Objetivo:** Escribe un programa que calcule el área de una lona ampliada.
+
+    **Entrada:** No hay entrada. Ignora cualquier línea que llegue.
+
+    **Salida:** Una lona cuadrada tiene `6` metros de lado. Añade `2` metros por cada uno de los dos extremos de cada dimensión. Usa variables para estas medidas e imprime, en una sola línea, la nueva superficie en metros cuadrados como entero.
+
+    **Ejemplo:**
+
+    Entrada: (sin líneas)
+
+    Salida:
+    ```
+    100
+    ```
   en: |
-    Read no input. If the practice desk contains any lines, leave them unread.
-    A square canvas has sides of `6` meters. Add `2` meters to each end of each dimension. Store the measurements in variables and print the new area in square meters as a single integer.
+    **Goal:** Write a program that calculates the area of an enlarged canvas.
+
+    **Input:** There is no input. Ignore any lines you receive.
+
+    **Output:** A square canvas has sides of `6` meters. Add `2` meters to each end of each dimension. Store the measurements in variables and print the new area in square meters as a single integer.
+
+    **Example:**
+
+    Input: (no lines)
+
+    Output:
+    ```
+    100
+    ```
 pistas:
   es:
   - Calcula primero la nueva longitud de un lado.

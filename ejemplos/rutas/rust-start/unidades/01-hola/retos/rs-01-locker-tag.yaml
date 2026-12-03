@@ -11,11 +11,35 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    Si la mesa contiene líneas de entrada, déjalas sin leer.
-    Sin leer entrada, imprime una sola línea como `B:0`. Forma la etiqueta con el código `B`, dos puntos y el número `0`, sin espacios.
+    **Objetivo:** Escribe un programa que muestre una etiqueta de casillero.
+
+    **Entrada:** No hay entrada. Ignora cualquier línea que llegue.
+
+    **Salida:** Imprime una sola línea como `B:0`. Forma la etiqueta con el código `B`, dos puntos y el número `0`, sin espacios.
+
+    **Ejemplo:**
+
+    Entrada: (sin líneas)
+
+    Salida:
+    ```
+    B:0
+    ```
   en: |
-    If the workbench contains input lines, leave them unread.
-    With no input, print a single line formatted as `B:0`. Make the tag from the code `B`, a colon, and the number `0`, without spaces.
+    **Goal:** Write a program that displays a locker tag.
+
+    **Input:** There is no input. Ignore any lines you receive.
+
+    **Output:** Print a single line formatted as `B:0`. Make the tag from the code `B`, a colon, and the number `0`, without spaces.
+
+    **Example:**
+
+    Input: (no lines)
+
+    Output:
+    ```
+    B:0
+    ```
 pistas:
   es:
   - Un mensaje puede combinar texto y números.

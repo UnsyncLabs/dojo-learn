@@ -11,9 +11,35 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    Lee todo el texto de stdin hasta el fin de la entrada. Una palabra es un tramo no vacío separado por espacios en blanco, como espacios o tabulaciones. Cuenta todas las apariciones, incluidas las repetidas. Imprime el total en una sola línea.
+    **Objetivo:** Escribe un programa que cuente todas las apariciones de palabras de un texto.
+
+    **Entrada:** Lee todo el texto de stdin hasta el fin de la entrada.
+
+    **Salida:** Una palabra es un tramo no vacío separado por espacios en blanco, como espacios o tabulaciones. Cuenta todas las apariciones, incluidas las repetidas. Imprime el total en una sola línea. Si no hay palabras, imprime `0`.
+
+    **Ejemplo:**
+
+    Entrada: (sin líneas)
+
+    Salida:
+    ```
+    0
+    ```
   en: |
-    Read all text from stdin until end of input. A word is a nonempty run separated by whitespace such as spaces or tabs. Count every occurrence, including repeats. Print the total on one line.
+    **Goal:** Write a program that counts every word occurrence in a text.
+
+    **Input:** Read all text from stdin until end of input.
+
+    **Output:** A word is a nonempty run separated by whitespace such as spaces or tabs. Count every occurrence, including repeats. Print the total on one line. If there are no words, print `0`.
+
+    **Example:**
+
+    Input: (no lines)
+
+    Output:
+    ```
+    0
+    ```
 pistas:
   es:
   - Cada línea puede aportar varias palabras o ninguna.

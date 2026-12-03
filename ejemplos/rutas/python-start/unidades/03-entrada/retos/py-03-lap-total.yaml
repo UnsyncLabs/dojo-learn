@@ -11,11 +11,43 @@ tema:
 dificultad: medio
 enunciado:
   es: |
-    1. Lee la distancia de una vuelta en kilómetros (decimal con punto, de 0 a 1000) y el número de vueltas (entero de 0 a 10000), uno por línea en ese orden.
-    2. Imprime la distancia total, con punto y exactamente dos decimales.
+    **Objetivo:** Escribe un programa que calcule la distancia recorrida en varias vueltas.
+
+    **Entrada:** Lee la distancia de una vuelta en kilómetros (decimal con punto, de 0 a 1000) y el número de vueltas (entero de 0 a 10000), uno por línea en ese orden.
+
+    **Salida:** Imprime la distancia total, con punto y exactamente dos decimales. Con cero vueltas imprime `0.00`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    1.25
+    3
+    ```
+
+    Salida:
+    ```
+    3.75
+    ```
   en: |
-    1. Read a lap distance in kilometers (a decimal from 0 to 1000 using a decimal point), then the number of laps (an integer from 0 to 10000), one per line.
-    2. Print the total distance with a decimal point and exactly two decimal places.
+    **Goal:** Write a program that calculates the distance covered over several laps.
+
+    **Input:** Read a lap distance in kilometers (a decimal from 0 to 1000 using a decimal point), then the number of laps (an integer from 0 to 10000), one per line.
+
+    **Output:** Print the total distance with a decimal point and exactly two decimal places. For zero laps, print `0.00`.
+
+    **Example:**
+
+    Input:
+    ```
+    1.25
+    3
+    ```
+
+    Output:
+    ```
+    3.75
+    ```
 pistas:
   es:
   - Cada vuelta aporta la misma distancia.

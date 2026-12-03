@@ -11,13 +11,43 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee las horas de alquiler, un entero no negativo, y luego la tarifa por hora, otro entero no negativo en su propia línea. Una tarifa de `0` indica que debes usar la tarifa habitual de 4 por hora.
-    2. Usa una función con una tarifa por defecto para calcular horas por tarifa. Cuando la entrada indique la tarifa habitual, llama a la función sin pasarle la tarifa.
-    3. Imprime el coste total como un entero.
+    **Objetivo:** Escribe un programa que calcule el costo de alquilar una bicicleta.
+
+    **Entrada:** Lee las horas de alquiler, un entero no negativo, y luego la tarifa por hora, otro entero no negativo en su propia línea. Una tarifa de `0` indica que debes usar la tarifa habitual de 4 por hora.
+
+    **Salida:** Usa una función con una tarifa por defecto para calcular horas por tarifa. Cuando la entrada indique la tarifa habitual, llama a la función sin pasarle la tarifa. Imprime el coste total como un entero.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    3
+    0
+    ```
+
+    Salida:
+    ```
+    12
+    ```
   en: |
-    1. Read the rental hours as a nonnegative integer, then the hourly rate as another nonnegative integer on its own line. A rate of `0` means to use the standard rate of 4 per hour.
-    2. Use a function with a default rate to multiply hours by the rate. When the input indicates the standard rate, call the function without passing a rate.
-    3. Print the total cost as an integer.
+    **Goal:** Write a program that calculates the cost of renting a bike.
+
+    **Input:** Read the rental hours as a nonnegative integer, then the hourly rate as another nonnegative integer on its own line. A rate of `0` means to use the standard rate of 4 per hour.
+
+    **Output:** Use a function with a default rate to multiply hours by the rate. When the input indicates the standard rate, call the function without passing a rate. Print the total cost as an integer.
+
+    **Example:**
+
+    Input:
+    ```
+    3
+    0
+    ```
+
+    Output:
+    ```
+    12
+    ```
 pistas:
   es:
   - El valor por defecto cubre la tarifa habitual.

@@ -11,11 +11,43 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee el número de pistas, un entero de 0 a 20. Lee después el código de cada pista, un entero no negativo por línea. Los códigos pueden repetirse.
-    2. Imprime la cantidad de pistas en la primera línea y el código de la última en la segunda. Si no hay pistas, imprime `-1` en la segunda línea.
+    **Objetivo:** Escribe un programa que cuente las pistas y muestre el código de la última.
+
+    **Entrada:** Lee el número de pistas, un entero de 0 a 20. Lee después el código de cada pista, un entero no negativo por línea. Los códigos pueden repetirse.
+
+    **Salida:** Imprime la cantidad de pistas en la primera línea y el código de la última en la segunda. Si no hay pistas, imprime `-1` en la segunda línea.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    ```
+
+    Salida:
+    ```
+    0
+    -1
+    ```
   en: |
-    1. Read the number of tracks, an integer from 0 to 20. Then read each track code as a nonnegative integer on its own line. Codes may repeat.
-    2. Print the number of tracks on the first line and the final track's code on the second. If there are no tracks, print `-1` on the second line.
+    **Goal:** Write a program that counts the tracks and displays the final track code.
+
+    **Input:** Read the number of tracks, an integer from 0 to 20. Then read each track code as a nonnegative integer on its own line. Codes may repeat.
+
+    **Output:** Print the number of tracks on the first line and the final track's code on the second. If there are no tracks, print `-1` on the second line.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    ```
+
+    Output:
+    ```
+    0
+    -1
+    ```
 pistas:
   es:
   - Piensa en una colección que conserve el orden de lectura.

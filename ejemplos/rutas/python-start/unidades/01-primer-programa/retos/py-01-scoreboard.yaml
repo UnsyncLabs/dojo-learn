@@ -11,13 +11,37 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    No leas entrada. Si la mesa contiene líneas, déjalas sin leer.
-    1. Imprime `A=0` en la primera línea.
-    2. Imprime `B=0` en la segunda.
+    **Objetivo:** Escribe un programa que muestre un marcador inicial.
+
+    **Entrada:** No hay entrada. Ignora cualquier línea que llegue.
+
+    **Salida:** Imprime `A=0` en la primera línea. Imprime `B=0` en la segunda.
+
+    **Ejemplo:**
+
+    Entrada: (sin líneas)
+
+    Salida:
+    ```
+    A=0
+    B=0
+    ```
   en: |
-    Read no input. If the practice desk contains any lines, leave them unread.
-    1. Print `A=0` on the first line.
-    2. Print `B=0` on the second.
+    **Goal:** Write a program that displays an initial scoreboard.
+
+    **Input:** There is no input. Ignore any lines you receive.
+
+    **Output:** Print `A=0` on the first line. Print `B=0` on the second.
+
+    **Example:**
+
+    Input: (no lines)
+
+    Output:
+    ```
+    A=0
+    B=0
+    ```
 pistas:
   es:
   - El marcador ocupa dos líneas.

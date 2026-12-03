@@ -11,11 +11,45 @@ tema:
 dificultad: dificil
 enunciado:
   es: |
-    1. Lee el número de tarjetas de un torneo (0 a 10 000), la capacidad de una caja (1 a 100) y cuántas tarjetas se reservan fuera de las cajas (0 a la cantidad total). Lee un entero por línea, en ese orden.
-    2. Aparta la reserva. Imprime en una línea la cantidad de cajas completas y las tarjetas sin caja ni reserva, separadas por `|` sin espacios.
+    **Objetivo:** Escribe un programa que reparta cartas entre cajas y una reserva.
+
+    **Entrada:** Lee el número de tarjetas de un torneo (0 a 10 000), la capacidad de una caja (1 a 100) y cuántas tarjetas se reservan fuera de las cajas (0 a la cantidad total). Lee un entero por línea, en ese orden.
+
+    **Salida:** Aparta la reserva. Imprime en una línea la cantidad de cajas completas y las tarjetas sin caja ni reserva, separadas por `|` sin espacios.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    19
+    4
+    2
+    ```
+
+    Salida:
+    ```
+    4|1
+    ```
   en: |
-    1. Read the number of tournament cards (0 through 10,000), the capacity of one box (1 through 100), and the number of cards set aside outside the boxes (0 through the total). Read one integer per line in that order.
-    2. Set aside the reserve. On one line, print the number of full boxes and the cards that are neither boxed nor reserved, separated by `|` with no spaces.
+    **Goal:** Write a program that allocates cards to boxes and a reserve.
+
+    **Input:** Read the number of tournament cards (0 through 10,000), the capacity of one box (1 through 100), and the number of cards set aside outside the boxes (0 through the total). Read one integer per line in that order.
+
+    **Output:** Set aside the reserve. On one line, print the number of full boxes and the cards that are neither boxed nor reserved, separated by `|` with no spaces.
+
+    **Example:**
+
+    Input:
+    ```
+    19
+    4
+    2
+    ```
+
+    Output:
+    ```
+    4|1
+    ```
 pistas:
   es:
   - Haz el reparto sobre la cantidad disponible para las cajas.

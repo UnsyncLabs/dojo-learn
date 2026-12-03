@@ -11,11 +11,41 @@ tema:
 dificultad: dificil
 enunciado:
   es: |
-    1. Lee un entero de 0 a 30 en una línea con la duración de un alquiler. El primer y el segundo día cuestan 5 cada uno. Cada día posterior cuesta 3.
-    2. Escribe una función que devuelva la tarifa de un día a partir de su número, empezando en 1. Úsala en otra función que devuelva la suma de las tarifas. Imprime el total, con 0 si no hay días.
+    **Objetivo:** Escribe un programa que calcule el costo de alquilar un kayak.
+
+    **Entrada:** Lee un entero de 0 a 30 en una línea con la duración de un alquiler. El primer y el segundo día cuestan 5 cada uno. Cada día posterior cuesta 3.
+
+    **Salida:** Escribe una función que devuelva la tarifa de un día a partir de su número, empezando en 1. Úsala en otra función que devuelva la suma de las tarifas. Imprime el total, con 0 si no hay días.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    ```
+
+    Salida:
+    ```
+    0
+    ```
   en: |
-    1. Read one integer from 0 through 30 on one line for a rental's duration. The first and second days cost 5 each. Each later day costs 3.
-    2. Write a function returning a day's rate from its number, starting at 1. Use it in another function that returns the sum of the rates. Print the total, with 0 for no days.
+    **Goal:** Write a program that calculates the cost of renting a kayak.
+
+    **Input:** Read one integer from 0 through 30 on one line for a rental's duration. The first and second days cost 5 each. Each later day costs 3.
+
+    **Output:** Write a function returning a day's rate from its number, starting at 1. Use it in another function that returns the sum of the rates. Print the total, with 0 for no days.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    ```
+
+    Output:
+    ```
+    0
+    ```
 pistas:
   es:
   - Separa el precio de un día del cálculo del alquiler entero.

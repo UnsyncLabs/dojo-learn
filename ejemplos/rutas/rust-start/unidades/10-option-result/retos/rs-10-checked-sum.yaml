@@ -11,11 +11,43 @@ tema:
 dificultad: medio
 enunciado:
   es: |
-    1. Lee exactamente dos líneas, que pueden estar vacías. Cada línea puede contener un entero de -100 a 100, con posibles espacios alrededor, o texto que no se convierte en i32.
-    2. En una función que devuelve Result, intenta convertir los dos textos con ?. Si ambos son válidos, imprime su suma. Si falla cualquiera, imprime `ERR`. Escribe una sola línea.
+    **Objetivo:** Escribe un programa que sume dos números solo si ambos datos son válidos.
+
+    **Entrada:** Lee exactamente dos líneas, que pueden estar vacías. Cada línea puede contener un entero de -100 a 100, con posibles espacios alrededor, o texto que no se convierte en i32.
+
+    **Salida:** En una función que devuelve Result, intenta convertir los dos textos con ?. Si ambos son válidos, imprime su suma. Si falla cualquiera, imprime `ERR`. Escribe una sola línea.
+
+    **Ejemplo:**
+
+    Entrada (`␠` representa un espacio):
+    ```
+    ␠3␠
+    -3
+    ```
+
+    Salida:
+    ```
+    0
+    ```
   en: |
-    1. Read exactly two lines, which may be empty. Each line may contain an integer from -100 to 100 with optional surrounding spaces, or text that cannot be parsed as i32.
-    2. In a function returning Result, try both conversions with ?. If both succeed, print their sum. If either fails, print `ERR`. Write one line.
+    **Goal:** Write a program that adds two numbers only if both inputs are valid.
+
+    **Input:** Read exactly two lines, which may be empty. Each line may contain an integer from -100 to 100 with optional surrounding spaces, or text that cannot be parsed as i32.
+
+    **Output:** In a function returning Result, try both conversions with ?. If both succeed, print their sum. If either fails, print `ERR`. Write one line.
+
+    **Example:**
+
+    Input (`␠` represents a space):
+    ```
+    ␠3␠
+    -3
+    ```
+
+    Output:
+    ```
+    0
+    ```
 pistas:
   es:
   - Separa la lectura, el cálculo y la impresión.

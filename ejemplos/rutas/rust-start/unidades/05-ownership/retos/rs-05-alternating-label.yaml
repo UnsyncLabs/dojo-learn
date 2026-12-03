@@ -11,13 +11,43 @@ tema:
 dificultad: dificil
 enunciado:
   es: |
-    1. Lee una línea de 0 a 12 dígitos ASCII, sin espacios, y una segunda línea con un entero de 0 a 10. Clona el texto y pasa la copia a una función que tome propiedad de ella.
-    2. A partir del paso 1, agrega una marca por paso hasta el número leído, `!` en los pasos impares y `+` en los pares. La función devuelve la copia editada.
-    3. Imprime el original y el texto devuelto, en ese orden, separados en una sola línea por `|` sin espacios.
+    **Objetivo:** Escribe un programa que agregue marcas alternadas a una copia de una etiqueta.
+
+    **Entrada:** Lee una línea de 0 a 12 dígitos ASCII, sin espacios, y una segunda línea con un entero de 0 a 10. Clona el texto y pasa la copia a una función que tome propiedad de ella.
+
+    **Salida:** A partir del paso 1, agrega una marca por paso hasta el número leído, `!` en los pasos impares y `+` en los pares. La función devuelve la copia editada. Imprime el original y el texto devuelto, en ese orden, separados en una sola línea por `|` sin espacios. Con cero pasos, ambos textos son iguales. Si ambos están vacíos, la línea contiene solo `|`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    8
+    0
+    ```
+
+    Salida:
+    ```
+    8|8
+    ```
   en: |
-    1. Read a line of 0 through 12 ASCII digits with no spaces and a second line with an integer from 0 through 10. Clone the text and pass the copy to a function that takes ownership.
-    2. Starting at step 1, append one mark per step up through the number you read, `!` on odd steps and `+` on even steps. Return the edited copy.
-    3. Print the original and returned text in that order on one line, separated by `|` with no spaces.
+    **Goal:** Write a program that adds alternating marks to a copy of a label.
+
+    **Input:** Read a line of 0 through 12 ASCII digits with no spaces and a second line with an integer from 0 through 10. Clone the text and pass the copy to a function that takes ownership.
+
+    **Output:** Starting at step 1, append one mark per step up through the number you read, `!` on odd steps and `+` on even steps. Return the edited copy. Print the original and returned text in that order on one line, separated by `|` with no spaces. With zero steps, both texts are the same. If both are empty, the line contains only `|`.
+
+    **Example:**
+
+    Input:
+    ```
+    8
+    0
+    ```
+
+    Output:
+    ```
+    8|8
+    ```
 pistas:
   es:
   - Conserva fuera de la función el texto que saldrá primero.

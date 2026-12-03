@@ -11,11 +11,41 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee el número del casillero consultado (de 1 a 9). Después lee hasta el fin de la entrada los números de casillero de cada visita (de 1 a 9). Cada entero ocupa su propia línea.
-    2. Cuenta las visitas por casillero en un HashMap. Imprime en una línea cuántas veces se visitó el casillero consultado, o 0 si no aparece.
+    **Objetivo:** Escribe un programa que cuente las visitas a un casillero consultado.
+
+    **Entrada:** Lee el número del casillero consultado (de 1 a 9). Después lee hasta el fin de la entrada los números de casillero de cada visita (de 1 a 9). Cada entero ocupa su propia línea.
+
+    **Salida:** Cuenta las visitas por casillero en un HashMap. Imprime en una línea cuántas veces se visitó el casillero consultado, o 0 si no aparece.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    4
+    ```
+
+    Salida:
+    ```
+    0
+    ```
   en: |
-    1. Read the locker number to look up (1 to 9). Then read the locker numbers for each visit (1 to 9) until end of input. Each integer is on its own line.
-    2. Count visits by locker in a HashMap. Print the number of visits to the requested locker on one line, or 0 if it never appears.
+    **Goal:** Write a program that counts visits to one requested locker.
+
+    **Input:** Read the locker number to look up (1 to 9). Then read the locker numbers for each visit (1 to 9) until end of input. Each integer is on its own line.
+
+    **Output:** Count visits by locker in a HashMap. Print the number of visits to the requested locker on one line, or 0 if it never appears.
+
+    **Example:**
+
+    Input:
+    ```
+    4
+    ```
+
+    Output:
+    ```
+    0
+    ```
 pistas:
   es:
   - Usa el número del casillero como clave.

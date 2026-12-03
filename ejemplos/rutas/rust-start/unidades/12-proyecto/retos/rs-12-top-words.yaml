@@ -11,11 +11,35 @@ tema:
 dificultad: medio
 enunciado:
   es: |
-    1. Lee N, un entero de 0 a 10 en la primera línea. Después lee texto hasta el fin de la entrada. Las palabras sólo tienen letras ASCII minúsculas, como `cloud`, `sky` y `sun`, y se separan por espacios en blanco.
-    2. Cuenta las apariciones de cada palabra. Imprime hasta N palabras distintas, una por línea, con un espacio y su frecuencia. Ordena por frecuencia de mayor a menor. En empate, imprime primero la palabra alfabéticamente menor. Si N es 0 o no hay palabras, deja la salida vacía.
+    **Objetivo:** Escribe un programa que ordene las palabras más frecuentes de un texto.
+
+    **Entrada:** Lee N, un entero de 0 a 10 en la primera línea. Después lee texto hasta el fin de la entrada. Las palabras sólo tienen letras ASCII minúsculas, como `cloud`, `sky` y `sun`, y se separan por espacios en blanco.
+
+    **Salida:** Cuenta las apariciones de cada palabra. Imprime hasta N palabras distintas, una por línea, con un espacio y su frecuencia. Ordena por frecuencia de mayor a menor. En empate, imprime primero la palabra alfabéticamente menor. Si N es 0 o no hay palabras, deja la salida vacía.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    1
+    ```
+
+    Salida: (sin salida)
   en: |
-    1. Read N, an integer from 0 to 10 on the first line. Then read text until end of input. Words consist of lowercase ASCII letters, such as `cloud`, `sky`, and `sun`, and are separated by whitespace.
-    2. Count occurrences of each word. Print up to N distinct words, one per line followed by one space and its count. Sort by frequency from highest to lowest. In a tie, print the alphabetically earlier word first. If N is 0 or there are no words, leave the output empty.
+    **Goal:** Write a program that ranks the most frequent words in a text.
+
+    **Input:** Read N, an integer from 0 to 10 on the first line. Then read text until end of input. Words consist of lowercase ASCII letters, such as `cloud`, `sky`, and `sun`, and are separated by whitespace.
+
+    **Output:** Count occurrences of each word. Print up to N distinct words, one per line followed by one space and its count. Sort by frequency from highest to lowest. In a tie, print the alphabetically earlier word first. If N is 0 or there are no words, leave the output empty.
+
+    **Example:**
+
+    Input:
+    ```
+    1
+    ```
+
+    Output: (no output)
 pistas:
   es:
   - Reúne todas las frecuencias antes de decidir qué imprimir.

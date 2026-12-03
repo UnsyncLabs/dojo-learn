@@ -11,15 +11,39 @@ tema:
 dificultad: dificil
 enunciado:
   es: |
-    No leas entrada. Si la mesa contiene líneas, déjalas sin leer.
-    1. En una primera llamada a `print()`, une `A` y `#` con una barra y termina esa salida con un espacio.
-    2. En otra llamada, añade `B/.` en la misma línea.
-    3. Deja la segunda línea vacía y escribe `#=1` en la tercera. Añade un comentario al código que explique qué representa el `#` (un asiento ocupado). La primera línea debe quedar como `A/# B/.`.
+    **Objetivo:** Escribe un programa que muestre un mapa de asientos con su leyenda.
+
+    **Entrada:** No hay entrada. Ignora cualquier línea que llegue.
+
+    **Salida:** En una primera llamada a `print()`, une `A` y `#` con una barra y termina esa salida con un espacio. En otra llamada, añade `B/.` en la misma línea. Deja la segunda línea vacía y escribe `#=1` en la tercera. Añade un comentario al código que explique qué representa el `#` (un asiento ocupado). La primera línea debe quedar como `A/# B/.`.
+
+    **Ejemplo:**
+
+    Entrada: (sin líneas)
+
+    Salida:
+    ```
+    A/# B/.
+
+    #=1
+    ```
   en: |
-    Read no input. If the practice desk contains any lines, leave them unread.
-    1. In the first call to `print()`, join `A` and `#` with a slash and finish that output with a space.
-    2. In another call, add `B/.` to the same line.
-    3. Leave the second line empty and write `#=1` on the third. Add a source comment explaining that `#` marks an occupied seat. The first line should read `A/# B/.`.
+    **Goal:** Write a program that displays a seat map and its key.
+
+    **Input:** There is no input. Ignore any lines you receive.
+
+    **Output:** In the first call to `print()`, join `A` and `#` with a slash and finish that output with a space. In another call, add `B/.` to the same line. Leave the second line empty and write `#=1` on the third. Add a source comment explaining that `#` marks an occupied seat. The first line should read `A/# B/.`.
+
+    **Example:**
+
+    Input: (no lines)
+
+    Output:
+    ```
+    A/# B/.
+
+    #=1
+    ```
 pistas:
   es:
   - Distingue el símbolo impreso del signo que abre un comentario.

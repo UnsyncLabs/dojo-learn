@@ -11,13 +11,47 @@ tema:
 dificultad: medio
 enunciado:
   es: |
-    1. Lee un límite de volumen, entero no negativo. En las dos líneas siguientes, lee dos niveles de volumen enteros que pueden ser negativos.
-    2. Escribe una función que ajuste un nivel al intervalo de 0 al límite. Si está por debajo de 0, devuelve 0. Si supera el límite, devuelve el límite. En los demás casos, devuelve el valor recibido.
-    3. Llama a la misma función para ambos niveles e imprime los resultados en el orden de entrada, uno por línea.
+    **Objetivo:** Escribe un programa que ajuste dos volúmenes al intervalo permitido.
+
+    **Entrada:** Lee un límite de volumen, entero no negativo. En las dos líneas siguientes, lee dos niveles de volumen enteros que pueden ser negativos.
+
+    **Salida:** Escribe una función que ajuste un nivel al intervalo de 0 al límite. Si está por debajo de 0, devuelve 0. Si supera el límite, devuelve el límite. En los demás casos, devuelve el valor recibido. Llama a la misma función para ambos niveles e imprime los resultados en el orden de entrada, uno por línea.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    10
+    -2
+    14
+    ```
+
+    Salida:
+    ```
+    0
+    10
+    ```
   en: |
-    1. Read a volume limit as a nonnegative integer. On the next two lines, read two integer volume levels, which may be negative.
-    2. Write a function that fits a level into the range from 0 to the limit. If it is below 0, return 0. If it exceeds the limit, return the limit. Otherwise, return the supplied value.
-    3. Call the same function for both levels and print the results in input order, one per line.
+    **Goal:** Write a program that fits two volume levels into an allowed range.
+
+    **Input:** Read a volume limit as a nonnegative integer. On the next two lines, read two integer volume levels, which may be negative.
+
+    **Output:** Write a function that fits a level into the range from 0 to the limit. If it is below 0, return 0. If it exceeds the limit, return the limit. Otherwise, return the supplied value. Call the same function for both levels and print the results in input order, one per line.
+
+    **Example:**
+
+    Input:
+    ```
+    10
+    -2
+    14
+    ```
+
+    Output:
+    ```
+    0
+    10
+    ```
 pistas:
   es:
   - Cada llamada resuelve un solo nivel.

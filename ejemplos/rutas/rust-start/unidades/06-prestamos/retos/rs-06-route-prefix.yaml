@@ -11,11 +11,45 @@ tema:
 dificultad: medio
 enunciado:
   es: |
-    1. Lee un código de 1 a 8 dígitos binarios, cada uno `0` o `1`, sin espacios. Lee en la segunda línea un entero de 0 a la longitud del código.
-    2. Imprime el tramo inicial de esa longitud en una línea, incluso si queda vacía, y el código completo en la siguiente.
+    **Objetivo:** Escribe un programa que muestre el inicio de un código y el código completo.
+
+    **Entrada:** Lee un código de 1 a 8 dígitos binarios, cada uno `0` o `1`, sin espacios. Lee en la segunda línea un entero de 0 a la longitud del código.
+
+    **Salida:** Imprime el tramo inicial de esa longitud en una línea, incluso si queda vacía, y el código completo en la siguiente.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0110
+    2
+    ```
+
+    Salida:
+    ```
+    01
+    0110
+    ```
   en: |
-    1. Read a code of 1 through 8 binary digits, each one `0` or `1`, with no spaces. On the second line read an integer from 0 through the code length.
-    2. Print the leading slice of that length on one line, even if empty, and the full code on the next line.
+    **Goal:** Write a program that displays the beginning of a code and the full code.
+
+    **Input:** Read a code of 1 through 8 binary digits, each one `0` or `1`, with no spaces. On the second line read an integer from 0 through the code length.
+
+    **Output:** Print the leading slice of that length on one line, even if empty, and the full code on the next line.
+
+    **Example:**
+
+    Input:
+    ```
+    0110
+    2
+    ```
+
+    Output:
+    ```
+    01
+    0110
+    ```
 pistas:
   es:
   - En ASCII puedes contar un byte por dígito.

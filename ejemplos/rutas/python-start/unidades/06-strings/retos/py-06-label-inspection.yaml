@@ -11,11 +11,41 @@ tema:
 dificultad: medio
 enunciado:
   es: |
-    1. Lee una etiqueta de una línea, que puede estar vacía y solo contiene letras ASCII, dígitos o guiones.
-    2. Imprime `OK` si empieza por `A` o `a` y contiene al menos un guion (`-`). En otro caso imprime `NO`.
+    **Objetivo:** Escribe un programa que compruebe si una etiqueta cumple dos condiciones.
+
+    **Entrada:** Lee una etiqueta de una línea, que puede estar vacía y solo contiene letras ASCII, dígitos o guiones.
+
+    **Salida:** Imprime `OK` si empieza por `A` o `a` y contiene al menos un guion (`-`). En otro caso imprime `NO`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    a-1
+    ```
+
+    Salida:
+    ```
+    OK
+    ```
   en: |
-    1. Read a one-line label that may be empty and contains only ASCII letters, digits, or hyphens.
-    2. Print `OK` if it starts with `A` or `a` and contains at least one hyphen (`-`). Otherwise print `NO`.
+    **Goal:** Write a program that checks whether a label meets two rules.
+
+    **Input:** Read a one-line label that may be empty and contains only ASCII letters, digits, or hyphens.
+
+    **Output:** Print `OK` if it starts with `A` or `a` and contains at least one hyphen (`-`). Otherwise print `NO`.
+
+    **Example:**
+
+    Input:
+    ```
+    a-1
+    ```
+
+    Output:
+    ```
+    OK
+    ```
 pistas:
   es:
   - El prefijo y el guion son dos comprobaciones.
