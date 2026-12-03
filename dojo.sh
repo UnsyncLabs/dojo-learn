@@ -6,6 +6,10 @@
 # Sólo escucha en 127.0.0.1.
 set -euo pipefail
 cd "$(dirname "$0")"
+if [[ ! -f web/dist/app.js ]]; then
+  echo "Falta web/dist: ejecuta npm ci && npm run build" >&2
+  exit 1
+fi
 if [[ ! -d web/vendor ]]; then
   echo "Falta web/vendor: ejecuta herramientas/descargar_vendor.sh" >&2
   exit 1

@@ -1,4 +1,3 @@
-// @ts-check
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
 // Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 //
@@ -6,12 +5,20 @@
 // servidor/lenguajes.py. Se cargan bajo demanda (import dinámico) para no
 // bajar Pyodide si estás en una ruta de otro lenguaje.
 
-const RUNNERS = {
-  python: () => import("./python.mjs"),
-  rust: () => import("./rust.mjs"),
+import type { LanguageRunner, RunnerLanguage, RunnerStatus } from "../types/runner.js";
+
+const RUNNERS: Partial<Record<string, () => Promise<RunnerModule>>> = {
+  python: () => import("./python.js"),
+  rust: () => import("./rust.js"),
 };
 
-export async function crearRunner(lenguaje, alCambiarEstado, getLanguage, retry) {
+interface RunnerModule {
+  Runner: new (status: RunnerStatus, language: RunnerLanguage, retry: boolean) => LanguageRunner;
+  Completador?: typeof import("./python.js").Completador;
+}
+
+export async function crearRunner(lenguaje: string, alCambiarEstado: RunnerStatus,
+  getLanguage: RunnerLanguage, retry: boolean) {
   const cargar = RUNNERS[lenguaje];
   if (!cargar) return null;
   const modulo = await cargar();
@@ -19,7 +26,7 @@ export async function crearRunner(lenguaje, alCambiarEstado, getLanguage, retry)
 }
 
 // Autocompletado del editor, si el lenguaje lo tiene. null si no.
-export async function crearCompletador(lenguaje) {
+export async function crearCompletador(lenguaje: string) {
   const cargar = RUNNERS[lenguaje];
   if (!cargar) return null;
   const modulo = await cargar();

@@ -1,5 +1,5 @@
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Claude (Opus 5.5)
+// Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 //
 // Worker de autocompletado: Jedi (el analizador de Python que usan muchos
 // editores) corriendo en Pyodide. Va en un worker propio, no en el de Run:
@@ -7,7 +7,8 @@
 // Jedi y parso vienen en web/vendor/pyodide/ (herramientas/descargar_vendor.sh),
 // así no hace falta internet.
 
-import { loadPyodide } from "../vendor/pyodide/pyodide.mjs";
+import { loadPyodide } from "../../vendor/pyodide/pyodide.mjs";
+import type { Completion, CompletionRequest } from "../types/runner.js";
 
 // jedi.Interpreter no lanza subprocesos (Script sí intentaría buscar otro
 // Python en el sistema, cosa que no existe en el navegador).
@@ -41,15 +42,13 @@ def _dojo_completar(codigo, linea, columna):
     return json.dumps(lista)
 `;
 
-let pyodide = null;
-let completar = null;
+let completar: ((code: string, line: number, column: number) => string) | undefined;
 
-const carga = loadPyodide({ indexURL: new URL("../vendor/pyodide/", import.meta.url).href })
+const carga = loadPyodide({ indexURL: new URL("../../vendor/pyodide/", import.meta.url).href })
   .then(async (p) => {
-    pyodide = p;
-    await pyodide.loadPackage("jedi", { messageCallback: () => {} });
-    pyodide.runPython(PREPARACION);
-    completar = pyodide.globals.get("_dojo_completar");
+    await p.loadPackage("jedi", { messageCallback: () => {} });
+    p.runPython(PREPARACION);
+    completar = p.globals.get("_dojo_completar");
     completar("x = [1]\nx.", 2, 2);   // calienta la caché de Jedi (builtins)
     postMessage({ tipo: "listo" });
   })
@@ -57,9 +56,9 @@ const carga = loadPyodide({ indexURL: new URL("../vendor/pyodide/", import.meta.
 
 // Mensaje: { id, codigo, linea (desde 1), columna (desde 0) }
 // Respuesta: { tipo: "completado", id, lista: [{ nombre, resto, tipo, firma }] }
-onmessage = async ({ data }) => {
+self.onmessage = async ({ data }: MessageEvent<CompletionRequest & { id: string }>) => {
   await carga;
   if (!completar) return postMessage({ tipo: "completado", id: data.id, lista: [] });
-  const lista = JSON.parse(completar(data.codigo, data.linea, data.columna));
+  const lista: Completion[] = JSON.parse(completar(data.codigo, data.linea, data.columna));
   postMessage({ tipo: "completado", id: data.id, lista });
 };

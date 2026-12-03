@@ -1,5 +1,7 @@
 .venv/
 web/vendor/
+/node_modules/
+/web/dist/
 __pycache__/
 .pytest_cache/
 /datos/

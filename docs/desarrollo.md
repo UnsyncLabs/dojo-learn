@@ -45,7 +45,8 @@ Navegador ──► FastAPI (127.0.0.1:8810) ──► ejemplos/ + DOJO_DATOS
 
 ### Modo navegador (Windows, macOS y Linux)
 
-Necesitas Python 3.11 o posterior. Desde la carpeta del proyecto, prepara primero las librerías
+Necesitas Python 3.11 y Node.js 22 o posteriores para desarrollar. La app instalada ya incluye
+la web compilada y se ejecuta sin Node.js. Desde la carpeta del proyecto, prepara las librerías
 del navegador con `bash herramientas/descargar_vendor.sh`. En Windows, descarga el código como
 ZIP, abre Git Bash en la carpeta extraída y ejecuta
 `DOJO_VENDOR_PYTHON=python bash herramientas/descargar_vendor.sh`.
@@ -53,7 +54,8 @@ ZIP, abre Git Bash en la carpeta extraída y ejecuta
 1. Crea un entorno con `python -m venv .venv`.
 2. Actívalo con `source .venv/bin/activate` en Linux o macOS, o con
    `source .venv/Scripts/activate` en Git Bash para Windows.
-3. Ejecuta `python -m pip install .` y después `dojo`. Se abre el navegador automáticamente.
+3. Compila la web con `npm ci && npm run build` desde la raíz.
+4. Ejecuta `python -m pip install .` y después `dojo`. Se abre el navegador automáticamente.
    Puedes usar `dojo --no-browser` y abrir la dirección que aparece en la terminal.
 
 Dojo usa el puerto 8810 si está libre. El registro `dojo.log` y el progreso se guardan en
@@ -73,6 +75,8 @@ Usa Python y Rust nativos de la misma arquitectura. Prepara `web/vendor/` y acti
 entorno virtual como en el apartado anterior. Desde la raíz del proyecto, ejecuta
 
 ```bash
+npm ci
+npm run build
 python -m pip install . "PyInstaller==6.22.3"
 cargo install tauri-cli --version "^2" --locked
 python escritorio/construir_sidecar.py
@@ -99,6 +103,7 @@ sudo pacman -S rust gcc libseccomp            # Run de Rust y filtro adicional
 python3 -m venv .venv                         # entorno aislado de Python
 .venv/bin/pip install -r requirements.txt     # fastapi, uvicorn, pyyaml, pytest, httpx
 herramientas/descargar_vendor.sh              # baja Pyodide y CodeMirror a web/vendor/
+npm ci && npm run build                      # compila web/src/ en web/dist/
 .venv/bin/python herramientas/doctor.py        # comprueba dependencias y perfiles de sandbox
 # qpdf y pdftotext (poppler) para leer libros
 ```
@@ -209,8 +214,9 @@ DOJO_PUERTO=8811 DOJO_DATOS="$DOJO_PRUEBA" ./dojo.sh
 ## Tests
 
 ```bash
+npm run check              # TypeScript estricto
+npm test                   # recompila la web y ejecuta todas las pruebas de Node.js
 .venv/bin/pytest            # servidor, retos, ejecutor aislado, Ask AI/Revisar/Generar con un proveedor falso
-node --test tests/js/*.test.mjs
 ```
 
 ## Límites conocidos
@@ -230,8 +236,8 @@ node --test tests/js/*.test.mjs
 ## Añadir otro lenguaje
 
 1. `servidor/lenguajes.py`: una entrada con nombre, extensión, modo del editor y `disponible`.
-2. `web/runners/<lenguaje>.mjs`: una clase `Runner` con la misma forma que `python.mjs`
-   (`listo`, `correr(codigo, entrada)`, `detener()`), registrada en `web/runners/index.mjs`.
+2. `web/src/runners/<lenguaje>.ts`: una clase `Runner` con la misma forma que `python.ts`
+   (`listo`, `correr(codigo, entrada)`, `detener()`), registrada en `web/src/runners/index.ts`.
    Opcional: una clase `Completador` (`completar(codigo, linea, columna)`, `detener()`) para el
    autocompletado; sin ella el editor funciona igual, sin sugerencias.
 3. `servidor/ejecutor.py`: el comando para validar soluciones de ese lenguaje.

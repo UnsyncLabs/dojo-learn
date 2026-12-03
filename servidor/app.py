@@ -83,6 +83,7 @@ MAX_TEXTO = 20_000                # caracteres de código, salida o error que se
 CARPETA_WEB = WEB
 # The registry can override the default for these extensions on Windows.
 mimetypes.init()
+mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("text/javascript", ".mjs")
 mimetypes.add_type("application/wasm", ".wasm")
 
@@ -122,20 +123,21 @@ async def validation_error(request, exc):
 @app.middleware("http")
 async def proteger(request: Request, call_next):
     host, path = request.headers.get("host"), request.url.path
+    runner_asset = path.startswith(("/runner/", "/dist/runner/"))
     requested = request.query_params.get("lang")
     request.state.language = requested if requested in i18n.LANGUAGES else "es"
     if host == RUNNER_HOST:
         if path in ("/", "/index.html") and request.method in ("GET", "HEAD"):
             return RedirectResponse(APP_ORIGIN + "/", status_code=307)
-        if not path.startswith(("/runner/", "/vendor/")):
+        if not runner_asset and not path.startswith("/vendor/"):
             return error_response(request, 403, "runner_path")
         response = await call_next(request)
-        csp = WORKER_CSP if path.endswith(".worker.mjs") else RUNNER_CSP
+        csp = WORKER_CSP if path.startswith("/dist/runner/") and path.endswith(".worker.js") else RUNNER_CSP
         response.headers["Content-Security-Policy"] = csp
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
 
-    if host != APP_HOST or path.startswith("/runner/"):
+    if host != APP_HOST or runner_asset:
         return error_response(request, 403, "host")
 
     if path.startswith("/api/"):
@@ -815,7 +817,33 @@ async def generar(peticion: PeticionGenerar, request: Request):
                                  for i in range(1, len(notas) + 1)]}
 
 
-# La página va al final para que no tape las rutas /api.
+# Serve only the public assets from a checkout, where web/src also exists.
+web_static = StaticFiles(directory=CARPETA_WEB)
+web_dist = StaticFiles(directory=CARPETA_WEB / "dist", check_dir=False)
+
+
+@app.api_route("/", methods=["GET", "HEAD"])
+@app.api_route("/index.html", methods=["GET", "HEAD"])
+async def web_index(request: Request):
+    return await web_static.get_response("index.html", request.scope)
+
+
+@app.api_route("/styles.css", methods=["GET", "HEAD"])
+async def web_styles(request: Request):
+    return await web_static.get_response("styles.css", request.scope)
+
+
+@app.api_route("/dist/{name}.js", methods=["GET", "HEAD"])
+async def web_module(name: str, request: Request):
+    filename = f"{name}.js"
+    if filename != Path(filename).name:
+        raise HTTPException(404, "not_found")
+    return await web_dist.get_response(filename, request.scope)
+
+
+# Separate mounts keep path resolution inside each origin's module directories.
+app.mount("/dist/runner", StaticFiles(directory=CARPETA_WEB / "dist/runner", check_dir=False), name="runner-dist")
+app.mount("/dist/runners", StaticFiles(directory=CARPETA_WEB / "dist/runners", check_dir=False), name="runners-dist")
 app.mount("/runner", StaticFiles(directory=CARPETA_WEB / "runner", html=True), name="runner")
 app.mount("/vendor", StaticFiles(directory=CARPETA_WEB / "vendor", check_dir=False), name="vendor")
-app.mount("/", StaticFiles(directory=CARPETA_WEB, html=True), name="web")
+app.mount("/i18n", StaticFiles(directory=CARPETA_WEB / "i18n"), name="i18n")

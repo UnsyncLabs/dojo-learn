@@ -1,19 +1,22 @@
-// @ts-check
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
 // Escrito con Codex (gpt-6.2-sol)
 
-import { localizedError, t } from "../i18n.mjs";
+import { localizedError, t } from "../i18n.js";
+
+import type { Status } from "../types/api.js";
+import type { LanguageRunner, RunCase, RunResult, RunnerLanguage, RunnerState, RunnerStatus } from "../types/runner.js";
+
+interface RustReply {
+  codigo?: string;
+  detail?: string;
+  compilacion?: RunResult;
+  casos: RunResult[];
+}
 
 const BUSY_RETRIES = 3;
 const BUSY_DELAY_MS = 250;
 
-/**
- * @template T
- * @param {() => Promise<T>} request
- * @param {(result: T) => boolean} isBusy
- * @param {AbortSignal} signal
- */
-async function retryBusy(request, isBusy, signal) {
+async function retryBusy<T>(request: () => Promise<T>, isBusy: (result: T) => boolean, signal: AbortSignal) {
   signal.throwIfAborted();
   let result = await request();
   for (let retry = 0; retry < BUSY_RETRIES && isBusy(result); retry++) {
@@ -24,30 +27,25 @@ async function retryBusy(request, isBusy, signal) {
   return result;
 }
 
-export class Runner {
-  /**
-   * @param {RunnerStatus} alCambiarEstado
-   * @param {() => string | undefined} [getLanguage]
-   */
-  constructor(alCambiarEstado, getLanguage = () => undefined, retry = false) {
-    this.getLanguage = getLanguage;
-    this.controller = new AbortController();
-    this.onStatus = alCambiarEstado;
-    this.listo = false;
+export class Runner implements LanguageRunner {
+  private controller = new AbortController();
+  listo = false;
+
+  constructor(private onStatus: RunnerStatus, private getLanguage: RunnerLanguage = () => undefined, retry = false) {
     this.loadStatus(retry);
   }
 
-  endpoint(path, query = new URLSearchParams()) {
+  endpoint(path: string, query = new URLSearchParams()) {
     const language = this.getLanguage();
     if (language) query.set("lang", language);
     return query.size ? `${path}?${query}` : path;
   }
 
-  showStatus(key, state) {
+  showStatus(key: string, state: RunnerState) {
     this.onStatus(t(key), state, () => t(key));
   }
 
-  async loadStatus(retry) {
+  async loadStatus(retry: boolean) {
     this.showStatus("rustChecking", "");
     try {
       const query = new URLSearchParams(retry ? { reintentar: "true" } : {});
@@ -55,7 +53,7 @@ export class Runner {
       const rust = await retryBusy(async () => {
         const response = await fetch(this.endpoint("/api/estado", query), { cache: "no-store", signal });
         if (!response.ok) throw new Error();
-        const { comprobaciones } = await response.json();
+        const { comprobaciones }: Status = await response.json();
         return comprobaciones.rust;
       }, (status) => status.estado === "aviso", signal);
       if (signal.aborted) return;
@@ -69,16 +67,16 @@ export class Runner {
     }
   }
 
-  async correr(codigo, entrada) {
+  async correr(codigo: string, entrada: string[]) {
     return (await this.correrCasos(codigo, [{ entrada }]))[0];
   }
 
-  async correrCasos(codigo, casos) {
-    const failed = (message, flags = {}) => casos.map(() => ({
+  async correrCasos(codigo: string, casos: RunCase[]): Promise<RunResult[]> {
+    const failed = (message: string, flags: Partial<RunResult> = {}) => casos.map(() => ({
       salida: "", stderr: "", cortada: false, agotado: false, ...flags, error: message,
     }));
-    let response;
-    let data;
+    let response: Response;
+    let data: RustReply;
     try {
       const { signal } = this.controller;
       const body = JSON.stringify({ lenguaje: "rust", codigo, casos });
@@ -86,7 +84,7 @@ export class Runner {
         const response = await fetch(this.endpoint("/api/ejecutar"), {
           method: "POST", headers: { "Content-Type": "application/json" }, body, signal,
         });
-        return { response, data: await response.json() };
+        return { response, data: await response.json() as RustReply };
       }, ({ response, data }) => response.status === 429 && data.codigo === "rust_busy", signal));
     } catch {
       this.listo = false;

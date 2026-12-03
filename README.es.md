@@ -61,7 +61,7 @@ Dojo es libre y gratuito. Si te ayuda a aprender, puedes apoyar su desarrollo en
 
 ## Para desarrolladores
 
-- **Modo navegador.** Con Python 3.11 o posterior, ejecuta `bash herramientas/descargar_vendor.sh`, instala el proyecto en un entorno virtual con `python -m pip install ".[test]"` y ejecuta `dojo`. Usa Git Bash en Windows. La [referencia de desarrollo](docs/desarrollo.md#modo-navegador-windows-macos-y-linux) incluye los comandos de instalación.
+- **Modo navegador.** Con Python 3.11 o posterior y Node 22 o posterior, ejecuta `bash herramientas/descargar_vendor.sh`, compila la web con `npm ci && npm run build`, instala el proyecto en un entorno virtual con `python -m pip install ".[test]"` y ejecuta `dojo`. Usa Git Bash en Windows. La [referencia de desarrollo](docs/desarrollo.md#modo-navegador-windows-macos-y-linux) incluye los comandos de instalación.
 - **Compilar la app de escritorio.** Sigue los [pasos de compilación con Tauri](docs/desarrollo.md#compilar-la-app-de-escritorio).
 - **Pruebas.** Ejecuta `python -m pytest` y `node --test tests/js/*.test.mjs`. Consulta la [guía de contribución](CONTRIBUTING.md) para validar el contenido y abrir un pull request.
 

@@ -1,40 +1,48 @@
-// @ts-check
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
 // Escrito con Codex (gpt-6.2-sol)
 
+import type { Api } from "./types/api.js";
+
 const DELAY = 1500;
 const MAX_BODY = 48 * 1024;
 const encoder = new TextEncoder();
-const url = (key) => "/api/borradores/" + encodeURIComponent(key);
+const url = (key: string) => "/api/borradores/" + encodeURIComponent(key);
 
-/** @typedef {{codigo: string, entrada: string}} Draft */
-/** @typedef {{draft: Draft, timer?: ReturnType<typeof setTimeout>, work?: Promise<void>}} Pending */
+interface Draft { codigo: string; entrada: string }
+interface Pending {
+  draft: Draft;
+  timer?: ReturnType<typeof setTimeout>;
+  work?: Promise<void>;
+}
+interface LegacyDrafts {
+  leer(key: string): string | null;
+  borrar(key: string): void;
+}
 
 export class Drafts {
-  /** @type {Map<string, Pending>} */
-  pending = new Map();
+  private pending = new Map<string, Pending>();
 
-  constructor(api, legacy, status) {
-    this.api = api;
-    this.legacy = legacy;
-    this.status = status;
-  }
+  constructor(
+    private api: Api,
+    private legacy: LegacyDrafts,
+    private status: (key: string, error: boolean) => void,
+  ) {}
 
-  async load(key, oldKey) {
+  async load(key: string, oldKey: string) {
     try {
       if (this.pending.has(key)) {
         await this.flush(key);
         const unsaved = this.pending.get(key);
         if (unsaved) return unsaved.draft;
       }
-      let stored = await this.api(url(key));
+      let stored = await this.api<Draft | null>(url(key));
       const legacyCode = this.legacy.leer(oldKey);
       if (legacyCode !== null) {
         if (!stored) {
           const draft = { codigo: legacyCode, entrada: "" };
           await this.put(key, draft, { migrate: true });
-          stored = await this.api(url(key));
+          stored = await this.api<Draft | null>(url(key));
         }
         this.legacy.borrar(oldKey);
       }
@@ -47,8 +55,7 @@ export class Drafts {
     }
   }
 
-  /** @param {Draft} draft */
-  queue(key, draft) {
+  queue(key: string, draft: Draft) {
     const entry = this.pending.get(key) ?? { draft };
     clearTimeout(entry.timer);
     entry.draft = draft;
@@ -56,7 +63,7 @@ export class Drafts {
     this.pending.set(key, entry);
   }
 
-  async flush(key) {
+  async flush(key: string) {
     const entry = this.pending.get(key);
     if (!entry) return;
     clearTimeout(entry.timer);
@@ -78,7 +85,7 @@ export class Drafts {
     for (const key of this.pending.keys()) void this.flush(key);
   }
 
-  async reset(key, oldKey) {
+  async reset(key: string, oldKey: string) {
     const entry = this.pending.get(key);
     if (entry) {
       clearTimeout(entry.timer);
@@ -97,8 +104,7 @@ export class Drafts {
     }
   }
 
-  /** @param {Draft} draft */
-  async put(key, draft, { migrate = false } = {}) {
+  async put(key: string, draft: Draft, { migrate = false } = {}) {
     const body = JSON.stringify(draft);
     if (encoder.encode(body).length > MAX_BODY) throw new Error("Draft too large");
     await this.api(url(key) + (migrate ? "?solo_si_falta=true" : ""), {

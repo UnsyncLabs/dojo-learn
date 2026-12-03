@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { isShortcutHelp, nextUnit, showWelcome } from "../../web/navigation.mjs";
+import { isShortcutHelp, nextUnit, showWelcome } from "../../web/dist/navigation.js";
 
 test("welcome is the entry point for an empty Dojo and an unstarted first visit", () => {
   const challenge = { intentos: 0, aprobado: false };

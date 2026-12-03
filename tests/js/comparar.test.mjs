@@ -4,8 +4,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { normalizar, comparar } from "../../web/comparar.mjs";
-import { aHtml } from "../../web/markdown.mjs";
+import { normalizar, comparar } from "../../web/dist/comparar.js";
+import { aHtml } from "../../web/dist/markdown.js";
 
 test("normalize stdout with the same vectors as the validator and Rust runner", () => {
   const vectors = JSON.parse(readFileSync(new URL("../fixtures/stdout.json", import.meta.url), "utf8"));
@@ -38,7 +38,7 @@ test("markdown: lista numerada con sublista", () => {
 });
 
 test("markdown: cursiva sin romper multiplicaciones", async () => {
-  const { enLinea } = await import("../../web/markdown.mjs");
+  const { enLinea } = await import("../../web/dist/markdown.js");
   assert.equal(enLinea("se corta *antes* de"), "se corta <em>antes</em> de");
   assert.equal(enLinea("3 * numero + 1"), "3 * numero + 1");
 });

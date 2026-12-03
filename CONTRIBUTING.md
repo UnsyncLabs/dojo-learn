@@ -7,12 +7,13 @@ Escrito con Codex (gpt-6.2-sol)
 # Contributing to Dojo
 
 1. Create a `pr/*` branch from `main`, and open one pull request per topic against `main`.
-2. Set up a Python 3.11 or later environment and prepare the browser libraries using the [development reference](docs/desarrollo.md#modo-navegador-windows-macos-y-linux). Install test dependencies with `python -m pip install ".[test]"`.
+2. Install Node.js 22 or later for development. Set up a Python 3.11 or later environment and prepare the browser libraries using the [development reference](docs/desarrollo.md#modo-navegador-windows-macos-y-linux). Build the web with `npm ci && npm run build`, then install test dependencies with `python -m pip install ".[test]"`. Installed desktop apps already include the web build.
 3. Run the Python and JavaScript suites. If you change the included lessons or challenges, run the content validator with Rust and Bubblewrap available on Linux. For a structure-only check, add `--solo-estructura` to the validator command.
 
    ```bash
    python -m pytest
-   node --test tests/js/*.test.mjs
+   npm run check
+   npm test
    python herramientas/validar.py
    ```
 

@@ -33,6 +33,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Check and build the web
+        run: |
+          npm ci
+          npm run check
+          npm run build
       - name: Prepare local browser libraries
         shell: bash
         env:
@@ -44,14 +49,10 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           dojo --help
-          python -c "from herramientas.doctor import report; from servidor.paths import EXAMPLES; import servidor.app; assert report()['comprobaciones']['vendor']['estado'] == 'ok'; assert (EXAMPLES / 'rutas' / 'python-start' / 'ruta.yaml').is_file()"
+          python -c "from herramientas.doctor import report; from servidor.paths import EXAMPLES, WEB; import servidor.app; assert (WEB / 'dist' / 'runner' / 'python.worker.js').is_file(); assert report()['comprobaciones']['vendor']['estado'] == 'ok'; assert (EXAMPLES / 'rutas' / 'python-start' / 'ruta.yaml').is_file()"
       - name: Python tests
         # Print a traceback if one test hangs longer than 5 minutes.
         run: python -m pytest -v -o faulthandler_timeout=300
       - name: JavaScript tests
         shell: bash
         run: node --test tests/js/*.test.mjs
-      - name: JavaScript type check
-        run: |
-          npm install --no-save typescript@5.9.3
-          npx tsc -p web --noEmit

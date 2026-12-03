@@ -1,21 +1,52 @@
-// @ts-check
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
 // Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
-import { t } from "./i18n.mjs";
+import { errorMessage, t } from "./i18n.js";
+import type { AIStatus, Api } from "./types/api.js";
+import type { DojoElements } from "./types/dom.js";
 
-/**
- * @template {string} K
- * @param {K} id
- * @returns {K extends keyof DojoElements ? DojoElements[K] : HTMLElement}
- */
-const byId = (id) => /** @type {K extends keyof DojoElements ? DojoElements[K] : HTMLElement} */ (
-  document.getElementById(id));
+// These controls are declared in index.html.
+function byId<K extends string>(id: K): K extends keyof DojoElements ? DojoElements[K] : HTMLElement {
+  return document.getElementById(id) as K extends keyof DojoElements ? DojoElements[K] : HTMLElement;
+}
+
+interface ConnectionJob {
+  provider: string;
+  action: "install" | "login";
+  state: string;
+}
+
+interface ConnectionStatus {
+  job: ConnectionJob | null;
+  tested: string | null;
+}
+
+interface ConnectionDetails {
+  installed: boolean;
+  session: "signed_in" | "signed_out" | "unknown";
+  installer: string | null;
+  download_page: string | null;
+  login_page: string | null;
+  unavailable?: string;
+}
+
+interface ProviderCard {
+  title: HTMLElement;
+  account: HTMLElement;
+  steps: HTMLElement;
+  help: HTMLElement;
+  install: HTMLButtonElement;
+  download: HTMLAnchorElement;
+  login: HTMLButtonElement;
+  loginLink: HTMLAnchorElement;
+  test: HTMLButtonElement;
+  cancel: HTMLButtonElement;
+}
 const base = "/api/ia/conexion";
 const providers = ["claude_cli", "codex_cli", "antigravity_cli"];
 
-function steps(container, entries) {
+function steps(container: HTMLElement, entries: [label: string, value: string, done: boolean | undefined][]) {
   // Text and color both convey the state of each step.
   container.replaceChildren(...entries.map(([label, value, done]) => {
     const item = document.createElement("li");
@@ -30,32 +61,33 @@ function steps(container, entries) {
 }
 
 export class AIWizard {
-  constructor(api, current, refresh) {
-    this.api = api;
-    this.current = current;
-    this.refresh = refresh;
-    this.dialog = byId("dialogo-ia");
-    this.provider = byId("ia-proveedor");
-    this.key = byId("ia-clave");
-    this.geminiKey = byId("ia-clave-gemini");
-    this.message = byId("ia-estado");
-    this.geminiMessage = byId("ia-estado-gemini");
-    this.cards = {};
-    this.details = {};
-    this.notice = null;
-    this.geminiAction = false;
-    this.accepted = new Set();
-    this.job = null;
-    this.tested = null;
-    this.pending = false;
-    this.loading = false;
+  private dialog = byId("dialogo-ia");
+  private provider = byId("ia-proveedor");
+  private key = byId("ia-clave");
+  private geminiKey = byId("ia-clave-gemini");
+  private message = byId("ia-estado");
+  private geminiMessage = byId("ia-estado-gemini");
+  private cards: Record<string, ProviderCard> = {};
+  private details: Partial<Record<string, ConnectionDetails>> = {};
+  private notice: { key?: string; error?: string } | null = null;
+  private geminiAction = false;
+  private accepted = new Set<string>();
+  private job: ConnectionJob | null = null;
+  private tested: string | null = null;
+  private pending = false;
+  private loading = false;
+  private loadAgain = false;
+  private detectAgain = false;
+  private timer?: ReturnType<typeof setTimeout>;
+
+  constructor(private api: Api, private current: () => AIStatus, private refresh: () => Promise<void>) {
 
     for (const provider of providers) {
-      const card = /** @type {HTMLElement} */ (byId("ia-tarjeta").content.firstElementChild.cloneNode(true));
-      const title = card.querySelector("h3");
+      const card = byId("ia-tarjeta").content.firstElementChild!.cloneNode(true) as HTMLElement;
+      const title = card.querySelector("h3")!;
       title.id = `ia-${provider}`;
       card.setAttribute("aria-labelledby", title.id);
-      const get = (suffix) => card.querySelector(".ai-" + suffix);
+      const get = <T extends HTMLElement>(suffix: string) => card.querySelector<T>(".ai-" + suffix)!;
       this.cards[provider] = {
         title, account: get("card-account"), steps: get("steps"), help: get("card-help"),
         install: get("install"), download: get("download"), login: get("login"),
@@ -115,16 +147,16 @@ export class AIWizard {
     this.loading = true;
     this.render();
     try {
-      const { job, tested } = await this.api(base);
+      const { job, tested } = await this.api<ConnectionStatus>(base);
       const completed = this.job?.state === "running" && job?.state !== "running";
       this.job = job;
       this.tested = tested;
       if (detect || completed) {
-        const details = await Promise.all(providers.map((provider) => this.api(`${base}/${provider}`)));
+        const details = await Promise.all(providers.map((provider) => this.api<ConnectionDetails>(`${base}/${provider}`)));
         this.details = Object.fromEntries(providers.map((provider, index) => [provider, details[index]]));
       }
     } catch (error) {
-      this.notice = { error: error.message };
+      this.notice = { error: errorMessage(error) };
     } finally {
       this.loading = false;
       this.render();
@@ -149,11 +181,11 @@ export class AIWizard {
     byId("ia-detectar").disabled = busy || this.loading;
     for (const [provider, card] of Object.entries(this.cards)) {
       const info = this.details[provider];
-      const installed = info?.installed;
+      const installed = Boolean(info?.installed);
       const signed = info?.session === "signed_in" || (info?.session === "unknown" && this.tested === provider);
-      const ownJob = this.job?.provider === provider;
-      const installFailed = ownJob && this.job.action === "install"
-        && ["failed", "timeout"].includes(this.job.state);
+      const ownJob = this.job?.provider === provider ? this.job : null;
+      const installFailed = ownJob?.action === "install"
+        && ["failed", "timeout"].includes(ownJob.state);
       card.title.textContent = t("aiCard." + provider);
       card.account.textContent = t("aiAccount." + provider);
       card.steps.hidden = Boolean(info?.unavailable);
@@ -162,16 +194,16 @@ export class AIWizard {
         ["aiStepSignedIn", signed ? "aiYes" : info?.session === "signed_out" ? "aiNo" : "aiUnknown", signed],
         ["aiStepTested", this.tested === provider ? "aiYes" : "aiNo", this.tested === provider],
       ]);
-      card.install.hidden = !info || installed || !info.installer;
+      card.install.hidden = !info || installed || !info?.installer;
       card.install.textContent = t("aiInstall");
       card.install.disabled = busy;
-      card.download.hidden = !info?.download_page || installed || (Boolean(info.installer) && !installFailed);
+      card.download.hidden = !info?.download_page || installed || (Boolean(info?.installer) && !installFailed);
       card.download.textContent = t("aiDownload");
       if (info?.download_page) card.download.href = info.download_page;
-      card.login.hidden = !installed || Boolean(info.login_page) || signed;
+      card.login.hidden = !installed || Boolean(info?.login_page) || signed;
       card.login.disabled = busy;
       card.login.textContent = t("aiSignIn");
-      card.loginLink.hidden = !installed || !info.login_page || signed;
+      card.loginLink.hidden = !installed || !info?.login_page || signed;
       card.loginLink.textContent = t("aiSignIn");
       if (info?.login_page) card.loginLink.href = info.login_page;
       card.test.hidden = !installed;
@@ -180,9 +212,9 @@ export class AIWizard {
       card.cancel.hidden = !ownJob || !running;
       card.cancel.disabled = this.pending;
       card.cancel.textContent = t("cancel");
-      const help = info?.unavailable ?? (ownJob && ["running", "failed", "cancelled", "timeout"].includes(this.job.state)
-        ? `aiJob.${this.job.action}.${this.job.state}`
-        : installed && info.login_page && !signed ? "aiAgyLogin"
+      const help = info?.unavailable ?? (ownJob && ["running", "failed", "cancelled", "timeout"].includes(ownJob.state)
+        ? `aiJob.${ownJob.action}.${ownJob.state}`
+        : installed && info?.login_page && !signed ? "aiAgyLogin"
           : info && !installed && !info.installer ? "aiManualInstall"
             : current.proveedor === provider ? "aiActive" : null);
       const helpText = help ? t(help) : "";
@@ -205,9 +237,9 @@ export class AIWizard {
       ["aiStepSignedIn", apiActive && current.disponible ? "aiKeyReady" : "aiKeyOption", apiActive && current.disponible],
       ["aiStepTested", apiTested ? "aiYes" : "aiNo", apiTested],
     ]);
-    for (const id of /** @type {const} */ ([
+    for (const id of [
       "ia-proveedor", "ia-clave", "ia-guardar", "ia-probar", "ia-apagar", "ia-clave-gemini", "ia-guardar-gemini",
-    ])) {
+    ] as const) {
       byId(id).disabled = busy;
     }
     byId("ia-apagar").disabled ||= !current.proveedor;
@@ -219,7 +251,7 @@ export class AIWizard {
     if (this.geminiMessage.textContent !== geminiText) this.geminiMessage.textContent = geminiText;
   }
 
-  async act(operation, key, geminiAction = false) {
+  async act(operation: () => Promise<unknown>, key?: string, geminiAction = false) {
     if (this.pending) return;
     this.pending = true;
     this.geminiAction = geminiAction;
@@ -228,22 +260,22 @@ export class AIWizard {
     try {
       await operation();
     } catch (error) {
-      this.notice = { error: error.message };
+      this.notice = { error: errorMessage(error) };
     } finally {
       this.pending = false;
       await this.load();
     }
   }
 
-  start(provider, action) {
+  start(provider: string, action: ConnectionJob["action"]) {
     return this.act(async () => {
       await this.api(`${base}/${provider}/${action}`, { metodo: "POST" });
       this.job = { provider, action, state: "running" };
     });
   }
 
-  install(provider) {
-    const { installer } = this.details[provider];
+  install(provider: string) {
+    const installer = this.details[provider]?.installer;
     if (installer && window.confirm(t("aiInstallConfirm", {
       name: t("aiCard." + provider), url: installer,
     }))) this.start(provider, "install");
@@ -253,7 +285,7 @@ export class AIWizard {
     return this.act(() => this.api(`${base}/cancelar`, { metodo: "POST" }));
   }
 
-  agree(provider) {
+  agree(provider: string) {
     const storageKey = `dojo:ai-disclosure-v2:${provider}`;
     try { if (localStorage.getItem(storageKey) === "yes") return true; } catch { /* optional */ }
     if (this.accepted.has(provider)) return true;
@@ -264,8 +296,8 @@ export class AIWizard {
     return true;
   }
 
-  use(provider, probe, input = this.key) {
-    const subscription = providers.includes(provider);
+  use(provider: string | null, probe: boolean, input = this.key) {
+    const subscription = provider !== null && providers.includes(provider);
     if (subscription && !this.agree(provider)) return;
     const key = subscription ? "" : input.value.trim();
     input.value = "";

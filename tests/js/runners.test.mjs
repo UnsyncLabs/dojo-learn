@@ -4,11 +4,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { setMessages, t as message } from "../../web/i18n.mjs";
+import { setMessages, t as message } from "../../web/dist/i18n.js";
 
 setMessages(JSON.parse(readFileSync(new URL("../../web/i18n/es.json", import.meta.url), "utf8")));
-import { Runner as Python } from "../../web/runners/python.mjs";
-import { Runner as Rust } from "../../web/runners/rust.mjs";
+import { Runner as Python } from "../../web/dist/runners/python.js";
+import { Runner as Rust } from "../../web/dist/runners/rust.js";
 
 test("Python only accepts messages from the runner iframe and rejects a load error", async (t) => {
   const events = new EventTarget();

@@ -9,7 +9,7 @@ sólo hay mapa y progreso.
 Para añadir un lenguaje (por ejemplo Rust) hacen falta tres piezas:
 1. Aquí: una entrada con su nombre y el comando que ejecuta una solución
    dentro de bubblewrap (servidor/ejecutor.py lo usa para validar retos).
-2. En web/runners/: un runner para el navegador (como python.mjs). Para Rust
+2. En web/src/runners/: un runner para el navegador (como python.ts). Para Rust
    puede ser compilar en el servidor (aislado) en vez de en el navegador.
 3. En CodeMirror: el modo de resaltado (web/vendor/codemirror/<modo>.js).
 """
@@ -21,7 +21,7 @@ LENGUAJES = {
         "nombre": "Python",
         "extension": "py",
         "modo_editor": "python",       # modo de CodeMirror
-        "runner_web": "python",        # web/runners/python.mjs (Pyodide)
+        "runner_web": "python",        # web/src/runners/python.ts (Pyodide)
         "disponible": True,
     },
     "rust": {

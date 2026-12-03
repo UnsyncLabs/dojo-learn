@@ -601,21 +601,26 @@ def test_runner_host_can_only_serve_its_static_assets():
     client = TestClient(modulo_app.app, base_url=modulo_app.RUNNER_ORIGIN)
     assert client.get("/", follow_redirects=False).headers["location"] == modulo_app.APP_ORIGIN + "/"
     assert client.get("/index.html", follow_redirects=False).status_code == 307
-    for path in ("/api/rutas", "/api/estado", "/app.mjs", "/runners/python.mjs"):
+    for path in ("/api/rutas", "/api/estado", "/dist/app.js", "/dist/runners/python.js"):
         assert client.get(path).status_code == 403
-    assert client.get("/runner/%2e%2e/app.mjs").status_code in (403, 404)
+    assert client.get("/dist/runner/%2e%2e/app.js").status_code in (403, 404)
     response = client.get("/runner/runner.html")
     assert response.status_code == 200
     csp = response.headers["Content-Security-Policy"]
     assert "connect-src 'self'" in csp
     assert f"frame-ancestors {modulo_app.APP_ORIGIN}" in csp
     assert "worker-src 'self'" in csp
-    worker = client.get("/runner/python.worker.mjs")
-    assert worker.status_code == 200
-    worker_csp = worker.headers["Content-Security-Policy"]
-    # WebKit checks a module worker's imports against worker-src (DOJO-005h3).
-    assert "worker-src 'self'" in worker_csp
-    assert "'unsafe-eval' 'wasm-unsafe-eval'" in worker_csp
+    frame = client.get("/dist/runner/frame.js")
+    assert frame.status_code == 200
+    assert "'unsafe-eval'" not in frame.headers["Content-Security-Policy"]
+    for name in ("python.worker.js", "python.completar.worker.js"):
+        worker = client.get(f"/dist/runner/{name}")
+        assert worker.status_code == 200
+        assert worker.headers["Content-Type"].startswith("text/javascript")
+        worker_csp = worker.headers["Content-Security-Policy"]
+        # WebKit checks module worker imports against worker-src (DOJO-005h3).
+        assert "worker-src 'self'" in worker_csp
+        assert "'unsafe-eval' 'wasm-unsafe-eval'" in worker_csp
 
 
 def test_app_rejects_cross_origin_api_reads(cliente):
@@ -624,6 +629,11 @@ def test_app_rejects_cross_origin_api_reads(cliente):
     assert cliente.get("/api/rutas", headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
     assert cliente.get("/api/rutas").headers["Cross-Origin-Resource-Policy"] == "same-origin"
     assert cliente.get("/runner/runner.html").status_code == 403
+    assert cliente.get("/dist/runner/python.worker.js").status_code == 403
+    assert cliente.get("/dist/runners/%2e%2e/runner/python.worker.js").status_code in (403, 404)
+    assert cliente.get("/dist/app.js").status_code == 200
+    assert cliente.get("/i18n/en.json").status_code == 200
+    assert cliente.get("/src/app.ts").status_code == 404
     csp = cliente.get("/").headers["Content-Security-Policy"]
     assert "connect-src 'self'" in csp and origin in csp
     assert "'unsafe-eval'" not in csp
