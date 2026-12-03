@@ -98,27 +98,27 @@ casos:
     passed 2 of 3
 - entrada:
   - '1'
-  - max 50
+  - ana 50
   salida_esperada: |
     average 50
-    best max
+    best ana
     passed 1 of 1
 - entrada:
   - '3'
-  - kai 80
-  - zoe 80
+  - luis 80
+  - ana 80
   - leo 10
   salida_esperada: |
     average 56
-    best kai
+    best luis
     passed 2 of 3
 - entrada:
   - '2'
   - mia 0
-  - sam 49
+  - eva 49
   salida_esperada: |
     average 24
-    best sam
+    best eva
     passed 0 of 2
 solucion: |
   #include <iostream>

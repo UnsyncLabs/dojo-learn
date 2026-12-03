@@ -4,7 +4,7 @@ SPDX-License-Identifier: MIT -->
 
 # Final project: grade report
 
-You now have all the pieces: variables, decisions, loops, functions, vectors, texts, references, structs and maps. In this unit you put them together in a complete program. What is new is not an instruction but the method: how to go from a long statement to a program that works.
+Combine decisions, loops, functions, vectors, strings, references, structs and maps in one program.
 
 ## The problem
 
@@ -18,7 +18,7 @@ The letter uses the scale from unit 4: `A` from 90, `B` from 75, `C` from 50 and
 
 ## Step 1: decide the shape of the data
 
-Before writing code, ask yourself what you need to remember. For each student's average, the sum of their scores and how many they have is enough. That is a struct. And since you look things up by name and want the result in alphabetical order, the structs go in a map with the name as the key.
+Keep the sum of each student’s scores and their exam count in a struct. Store the structs in a map keyed by name so the report comes out alphabetically.
 
 ```cpp
 struct Totals {
@@ -33,15 +33,15 @@ The `= 0` gives each field a starting value. That way, when the map creates a ne
 
 ## Step 2: split the work into functions
 
-Each small task with its own name is easier to test. Here there are two: computing the average and turning an average into a letter. The average is a member function of `Totals`; the letter, a normal function.
+Give each calculation a name. Use a member function of `Totals` to compute the average and a separate function to turn it into a letter.
 
 ## Step 3: build it bit by bit
 
-Don't write everything at once. First read the data and print the totals, and check that they are right. Then add the average and the letter. Then `best`. Finally `passed`. If something breaks, you know it is in the last thing you added. The four challenges in this unit follow that same order.
+First write `letterFor`. Next practice summarizing a class with one exam per student. Then group several exams per student and compute their averages. Finally add the letters and summary lines. Test after each step.
 
 ## The complete program
 
-So that it can run here, the data is written in two vectors instead of arriving from the input.
+This example uses two vectors so you can run it without typing input.
 
 ```cpp run
 #include <iostream>
@@ -99,6 +99,14 @@ int main() {
 
 Predict before you run: what is `ana`'s average? And `luis`'s? Who is `best`?
 
+```text
+ana 91 A
+eva 40 F
+luis 70 C
+best ana
+passed 2 of 3
+```
+
 Notice three decisions. `bestAverage` starts at -1 so that any average, even 0, beats it. The comparison is `>` and not `>=`: since the map goes in alphabetical order, in a tie the first one stays. And `totals.size()` counts students, not exams.
 
 In the challenges the data arrives from the input. The reading loop changes like this:
@@ -117,7 +125,7 @@ for (int i = 0; i < n; i++) {
 
 ## Test the edges
 
-A program that works with the example can fail with unusual data. Before you call a challenge done, think about: a single student, everyone failing, two tied averages, a score right on a boundary (90, 75, 50) and an average with decimals, like 89.5, which whole-number division turns into 89.
+Test one student, a class where everyone fails, tied averages and scores of exactly 90, 75 and 50. Also try an average of 89.5, which integer division makes 89.
 
 ## Common errors
 
@@ -130,7 +138,7 @@ main.cpp:6:9: note:   in call to 'int Totals::average()'
 
 `entry` is `const auto&`, so it only lets you call functions that promise to change nothing. Fix: add `const` after `average()`, as you saw in unit 10.
 
-Dividing by zero: if `count` is 0, `sum / count` stops the program. It doesn't happen here because every student in the map has at least one exam, but if you create entries with `[]` just to look, students with a `count` of 0 will appear.
+Integer division by zero has undefined behavior: the program might stop or produce an invalid result. Add a score before averaging a new entry.
 
 Errors with no message: `>=` where `>` belonged in a tie, or an average that should have had decimals. It compiles and runs, but the output doesn't match. Compare your output with the case line by line.
 

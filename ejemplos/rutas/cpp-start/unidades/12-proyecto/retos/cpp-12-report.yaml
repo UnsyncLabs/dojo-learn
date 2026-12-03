@@ -123,32 +123,32 @@ casos:
     passed 2 of 3
 - entrada:
   - '1'
-  - max 0
+  - ana 0
   salida_esperada: |
-    max 0 F
-    best max
+    ana 0 F
+    best ana
     passed 0 of 1
 - entrada:
   - '4'
-  - zoe 90
-  - abe 95
-  - abe 85
-  - kim 75
+  - luis 90
+  - ana 95
+  - ana 85
+  - eva 75
   salida_esperada: |
-    abe 90 A
-    kim 75 B
-    zoe 90 A
-    best abe
+    ana 90 A
+    eva 75 B
+    luis 90 A
+    best ana
     passed 3 of 3
 - entrada:
   - '3'
-  - sam 50
-  - sam 49
-  - lia 51
+  - luis 50
+  - luis 49
+  - eva 51
   salida_esperada: |
-    lia 51 C
-    sam 49 F
-    best lia
+    eva 51 C
+    luis 49 F
+    best eva
     passed 1 of 2
 solucion: |
   #include <iostream>

@@ -4,7 +4,7 @@ SPDX-License-Identifier: MIT -->
 
 # Proyecto final: informe de notas
 
-Ya tienes todas las piezas: variables, decisiones, bucles, funciones, vectores, textos, referencias, structs y mapas. En esta unidad las juntas en un programa completo. Lo nuevo no es ninguna instrucción, sino el método: cómo pasar de un enunciado largo a un programa que funciona.
+Combina decisiones, bucles, funciones, vectores, textos, referencias, structs y mapas en un programa.
 
 ## El problema
 
@@ -18,7 +18,7 @@ La letra usa la escala de la unidad 4: `A` desde 90, `B` desde 75, `C` desde 50 
 
 ## Paso 1: decide la forma de los datos
 
-Antes de escribir código, pregúntate qué necesitas recordar. Para la media de cada estudiante basta con la suma de sus notas y cuántas tiene. Eso es un struct. Y como buscas por nombre y quieres el resultado en orden alfabético, los structs van en un mapa con el nombre como clave.
+Guarda la suma de las notas de cada estudiante y su cantidad de exámenes en un struct. Usa un mapa con el nombre como clave para ordenar el informe alfabéticamente.
 
 ```cpp
 struct Totals {
@@ -33,15 +33,15 @@ El `= 0` da a cada campo un valor inicial. Así, cuando el mapa crea un `Totals`
 
 ## Paso 2: divide el trabajo en funciones
 
-Cada tarea pequeña con nombre propio es más fácil de probar. Aquí salen dos: calcular la media y convertir una media en letra. La media es una función miembro de `Totals`; la letra, una función normal.
+Ponle nombre a cada cálculo. Usa una función miembro de `Totals` para hallar la media y una función aparte para convertirla en letra.
 
 ## Paso 3: construye poco a poco
 
-No escribas todo de golpe. Primero lee los datos e imprime los totales, y comprueba que salen bien. Después añade la media y la letra. Después `best`. Por último `passed`. Si algo falla, sabes que está en lo último que añadiste. Los cuatro retos de esta unidad siguen ese mismo orden.
+Primero escribe `letterFor`. Luego practica el resumen de una clase con un examen por estudiante. Después agrupa varios exámenes por estudiante y calcula sus medias. Por último añade las letras y las líneas de resumen. Prueba cada paso.
 
 ## El programa completo
 
-Para que se pueda ejecutar aquí, los datos están escritos en dos vectores en vez de llegar por la entrada.
+Este ejemplo usa dos vectores para que puedas ejecutarlo sin teclear la entrada.
 
 ```cpp run
 #include <iostream>
@@ -99,6 +99,14 @@ int main() {
 
 Predice antes de ejecutar: ¿qué media tiene `ana`? ¿Y `luis`? ¿Quién es `best`?
 
+```text
+ana 91 A
+eva 40 F
+luis 70 C
+best ana
+passed 2 of 3
+```
+
 Fíjate en tres decisiones. `bestAverage` empieza en -1 para que cualquier media, incluso 0, lo supere. La comparación es `>` y no `>=`: como el mapa va en orden alfabético, en un empate se queda el primero. Y `totals.size()` cuenta estudiantes, no exámenes.
 
 En los retos los datos llegan por la entrada. El bucle de lectura cambia así:
@@ -117,7 +125,7 @@ for (int i = 0; i < n; i++) {
 
 ## Prueba los bordes
 
-Un programa que funciona con el ejemplo puede fallar con datos raros. Antes de dar un reto por terminado, piensa en: un solo estudiante, todos suspensos, dos medias empatadas, una nota justo en el límite (90, 75, 50) y una media con decimales, como 89.5, que con división entera queda en 89.
+Prueba con un estudiante, una clase en la que nadie aprueba, medias empatadas y notas de exactamente 90, 75 y 50. Prueba también una media de 89.5, que con división entera queda en 89.
 
 ## Errores típicos
 
@@ -130,7 +138,7 @@ main.cpp:6:9: note:   in call to 'int Totals::average()'
 
 `entry` es `const auto&`, así que solo deja llamar a funciones que prometen no cambiar nada. Arreglo: añade `const` después de `average()`, como viste en la unidad 10.
 
-Dividir entre cero: si `count` vale 0, `sum / count` para el programa. Aquí no pasa porque cada estudiante del mapa tiene al menos un examen, pero si creas entradas con `[]` solo para mirar, aparecerán estudiantes con `count` 0.
+La división entera por cero tiene comportamiento indefinido: el programa podría detenerse o dar un resultado inválido. Añade una nota a cada registro nuevo antes de calcular su media.
 
 Errores sin mensaje: `>=` donde iba `>` en un empate, o una media que debería tener decimales. Compila y ejecuta, pero la salida no coincide. Compara tu salida con el caso línea a línea.
 

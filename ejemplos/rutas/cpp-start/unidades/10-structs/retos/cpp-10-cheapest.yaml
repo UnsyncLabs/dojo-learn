@@ -95,24 +95,24 @@ casos:
     16
 - entrada:
   - '1'
-  - lamp 40
+  - pen 40
   salida_esperada: |
-    lamp
+    pen
     40
 - entrada:
   - '3'
-  - tea 5
+  - book 5
   - milk 5
   - rice 9
   salida_esperada: |
-    tea
+    book
     19
 - entrada:
   - '2'
   - cake 8
-  - salt 2
+  - clip 2
   salida_esperada: |
-    salt
+    clip
     10
 solucion: |
   #include <iostream>

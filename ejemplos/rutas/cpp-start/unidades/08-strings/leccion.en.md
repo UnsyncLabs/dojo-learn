@@ -83,7 +83,7 @@ Case matters: `"Ada"` and `"ada"` are different texts.
 
 ## substr: cutting out a piece
 
-`text.substr(pos, len)` returns a new text with `len` characters starting at position `pos`. If you leave out `len`, it goes to the end.
+`text.substr(pos, len)` returns a new text with up to `len` characters starting at position `pos`. If you leave out `len`, it goes to the end.
 
 ```cpp run
 #include <iostream>
@@ -104,7 +104,7 @@ The original text doesn't change: `substr` makes a copy of the piece.
 
 ## find: searching inside a text
 
-`text.find(what)` returns the position where the first appearance of `what` starts. If it isn't there, it returns a special value called `std::string::npos`, which means "not found".
+`text.find(what)` returns the position where the first appearance of `what` starts. If it isn't there, it returns a special value called `std::string::npos`, which means "not found". Here `auto` lets the compiler choose the type that `find` returns.
 
 ```cpp run
 #include <iostream>
@@ -112,7 +112,11 @@ The original text doesn't change: `substr` makes a copy of the piece.
 
 int main() {
     std::string email = "ana@dojo.dev";
-    int at = email.find('@');
+    auto at = email.find('@');
+    if (at == std::string::npos) {
+        std::cout << "not found" << '\n';
+        return 0;
+    }
     std::cout << at << '\n';
     std::cout << email.substr(0, at) << '\n';
     std::cout << email.substr(at + 1) << '\n';

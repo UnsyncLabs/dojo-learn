@@ -103,24 +103,24 @@ casos:
     luis 70
 - entrada:
   - '1'
-  - max 77
+  - luis 77
   salida_esperada: |
-    max 77
+    luis 77
 - entrada:
   - '2'
-  - kim 90
-  - kim 89
+  - eva 90
+  - eva 89
   salida_esperada: |
-    kim 89
+    eva 89
 - entrada:
   - '4'
-  - zoe 100
-  - abe 0
-  - zoe 50
-  - abe 100
+  - luis 100
+  - ana 0
+  - luis 50
+  - ana 100
   salida_esperada: |
-    abe 50
-    zoe 75
+    ana 50
+    luis 75
 solucion: |
   #include <iostream>
   #include <map>

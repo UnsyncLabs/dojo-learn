@@ -98,25 +98,25 @@ casos:
     pear 3
 - entrada:
   - '1'
-  - dojo
+  - apple
   salida_esperada: |
-    dojo 1
+    apple 1
 - entrada:
   - '4'
-  - b
-  - a
-  - b
-  - a
+  - pear
+  - apple
+  - pear
+  - apple
   salida_esperada: |
-    a 2
-    b 2
+    apple 2
+    pear 2
 - entrada:
   - '3'
-  - zoo
-  - zoo
-  - zoo
+  - fig
+  - fig
+  - fig
   salida_esperada: |
-    zoo 3
+    fig 3
 solucion: |
   #include <iostream>
   #include <map>

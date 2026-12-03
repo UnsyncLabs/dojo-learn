@@ -17,6 +17,8 @@ enunciado:
 
     **Salida:** Si el texto tiene `@`: dos líneas, primero lo que hay antes de la `@` y después lo que hay detrás. La `@` no se imprime. Si el texto no tiene `@`, imprime solo `invalid`.
 
+    Por ejemplo, `a@b` se divide en `a` y `b`. En `first.last@uni.edu`, conserva los puntos: las partes son `first.last` y `uni.edu`.
+
     **Ejemplo:**
 
     Entrada:
@@ -35,6 +37,8 @@ enunciado:
     **Input:** One line with a text without spaces. It has at most one `@`, and if it has one, there is at least one character before and after it.
 
     **Output:** If the text has an `@`: two lines, first what comes before the `@` and then what comes after it. The `@` is not printed. If the text has no `@`, print only `invalid`.
+
+    For example, `a@b` splits into `a` and `b`. In `first.last@uni.edu`, keep the dots: the parts are `first.last` and `uni.edu`.
 
     **Example:**
 

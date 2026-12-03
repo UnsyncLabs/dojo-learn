@@ -87,15 +87,15 @@ casos:
   salida_esperada: |
     same age
 - entrada:
-  - Leo 9
+  - Ana 9
   - Mia 8
   salida_esperada: |
-    Leo
+    Ana
 - entrada:
   - Kai 0
-  - Zoe 120
+  - Luis 120
   salida_esperada: |
-    Zoe
+    Luis
 solucion: |
   #include <iostream>
   #include <string>

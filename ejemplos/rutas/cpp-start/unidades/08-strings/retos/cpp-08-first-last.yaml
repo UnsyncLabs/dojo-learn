@@ -17,6 +17,8 @@ enunciado:
 
     **Salida:** Tres líneas: la primera letra, la última letra y la cantidad de caracteres. Si la palabra tiene una sola letra, esa letra es a la vez la primera y la última.
 
+    Conserva las mayúsculas y los dígitos. `Compiler` empieza por `C` y termina en `r`. `x9` empieza por `x` y termina en `9`.
+
     **Ejemplo:**
 
     Entrada:
@@ -36,6 +38,8 @@ enunciado:
     **Input:** One line with a word without spaces, from 1 to 30 characters.
 
     **Output:** Three lines: the first letter, the last letter and the number of characters. If the word has a single letter, that letter is both the first and the last.
+
+    Keep uppercase letters and digits. `Compiler` starts with `C` and ends with `r`. `x9` starts with `x` and ends with `9`.
 
     **Example:**
 

@@ -24,7 +24,7 @@ public class Main {
 
 Predict before you run: does `end` get printed?
 
-It doesn't. The `"12a"` line throws the exception, the program stops there and Java shows the error. For `double` there is `Double.parseDouble`, which works the same way.
+The program prints `43` first. The `"12a"` line throws an exception before the program reaches `end`. Java stops and shows the error. For `double` there is `Double.parseDouble`, which works the same way.
 
 ## try and catch: catching the exception
 

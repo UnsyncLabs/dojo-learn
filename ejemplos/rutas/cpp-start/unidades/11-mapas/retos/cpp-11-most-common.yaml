@@ -101,18 +101,18 @@ casos:
     a 2
 - entrada:
   - '1'
-  - solo
+  - fig
   salida_esperada: |
-    solo 1
+    fig 1
 - entrada:
   - '5'
   - zeta
-  - beta
+  - apple
   - zeta
   - alfa
-  - beta
+  - apple
   salida_esperada: |
-    beta 2
+    apple 2
 solucion: |
   #include <iostream>
   #include <map>

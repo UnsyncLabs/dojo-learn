@@ -83,7 +83,7 @@ Las mayúsculas cuentan: `"Ada"` y `"ada"` son textos distintos.
 
 ## substr: cortar un trozo
 
-`text.substr(pos, len)` devuelve un texto nuevo con `len` caracteres a partir de la posición `pos`. Si no pones `len`, llega hasta el final.
+`text.substr(pos, len)` devuelve un texto nuevo con hasta `len` caracteres a partir de la posición `pos`. Si no pones `len`, llega hasta el final.
 
 ```cpp run
 #include <iostream>
@@ -104,7 +104,7 @@ El texto original no cambia: `substr` hace una copia del trozo.
 
 ## find: buscar dentro de un texto
 
-`text.find(what)` devuelve la posición donde empieza la primera aparición de `what`. Si no lo encuentra, devuelve un valor especial llamado `std::string::npos`, que significa "no está".
+`text.find(what)` devuelve la posición donde empieza la primera aparición de `what`. Si no lo encuentra, devuelve un valor especial llamado `std::string::npos`, que significa "no está". Aquí `auto` deja que el compilador elija el tipo que devuelve `find`.
 
 ```cpp run
 #include <iostream>
@@ -112,7 +112,11 @@ El texto original no cambia: `substr` hace una copia del trozo.
 
 int main() {
     std::string email = "ana@dojo.dev";
-    int at = email.find('@');
+    auto at = email.find('@');
+    if (at == std::string::npos) {
+        std::cout << "not found" << '\n';
+        return 0;
+    }
     std::cout << at << '\n';
     std::cout << email.substr(0, at) << '\n';
     std::cout << email.substr(at + 1) << '\n';

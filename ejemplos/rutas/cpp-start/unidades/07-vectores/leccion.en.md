@@ -32,7 +32,7 @@ Predict before you run: which three numbers come out?
 
 ## size: how many elements there are
 
-`scores.size()` returns how many elements the vector has. With a `for` from 0 up to `size()` you visit every index.
+`scores.size()` returns how many elements the vector has. In a `for` loop, start at 0 and continue while the index is less than `size()`.
 
 ```cpp run
 #include <iostream>
@@ -142,7 +142,7 @@ main.cpp:2:1: note: 'std::vector' is defined in header '<vector>'; this is proba
 
 The compiler doesn't know `std::vector` because the file that defines it is missing. The note tells you the exact fix.
 
-Reading outside the vector. With square brackets, `scores[3]` on a vector of 3 elements gives no error: it returns garbage or the program crashes. If you use `scores.at(3)`, which works like the brackets but checks the index, the program stops with a clear message:
+Reading outside the vector. Square brackets do not check the index. With three elements, `scores[3]` is invalid and its behavior is undefined. Use `scores.at(3)` to check the index and get a message:
 
 ```text
 terminate called after throwing an instance of 'std::out_of_range'

@@ -4,7 +4,7 @@ SPDX-License-Identifier: MIT -->
 
 # Classes and objects
 
-A **class** is a mold that describes a kind of thing: what data it has and what it can do. An **object** is one concrete thing made with that mold. `String` is a class and `"hello"` is an object of that class. Now you are going to create your own classes.
+A **class** describes the data and actions of a kind of thing. An **object** is one thing made from that mold. For example, `String` is a class and `"hello"` is a string object.
 
 ## Your first class
 
@@ -65,7 +65,7 @@ Predict before you run: what does it print?
 
 ## Instance methods: what the object can do
 
-A method written inside the class, **without** `static`, belongs to each object. It can use that object's fields directly. You call it with a dot, like `text.length()`.
+An instance method can use its object’s fields. Call it with a dot, like `text.length()`.
 
 ```java run
 public class Main {
@@ -142,7 +142,7 @@ A method like `getBalance()`, which only returns a field, is called a **getter**
 
 Now the mold makes complete sense:
 
-- **static** means "of the class, not of each object". A `static` method can be called without creating any object. That's why `main` is `static`: Java calls it at startup, when no object exists yet. And that's why, in unit 6, your methods had `static`: you called them from `main` without creating a `Main`. The methods in this unit don't have it because each one works with the fields of one particular object.
+- **static** marks a method you can call without creating an object. Java uses it to call `main` at startup. You used it in unit 6 to call your methods directly from `main`. Here, methods like `area()` work with one particular object.
 - **public** means "visible from outside". `main` is `public` so Java can call it.
 - **public class Main**: a file can only have one `public` class, and the file must be named after it, `Main.java`. That's why your new classes go without `public`.
 
@@ -169,7 +169,7 @@ Main.java:4: error: name has private access in Dog
                             ^
 ```
 
-Use a getter, like `d.getName()`, or remove `private` if it really doesn't need protecting.
+Use a getter such as `d.getName()` to read the field.
 
 Putting `public` on a second class:
 

@@ -24,7 +24,7 @@ public class Main {
 
 Predice antes de ejecutar: ¿llega a imprimirse `end`?
 
-No llega. La línea de `"12a"` lanza la excepción, el programa se detiene allí y Java muestra el error. Para `double` existe `Double.parseDouble`, que funciona igual.
+El programa imprime primero `43`. La línea con `"12a"` lanza una excepción antes de llegar a `end`. Java se detiene y muestra el error. Para `double` tienes `Double.parseDouble`, que funciona igual.
 
 ## try y catch: atrapar la excepción
 

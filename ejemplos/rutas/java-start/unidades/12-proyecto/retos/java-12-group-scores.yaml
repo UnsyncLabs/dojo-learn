@@ -1,0 +1,230 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+id: java-12-group-scores
+titulo:
+  es: 'Paso 3: media por estudiante'
+  en: 'Step 3: averages by student'
+tema:
+  es: clases y mapas
+  en: classes and maps
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que agrupe los exámenes por estudiante y calcule su media.
+
+    **Entrada:** La primera línea contiene el número de exámenes, de 1 a 30. Cada línea siguiente contiene un nombre de una sola palabra (letras de a a z), un espacio y una nota entera de 0 a 100. Un nombre puede repetirse.
+
+    **Salida:** Imprime una línea por estudiante en orden alfabético. Escribe su nombre, un espacio y su media. Divide la suma de sus notas entre su número de exámenes y descarta la parte decimal.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    5
+    luis 80
+    ana 95
+    luis 60
+    eva 40
+    ana 88
+    ```
+
+    Salida:
+    ```
+    ana 91
+    eva 40
+    luis 70
+    ```
+  en: |
+    **Goal:** Write a program that groups exams by student and computes each average.
+
+    **Input:** The first line contains the number of exams, from 1 to 30. Each following line contains a one-word name (letters a to z), a space, and a whole-number score from 0 to 100. A name can appear more than once.
+
+    **Output:** Print one line per student in alphabetical order. Write their name, a space, and their average. Divide their score sum by their exam count and drop the fractional part.
+
+    **Example:**
+
+    Input:
+    ```
+    5
+    luis 80
+    ana 95
+    luis 60
+    eva 40
+    ana 88
+    ```
+
+    Output:
+    ```
+    ana 91
+    eva 40
+    luis 70
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+  import java.util.TreeMap;
+
+  public class Main {
+      public static void main(String[] args) {
+          // 1. Make a class that holds a score sum and an exam count
+          // 2. Read the exams and update the totals by name
+          // 3. Print each name and average in order
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - Piensa en el nombre como clave y en los datos de sus exámenes como valor.
+  - Un objeto por nombre puede guardar solo la suma y la cantidad de exámenes.
+  - Crea el objeto solo la primera vez que ves el nombre. Recorre las claves del `TreeMap` al terminar
+    de leer.
+  en:
+  - Think of the name as the key and its exam data as the value.
+  - One object per name can hold just a sum and an exam count.
+  - Create the object only the first time you see a name. Visit the keys of the `TreeMap` once you've
+    read all exams.
+casos:
+- entrada:
+  - '5'
+  - luis 80
+  - ana 95
+  - luis 60
+  - eva 40
+  - ana 88
+  salida_esperada: |
+    ana 91
+    eva 40
+    luis 70
+- entrada:
+  - '1'
+  - eva 0
+  salida_esperada: |
+    eva 0
+- entrada:
+  - '2'
+  - ana 90
+  - ana 89
+  salida_esperada: |
+    ana 89
+- entrada:
+  - '4'
+  - luis 100
+  - ana 0
+  - luis 50
+  - ana 100
+  salida_esperada: |
+    ana 50
+    luis 75
+solucion: |
+  import java.util.Scanner;
+  import java.util.TreeMap;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner input = new Scanner(System.in);
+          int exams = input.nextInt();
+          TreeMap<String, Totals> byName = new TreeMap<>();
+
+          for (int i = 0; i < exams; i++) {
+              String name = input.next();
+              int score = input.nextInt();
+              if (!byName.containsKey(name)) {
+                  byName.put(name, new Totals());
+              }
+              byName.get(name).add(score);
+          }
+
+          for (String name : byName.keySet()) {
+              System.out.println(name + " " + byName.get(name).average());
+          }
+      }
+  }
+
+  class Totals {
+      private int sum;
+      private int count;
+
+      void add(int score) {
+          sum += score;
+          count++;
+      }
+
+      int average() {
+          return sum / count;
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+  import java.util.TreeMap;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner input = new Scanner(System.in);
+          int exams = input.nextInt();
+          TreeMap<String, Totals> byName = new TreeMap<>();
+
+          for (int i = 0; i < exams; i++) {
+              String name = input.next();
+              int score = input.nextInt();
+              byName.put(name, new Totals());
+              byName.get(name).add(score);
+          }
+
+          for (String name : byName.keySet()) {
+              System.out.println(name + " " + byName.get(name).average());
+          }
+      }
+  }
+
+  class Totals {
+      private int sum;
+      private int count;
+
+      void add(int score) {
+          sum += score;
+          count++;
+      }
+
+      int average() {
+          return sum / count;
+      }
+  }
+- |
+  import java.util.Scanner;
+  import java.util.TreeMap;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner input = new Scanner(System.in);
+          int exams = input.nextInt();
+          TreeMap<String, Totals> byName = new TreeMap<>(java.util.Comparator.reverseOrder());
+
+          for (int i = 0; i < exams; i++) {
+              String name = input.next();
+              int score = input.nextInt();
+              if (!byName.containsKey(name)) {
+                  byName.put(name, new Totals());
+              }
+              byName.get(name).add(score);
+          }
+
+          for (String name : byName.keySet()) {
+              System.out.println(name + " " + byName.get(name).average());
+          }
+      }
+  }
+
+  class Totals {
+      private int sum;
+      private int count;
+
+      void add(int score) {
+          sum += score;
+          count++;
+      }
+
+      int average() {
+          return sum / count;
+      }
+  }

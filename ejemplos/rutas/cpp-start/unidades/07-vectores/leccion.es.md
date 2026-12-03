@@ -32,7 +32,7 @@ Predice antes de ejecutar: ¿qué tres números salen?
 
 ## size: cuántos elementos hay
 
-`scores.size()` devuelve cuántos elementos tiene el vector. Con un `for` de 0 a `size()` recorres todos los índices.
+`scores.size()` devuelve cuántos elementos tiene el vector. En un bucle `for`, empieza en 0 y sigue mientras el índice sea menor que `size()`.
 
 ```cpp run
 #include <iostream>
@@ -142,7 +142,7 @@ main.cpp:2:1: note: 'std::vector' is defined in header '<vector>'; this is proba
 
 El compilador no conoce `std::vector` porque falta el archivo que lo define. La nota te dice el arreglo exacto.
 
-Leer fuera del vector. Con corchetes, `scores[3]` en un vector de 3 elementos no da error: devuelve basura o el programa se cuelga. Si usas `scores.at(3)`, que es como los corchetes pero comprueba el índice, el programa se para con un mensaje claro:
+Leer fuera del vector. Los corchetes no comprueban el índice. Con tres elementos, `scores[3]` es inválido y su comportamiento es indefinido. Usa `scores.at(3)` para comprobar el índice y obtener un mensaje:
 
 ```text
 terminate called after throwing an instance of 'std::out_of_range'

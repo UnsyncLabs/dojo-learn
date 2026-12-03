@@ -4,7 +4,7 @@ SPDX-License-Identifier: MIT -->
 
 # Clases y objetos
 
-Una **clase** es un molde que describe un tipo de cosa: qué datos tiene y qué sabe hacer. Un **objeto** es una cosa concreta hecha con ese molde. `String` es una clase y `"hola"` es un objeto de esa clase. Ahora vas a crear tus propias clases.
+Una **clase** describe los datos y las acciones de un tipo de cosa. Un **objeto** es una cosa creada a partir de ese molde. Por ejemplo, `String` es una clase y `"hello"` es un objeto de esa clase.
 
 ## Tu primera clase
 
@@ -65,7 +65,7 @@ Predice antes de ejecutar: ¿qué imprime?
 
 ## Métodos de instancia: lo que el objeto sabe hacer
 
-Un método escrito dentro de la clase, **sin** `static`, pertenece a cada objeto. Puede usar los campos de ese objeto directamente. Se llama con un punto, como `texto.length()`.
+Un método de instancia puede usar los campos de su objeto. Llámalo con un punto, como en `text.length()`.
 
 ```java run
 public class Main {
@@ -142,7 +142,7 @@ Un método como `getBalance()`, que solo devuelve un campo, se llama **getter**.
 
 Ahora el molde tiene sentido completo:
 
-- **static** quiere decir "de la clase, no de cada objeto". Un método `static` se puede llamar sin crear ningún objeto. Por eso `main` es `static`: Java lo llama al arrancar, cuando todavía no existe ningún objeto. Y por eso, en la unidad 6, tus métodos llevaban `static`: los llamabas desde `main` sin crear un `Main`. Los métodos de esta unidad no lo llevan porque cada uno trabaja con los campos de un objeto concreto.
+- **static** marca un método que puedes llamar sin crear un objeto. Java lo usa para llamar a `main` al arrancar. En la unidad 6 lo usaste para llamar a tus métodos desde `main`. Aquí, métodos como `area()` trabajan con un objeto concreto.
 - **public** quiere decir "visible desde fuera". `main` es `public` para que Java pueda llamarlo.
 - **public class Main**: en un archivo solo puede haber una clase `public`, y el archivo debe llamarse como ella, `Main.java`. Por eso tus clases nuevas van sin `public`.
 
@@ -169,7 +169,7 @@ Main.java:4: error: name has private access in Dog
                             ^
 ```
 
-Usa un getter, como `d.getName()`, o quita `private` si de verdad no hace falta protegerlo.
+Usa un getter como `d.getName()` para leer el campo.
 
 Poner `public` en una segunda clase:
 
