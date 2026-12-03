@@ -42,18 +42,18 @@ test("Spanish browser locales start in Spanish and other locales start in Englis
 
 test("subscription and PDF disclosures describe the data shared in both languages", () => {
   const labels = [
-    [es, "Próximamente en Windows y macOS", "Necesita Bubblewrap", "Generar desde PDF",
-      /código del reto y el tuyo.*entradas y salidas.*errores.*chat reciente.*fragmentos de tu PDF.*intereses.*Linux.*Bubblewrap/,
+    [es, "Próximamente en Windows y macOS", "Necesita Bubblewrap", "Desde un libro",
+      /código del reto y el tuyo.*entradas y salidas.*errores.*chat reciente.*fragmentos de tu libro.*intereses.*Linux.*Bubblewrap/,
       /índice o fragmentos del libro.*perfil/],
-    [en, "Coming soon on Windows and macOS", "Requires Bubblewrap", "Generate from a PDF",
-      /challenge code and your code.*inputs and outputs.*errors.*recent chat.*excerpts from your PDF.*interests.*Linux.*Bubblewrap/,
+    [en, "Coming soon on Windows and macOS", "Requires Bubblewrap", "From a book",
+      /challenge code and your code.*inputs and outputs.*errors.*recent chat.*excerpts from your book.*interests.*Linux.*Bubblewrap/,
       /table of contents or excerpts.*profile/],
   ];
-  for (const [messages, linuxOnly, bwrapRequired, fromPdf, subscription, book] of labels) {
+  for (const [messages, linuxOnly, bwrapRequired, fromBook, subscription, book] of labels) {
     setMessages(messages);
     assert.equal(t("ai_cli_linux_only"), linuxOnly);
     assert.equal(t("ai_cli_needs_bwrap"), bwrapRequired);
-    assert.equal(t("fromPdf"), fromPdf);
+    assert.equal(t("fromBook"), fromBook);
     assert.match(t("aiSubscriptionDisclosure"), subscription);
     const disclosure = t("pdfProviderDisclosure", { provider: t("aiProvider.gemini_api") });
     assert.match(disclosure, /^Gemini API /);

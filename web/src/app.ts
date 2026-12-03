@@ -18,8 +18,8 @@ import { Drafts } from "./borradores.js";
 import { crearCompletador, crearRunner } from "./runners/index.js";
 
 import type {
-  AIStatus, ApiOptions, BookSection, Challenge, ChallengeSummary, Environment,
-  Lesson, Profile, RouteMap, RouteSummary, Routes, Status, Unit,
+  AIStatus, ApiOptions, BookChapter, BookSection, Challenge, ChallengeSummary, Environment,
+  Lesson, Profile, RouteMap, RouteSummary, Routes, Status, Unit, UnitChallenge,
 } from "./types/api.js";
 import type { DojoElements } from "./types/dom.js";
 import type { LanguageRunner, RunnerStatus, RunResult } from "./types/runner.js";
@@ -34,7 +34,8 @@ interface Reading {
   secciones: ReadingSection[];
   indice: number | null;
   oldKey: string;
-  mode?: "pdf" | "lesson" | "empty";
+  mode?: "pdf" | "book" | "lesson" | "empty";
+  chapterUrl?: string;
   ultimo?: { entrada: string; salida: string; error: string };
 }
 
@@ -117,6 +118,7 @@ function renderAIButtons() {
   $("btn-revisar").title = aiLabel("reviewWhen");
   $("practica-ia").hidden = ai.disponible || !mapa?.con_retos;
   $("lector-ia").hidden = ai.disponible || !mapa?.con_retos;
+  $("ruta-pdf-privacidad").hidden = pickedBookFormat() !== "pdf";
   $("ruta-pdf-privacidad").textContent = ai.disponible
     ? t("pdfProviderDisclosure", { provider: t(`aiProvider.${ai.proveedor}`) })
     : t("pdfProviderRequired");
@@ -511,6 +513,12 @@ function chipDebil(texto: string) {
   return Object.assign(document.createElement("span"), { className: "debil", textContent: "⚠ " + texto });
 }
 
+function challengeLabel(challenge: UnitChallenge) {
+  const origin = challenge.origen ? " · " + t(`challengeOrigin.${challenge.origen}`) : "";
+  return `<span class="${challenge.aprobado ? "marca-ok" : ""}">${challenge.aprobado ? "✓" : "○"}</span>
+    ${enLinea(challenge.titulo)} <span class="nota">· ${t(`difficulty.${challenge.dificultad}`)}${origin}</span>`;
+}
+
 function tarjetaUnidad(mapa: RouteMap, u: Unit, abierta: boolean) {
   const div = document.createElement("div");
   div.className = `unidad ${u.estado}` + (u.numero === mapa.actual ? " actual" : "");
@@ -545,7 +553,7 @@ function tarjetaUnidad(mapa: RouteMap, u: Unit, abierta: boolean) {
     for (const r of u.retos) {
       const b = document.createElement("button");
       b.className = "reto-enlace";
-      b.innerHTML = `<span class="${r.aprobado ? "marca-ok" : ""}">${r.aprobado ? "✓" : "○"}</span> ${enLinea(r.titulo)} <span class="nota">· ${t(`difficulty.${r.dificultad}`)}</span>`;
+      b.innerHTML = challengeLabel(r);
       b.onclick = () => abrirReto(r.id);
       lista.append(b);
     }
@@ -573,8 +581,46 @@ function tarjetaUnidad(mapa: RouteMap, u: Unit, abierta: boolean) {
     const pendiente = u.retos.find((r) => !r.aprobado);
     if (pendiente) acciones.append(boton(t("practice"), "btn btn-pequeno btn-run", () => abrirReto(pendiente.id)));
   }
-  cuerpo.append(acciones);
+  if (mapa.con_retos && mapa.tiene_libro) {
+    const feedback = document.createElement("p");
+    feedback.className = "nota estado-ejercicios";
+    feedback.setAttribute("role", "status");
+    const generate = boton(t("bookExercises"), "btn btn-pequeno", () => {
+      void importBookExercises(mapa.id, u.numero, generate, feedback);
+    });
+    acciones.append(generate);
+    cuerpo.append(acciones, feedback);
+  } else {
+    cuerpo.append(acciones);
+  }
   return div;
+}
+
+async function importBookExercises(route: string, unit: number, button: HTMLButtonElement, status: HTMLElement) {
+  if (!ai.disponible) {
+    status.textContent = t("bookExercisesNoAI");
+    requireAI();
+    return;
+  }
+  if (!window.confirm(t("bookExercisesDisclosure", { provider: t(`aiProvider.${ai.proveedor}`) }))) return;
+  button.disabled = true;
+  status.textContent = t("bookExercisesWorking");
+  let message: string;
+  try {
+    const { found, created, failed } = await api<{ found: number; created: number; failed: number }>(
+      `/api/rutas/${encodeURIComponent(route)}/unidades/${unit}/ejercicios`, { metodo: "POST", cuerpo: {} });
+    message = found ? t("bookExercisesResult", { found, created, failed }) : t("bookExercisesNone");
+    if (route === rutaId) await cargarMapa();
+  } catch (error) {
+    message = errorMessage(error);
+    if (route === rutaId) await cargarMapa().catch(() => {});
+  } finally {
+    button.disabled = false;
+  }
+  if (route === rutaId) {
+    const target = document.querySelector<HTMLElement>(`.unidad[data-numero="${unit}"] .estado-ejercicios`);
+    if (target) target.textContent = message;
+  }
 }
 
 function boton(texto: string, clase: string, accion: () => void) {
@@ -609,7 +655,7 @@ async function abrirLector(numero: number, indice: number | null = null) {
   prepararRunner(mapa.con_retos ? mapa.lenguaje : null);
   if (!lector || lector.unidad !== numero) {
     drafts.flushAll();
-    const hasLesson = u.tiene_leccion && !(mapa.tiene_libro && u.pagina);
+    const hasLesson = u.tiene_leccion && !(mapa.tiene_libro && (u.pagina || mapa.fuente.formato));
     const key = `${hasLesson ? "leccion" : "mesa"}:${encodeURIComponent(rutaId)}/${encodeURIComponent(u.id)}`;
     const oldKey = `mesa:${rutaId}:${numero}`;
     const saved = await drafts.load(key, oldKey);
@@ -641,14 +687,23 @@ async function renderReading(unit: Unit, reading: Reading, restore: number | nul
   const select = $("lector-seccion");
   const article = $("lector-leccion");
   const frame = $("lector-pdf");
+  const bookFrame = $("lector-libro-html");
+  const linkTray = $("lector-enlaces");
   const status = $("estado-reto-seccion");
-  reading.mode = map.tiene_libro && unit.pagina ? "pdf" : unit.tiene_leccion ? "lesson" : "empty";
+  reading.mode = map.tiene_libro && map.fuente.formato ? "book"
+    : map.tiene_libro && unit.pagina ? "pdf"
+    : unit.tiene_leccion ? "lesson" : "empty";
+  reading.chapterUrl = undefined;
   reading.secciones = [];
   reading.indice = null;
   $("lector-titulo").textContent = `${unit.numero}. ${unit.titulo}`;
   select.replaceChildren();
   article.replaceChildren();
   frame.hidden = reading.mode !== "pdf";
+  bookFrame.hidden = reading.mode !== "book";
+  linkTray.hidden = true;
+  $("lector-lista-enlaces").replaceChildren();
+  if (bookFrame.hidden) bookFrame.removeAttribute("src");
   article.hidden = reading.mode !== "lesson";
   $("lector-vacio").hidden = reading.mode !== "empty";
   $("lector-pdf-falta").hidden = map.fuente.tipo !== "libro" || map.tiene_libro;
@@ -665,12 +720,31 @@ async function renderReading(unit: Unit, reading: Reading, restore: number | nul
     if (unit.pagina && (restore === null || !frame.getAttribute("src"))) frame.src = urlLibro(map.id, unit.pagina);
     select.append(new Option(t("chapterStart", { page: unit.pagina }), ""));
     status.textContent = t("readingSections");
-  } else if (reading.mode === "lesson") {
+  } else if (reading.mode === "lesson" || reading.mode === "book") {
     select.append(new Option(t("lessonStart"), ""));
   }
   const base = `/api/rutas/${encodeURIComponent(map.id)}/unidades/`;
   try {
-    if (reading.mode === "pdf") {
+    if (reading.mode === "book") {
+      const [chapter, sections] = await Promise.all([
+        api<BookChapter>(`${base}${unit.numero}/capitulo`),
+        api<BookSection[]>(`${base}${unit.numero}/secciones`),
+      ]);
+      if (lector !== reading) return;
+      reading.chapterUrl = chapter.url;
+      reading.secciones = sections;
+      bookFrame.src = chapter.url + "#chapter-start";
+      for (const section of sections) select.append(new Option(section.titulo, String(section.indice)));
+      for (const url of chapter.links) {
+        const link = Object.assign(document.createElement("a"), {
+          href: url, rel: "noopener noreferrer", target: "_blank", textContent: url,
+        });
+        const item = document.createElement("li");
+        item.append(link);
+        $("lector-lista-enlaces").append(item);
+      }
+      linkTray.hidden = !chapter.links.length;
+    } else if (reading.mode === "pdf") {
       const sections = await api<BookSection[]>(`${base}${unit.numero}/secciones`);
       if (lector !== reading) return;
       reading.secciones = sections;
@@ -722,7 +796,9 @@ function irASeccion(indice: number) {
   lector.indice = indice;
   $("lector-seccion").value = String(indice);
   if ("heading" in sec) sec.heading.scrollIntoView({ block: "start" });
-  else if (rutaId) $("lector-pdf").src = urlLibro(rutaId, sec.pagina);
+  else if (lector.mode === "book" && lector.chapterUrl) {
+    $("lector-libro-html").src = lector.chapterUrl + "#section-" + sec.indice;
+  } else if (rutaId && sec.pagina !== null) $("lector-pdf").src = urlLibro(rutaId, sec.pagina);
 }
 
 function moverSeccion(paso: number) {
@@ -743,7 +819,7 @@ function pintarRetosLector() {
   for (const r of u.retos) {
     const b = document.createElement("button");
     b.className = "reto-enlace";
-    b.innerHTML = `<span class="${r.aprobado ? "marca-ok" : ""}">${r.aprobado ? "✓" : "○"}</span> ${enLinea(r.titulo)} <span class="nota">· ${t(`difficulty.${r.dificultad}`)}</span>`;
+    b.innerHTML = challengeLabel(r);
     b.onclick = () => abrirReto(r.id);
     caja.append(b);
   }
@@ -787,7 +863,7 @@ const chatMesa = new Chat({
     if (!lector) throw localizedError("openUnit");
     const ultimo = lector.ultimo;
     const datos = await api<{ respuesta: string }>("/api/ayuda-libre", { metodo: "POST", cuerpo: {
-      ruta_id: rutaId, unidad: lector.unidad, seccion: lector.mode === "pdf" ? lector.indice : null,
+      ruta_id: rutaId, unidad: lector.unidad, seccion: lector.mode === "lesson" ? null : lector.indice,
       codigo: editorMesa.getValue(), entrada: ultimo?.entrada || "", salida: ultimo?.salida || "",
       error: ultimo?.error || "", pregunta, historial } });
     return datos.respuesta;
@@ -809,7 +885,7 @@ async function retoDeSeccion() {
   }, 1000);
   try {
     const datos = await api<{ id: string; titulo: string }>("/api/generar", { metodo: "POST", cuerpo: {
-      ruta_id: rutaId, unidad: lector.unidad, seccion: lector.mode === "pdf" ? lector.indice : null,
+      ruta_id: rutaId, unidad: lector.unidad, seccion: lector.mode === "lesson" ? null : lector.indice,
       tema: lector.mode === "lesson" ? sec.titulo.slice(0, 100) : "",
       dificultad: $("reto-seccion-dificultad").value } });
     await cargarMapa();
@@ -1270,17 +1346,31 @@ function cambiarModoRuta(modo: string | undefined) {
   $("ruta-ia").hidden = modo !== "ia";
 }
 
+function pickedBookFormat() {
+  return $("ruta-pdf").files?.[0]?.name.split(".").pop()?.toLowerCase() ?? "";
+}
+
+$("ruta-pdf").onchange = () => { $("ruta-pdf-privacidad").hidden = pickedBookFormat() !== "pdf"; };
+
 async function crearRuta(evento: SubmitEvent) {
   evento.preventDefault();
-  if (!requireAI()) return;
   const lenguaje = $("ruta-lenguaje").value;
   let peticion;
   if (modoRuta === "libro") {
     const archivo = $("ruta-pdf").files?.[0];
-    if (!archivo) { $("ruta-estado").textContent = t("choosePdf"); return; }
-    const consulta = new URLSearchParams({ lenguaje, titulo: $("ruta-titulo").value });
-    peticion = () => api<{ id: string }>("/api/rutas/libro?" + consulta, { metodo: "POST", crudo: archivo, tipo: "application/pdf" });
+    if (!archivo) { $("ruta-estado").textContent = t("chooseBook"); return; }
+    const formato = pickedBookFormat();
+    if (!["pdf", "epub", "md", "html", "zip"].includes(formato)) {
+      $("ruta-estado").textContent = t("bookHelp");
+      return;
+    }
+    if (formato === "pdf" && !requireAI()) return;
+    const consulta = new URLSearchParams({ lenguaje, titulo: $("ruta-titulo").value, formato });
+    peticion = () => api<{ id: string }>("/api/rutas/libro?" + consulta, {
+      metodo: "POST", crudo: archivo, tipo: "application/octet-stream",
+    });
   } else {
+    if (!requireAI()) return;
     const tema = $("ruta-tema").value.trim();
     if (tema.length < 2) { $("ruta-estado").textContent = t("enterTopic"); return; }
     peticion = () => api<{ id: string }>("/api/rutas/ia", { metodo: "POST", cuerpo: {
@@ -1358,7 +1448,9 @@ $("lector-seccion").onchange = () => {
   if (value === "") {
     reading.indice = null;
     if (reading.mode === "lesson") $("lector-leccion").scrollTop = 0;
-    else if (mapa) {
+    else if (reading.mode === "book" && reading.chapterUrl) {
+      $("lector-libro-html").src = reading.chapterUrl + "#chapter-start";
+    } else if (mapa) {
       const page = mapa.unidades.find((unit) => unit.numero === reading.unidad)?.pagina;
       if (page) $("lector-pdf").src = urlLibro(mapa.id, page);
     }

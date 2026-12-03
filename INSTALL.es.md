@@ -35,6 +35,10 @@ Para ejecutar los retos de Rust necesitas Linux, un compilador compatible con la
 
 Si Rust o el entorno aislado no está disponible, puedes seguir leyendo las lecciones de Rust, guardar el progreso y ejecutar retos de Python. En Windows o macOS, usa un sistema Linux con Bubblewrap operativo para ejecutar los retos de Rust.
 
+## Importar EPUB, Markdown y HTML
+
+Dojo importa EPUB sin DRM, Markdown, HTML y ZIP de Markdown o HTML en Windows, macOS y Linux. Estas importaciones no requieren herramientas adicionales ni proveedor de IA.
+
 ## Importar PDF y generar retos
 
 Para importar un PDF necesitas Linux con Bubblewrap y `prlimit`, además de `qpdf` y `pdftotext` (incluido en Poppler). Instala las herramientas que falten con el gestor de paquetes de tu distribución y [conecta la IA](README.es.md#conectar-la-ia). Generar retos también requiere IA y aislamiento operativo en Linux. Puedes seguir las rutas incluidas sin estas herramientas adicionales.

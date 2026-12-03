@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Claude (Opus 5.5)
+# Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 """Crear rutas de aprendizaje: desde un libro en PDF o con la IA.
 
 Desde un libro:
@@ -23,7 +23,7 @@ import json
 import re
 from pathlib import Path
 
-from servidor import ia, ejecutor, i18n, lenguajes, perfil
+from servidor import ia, ejecutor, i18n, lenguajes, libros, perfil
 from servidor import rutas as modulo_rutas
 from servidor.paths import data_dir
 
@@ -232,6 +232,20 @@ def desde_libro(pdf: Path, lenguaje: str | None, existentes, titulo_libro: str =
                        "archivo": _relativo(pdf)})
     modulo_rutas.guardar_ruta(ruta)
     return ruta
+
+
+def from_text_book(path: Path, book: libros.Book, language: str | None, existing, title: str) -> dict:
+    """Build and save a route from the book index, without AI."""
+    title = title or book.title
+    units = [{"numero": index, "titulo": chapter.title,
+              "temas": list(dict.fromkeys(section["titulo"] for section in chapter.sections))[:60]}
+             for index, chapter in enumerate(book.chapters, 1)]
+    route_id = modulo_rutas.id_libre(title, existing)
+    route = _completar({"titulo": title, "descripcion": "", "unidades": units}, route_id, language,
+                      {"tipo": "libro", "titulo": title, "archivo": _relativo(path),
+                       "formato": path.suffix[1:]})
+    modulo_rutas.guardar_ruta(route)
+    return route
 
 
 def _relativo(pdf: Path) -> str:

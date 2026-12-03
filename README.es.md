@@ -43,9 +43,13 @@ Revisa lo que piensas compartir antes de pedir ayuda al tutor. Consulta [Privaci
 
 **Python desde cero** y **Rust desde cero** tienen 12 unidades y 48 retos cada una, con lecciones en español e inglés. Elige una ruta, abre **Mapa** y empieza por la primera unidad. Puedes cambiar el idioma con **ES / EN** y conservar el progreso. Los retos de Python se ejecutan en Windows, macOS y Linux. Puedes leer las lecciones de Rust en los tres sistemas y [ejecutar los retos de Rust en Linux](INSTALL.es.md#retos-de-rust).
 
-## Importar tu libro PDF
+## Importar tu libro
 
-En Linux, instala las [herramientas para PDF](INSTALL.es.md#importar-pdf-y-generar-retos) y conecta un proveedor de IA. Elige **Nueva ruta**, luego **Desde un libro (PDF)**, selecciona el archivo y elige un lenguaje si quieres retos de programación. Dojo copia el PDF en tu carpeta de datos y usa el índice y fragmentos de capítulos para crear la ruta. Si el PDF tiene marcadores, puedes abrir los capítulos directamente desde el mapa. Para aprender Python con un libro, prueba [Automate the Boring Stuff with Python](https://automatetheboringstuff.com/).
+Elige **Nueva ruta → Desde un libro**. EPUB sin DRM, Markdown, HTML y los ZIP de Markdown o HTML se importan en local en Windows, macOS y Linux sin IA. EPUB sigue el índice y el orden de lectura. En Markdown usa `#` para capítulos y `##` para secciones. En HTML usa `h1` y `h2`. Pulsa **Leer** en el mapa para abrir el capítulo y elegir una sección.
+
+Si eliges un lenguaje de programación, **Crear retos de los ejercicios del libro** en el mapa permite adaptar los ejercicios del capítulo. Dojo envía los extractos al proveedor de IA que configuraste cuando confirmas. Los ejercicios validados aparecen como **Del libro**. Los retos de práctica adicional aparecen como **Generado**. Crear retos de ambos tipos requiere Linux con Bubblewrap operativo.
+
+En Linux, importar PDF usa [herramientas PDF aisladas](INSTALL.es.md#importar-pdf-y-generar-retos) y un proveedor de IA configurado para armar la ruta a partir del índice y extractos. Los marcadores del PDF permiten saltar a los capítulos desde el mapa. Si tienes un DOCX, MOBI, AZW3 o Kindle sin DRM, conviértelo a EPUB con Calibre.
 
 ## Privacidad y seguridad
 
@@ -53,7 +57,7 @@ Tu progreso, los borradores de código, tu perfil y los libros que importes se g
 
 Dojo consulta GitHub al abrir para buscar actualizaciones. Puedes desactivar la comprobación en el panel de ayuda `?`. Las actualizaciones de escritorio llevan firma y el modo navegador enlaza a Releases cuando hay una versión nueva.
 
-Cuando usas la IA, Dojo envía al proveedor elegido el contexto de la función que pediste. Las pistas y revisiones pueden incluir tu código, entradas y salidas de prueba, errores, chat reciente y la solución de referencia del reto. Al generar una ruta o un reto, Dojo puede enviar el tema, intereses del perfil, puntos débiles y fragmentos de tu PDF, según la petición. Los términos del proveedor rigen el tratamiento de esas solicitudes. Consulta la [política de seguridad](SECURITY.md) para más detalles.
+Cuando usas la IA, Dojo envía al proveedor elegido el contexto de la función que pediste. Las pistas y revisiones pueden incluir tu código, entradas y salidas de prueba, errores, chat reciente y la solución de referencia del reto. Al generar una ruta o un reto, Dojo puede enviar el tema, intereses del perfil, puntos débiles y fragmentos de tu libro, según la petición. Los términos del proveedor rigen el tratamiento de esas solicitudes. Consulta la [política de seguridad](SECURITY.md) para más detalles.
 
 ## Apoya Dojo
 
