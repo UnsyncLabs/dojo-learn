@@ -40,6 +40,10 @@ enunciado:
     ```
     5.0
     ```
+codigo_inicial: |
+  # 1. Store the two numbers
+  # 2. Multiply and print the total
+  # Write your code below
 pistas:
   es:
   - Distingue la cantidad de porciones de la medida individual.

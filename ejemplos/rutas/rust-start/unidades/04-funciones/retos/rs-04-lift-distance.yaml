@@ -50,6 +50,13 @@ enunciado:
     0
     0
     ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the two floors
+      // 2. Define a function for distance from floor zero
+      // 3. Print its result for each floor
+      // Write your code below
+  }
 pistas:
   es:
   - Una distancia es mayor o igual que cero.

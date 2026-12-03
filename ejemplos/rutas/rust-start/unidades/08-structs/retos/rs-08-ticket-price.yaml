@@ -50,6 +50,13 @@ enunciado:
     0
     0
     ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read both prices and create a ticket struct
+      // 2. Call a method that borrows the ticket
+      // 3. Print the total and the fee
+      // Write your code below
+  }
 pistas:
   es:
   - Un struct guarda juntos los dos datos.

@@ -44,6 +44,12 @@ enunciado:
     B
     C
     ```
+codigo_inicial: |
+  fn main() {
+      // 1. Write the codes in order
+      // 2. Check that each has a line of its own
+      // Write your code below
+  }
 pistas:
   es:
   - Piensa en lo que agrega la macro al final de su mensaje.

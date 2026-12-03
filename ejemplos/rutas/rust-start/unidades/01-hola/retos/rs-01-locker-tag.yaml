@@ -40,6 +40,12 @@ enunciado:
     ```
     B:0
     ```
+codigo_inicial: |
+  fn main() {
+      // 1. Use the locker code and number in one message
+      // 2. Check the colon and spacing
+      // Write your code below
+  }
 pistas:
   es:
   - Un mensaje puede combinar texto y números.

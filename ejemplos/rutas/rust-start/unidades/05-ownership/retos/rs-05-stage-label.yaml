@@ -48,6 +48,13 @@ enunciado:
     !
     1
     ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the label as text
+      // 2. Append the exclamation mark
+      // 3. Print the label and its byte length
+      // Write your code below
+  }
 pistas:
   es:
   - Conserva el texto de entrada como un String que pueda cambiar.

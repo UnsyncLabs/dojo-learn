@@ -40,6 +40,10 @@ enunciado:
     ```
     N/04/X
     ```
+codigo_inicial: |
+  # 1. Pass three pieces of text to print
+  # 2. Choose the separator and check the output
+  # Write your code below
 pistas:
   es:
   - Las tres piezas son texto.

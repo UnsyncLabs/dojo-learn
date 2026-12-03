@@ -52,6 +52,13 @@ enunciado:
     0
     0
     ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read capacity and refill amounts
+      // 2. Construct the empty bottle
+      // 3. Apply each refill with a method and print the new contents
+      // Write your code below
+  }
 pistas:
   es:
   - La capacidad y el contenido son distintos.

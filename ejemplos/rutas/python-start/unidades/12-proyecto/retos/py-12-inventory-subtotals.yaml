@@ -34,6 +34,11 @@ enunciado:
     Input: (no lines)
 
     Output: (no output)
+codigo_inicial: |
+  # 1. Read all batches and separate each code and quantity
+  # 2. Add quantities by code
+  # 3. Print subtotals in first-seen order
+  # Write your code below
 pistas:
   es:
   - Una clave por producto permite reunir sus lotes en una sola cifra.

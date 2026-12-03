@@ -46,6 +46,11 @@ enunciado:
     ```
     ERROR
     ```
+codigo_inicial: |
+  # 1. Split the line at commas
+  # 2. Trim the fields and check for exactly two nonempty fields
+  # 3. Print the second field's length or the error
+  # Write your code below
 pistas:
   es:
   - Separar devuelve una lista, incluso si falta la coma.

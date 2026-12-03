@@ -48,6 +48,13 @@ enunciado:
 
     #
     ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read and keep the original label
+      // 2. Clone it and stamp the copy
+      // 3. Print both versions
+      // Write your code below
+  }
 pistas:
   es:
   - Al acabar necesitas poder usar dos versiones.

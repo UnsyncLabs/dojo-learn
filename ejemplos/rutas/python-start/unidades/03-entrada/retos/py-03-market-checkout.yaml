@@ -52,6 +52,11 @@ enunciado:
     7.50
     6.25
     ```
+codigo_inicial: |
+  # 1. Read quantity, price, and discount
+  # 2. Calculate both totals
+  # 3. Print each total with two decimal places
+  # Write your code below
 pistas:
   es:
   - Separa el recuento de los importes.

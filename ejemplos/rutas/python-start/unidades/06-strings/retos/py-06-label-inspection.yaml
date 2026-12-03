@@ -46,6 +46,11 @@ enunciado:
     ```
     OK
     ```
+codigo_inicial: |
+  # 1. Read the label
+  # 2. Check its beginning and look for a hyphen
+  # 3. Print the decision
+  # Write your code below
 pistas:
   es:
   - El prefijo y el guion son dos comprobaciones.

@@ -46,6 +46,11 @@ enunciado:
     ```
     0
     ```
+codigo_inicial: |
+  # 1. Check each line and count the invalid ones
+  # 2. Total valid readings by station
+  # 3. Print the invalid count and each rounded-down average
+  # Write your code below
 pistas:
   es:
   - Prueba cada campo antes de incluir el registro en las cifras de una estación.

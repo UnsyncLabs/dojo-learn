@@ -34,6 +34,13 @@ enunciado:
     Input: (no lines)
 
     Output: (no output)
+codigo_inicial: |
+  fn main() {
+      // 1. Read booth and adjustment pairs
+      // 2. Accumulate the signed totals in a HashMap
+      // 3. Print each total in numeric booth order
+      // Write your code below
+  }
 pistas:
   es:
   - Una clave puede existir con cualquier total, incluso cero.

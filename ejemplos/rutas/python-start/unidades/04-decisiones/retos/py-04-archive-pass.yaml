@@ -50,6 +50,11 @@ enunciado:
     ```
     NO
     ```
+codigo_inicial: |
+  # 1. Read the three flags
+  # 2. Check the access rule and the lock
+  # 3. Print the decision
+  # Write your code below
 pistas:
   es:
   - Trata cada indicador como una pregunta de sí o no.

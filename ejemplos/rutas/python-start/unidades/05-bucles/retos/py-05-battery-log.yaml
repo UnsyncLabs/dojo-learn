@@ -48,6 +48,11 @@ enunciado:
     0
     0
     ```
+codigo_inicial: |
+  # 1. Read the record limit
+  # 2. Stop at a negative reading and skip zero
+  # 3. Print the count and sum
+  # Write your code below
 pistas:
   es:
   - Distingue un registro descartado del final del registro.

@@ -46,6 +46,13 @@ enunciado:
     ```
     OK
     ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the height
+      // 2. Compare it with the clearance
+      // 3. Print the decision
+      // Write your code below
+  }
 pistas:
   es:
   - Una comparación produce un valor que puede guiar la decisión.

@@ -50,6 +50,11 @@ enunciado:
     0
     0
     ```
+codigo_inicial: |
+  # 1. Read the section count and the threshold
+  # 2. Count occupied seats in each section
+  # 3. Print the seat total and the number of qualifying sections
+  # Write your code below
 pistas:
   es:
   - Cada sector tiene sus propios asientos, aunque esté vacío.

@@ -46,6 +46,11 @@ enunciado:
     ```
     0
     ```
+codigo_inicial: |
+  # 1. Read the final marker
+  # 2. Loop from zero through that marker
+  # 3. Print each number
+  # Write your code below
 pistas:
   es:
   - Un rango genera los números en orden.

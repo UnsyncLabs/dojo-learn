@@ -40,6 +40,13 @@ enunciado:
     ```
     0
     ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read all stamp codes
+      // 2. Count each code in a HashMap
+      // 3. Print the number of keys
+      // Write your code below
+  }
 pistas:
   es:
   - Cada código distinto ocupa una entrada.

@@ -48,6 +48,13 @@ enunciado:
     ```
     0|0
     ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the round limit and goal
+      // 2. Update the score by round and check when to stop
+      // 3. Print rounds and score
+      // Write your code below
+  }
 pistas:
   es:
   - Hay dos condiciones de parada. Una puede comprobarse antes de jugar.

@@ -52,6 +52,11 @@ enunciado:
     ```
     0
     ```
+codigo_inicial: |
+  # 1. Read both lists
+  # 2. Skip canceled and previously seen codes
+  # 3. Print the remaining count and codes in arrival order
+  # Write your code below
 pistas:
   es:
   - Las cancelaciones sirven para comprobar pertenencia. Las llegadas traen el orden.

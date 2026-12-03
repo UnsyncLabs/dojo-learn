@@ -46,6 +46,10 @@ enunciado:
     ```
     0
     ```
+codigo_inicial: |
+  # 1. Read each code into a set
+  # 2. Print the size of the set
+  # Write your code below
 pistas:
   es:
   - Un conjunto guarda cada valor una sola vez.

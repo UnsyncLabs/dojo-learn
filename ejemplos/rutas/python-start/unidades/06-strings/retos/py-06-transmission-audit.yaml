@@ -48,6 +48,11 @@ enunciado:
     2
     1
     ```
+codigo_inicial: |
+  # 1. Read the line
+  # 2. Visit each character until the first hyphen
+  # 3. Print the two counts
+  # Write your code below
 pistas:
   es:
   - Usa un contador por grupo de caracteres.

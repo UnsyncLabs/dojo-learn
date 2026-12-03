@@ -46,6 +46,11 @@ enunciado:
     ```
     F
     ```
+codigo_inicial: |
+  # 1. Read the elevation change
+  # 2. Compare it with zero
+  # 3. Print the matching letter
+  # Write your code below
 pistas:
   es:
   - El cero divide las dos direcciones.

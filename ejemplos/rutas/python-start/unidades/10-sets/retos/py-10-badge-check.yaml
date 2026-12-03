@@ -58,6 +58,11 @@ enunciado:
     0
     0
     ```
+codigo_inicial: |
+  # 1. Read the registered codes into a set
+  # 2. Read each query
+  # 3. Print its membership result
+  # Write your code below
 pistas:
   es:
   - Separa el registro de las consultas.

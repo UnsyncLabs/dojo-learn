@@ -40,6 +40,11 @@ enunciado:
     ```
     100
     ```
+codigo_inicial: |
+  # 1. Store the original side and the extension
+  # 2. Work out the new side
+  # 3. Print its square
+  # Write your code below
 pistas:
   es:
   - Calcula primero la nueva longitud de un lado.

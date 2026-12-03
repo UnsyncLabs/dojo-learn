@@ -46,6 +46,12 @@ enunciado:
     ```
     STOP
     ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the state code and create the enum variant
+      // 2. Match the variant and print the signal
+      // Write your code below
+  }
 pistas:
   es:
   - Cada número representa una variante.

@@ -44,6 +44,11 @@ enunciado:
 
     #=1
     ```
+codigo_inicial: |
+  # 1. Write the two parts of the first line
+  # 2. Leave a blank line
+  # 3. Print the key and add a code comment
+  # Write your code below
 pistas:
   es:
   - Distingue el símbolo impreso del signo que abre un comentario.

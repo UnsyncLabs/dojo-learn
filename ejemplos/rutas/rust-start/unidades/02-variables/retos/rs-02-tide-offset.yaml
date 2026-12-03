@@ -46,6 +46,13 @@ enunciado:
     ```
     5
     ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the signed reading
+      // 2. Subtract the offset
+      // 3. Print the corrected reading
+      // Write your code below
+  }
 pistas:
   es:
   - Una lectura puede quedar bajo cero.

@@ -48,6 +48,10 @@ enunciado:
     ```
     A/7
     ```
+codigo_inicial: |
+  # 1. Read the row and convert the locker number to an integer
+  # 2. Join them with a slash and print
+  # Write your code below
 pistas:
   es:
   - La fila es un dato textual.

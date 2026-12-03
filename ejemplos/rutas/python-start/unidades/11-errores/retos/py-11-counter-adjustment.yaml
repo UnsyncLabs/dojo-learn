@@ -46,6 +46,11 @@ enunciado:
     ```
     ERROR
     ```
+codigo_inicial: |
+  # 1. Read the adjustment as text
+  # 2. Try to convert it to an integer
+  # 3. Print the updated counter or the error
+  # Write your code below
 pistas:
   es:
   - La línea llega como texto antes de poder sumarla.

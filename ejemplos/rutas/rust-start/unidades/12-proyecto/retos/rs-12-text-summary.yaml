@@ -46,6 +46,13 @@ enunciado:
     ```
     0 0
     ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the limit and count lines and words
+      // 2. Count occurrences by word and sort with the tie rule
+      // 3. Print the summary and at most the requested number of words
+      // Write your code below
+  }
 pistas:
   es:
   - Lee el límite antes de empezar el recuento del texto.

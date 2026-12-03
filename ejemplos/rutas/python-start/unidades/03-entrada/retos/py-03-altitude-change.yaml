@@ -48,6 +48,11 @@ enunciado:
     ```
     150
     ```
+codigo_inicial: |
+  # 1. Read both altitudes
+  # 2. Subtract the starting altitude from the final one
+  # 3. Print the difference
+  # Write your code below
 pistas:
   es:
   - Las líneas llegan como texto.

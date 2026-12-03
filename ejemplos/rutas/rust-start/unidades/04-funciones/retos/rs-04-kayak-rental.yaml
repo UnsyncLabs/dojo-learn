@@ -46,6 +46,13 @@ enunciado:
     ```
     0
     ```
+codigo_inicial: |
+  fn main() {
+      // 1. Define a function for one day's rate
+      // 2. Sum the rates in a second function
+      // 3. Print the cost for the input duration
+      // Write your code below
+  }
 pistas:
   es:
   - Separa el precio de un día del cálculo del alquiler entero.

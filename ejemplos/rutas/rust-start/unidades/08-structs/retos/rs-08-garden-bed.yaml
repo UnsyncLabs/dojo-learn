@@ -50,6 +50,13 @@ enunciado:
     0
     8
     ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read both dimensions
+      // 2. Construct a struct with the dimensions
+      // 3. Call the two methods and print both results
+      // Write your code below
+  }
 pistas:
   es:
   - El constructor crea el rectángulo a partir de dos datos.

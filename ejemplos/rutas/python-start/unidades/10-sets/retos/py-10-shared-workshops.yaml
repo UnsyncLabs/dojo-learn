@@ -50,6 +50,11 @@ enunciado:
     0
     0
     ```
+codigo_inicial: |
+  # 1. Read the registrations into two sets
+  # 2. Find the codes in either set and in both
+  # 3. Print the two counts
+  # Write your code below
 pistas:
   es:
   - Trabaja con un conjunto separado para cada taller.

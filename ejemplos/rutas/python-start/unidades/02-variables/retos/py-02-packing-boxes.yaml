@@ -42,6 +42,11 @@ enunciado:
     4
     0
     ```
+codigo_inicial: |
+  # 1. Store the tile count and box capacity
+  # 2. Find the full boxes and leftover tiles
+  # 3. Print each result
+  # Write your code below
 pistas:
   es:
   - Piensa en grupos completos y sobrantes.

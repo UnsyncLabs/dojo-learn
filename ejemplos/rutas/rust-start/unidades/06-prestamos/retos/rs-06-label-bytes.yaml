@@ -48,6 +48,13 @@ enunciado:
     0
 
     ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the line
+      // 2. Borrow it as a string slice in a function
+      // 3. Print the byte length and the original label
+      // Write your code below
+  }
 pistas:
   es:
   - La función sólo necesita leer el texto.

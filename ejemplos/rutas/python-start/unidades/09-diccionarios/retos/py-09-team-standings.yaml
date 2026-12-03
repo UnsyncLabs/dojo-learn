@@ -48,6 +48,11 @@ enunciado:
     0
     0
     ```
+codigo_inicial: |
+  # 1. Read the records and total the adjustments by team
+  # 2. Find the winner using the tie rule
+  # 3. Print the winner and its total or the empty result
+  # Write your code below
 pistas:
   es:
   - Guarda un subtotal por equipo y espera a leer toda la entrada antes de elegir.

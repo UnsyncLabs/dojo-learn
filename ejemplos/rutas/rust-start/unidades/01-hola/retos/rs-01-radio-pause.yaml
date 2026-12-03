@@ -44,6 +44,13 @@ enunciado:
 
     B
     ```
+codigo_inicial: |
+  fn main() {
+      // 1. Print the first signal
+      // 2. Print a blank line
+      // 3. Print the second signal
+      // Write your code below
+  }
 pistas:
   es:
   - Una línea puede estar vacía y aun así ocupar un lugar.

@@ -48,6 +48,11 @@ enunciado:
     ```
     -1
     ```
+codigo_inicial: |
+  # 1. Read the scores and the canceled value
+  # 2. Remove its first match and sort
+  # 3. Handle an empty list or print the highest and the remaining scores
+  # Write your code below
 pistas:
   es:
   - Separa la baja por valor de la extracción por posición.

@@ -40,6 +40,11 @@ enunciado:
     ```
     0
     ```
+codigo_inicial: |
+  # 1. Read lines until input ends
+  # 2. Extract and add each quantity
+  # 3. Print the total
+  # Write your code below
 pistas:
   es:
   - El número de líneas solo se conoce al final.

@@ -48,6 +48,11 @@ enunciado:
     ```
     0
     ```
+codigo_inicial: |
+  # 1. Read the threshold and count the uses by code
+  # 2. Visit codes in first-seen order
+  # 3. Print qualifying counts or the fallback
+  # Write your code below
 pistas:
   es:
   - Primero reúne las frecuencias. Luego decide qué códigos mostrar.

@@ -50,6 +50,13 @@ enunciado:
     ```
     4|1
     ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the total, capacity, and reserve
+      // 2. Calculate full boxes and loose cards
+      // 3. Print both values with a pipe
+      // Write your code below
+  }
 pistas:
   es:
   - Haz el reparto sobre la cantidad disponible para las cajas.

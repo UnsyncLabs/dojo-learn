@@ -50,6 +50,11 @@ enunciado:
     ```
     8
     ```
+codigo_inicial: |
+  # 1. Read the queue, index, and new code
+  # 2. Insert the code at that position
+  # 3. Print the updated queue
+  # Write your code below
 pistas:
   es:
   - Añadir al final y elegir una posición son operaciones distintas.

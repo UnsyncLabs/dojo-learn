@@ -46,6 +46,11 @@ enunciado:
     ```
     0
     ```
+codigo_inicial: |
+  # 1. Define a function for discount and shipping
+  # 2. Read and price each order
+  # 3. Print each cost and the total
+  # Write your code below
 pistas:
   es:
   - Una función calcula un pedido. El bucle reúne los resultados de todos.

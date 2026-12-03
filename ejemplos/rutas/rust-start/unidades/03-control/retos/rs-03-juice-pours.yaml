@@ -48,6 +48,13 @@ enunciado:
     2
     1
     ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the starting cups
+      // 2. Fill one pitcher per loop while enough cups remain
+      // 3. Print full pitchers and leftover cups
+      // Write your code below
+  }
 pistas:
   es:
   - Comprueba cuánto jugo queda antes de llenar cada jarra.

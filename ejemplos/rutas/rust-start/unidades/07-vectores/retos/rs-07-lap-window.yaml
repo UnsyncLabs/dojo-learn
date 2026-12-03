@@ -50,6 +50,13 @@ enunciado:
     ```
     0 0
     ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the times into a vector and read the bounds
+      // 2. Pass the selected slice to a function
+      // 3. Print the positive count and sum
+      // Write your code below
+  }
 pistas:
   es:
   - Una función puede recibir una vista prestada del vector.

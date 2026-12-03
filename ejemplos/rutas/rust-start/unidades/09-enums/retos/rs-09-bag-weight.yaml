@@ -48,6 +48,13 @@ enunciado:
     ```
     0
     ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the code and weight
+      // 2. Build the matching enum variant
+      // 3. Match the variant and print the proper weight
+      // Write your code below
+  }
 pistas:
   es:
   - Una variante puede guardar un entero.

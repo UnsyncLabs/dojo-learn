@@ -46,6 +46,11 @@ enunciado:
     ```
     0
     ```
+codigo_inicial: |
+  # 1. Split and trim the fields
+  # 2. Check the product code and quantity
+  # 3. Print the validity result
+  # Write your code below
 pistas:
   es:
   - Comprueba la forma de la línea antes de usar sus campos.

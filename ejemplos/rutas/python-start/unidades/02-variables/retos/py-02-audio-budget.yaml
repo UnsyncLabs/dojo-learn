@@ -42,6 +42,11 @@ enunciado:
     7
     0
     ```
+codigo_inicial: |
+  # 1. Store the budget, reserve, and cost per take
+  # 2. Subtract the reserve and find the full takes
+  # 3. Print the count and leftover credits
+  # Write your code below
 pistas:
   es:
   - Identifica qué créditos puedes gastar en tomas.

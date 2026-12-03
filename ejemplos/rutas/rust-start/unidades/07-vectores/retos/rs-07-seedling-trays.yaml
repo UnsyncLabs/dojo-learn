@@ -42,6 +42,13 @@ enunciado:
     ```
 
     Output: (no output)
+codigo_inicial: |
+  fn main() {
+      // 1. Read the minimum and store all counts
+      // 2. Check each count with its original index
+      // 3. Print the qualifying indices
+      // Write your code below
+  }
 pistas:
   es:
   - El índice pertenece a la bandeja original.

@@ -48,6 +48,11 @@ enunciado:
     0
     0
     ```
+codigo_inicial: |
+  # 1. Read each line of data
+  # 2. Check conversion and range before counting it
+  # 3. Print the count and sum
+  # Write your code below
 pistas:
   es:
   - Hay líneas que fallan al convertir y otras que quedan fuera del rango.
