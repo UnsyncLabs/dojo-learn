@@ -15,6 +15,8 @@ ERRORS = {
     "origin": {"es": "Origen no permitido.", "en": "Origin denied."},
     "content_length": {"es": "Content-Length inválido.", "en": "Invalid Content-Length."},
     "too_large": {"es": "Petición demasiado grande.", "en": "Request too large."},
+    "draft_limit": {"es": "Se alcanzó el límite de borradores.",
+                    "en": "The draft limit has been reached."},
     "language": {"es": "Elige es o en.", "en": "Choose es or en."},
     "challenge_missing": {"es": "No existe ese reto.", "en": "Challenge not found."},
     "route_missing": {"es": "No existe esa ruta.", "en": "Route not found."},

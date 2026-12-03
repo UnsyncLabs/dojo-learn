@@ -34,6 +34,11 @@
     </select>
   </header>
   <p id="estado-idioma" class="nota estado-idioma" role="status"></p>
+  <p id="estado-borrador" class="nota estado-idioma" role="status"></p>
+  <p id="aviso-actualizacion" class="aviso aviso-en-linea" role="status" hidden>
+    <span id="version-disponible"></span>
+    <a href="https://github.com/UnsyncLabs/dojo-learn/releases" target="_blank" rel="noopener" data-i18n="viewReleases"></a>
+  </p>
 
   <div class="app-layout">
     <nav class="navegacion" data-i18n-aria-label="mainNavigation">
@@ -113,6 +118,7 @@
           </label>
           <div class="mesa-botones">
             <button id="btn-mesa-run" class="btn btn-run" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-play"/></svg><span data-i18n="run"></span></button>
+            <button id="btn-mesa-reiniciar" class="btn" data-i18n="reset"></button>
               <button id="btn-mesa-reintentar" class="btn" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-retry"/></svg><span data-i18n="retry"></span></button>
               <span id="estado-mesa-run" class="estado-python" role="status" aria-live="polite" tabindex="-1"></span>
           </div>
@@ -264,6 +270,9 @@
       <div><dt><kbd>Ctrl</kbd> + <kbd data-i18n="spaceKey"></kbd></dt><dd data-i18n="editorSuggestions"></dd></div>
       <div><dt><kbd>Esc</kbd></dt><dd data-i18n="escapeShortcut"></dd></div>
     </dl>
+    <p id="version-dojo" class="nota"></p>
+    <label><input id="buscar-actualizaciones" type="checkbox"> <span data-i18n="checkUpdates"></span></label>
+    <p id="estado-actualizaciones" class="nota" role="status"></p>
     <form method="dialog" class="dialogo-botones">
       <button class="btn" autofocus data-i18n="aiClose"></button>
     </form>
@@ -272,7 +281,7 @@
   <!-- Confirmación dentro de la página (no se usa confirm() del navegador). -->
   <div id="dialogo" class="dialogo-fondo" hidden>
     <div class="dialogo">
-      <p data-i18n="resetConfirm"></p>
+      <p id="texto-reiniciar"></p>
       <div class="dialogo-botones">
         <button id="dialogo-no" class="btn" data-i18n="cancel"></button>
         <button id="dialogo-si" class="btn btn-peligro" data-i18n="confirmReset"></button>

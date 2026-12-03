@@ -4,6 +4,8 @@
 
 // Controls in index.html used through the ID lookup helpers.
 interface DojoElements {
+  "buscar-actualizaciones": HTMLInputElement;
+  "dialogo-si": HTMLButtonElement;
   "btn-leer": HTMLButtonElement;
   "btn-mapa": HTMLButtonElement;
   "btn-mesa-reintentar": HTMLButtonElement;
@@ -70,6 +72,7 @@ interface DojoEditor {
   refresh(): void;
   getInputField(): HTMLElement;
   setOption(name: "mode", value: string): void;
+  setOption(name: "readOnly", value: boolean): void;
   on(event: "change" | "inputRead", handler: (editor: DojoEditor, change: { origin: string; text: string[] }) => void): void;
   getCursor(): EditorPosition;
   getLine(line: number): string;

@@ -51,6 +51,8 @@ jobs:
     needs: draft
     strategy:
       fail-fast: false
+      # Each action merges its platform into the shared latest.json asset.
+      max-parallel: 1
       matrix:
         include:
           - os: ubuntu-22.04
@@ -58,9 +60,9 @@ jobs:
           - os: windows-latest
             bundles: msi,nsis
           - os: macos-15
-            bundles: dmg
+            bundles: app,dmg
           - os: macos-15-intel
-            bundles: dmg
+            bundles: app,dmg
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -92,6 +94,8 @@ jobs:
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           # For future Developer ID signing and notarization:
           # APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           # APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
@@ -102,6 +106,7 @@ jobs:
         with:
           projectPath: escritorio
           releaseId: ${{ needs.draft.outputs.release_id }}
+          tagName: ${{ github.ref_name }}
           releaseDraft: true
-          uploadUpdaterJson: false
+          uploadUpdaterJson: true
           args: --bundles ${{ matrix.bundles }}

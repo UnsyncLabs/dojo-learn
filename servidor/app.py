@@ -32,6 +32,7 @@ import hashlib
 import json
 import mimetypes
 import os
+import re
 import shutil
 from collections import defaultdict
 from contextlib import asynccontextmanager, closing
@@ -48,7 +49,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from herramientas import doctor
 from servidor import ia, creador_rutas, generador, lenguajes, progreso, runner_rust, rust_client, tutor
-from servidor import ejecutor, i18n, perfil
+from servidor import actualizaciones, ejecutor, i18n, perfil
 from servidor.ia import conexion
 from servidor import retos as modulo_retos
 from servidor.paths import ROOT, WEB, data_dir
@@ -76,6 +77,7 @@ RUNNER_CSP = (
 # with "Importing a module script failed" while Chromium allows it.
 WORKER_CSP = RUNNER_CSP.replace("'wasm-unsafe-eval'", "'unsafe-eval' 'wasm-unsafe-eval'")
 MAX_CUERPO = 100_000              # bytes de una petición normal
+MAX_DRAFT_BODY = 48 * 1024        # one fetch keepalive body fits below the browser's 64 KiB budget
 MAX_PDF = 80 * 1024 * 1024        # bytes de un libro en PDF
 MAX_TEXTO = 20_000                # caracteres de código, salida o error que se mandan al proveedor
 CARPETA_WEB = WEB
@@ -150,7 +152,12 @@ async def proteger(request: Request, call_next):
                 pass
             if requested is not None:
                 return error_response(request, 422, "language")
-    limit = MAX_PDF if path == "/api/rutas/libro" else MAX_CUERPO
+    if path == "/api/rutas/libro":
+        limit = MAX_PDF
+    elif path.startswith("/api/borradores/"):
+        limit = MAX_DRAFT_BODY
+    else:
+        limit = MAX_CUERPO
     length = request.headers.get("content-length")
     if length is not None:
         if not length.isascii() or not length.isdecimal():
@@ -193,22 +200,84 @@ def error_ai(request, exc) -> JSONResponse:
 
 
 @app.get("/api/perfil")
-def get_language(request: Request):
-    return {"idioma": request.state.language}
+def get_profile(request: Request):
+    try:
+        enabled = perfil.check_updates(perfil.load_profile())
+    except (OSError, ValueError):
+        enabled = False
+    return {"idioma": request.state.language, "buscar_actualizaciones": enabled,
+            "version": actualizaciones.VERSION, "escritorio": actualizaciones.desktop()}
 
 
-class LanguagePreference(BaseModel):
-    idioma: Literal["es", "en"]
+class ProfilePreference(BaseModel):
+    idioma: Literal["es", "en"] | None = None
+    buscar_actualizaciones: bool | None = Field(default=None, strict=True)
 
 
 @app.post("/api/perfil")
-def put_language(preference: LanguagePreference, request: Request):
+def put_profile(preference: ProfilePreference, request: Request):
     exigir_origen(request)
+    if preference.idioma is None and preference.buscar_actualizaciones is None:
+        raise HTTPException(422, "invalid_request")
     try:
-        perfil.save_language(preference.idioma)
+        saved = perfil.save_preferences(preference.idioma, preference.buscar_actualizaciones)
     except (OSError, ValueError):
         raise HTTPException(500, "profile_save")
-    return {"idioma": preference.idioma}
+    return {"idioma": saved.get("idioma", request.state.language),
+            "buscar_actualizaciones": perfil.check_updates(saved)}
+
+
+@app.post("/api/actualizaciones")
+def browser_update(request: Request):
+    exigir_origen(request)
+    return {"version": actualizaciones.available(PROGRESO)}
+
+
+DRAFT_KEY = re.compile(r"(?:reto:[^/\x00-\x1f\x7f]+|(?:leccion|mesa):[^/\x00-\x1f\x7f]+/[^/\x00-\x1f\x7f]+)")
+
+
+def validate_draft_key(clave: str):
+    if len(clave.encode("utf-8")) > 2048 or not DRAFT_KEY.fullmatch(clave):
+        raise HTTPException(422, "invalid_request")
+
+
+class Draft(BaseModel):
+    codigo: str
+    entrada: str = ""
+
+
+@app.get("/api/borradores/{clave:path}")
+def get_draft(clave: str):
+    validate_draft_key(clave)
+    return PROGRESO.borrador(clave)
+
+
+@app.put("/api/borradores/{clave:path}")
+async def put_draft(clave: str, request: Request, solo_si_falta: bool = False):
+    exigir_origen(request)
+    validate_draft_key(clave)
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > MAX_DRAFT_BODY:
+            raise HTTPException(413, "too_large")
+        body.extend(chunk)
+    try:
+        draft = Draft.model_validate_json(body)
+    except ValidationError:
+        raise HTTPException(422, "invalid_request") from None
+    if not await run_in_threadpool(
+        PROGRESO.guardar_borrador, clave, draft.codigo, draft.entrada, solo_si_falta
+    ):
+        raise HTTPException(409, "draft_limit")
+    return {"ok": True}
+
+
+@app.delete("/api/borradores/{clave:path}")
+def delete_draft(clave: str, request: Request):
+    exigir_origen(request)
+    validate_draft_key(clave)
+    PROGRESO.borrar_borrador(clave)
+    return {"ok": True}
 
 
 # ---------- Lenguajes y rutas ----------

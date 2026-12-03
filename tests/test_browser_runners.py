@@ -70,7 +70,10 @@ def browser(tmp_path):
         driver_port = free_port()
     origin = f"http://127.0.0.1:{app_port}"
     driver = f"http://127.0.0.1:{driver_port}"
-    env = {**os.environ, "DOJO_DATOS": str(tmp_path / "data"), "DOJO_PUERTO": str(app_port)}
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "perfil.yaml").write_text("buscar_actualizaciones: false\n", encoding="utf-8")
+    env = {**os.environ, "DOJO_DATOS": str(data), "DOJO_PUERTO": str(app_port)}
     for key in ("DOJO_RETOS", "DOJO_RUTAS"):
         env.pop(key, None)
 
@@ -116,6 +119,63 @@ def browser(tmp_path):
             return answer.get("value")
 
         yield origin, navigate, evaluate
+
+
+WAIT_FOR_VIEW = """
+    const pause = () => new Promise(resolve => setTimeout(resolve, 25));
+    const until = async (predicate) => {
+        for (let i = 0; i < 240; i++) {
+            const result = await predicate();
+            if (result) return result;
+            await pause();
+        }
+        throw new Error("Timeout waiting for draft: " + document.title);
+    };
+    const desk = document.getElementById("vista-lector");
+    const editor = () => desk.querySelector(".CodeMirror").CodeMirror;
+    const input = document.getElementById("mesa-entrada");
+"""
+
+
+def test_draft_survives_reload_without_local_storage_and_can_be_reset(browser):
+    _, navigate, evaluate = browser
+    navigate("/#mapa")
+    evaluate(WAIT_FOR_VIEW + """
+        await until(() => !document.getElementById("vista-mapa").hidden);
+        localStorage.setItem("dojo:mesa:python-start:1", "print('old local draft')");
+    """)
+    navigate("/?draft=migrate#leer=1")
+    url = evaluate(WAIT_FOR_VIEW + """
+        await until(() => !desk.hidden);
+        if (editor().getValue() !== "print('old local draft')" ||
+            localStorage.getItem("dojo:mesa:python-start:1") !== null) {
+            throw new Error("Legacy draft was not migrated");
+        }
+        const route = await fetch("/api/rutas/python-start").then(response => response.json());
+        const key = "leccion:python-start/" + encodeURIComponent(route.unidades[0].id);
+        const url = "/api/borradores/" + encodeURIComponent(key);
+        editor().setValue("print(input())");
+        input.value = "answer";
+        input.dispatchEvent(new Event("input"));
+        const stored = await until(async () => {
+            const draft = await fetch(url).then(response => response.json());
+            return draft?.entrada === "answer" && draft;
+        });
+        if (stored.codigo !== "print(input())") throw new Error("Wrong server draft");
+        localStorage.clear();
+        return url;
+    """)
+    navigate("/?draft=restore#leer=1")
+    actual = evaluate(WAIT_FOR_VIEW + """
+        await until(() => !desk.hidden);
+        const restored = [editor().getValue(), input.value];
+        document.getElementById("btn-mesa-reiniciar").click();
+        document.getElementById("dialogo-si").click();
+        await until(() => document.getElementById("dialogo").hidden);
+        const cleared = await fetch(args[0]).then(response => response.json()) === null;
+        return [restored, cleared, editor().getValue(), input.value];
+    """, url)
+    assert actual == [["print(input())", "answer"], True, "", ""]
 
 
 def test_free_gemini_is_first_and_saves_before_testing(browser):

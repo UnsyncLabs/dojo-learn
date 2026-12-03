@@ -15,13 +15,72 @@ from fastapi import Request
 from fastapi.testclient import TestClient
 
 from servidor import app as modulo_app
-from servidor import ia, ejecutor, generador, i18n, progreso, rutas, rust_client
+from servidor import actualizaciones, ia, ejecutor, generador, i18n, progreso, rutas, rust_client
 from servidor.ia import conexion, rest
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
 from ia_falsa import complete as fake_complete
 ORIGEN = {"Origin": "http://127.0.0.1:8810"}
+
+
+def test_drafts_validate_origin_size_and_keep_existing_drafts(cliente, monkeypatch):
+    monkeypatch.setattr(progreso, "MAX_DRAFTS", 1)
+    root = "/api/borradores/"
+    url = root + "leccion%3Apython-start%2Fu01"
+    draft = {"codigo": "print('café')", "entrada": "42"}
+    assert cliente.get(url).json() is None
+    assert cliente.put(url, json=draft).status_code == 403
+    assert cliente.put(url, json=draft, headers={**ORIGEN, "Sec-Fetch-Site": "same-site"}).status_code == 403
+    assert cliente.get(url, headers={"Origin": "http://localhost:8810"}).status_code == 403
+    assert cliente.put(root + "wrong-key", json=draft, headers=ORIGEN).status_code == 422
+    oversized = {"codigo": "é" * (modulo_app.MAX_DRAFT_BODY // 2)}
+    assert cliente.put(url, json=oversized, headers=ORIGEN).status_code == 413
+    assert cliente.put(url, content=iter([b" " * modulo_app.MAX_DRAFT_BODY, b" "]),
+                       headers=ORIGEN).status_code == 413
+    assert cliente.put(url, json=draft, headers=ORIGEN).is_success
+    stored = cliente.get(url).json()
+    assert stored == {**draft, "actualizado": stored["actualizado"]}
+    assert stored["actualizado"]
+    assert cliente.put(url + "?solo_si_falta=true", json={"codigo": "old"}, headers=ORIGEN).is_success
+    assert cliente.get(url).json() == stored
+    assert cliente.put(root + "reto:another", json=draft, headers=ORIGEN).status_code == 409
+    assert cliente.delete(url).status_code == 403
+    assert cliente.delete(url, headers=ORIGEN).is_success
+    assert cliente.get(url).json() is None
+    assert cliente.put(root + "reto:another", json=draft, headers=ORIGEN).is_success
+
+
+def test_browser_update_caches_checks_and_respects_profile(cliente, monkeypatch):
+    monkeypatch.delenv("DOJO_DESKTOP", raising=False)
+    attempts = []
+    now = 2_000_000_000
+
+    def release_api(url, **options):
+        attempts.append(url)
+        return httpx.Response(200, request=httpx.Request("GET", url),
+                              json={"tag_name": "v9.0.0", "draft": False, "prerelease": False})
+
+    monkeypatch.setattr(actualizaciones.httpx, "get", release_api)
+    monkeypatch.setattr(actualizaciones, "time", SimpleNamespace(time=lambda: now))
+    url = "/api/actualizaciones"
+    assert cliente.post(url).status_code == 403
+    assert cliente.get("/api/perfil").json()["buscar_actualizaciones"] is True
+    assert cliente.post("/api/perfil", headers=ORIGEN, json={"buscar_actualizaciones": "false"}).status_code == 422
+    assert cliente.post("/api/perfil", headers=ORIGEN, json={"buscar_actualizaciones": False}).is_success
+    assert cliente.post(url, headers=ORIGEN).json() == {"version": None}
+    assert not attempts
+    assert cliente.post("/api/perfil", headers=ORIGEN, json={"buscar_actualizaciones": True}).is_success
+    assert cliente.post(url, headers=ORIGEN).json() == {"version": "9.0.0"}
+    assert cliente.post(url, headers=ORIGEN).json() == {"version": "9.0.0"}
+    assert attempts == [actualizaciones.RELEASE_API]
+    now += actualizaciones.INTERVAL
+    assert cliente.post(url, headers=ORIGEN).json() == {"version": "9.0.0"}
+    assert len(attempts) == 2
+    monkeypatch.setenv("DOJO_DESKTOP", "1")
+    assert cliente.get("/api/perfil").json()["escritorio"] is True
+    assert cliente.post(url, headers=ORIGEN).json() == {"version": None}
+    assert len(attempts) == 2
 
 RETO_BUENO = {
     "titulo": "Lista de precios",
@@ -654,7 +713,7 @@ def test_language_override_and_saved_profile(cliente, user_data):
 
     assert cliente.post("/api/perfil", json={"idioma": "en"}).json()["codigo"] == "origin"
     assert cliente.post("/api/perfil", json={"idioma": "fr"}, headers=ORIGEN).status_code == 422
-    assert cliente.post("/api/perfil", json={"idioma": "en"}, headers=ORIGEN).json() == {"idioma": "en"}
+    assert cliente.post("/api/perfil", json={"idioma": "en"}, headers=ORIGEN).json()["idioma"] == "en"
     assert modulo_app.perfil.load_profile() == {"idioma": "en", "intereses": ["jardinería"], "otro": 5}
     assert cliente.get("/api/rutas/python-start").json()["titulo"] == english["titulo"]
     assert cliente.get("/api/retos/missing").json() == {
@@ -899,8 +958,8 @@ def test_import_reports_missing_pdf_tools_before_saving(cliente, monkeypatch, us
 
 def test_initial_language_uses_browser_until_preference_is_saved(cliente, user_data):
     for language in ("en", "es"):
-        assert cliente.get("/api/perfil", params={"browser_lang": language}).json() == {"idioma": language}
+        assert cliente.get("/api/perfil", params={"browser_lang": language}).json()["idioma"] == language
     assert not (user_data / "perfil.yaml").exists()
     assert cliente.post("/api/perfil", json={"idioma": "es"}, headers=ORIGEN).is_success
-    assert cliente.get("/api/perfil?browser_lang=en").json() == {"idioma": "es"}
-    assert cliente.get("/api/perfil?browser_lang=es&lang=en").json() == {"idioma": "en"}
+    assert cliente.get("/api/perfil?browser_lang=en").json()["idioma"] == "es"
+    assert cliente.get("/api/perfil?browser_lang=es&lang=en").json()["idioma"] == "en"

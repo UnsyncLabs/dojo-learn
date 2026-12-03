@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Codex (gpt-6.2-sol)
+// Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod updates;
 
 use std::{
     io::{self, BufRead, BufReader},
@@ -17,12 +19,13 @@ use std::{
 };
 use tauri::{
     webview::NewWindowResponse, AppHandle, Manager, RunEvent, Url, WebviewUrl,
-    WebviewWindowBuilder, WindowEvent,
+    WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
 
 const WINDOW: &str = "dojo";
 const START_TIMEOUT: Duration = Duration::from_secs(30);
 const STOP_TIMEOUT: Duration = Duration::from_secs(3);
+const DRAFT_FLUSH_GRACE: Duration = Duration::from_millis(350);
 const RUNNER_PATH: &str = "/runner/runner.html";
 const APP_HOST: &str = "127.0.0.1";
 
@@ -47,6 +50,7 @@ fn launch_sidecar(events: Sender<ServerEvent>) -> io::Result<Child> {
     let mut command = Command::new(sidecar);
     command
         .args(["--desktop-parent", "--no-browser", "--port", "0"])
+        .env("DOJO_DESKTOP", "1")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit());
@@ -143,7 +147,7 @@ fn serve(
     incoming: Receiver<ServerEvent>,
     allowed_port: Arc<AtomicU16>,
 ) {
-    let child = match launch_sidecar(events) {
+    let child = match launch_sidecar(events.clone()) {
         Ok(child) => child,
         Err(error) => {
             eprintln!("Dojo sidecar could not launch: {error}");
@@ -155,6 +159,7 @@ fn serve(
         Ok(ServerEvent::Ready(port)) => {
             allowed_port.store(port, Ordering::Release);
             navigate(&app, format!("http://{APP_HOST}:{port}/").parse().unwrap());
+            updates::schedule(app.clone(), port, events);
             if !matches!(incoming.recv(), Ok(ServerEvent::Stop)) {
                 allowed_port.store(0, Ordering::Release);
                 navigate(&app, error_url());
@@ -164,6 +169,20 @@ fn serve(
         _ => navigate(&app, error_url()),
     }
     stop_sidecar(child);
+}
+
+fn stop_server(app: &AppHandle, events: &Sender<ServerEvent>) {
+    let _ = events.send(ServerEvent::Stop);
+    let worker = app.state::<Mutex<Option<thread::JoinHandle<()>>>>();
+    let running = worker.lock().unwrap().take();
+    if let Some(thread) = running {
+        let _ = thread.join();
+    }
+}
+
+fn request_draft_flush(window: &WebviewWindow) {
+    let _ = window.set_closable(false);
+    let _ = window.eval("window.dispatchEvent(new Event('dojo-flush-drafts'))");
 }
 
 fn same_origin(url: &Url, host: &str, port: u16) -> bool {
@@ -195,6 +214,8 @@ fn open_external(url: &Url) {
 }
 
 fn main() {
+    // The updater and the profile request use rustls; pick its crypto provider once.
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let (events, incoming) = mpsc::channel();
     let worker_events = events.clone();
     tauri::Builder::default()
@@ -204,6 +225,9 @@ fn main() {
                 let _ = window.set_focus();
             }
         }))
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(move |app| {
             let port = Arc::new(AtomicU16::new(0));
             let navigation_port = Arc::clone(&port);
@@ -250,18 +274,29 @@ fn main() {
         .run(move |app, event| match event {
             RunEvent::WindowEvent {
                 label,
+                event: WindowEvent::CloseRequested { api, .. },
+                ..
+            } if label == WINDOW => {
+                if let Some(window) = app.get_webview_window(WINDOW) {
+                    api.prevent_close();
+                    request_draft_flush(&window);
+                    // Destroying the window from this thread left the app running on
+                    // Linux; Dojo has one window, so exit the app after the flush.
+                    let app = app.clone();
+                    thread::spawn(move || {
+                        thread::sleep(DRAFT_FLUSH_GRACE);
+                        app.exit(0);
+                    });
+                }
+            }
+            RunEvent::WindowEvent {
+                label,
                 event: WindowEvent::Destroyed,
                 ..
             } if label == WINDOW => {
                 let _ = events.send(ServerEvent::Stop);
             }
-            RunEvent::Exit => {
-                let _ = events.send(ServerEvent::Stop);
-                let worker = app.state::<Mutex<Option<thread::JoinHandle<()>>>>();
-                if let Some(thread) = worker.lock().unwrap().take() {
-                    let _ = thread.join();
-                };
-            }
+            RunEvent::Exit => stop_server(app, &events),
             _ => (),
         });
 }

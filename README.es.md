@@ -49,7 +49,9 @@ En Linux, instala las [herramientas para PDF](INSTALL.es.md#importar-pdf-y-gener
 
 ## Privacidad y seguridad
 
-Tu progreso, tu perfil y los libros que importes se guardan en tu equipo. Con la IA apagada, las lecciones y la práctica funcionan en local. Python se ejecuta en un entorno aislado del navegador. Rust y la validación del código generado usan Bubblewrap en Linux. La API de Dojo sólo escucha en tu equipo.
+Tu progreso, los borradores de código, tu perfil y los libros que importes se guardan en tu equipo. Con la IA apagada, las lecciones y la práctica funcionan en local. Python se ejecuta en un entorno aislado del navegador. Rust y la validación del código generado usan Bubblewrap en Linux. La API de Dojo sólo escucha en tu equipo.
+
+Dojo consulta GitHub al abrir para buscar actualizaciones. Puedes desactivar la comprobación en el panel de ayuda `?`. Las actualizaciones de escritorio llevan firma y el modo navegador enlaza a Releases cuando hay una versión nueva.
 
 Cuando usas la IA, Dojo envía al proveedor elegido el contexto de la función que pediste. Las pistas y revisiones pueden incluir tu código, entradas y salidas de prueba, errores, chat reciente y la solución de referencia del reto. Al generar una ruta o un reto, Dojo puede enviar el tema, intereses del perfil, puntos débiles y fragmentos de tu PDF, según la petición. Los términos del proveedor rigen el tratamiento de esas solicitudes. Consulta la [política de seguridad](SECURITY.md) para más detalles.
 

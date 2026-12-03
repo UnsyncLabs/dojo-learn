@@ -1,5 +1,9 @@
 {
   "_attribution": "Escrito con Codex (gpt-6.2-sol)",
+  "checkUpdates": "Buscar actualizaciones al abrir Dojo",
+  "newVersion": "Hay una versión nueva ({version}).",
+  "viewReleases": "Ver versiones",
+  "draftSaveFailed": "No se pudo guardar o recuperar un borrador. Comprueba que el servidor esté disponible y que el borrador no supere 48 KiB.",
   "aiConnect": "Conectar IA",
   "aiSelectionChanged": "Cambió el proveedor activo. Elige el proveedor de nuevo antes de probar.",
   "aiDetectAgain": "Volver a detectar",
@@ -202,6 +206,7 @@
   "requestReplaced": "La petición se reemplazó.",
   "reset": "Reiniciar",
   "resetConfirm": "¿Borrar tu código y volver al inicial?",
+  "resetDeskConfirm": "¿Borrar el código y la entrada de la mesa?",
   "result": "Resultado",
   "resultsPanels": "Paneles de resultados",
   "retry": "Reintentar",
