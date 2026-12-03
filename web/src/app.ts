@@ -23,6 +23,15 @@ import type {
 } from "./types/api.js";
 import type { DojoElements } from "./types/dom.js";
 import type { LanguageRunner, RunnerStatus, RunResult } from "./types/runner.js";
+
+// Each view change adds a history entry so the back and forward buttons (mouse,
+// keyboard or browser) move between views. Restoring a view from history replaces it.
+let restoringHash = false;
+function setHash(hash: string) {
+  if (location.hash === hash) return;
+  if (restoringHash) history.replaceState(null, "", hash);
+  else history.pushState(null, "", hash);
+}
 import type { Completador } from "./runners/python.js";
 
 type View = "vacia" | "mapa" | "practica" | "lector";
@@ -481,7 +490,7 @@ function updateNavigation() {
 function irAlMapa() {
   if (!mapa) return;
   viewRequest++;
-  history.replaceState(null, "", "#mapa");
+  setHash("#mapa");
   document.title = mapa.titulo + " · Dojo";
   mostrarVista("mapa");
   $("mapa-titulo").focus();
@@ -697,7 +706,7 @@ async function abrirLector(numero: number, indice: number | null = null) {
   }
   pintarRetosLector();
   if (indice !== null) irASeccion(indice);
-  history.replaceState(null, "", "#leer=" + numero);
+  setHash("#leer=" + numero);
   document.title = `${u.titulo} · Dojo`;
   mostrarVista("lector");
   $("lector-titulo").focus();
@@ -964,7 +973,7 @@ function showPractice(challenge: Challenge | null = null) {
   if (!challenge) {
     $("practica-aviso").textContent = t(retos.length ? "challengeRequired"
       : mapa?.con_retos ? "noChallenges" : "noPracticeLanguage");
-    history.replaceState(null, "", "#practicar");
+    setHash("#practicar");
     document.title = t("practice") + " · Dojo";
     mostrarVista("practica");
     $("practica-titulo-vacio").focus();
@@ -976,7 +985,7 @@ async function irAPractica() {
   if (reto && reto.ruta === rutaId) {
     await prepararRunner(reto.lenguaje);
     if (request !== viewRequest) return;
-    history.replaceState(null, "", "#reto=" + encodeURIComponent(reto.id));
+    setHash("#reto=" + encodeURIComponent(reto.id));
     document.title = reto.titulo + " · Dojo";
     mostrarVista("practica");
     $("titulo").focus();
@@ -1011,7 +1020,7 @@ async function abrirReto(id: string) {
   prepararRunner(challenge.lenguaje);
   reto = challenge;
   showPractice(reto);
-  history.replaceState(null, "", "#reto=" + encodeURIComponent(reto.id));
+  setHash("#reto=" + encodeURIComponent(reto.id));
   $("selector").value = reto.id;
   renderChallenge();
 
@@ -1669,20 +1678,34 @@ refreshAI().catch(() => {});
 const activa = await cargarRutas();
 if (activa) await cambiarRuta(activa, { vista: "ninguna" });
 updateNavigation();
-const hash = location.hash.slice(1);
-if (activa && hash.startsWith("reto=")) {
-  await abrirReto(decodeURIComponent(hash.slice(5)));
-} else if (activa && hash.startsWith("leer=")) {
-  await abrirLector(Number(hash.slice(5)));
-} else if (activa && hash === "practicar") {
-  await irAPractica();
-} else if (activa && (hash === "mapa" || !showWelcome({
-  map: mapa, routes: rutas, visited: guardado.leer("visited"),
-}))) {
-  irAlMapa();
-} else {
-  renderWelcome();
-  mostrarVista("vacia");
-  refreshEnvironment();
+// Opens the view named in the URL hash: at startup and on the back and forward buttons.
+async function routeFromHash() {
+  const hash = location.hash.slice(1);
+  if (activa && hash.startsWith("reto=")) {
+    await abrirReto(decodeURIComponent(hash.slice(5)));
+  } else if (activa && hash.startsWith("leer=")) {
+    await abrirLector(Number(hash.slice(5)));
+  } else if (activa && hash === "practicar") {
+    await irAPractica();
+  } else if (activa && (hash === "mapa" || !showWelcome({
+    map: mapa, routes: rutas, visited: guardado.leer("visited"),
+  }))) {
+    irAlMapa();
+  } else {
+    renderWelcome();
+    mostrarVista("vacia");
+    refreshEnvironment();
+  }
 }
+
+restoringHash = true;
+try {
+  await routeFromHash();
+} finally {
+  restoringHash = false;
+}
+window.addEventListener("popstate", () => {
+  restoringHash = true;
+  void routeFromHash().finally(() => { restoringHash = false; });
+});
 void checkBrowserUpdate();
