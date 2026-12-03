@@ -3,9 +3,15 @@ Escrito con Codex (gpt-6.2-sol) -->
 
 # Enums and match
 
+**Enum**. A type that specifies alternatives. A delivery can be pending or complete.
+
 A delivery can be pending, on the way, or received. An enum gives these alternatives one type and lets you decide what to do with each one.
 
 ## Name the alternatives
+
+**Variant**. One alternative of an enum. `Delivery::Pending` is a variant.
+
+**Pattern**. A shape Rust checks to select a branch. `Delivery::Pending` can be a branch's pattern.
 
 Declare an `enum` and list its variants inside braces. To make a value, pick one variant using the type name and `::`. Each arm of a `match` has a pattern on the left of `=>` and an expression on the right. Rust tries patterns from top to bottom and uses the first matching arm. A `match` is an expression, so you can store its result when all arms return the same type.
 
@@ -26,7 +32,14 @@ fn main() {
 }
 ```
 
-Predict before running. Which arm matches on the first pass? Which two strings print?
+Predict before you run: Which arm matches on the first pass? Which two numbers print?
+
+Check the example output.
+
+```text
+1
+0
+```
 
 ## Store data in some variants
 
@@ -54,7 +67,15 @@ fn main() {
 }
 ```
 
-Predict before running. Which result differs from the stored value? What does the variant without data return?
+Predict before you run: Which result differs from the stored value? What does the variant without data return?
+
+Check the example output.
+
+```text
+0
+3
+6
+```
 
 ## Pull out one variant with if let
 
@@ -78,11 +99,22 @@ fn main() {
 }
 ```
 
-Predict before running. How many times does the block run? Where does the accumulator end up?
+Predict before you run: How many times does the block run? Where does the accumulator end up?
 
-## Common mistakes
+Check the example output.
 
-- Leaving cases out of a `match` gives E0004, `non-exhaustive patterns`. Check every variant.
+```text
+7
+```
+
+## Common errors
+
+If the enum has `Pending` and `Done` and you cover only `Pending`, the compiler names the omitted variant. Add a branch for `Delivery::Done`. The message looks like this.
+
+```text
+error[E0004]: non-exhaustive patterns: `Delivery::Done` not covered
+```
+
 - Using the data from a variant outside its arm or block can cause E0425, `cannot find value`. The name is available where the pattern matches.
 - Putting `_` first hides the later patterns. Put the catch-all last.
 
@@ -90,3 +122,9 @@ Predict before running. How many times does the block run? Where does the accumu
 
 - Represent a waiting delivery and one on the way that holds the remaining distance.
 - Add up forward distances on a route and skip the variants representing stops.
+
+## New words
+
+- **Enum**. A type that specifies alternatives.
+- **Variant**. One alternative of an enum.
+- **Pattern**. A shape Rust checks to select a branch.

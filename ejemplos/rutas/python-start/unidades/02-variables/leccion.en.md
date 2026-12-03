@@ -4,6 +4,10 @@ SPDX-License-Identifier: MIT -->
 
 # Variables and arithmetic
 
+**Variable**. A name that holds a value. In `price = 4`, the name is `price`.
+
+**Operator**. A symbol that asks for an operation. `+` adds and `*` multiplies.
+
 With clear names, you can change an item's price in one place and recalculate everything that depends on it. The operators in this unit let you calculate totals, divide a quantity into groups, and work with measurements.
 
 ## Store numbers under names
@@ -19,7 +23,14 @@ print(total)
 print(price * quantity)
 ```
 
-Predict before running: which price went into the stored total? Which price does the last line use?
+Predict before you run: which price went into the stored total? Which price does the last line use?
+
+Check the example output.
+
+```text
+5.0
+10.0
+```
 
 ## Group operations
 
@@ -33,9 +44,19 @@ print(width + border ** 2)
 print(8 / 4)
 ```
 
-Predict before running: which of the first two expressions squares the whole sum? How will the third result appear on screen?
+Predict before you run: which of the first two expressions squares the whole sum? How will the third result appear on screen?
+
+Check the example output.
+
+```text
+25
+7
+2.0
+```
 
 ## Divide into groups and check the remainder
+
+**Quotient**. The result of dividing. In `14 // 4`, the integer quotient is 3.
 
 To split a nonnegative quantity into groups of a positive size, floor division `//` gives you the number of full groups and `%` gives you the remainder. Together they let you recover the original count by multiplying the quotient by the group size and adding what was left. For negative numbers, `//` rounds down. For example, `-5 // 2` gives `-3`.
 
@@ -46,15 +67,33 @@ print(tracks // per_disc)
 print(tracks % per_disc)
 ```
 
-Predict before running: if you change `tracks` to 16, what should the remainder be?
+Predict before you run: if you change `tracks` to 16, what should the remainder be?
 
-## Common mistakes
+Check the example output.
+
+```text
+3
+2
+```
+
+## Common errors
+
+`7 / 0` tries to divide by zero. Check that the divisor is nonzero before dividing. To split items into groups, the group size must be positive. The message looks like this.
+
+```text
+ZeroDivisionError: division by zero
+```
 
 - Python does not read `1,25` as a decimal. Write `1.25` to express that value.
 - Use `//` when you are counting full groups. The result of `14 / 4` includes the fractional part.
-- With integers, `7 // 0` raises `ZeroDivisionError: integer division or modulo by zero`. The group size in this lesson must be positive.
 
 ## Try it
 
 - Find the area of a square floor after adding a strip along each of two opposite edges.
 - Divide 29 oranges into bags of 6. Check the quotient and remainder again with 30 and 31 oranges.
+
+## New words
+
+- **Variable**. A name that holds a value.
+- **Operator**. A symbol that asks for an operation.
+- **Quotient**. The result of dividing.

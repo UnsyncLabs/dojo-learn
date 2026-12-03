@@ -3,9 +3,13 @@ Escrito con Codex (gpt-6.2-sol) -->
 
 # HashMap and counting
 
+**Map**. A collection that associates each key with a value. You can associate stall 3 with 12 units.
+
 If market stalls report numbers in any order, you can keep a total for each stall. A HashMap associates a key with its value and lets you update a total without searching through every pair yourself.
 
 ## Look up a key
+
+**Import**. To bring in a name for use in your code. `use std::collections::HashMap;` brings in the name `HashMap`.
 
 Import `std::collections::HashMap`. Each key in a map is unique and gives access to a value. All keys share a type, and all values share a type, which may also be the key type. `insert` adds a pair or replaces the value if the key is already there. `get` borrows the value through an `Option`. `len()` counts distinct keys even if one of them has been updated many times.
 
@@ -22,9 +26,19 @@ fn main() {
 }
 ```
 
-Predict before running. How many keys are there? Which value does key 7 keep?
+Predict before you run: How many keys are there? Which value does key 7 keep?
+
+Check the example output.
+
+```text
+5
+0
+1
+```
 
 ## Accumulate with entry
+
+**Map entry**. The place associated with a key, which may be occupied or vacant. `entry(3)` lets you check it and update the value.
 
 To count, look up the entry with `entry(key)`. Chaining `or_insert(0)` gives you a mutable reference to the existing value or the newly inserted zero. The star in `*total` accesses the integer behind the reference so you can update it in the map. Repeat that operation in a loop, whether it is the first visit or a later one. Change zero only if the problem requires a different initial value.
 
@@ -41,7 +55,13 @@ fn main() {
 }
 ```
 
-Predict before running. When is zero inserted for key 3? Which value ends up in the map?
+Predict before you run: When is zero inserted for key 3? Which value ends up in the map?
+
+Check the example output.
+
+```text
+3
+```
 
 ## Iterate over pairs and sort
 
@@ -63,9 +83,22 @@ fn main() {
 }
 ```
 
-Predict before running. Does 2 or 10 come first? How would that change if you treated the keys as text?
+Predict before you run: Does 2 or 10 come first? How would that change if you treated the keys as text?
 
-## Common mistakes
+Check the example output.
+
+```text
+2 1
+10 2
+```
+
+## Common errors
+
+If the map has only key `1`, accessing `counts[&2]` stops the program. Use `counts.get(&2)` and decide how to handle `None`. The message looks like this.
+
+```text
+no entry found for key
+```
 
 - Calling `insert(key, 1)` each time replaces the old count. Find the existing entry and increment it.
 - Sorting numbers after converting them to text puts `10` before `2`. Sort keys with the type required by the output.
@@ -75,3 +108,9 @@ Predict before running. Does 2 or 10 come first? How would that change if you tr
 
 - Count occurrences of three codes in a template and check the result for a missing code.
 - Accumulate positive and negative adjustments by crate number and sort rows by crate.
+
+## New words
+
+- **Map**. A collection that associates each key with a value.
+- **Import**. To bring in a name for use in your code.
+- **Map entry**. The place associated with a key, which may be occupied or vacant.
