@@ -10,6 +10,14 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0]
+
+### Added
+
+- Import DRM-free EPUB 2 and 3, Markdown, HTML, and ZIP collections of Markdown or HTML on Windows, macOS, and Linux.
+- Read sanitized book chapters, choose a section, and open external references in the system browser from the desktop app.
+- Turn a book chapter's programming exercises into sandbox-validated challenges on demand and see their source in the map.
+
 ## [0.1.2]
 
 ### Changed

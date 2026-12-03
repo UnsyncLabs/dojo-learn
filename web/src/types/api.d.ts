@@ -58,6 +58,7 @@ export interface Routes {
 export type UnitState = "pendiente" | "en_curso" | "hecha";
 
 export interface UnitChallenge {
+  origen: "libro" | "generado" | null;
   id: string;
   titulo: string;
   dificultad: string;
@@ -84,7 +85,7 @@ export interface RouteMap {
   titulo: string;
   descripcion: string;
   lenguaje: string | null;
-  fuente: { tipo?: string; titulo?: string; tema?: string };
+  fuente: { tipo?: string; titulo?: string; tema?: string; formato?: string };
   con_retos: boolean;
   tiene_libro: boolean;
   actual: number | null;
@@ -117,10 +118,15 @@ export interface Challenge {
   casos: { entrada: string[]; salida_esperada: string }[];
 }
 
+export interface BookChapter {
+  url: string;
+  links: string[];
+}
+
 export interface BookSection {
   indice: number;
   titulo: string;
-  pagina: number;
+  pagina: number | null;
 }
 
 export interface Lesson {

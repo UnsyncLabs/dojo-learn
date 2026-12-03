@@ -43,9 +43,13 @@ Review what you plan to share before asking the tutor for help. See [Privacy and
 
 **Python from Zero** and **Rust from Zero** each have 12 units and 48 challenges with lessons in English and Spanish. Choose a course, open **Map** and start the first unit. You can change the language with **ES / EN** and keep your progress. Python exercises run on Windows, macOS and Linux. You can read the Rust lessons on all three systems and [run the Rust exercises on Linux](INSTALL.md#rust-exercises).
 
-## Import your PDF book
+## Import your book
 
-On Linux, install the [PDF tools](INSTALL.md#pdf-import-and-generated-challenges) and connect an AI provider. Choose **New path**, then **From a PDF book**, select your file and choose a programming language if you want programming exercises. Dojo copies the PDF to your local data folder and uses its table of contents and chapter excerpts to build a course. A PDF with bookmarks lets you open chapters directly from the map. For a Python book, try [Automate the Boring Stuff with Python](https://automatetheboringstuff.com/).
+Choose **New path → From a book**. DRM-free EPUB, Markdown, HTML, and ZIP collections of Markdown or HTML import locally on Windows, macOS, and Linux without AI. An EPUB follows its table of contents and reading order. For Markdown use `#` for chapters and `##` for sections. In HTML use `h1` and `h2`. Use **Read** on the map to open the chapter and pick a section.
+
+If you choose a programming language, **Create challenges from book exercises** on the map can adapt programming exercises from that chapter. Dojo sends exercise excerpts to your configured AI provider after you confirm. Validated exercises appear as **From the book**. Challenges created for extra practice appear as **Generated**. Creating either kind needs Linux with working Bubblewrap.
+
+On Linux, PDF import uses [isolated PDF tools](INSTALL.md#pdf-import-and-generated-challenges) and a configured AI provider to build the path from the book's index and excerpts. PDFs with bookmarks let you jump to chapters from the map. For DRM-free DOCX, MOBI, AZW3, or Kindle files, convert to EPUB with Calibre.
 
 ## Privacy and security
 
@@ -53,7 +57,7 @@ Your progress, code drafts, profile and imported books are stored on your comput
 
 Dojo contacts GitHub when it opens to check for updates. You can turn off the check in the `?` help panel. Desktop updates are signed, and browser mode links to Releases when a newer version is available.
 
-When you use AI, Dojo sends the selected provider the context for the feature you requested. Hints and reviews can include your code, test inputs and outputs, errors, recent chat and the challenge's reference solution. Generating a course or exercise can include your topic, profile interests, weak points and excerpts from your PDF, depending on the request. Your provider's terms govern how it handles these requests. See the [security policy](SECURITY.md) for details.
+When you use AI, Dojo sends the selected provider the context for the feature you requested. Hints and reviews can include your code, test inputs and outputs, errors, recent chat and the challenge's reference solution. Generating a course or exercise can include your topic, profile interests, weak points and excerpts from your book, depending on the request. Your provider's terms govern how it handles these requests. See the [security policy](SECURITY.md) for details.
 
 ## Support Dojo
 

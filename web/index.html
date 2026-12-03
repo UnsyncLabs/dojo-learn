@@ -68,7 +68,7 @@
           <button id="btn-continuar" class="btn btn-run" aria-describedby="mapa-actual"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow"/></svg><span data-i18n="continue"></span></button>
           <button id="btn-nueva-ruta" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-plus"/></svg><span data-i18n="newRoute"></span></button>
         </div>
-        <p id="mapa-pdf-falta" class="aviso aviso-en-linea" data-i18n="missingPdf" hidden></p>
+        <p id="mapa-pdf-falta" class="aviso aviso-en-linea" data-i18n="missingBook" hidden></p>
         <section id="mapa-unidades" class="unidades"></section>
       </main>
 
@@ -82,8 +82,13 @@
             <select id="lector-seccion" data-i18n-aria-label="chapterSection"></select>
             <button id="lector-siguiente" class="btn btn-pequeno" data-i18n-title="nextSection" data-i18n-aria-label="nextSection">▶</button>
           </div>
-          <p id="lector-pdf-falta" class="aviso aviso-en-linea" data-i18n="missingPdf" hidden></p>
+          <p id="lector-pdf-falta" class="aviso aviso-en-linea" data-i18n="missingBook" hidden></p>
           <iframe id="lector-pdf" data-i18n-title="book" hidden></iframe>
+          <iframe id="lector-libro-html" data-i18n-title="book" sandbox="" referrerpolicy="no-referrer" hidden></iframe>
+          <details id="lector-enlaces" hidden>
+            <summary data-i18n="bookExternalLinks"></summary>
+            <ul id="lector-lista-enlaces"></ul>
+          </details>
           <article id="lector-leccion" class="enunciado" hidden></article>
           <div id="lector-vacio" hidden>
             <p id="lector-sin-leccion" data-i18n="noLesson"></p>
@@ -316,11 +321,11 @@
     <form id="form-ruta" class="dialogo dialogo-ancho">
       <h2 data-i18n="newPath"></h2>
       <nav class="pestanas pestanas-dialogo">
-        <button type="button" class="pestana-ruta activa" data-modo="libro" data-i18n="fromPdf"></button>
+        <button type="button" class="pestana-ruta activa" data-modo="libro" data-i18n="fromBook"></button>
         <button type="button" class="pestana-ruta" data-modo="ia" data-i18n="withAi"></button>
       </nav>
       <div id="ruta-libro">
-        <label><span data-i18n="pdfBook"></span> <input id="ruta-pdf" type="file" accept="application/pdf,.pdf"></label>
+        <label><span data-i18n="bookFile"></span> <input id="ruta-pdf" type="file" accept=".pdf,.epub,.md,.html,.zip"></label>
         <label><span data-i18n="optionalTitle"></span> <input id="ruta-titulo" maxlength="150" data-i18n-placeholder="bookTitleExample"></label>
         <p class="nota" data-i18n="bookHelp"></p>
         <p id="ruta-pdf-privacidad" class="nota"></p>
