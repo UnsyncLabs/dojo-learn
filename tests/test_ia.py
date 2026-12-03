@@ -248,6 +248,8 @@ def fake_cli(tmp_path, monkeypatch):
     monkeypatch.setattr(cli, "unavailable_reason", lambda _: None)
     monkeypatch.setattr(cli, "codex_auth_file", lambda: tmp_path / "auth.json")
     monkeypatch.setattr(cli, "sandbox_command", lambda _, binary, flags, env, root: [binary, *flags])
+    # The fake CLIs are Python scripts, which the real sandbox would skip.
+    monkeypatch.setattr(cli, "native", lambda _: True)
 
     if os.name == "nt":
         # A Windows Python process does not dispatch a script by its shebang.
@@ -347,3 +349,20 @@ def test_gemini_invalid_key_400_maps_to_sin_clave(profile, monkeypatch):
                              "details": [{"reason": "API_KEY_INVALID"}]}}))
     with pytest.raises(ia.ErrorIA, match="sin_clave"):
         complete()
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="The Linux sandbox mounts a single binary")
+def test_sandboxed_cli_skips_wrapper_scripts(tmp_path, monkeypatch):
+    from servidor.ia import cli
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    monkeypatch.delenv("MISE_DATA_DIR", raising=False)
+    wrapper = tmp_path / ".local/bin/codex"
+    real = tmp_path / ".local/share/mise/installs/codex/global/bin/codex"
+    for path, content in ((wrapper, b"#!/bin/sh\nexec mise x -- codex \"$@\"\n"),
+                          (real, b"\x7fELF fake binary")):
+        path.parent.mkdir(parents=True)
+        path.write_bytes(content)
+        path.chmod(0o755)
+    assert cli.executable("codex_cli") == str(real)
