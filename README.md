@@ -53,6 +53,10 @@ Your progress, profile and imported books are stored on your computer. With AI o
 
 When you use AI, Dojo sends the selected provider the context for the feature you requested. Hints and reviews can include your code, test inputs and outputs, errors, recent chat and the challenge's reference solution. Generating a course or exercise can include your topic, profile interests, weak points and excerpts from your PDF, depending on the request. Your provider's terms govern how it handles these requests. See the [security policy](SECURITY.md) for details.
 
+## Support Dojo
+
+Dojo is free and open source. If it helps you learn, you can support its development on [Ko-fi](https://ko-fi.com/y0shm4st3r).
+
 ## For developers
 
 - **Browser mode.** With Python 3.11 or later, run `bash herramientas/descargar_vendor.sh`, install the project in a virtual environment with `python -m pip install ".[test]"` and run `dojo`. Use Git Bash on Windows. The [development reference](docs/desarrollo.md#modo-navegador-windows-macos-y-linux) includes setup commands.
