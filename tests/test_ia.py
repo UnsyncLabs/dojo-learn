@@ -251,7 +251,9 @@ def fake_cli(tmp_path, monkeypatch):
 
     if os.name == "nt":
         # A Windows Python process does not dispatch a script by its shebang.
+        # The real Windows launcher is exercised by test_appcontainer.py.
         popen = cli.subprocess.Popen
+        monkeypatch.setattr(cli, "ISOLATED_CLIS", set())
         monkeypatch.setattr(cli, "executable", lambda provider: str(tmp_path / cli.BINARIES[provider]))
         monkeypatch.setattr(cli, "codex_answer", lambda path: path.read_text(encoding="utf-8"))
 
@@ -260,6 +262,7 @@ def fake_cli(tmp_path, monkeypatch):
 
         monkeypatch.setattr(cli, "subprocess", SimpleNamespace(
             Popen=run_script, PIPE=subprocess.PIPE, DEVNULL=subprocess.DEVNULL,
+            CalledProcessError=subprocess.CalledProcessError,
             TimeoutExpired=subprocess.TimeoutExpired, CREATE_NO_WINDOW=subprocess.CREATE_NO_WINDOW,
         ))
 
@@ -275,15 +278,7 @@ def fake_cli(tmp_path, monkeypatch):
     return make
 
 
-# ChatGPT (Codex CLI) is offered only on Linux inside bwrap (DOJO-005g2).
-CLI_PROVIDERS = [
-    pytest.param(name, marks=pytest.mark.skipif(
-        name == "codex_cli" and sys.platform != "linux", reason="Codex CLI is Linux only"))
-    for name in cli.BINARIES
-]
-
-
-@pytest.mark.parametrize("provider", CLI_PROVIDERS)
+@pytest.mark.parametrize("provider", cli.BINARIES)
 def test_cli_flags_private_environment_and_empty_workspace(provider, profile, fake_cli):
     profile(provider, "test-model")
     log = fake_cli(provider)
@@ -316,7 +311,7 @@ def test_cli_flags_private_environment_and_empty_workspace(provider, profile, fa
         assert "System\nWrite all prose in English" in event["agent"]
 
 
-@pytest.mark.parametrize("provider", CLI_PROVIDERS)
+@pytest.mark.parametrize("provider", cli.BINARIES)
 def test_cli_timeout(provider, profile, fake_cli):
     profile(provider)
     log = fake_cli(provider, slow=True)

@@ -155,24 +155,25 @@ def test_ai_connection_uses_existing_probe_and_active_provider(cliente, monkeypa
     assert cliente.get(root + "/conexion").json()["tested"] is None
 
 
-def test_saved_codex_profile_is_inactive_on_windows(cliente, user_data, monkeypatch):
+def test_saved_codex_profile_is_inactive_without_windows_isolation(cliente, user_data, monkeypatch):
     profile = user_data / "perfil.yaml"
     saved = "ia: {proveedor: codex_cli}\n"
     profile.write_text(saved, encoding="utf-8")
     monkeypatch.setattr(ia.cli, "sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setattr(ia.cli, "appcontainer_works", lambda: False)
     monkeypatch.setitem(ia.PROVIDERS, "codex_cli", lambda *_: pytest.fail("Codex ran on Windows"))
     status = cliente.get("/api/estado").json()["ia"]
-    assert status == {"proveedor": None, "disponible": False, "motivo": "ai_cli_linux_only",
+    assert status == {"proveedor": None, "disponible": False, "motivo": "ai_cli_needs_appcontainer",
                       "nivel_modelos": {}}
     for provider in ("codex_cli", "antigravity_cli"):
         response = cliente.post("/api/ia?lang=en", json={"proveedor": provider}, headers=ORIGEN)
         assert response.status_code == 422
-        assert response.json()["codigo"] == "ai_cli_linux_only"
-        assert "Coming soon on Windows and macOS" in response.json()["detail"]
+        assert response.json()["codigo"] == "ai_cli_needs_appcontainer"
+        assert "Windows could not verify AppContainer isolation" in response.json()["detail"]
         response = cliente.post(f"/api/ia/conexion/{provider}/install", headers=ORIGEN)
-        assert response.status_code == 422 and response.json()["codigo"] == "ai_cli_linux_only"
+        assert response.status_code == 422 and response.json()["codigo"] == "ai_cli_needs_appcontainer"
     response = cliente.post("/api/ia/probar", headers=ORIGEN)
-    assert response.status_code == 502 and response.json()["codigo"] == "ai_cli_linux_only"
+    assert response.status_code == 502 and response.json()["codigo"] == "ai_cli_needs_appcontainer"
     assert profile.read_text(encoding="utf-8") == saved
 
 
