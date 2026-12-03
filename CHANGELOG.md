@@ -10,6 +10,26 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0]
+
+### Added
+
+- Import DRM-free EPUB 2 and 3, Markdown, HTML, and ZIP collections of Markdown or HTML on Windows, macOS, and Linux.
+- Read sanitized book chapters, choose a section, and open external references in the system browser from the desktop app.
+- Turn a book chapter's programming exercises into sandbox-validated challenges on demand and see their source in the map.
+- Choose the AI model for each API provider, including a custom model ID; Test reports which model answered.
+- When the chosen Gemini model is overloaded, retry once with Gemini 3.8 Flash and say so.
+- Antigravity on Linux, isolated with Bubblewrap so it only sees its sign-in file.
+
+### Fixed
+
+- A click on «Read and practice» right after switching courses no longer gets lost.
+- «Save and test» clicked before the model list loaded is no longer ignored.
+
+### Changed
+
+- GitHub Actions moved to their Node 24 releases.
+
 ## [0.1.2]
 
 ### Changed

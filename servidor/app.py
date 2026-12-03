@@ -6,7 +6,7 @@ Rutas de la API:
 - GET  /api/lenguajes                   lenguajes con retos y disponibilidad
 - GET  /api/estado                      diagnóstico de dependencias y estado de IA
 - GET  /api/entorno                     estado resumido para la bienvenida
-- POST /api/ia | /api/ia/probar         configurar IA y probar el proveedor
+- GET/POST /api/ia | POST /api/ia/probar  configurar IA y probar el proveedor
 - POST /api/ejecutar                    ejecutar un trabajo Rust aislado
 - GET  /api/rutas                       rutas de aprendizaje y cuál está activa
 - GET  /api/rutas/{id}                  mapa: unidades con estado, retos y progreso
@@ -15,7 +15,7 @@ Rutas de la API:
 - POST /api/ayuda-libre                 Ask AI en la mesa de práctica del lector
 - POST /api/rutas/activa                cambia la ruta activa
 - POST /api/rutas/{id}/unidades/{n}     cambia el estado de una unidad
-- POST /api/rutas/libro                 crea una ruta desde un PDF (cuerpo = el PDF)
+- POST /api/rutas/libro                 importa un libro PDF, EPUB, MD, HTML o ZIP
 - POST /api/rutas/ia                    crea una ruta con IA a partir de un tema
 - GET  /api/retos?ruta=ID               retos de una ruta (sin enunciado ni solución)
 - GET  /api/retos/{id}                  un reto completo, SIN solución ni trampas
@@ -28,28 +28,33 @@ a separate process and run inside bubblewrap. The app only listens on 127.0.0.1
 and checks Host and Origin to protect the local API.
 """
 
+import asyncio
 import hashlib
 import json
 import mimetypes
 import os
 import re
+import secrets
 import shutil
+import tempfile
 from collections import defaultdict
 from contextlib import asynccontextmanager, closing
+from html import escape
 from pathlib import Path
 from typing import Literal
+from urllib.parse import quote
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
 from herramientas import doctor
 from servidor import ia, creador_rutas, generador, lenguajes, progreso, runner_rust, rust_client, tutor
-from servidor import actualizaciones, ejecutor, i18n, perfil
+from servidor import actualizaciones, ejecutor, i18n, libros, perfil
 from servidor.ia import conexion
 from servidor import retos as modulo_retos
 from servidor.paths import ROOT, WEB, data_dir
@@ -78,7 +83,16 @@ RUNNER_CSP = (
 WORKER_CSP = RUNNER_CSP.replace("'wasm-unsafe-eval'", "'unsafe-eval' 'wasm-unsafe-eval'")
 MAX_CUERPO = 100_000              # bytes de una petición normal
 MAX_DRAFT_BODY = 48 * 1024        # one fetch keepalive body fits below the browser's 64 KiB budget
-MAX_PDF = 80 * 1024 * 1024        # bytes de un libro en PDF
+MAX_PDF = libros.MAX_UPLOAD      # libros de cualquier formato
+BOOK_TOKEN = secrets.token_urlsafe(24)
+BOOK_PREFIX = f"/book/{BOOK_TOKEN}/"
+BOOK_CSP = (
+    "sandbox; default-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; "
+    f"img-src {RUNNER_ORIGIN}{BOOK_PREFIX}; style-src {RUNNER_ORIGIN}{BOOK_PREFIX}; "
+    f"frame-ancestors {APP_ORIGIN}"
+)
+BOOK_IMPORT_LOCK = asyncio.Lock()
+BOOK_EXERCISES_RUNNING: set[tuple[str, int]] = set()
 MAX_TEXTO = 20_000                # caracteres de código, salida o error que se mandan al proveedor
 CARPETA_WEB = WEB
 # The registry can override the default for these extensions on Windows.
@@ -126,6 +140,16 @@ async def proteger(request: Request, call_next):
     runner_asset = path.startswith(("/runner/", "/dist/runner/"))
     requested = request.query_params.get("lang")
     request.state.language = requested if requested in i18n.LANGUAGES else "es"
+    book_path = path.startswith("/book/")
+    if book_path:
+        if host != RUNNER_HOST or not path.startswith(BOOK_PREFIX) or request.method != "GET":
+            return error_response(request, 403, "runner_path")
+        response = await call_next(request)
+        response.headers["Content-Security-Policy"] = BOOK_CSP
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Cache-Control"] = "no-store"
+        return response
     if host == RUNNER_HOST:
         if path in ("/", "/index.html") and request.method in ("GET", "HEAD"):
             return RedirectResponse(APP_ORIGIN + "/", status_code=307)
@@ -168,7 +192,14 @@ async def proteger(request: Request, call_next):
         if len(length) > len(str(limit)) or int(length) > limit:
             return error_response(request, 413, "too_large")
 
-    response = await call_next(request)
+    ai_metadata = {}
+    token = ia.response_metadata.set(ai_metadata)
+    try:
+        response = await call_next(request)
+    finally:
+        ia.response_metadata.reset(token)
+    if response.status_code < 400 and (notice := ai_metadata.get("notice")):
+        response.headers["X-Dojo-AI-Notice"] = quote(notice, safe="")
     # The PDF viewer is an app-origin frame.
     if path.endswith("/libro"):
         response.headers["Content-Security-Policy"] = "frame-ancestors 'self'"
@@ -293,6 +324,17 @@ class AISettings(BaseModel):
     proveedor: Literal["anthropic_api", "openai_api", "gemini_api", "codex_cli",
                        "antigravity_cli", "claude_cli"] | None
     clave: str | None = Field(default=None, min_length=1, max_length=4096)
+    modelo: str | None = None
+    nivel_modelos: dict[Literal["rapido", "listo"], str] | None = None
+    respaldo_flash: bool | None = Field(default=None, strict=True)
+
+
+@app.get("/api/ia")
+def get_ai_settings():
+    try:
+        return ia.model_preferences()
+    except (OSError, ValueError, TypeError):
+        raise HTTPException(500, "profile_read") from None
 
 
 @app.post("/api/ia")
@@ -305,24 +347,31 @@ async def configure_ai(request: Request):
         body.extend(chunk)
     try:
         settings = AISettings.model_validate_json(body)
-        await run_in_threadpool(ia.configure, settings.proveedor, settings.clave)
+        preferences = await run_in_threadpool(
+            ia.configure, settings.proveedor, settings.clave, model=settings.modelo,
+            models=settings.nivel_modelos, flash_fallback=settings.respaldo_flash)
     except ia.ErrorIA as exc:
         raise HTTPException(422, exc.codigo) from None
     except ValueError:
         raise HTTPException(422, "invalid_request") from None
     except OSError:
         raise HTTPException(500, "profile_save") from None
-    return {"clave_guardada": settings.clave is not None}
+    return {"clave_guardada": settings.clave is not None, **preferences}
 
 
 @app.post("/api/ia/probar")
 async def probe_ai(request: Request):
     exigir_origen(request)
     try:
-        await run_in_threadpool(ia.probe, request.state.language)
+        model, notice = await run_in_threadpool(ia.probe, request.state.language)
     except ia.ErrorIA as exc:
         return error_ai(request, exc)
-    return {"ok": True}
+    result: dict[str, bool | str] = {"ok": True}
+    if model is not None:
+        result["modelo"] = model
+    if notice is not None:
+        result["aviso"] = notice
+    return result
 
 
 SubscriptionCLI = Literal["claude_cli", "codex_cli", "antigravity_cli"]
@@ -440,6 +489,14 @@ def lista_rutas(request: Request):
     return {"activa": ruta_activa(), "rutas": [i18n.content(item, request.state.language) for item in lista]}
 
 
+def challenge_origin(challenge: dict) -> str | None:
+    origin = challenge.get("origen", "")
+    # Before 0.2 Dojo stored the generation date in the origin field.
+    if isinstance(origin, str) and origin.startswith("generado"):
+        return "generado"
+    return "libro" if origin == "libro" else None
+
+
 @app.get("/api/rutas/{ruta_id}")
 def mapa_ruta(ruta_id: str, request: Request):
     """La ruta con el estado de cada unidad, sus retos y lo aprobado."""
@@ -458,6 +515,7 @@ def mapa_ruta(ruta_id: str, request: Request):
             "tiene_leccion": bool(u.get("_lessons")),
             "estado": estados.get(u["id"], "pendiente"),
             "retos": [{"id": r["id"], "titulo": r["titulo"], "dificultad": r["dificultad"],
+                       "origen": challenge_origin(r),
                        "aprobado": resumen.get(r["id"], {}).get("aprobado", False),
                        "intentos": resumen.get(r["id"], {}).get("intentos", 0)} for r in retos_u],
         })
@@ -475,7 +533,7 @@ def mapa_ruta(ruta_id: str, request: Request):
 
 
 def archivo_libro(ruta: dict) -> Path | None:
-    """El PDF de una ruta, sólo si existe y está dentro de datos/libros/."""
+    """The route book, within its catalog folder or the data book directory."""
     if book := ruta.get("_book"):
         resolved = book.resolve()
         return resolved if resolved.is_relative_to(ruta["_folder"]) and resolved.is_file() else None
@@ -498,10 +556,61 @@ def archivo_libro(ruta: dict) -> Path | None:
 def libro_de_ruta(ruta_id: str):
     """Sirve el PDF para leerlo en el navegador (abre en la página con #page=N)."""
     pdf = archivo_libro(buscar_ruta(ruta_id))
-    if pdf is None:
+    if pdf is None or pdf.suffix.lower() != ".pdf":
         raise HTTPException(404, "book_missing")
     return FileResponse(pdf, media_type="application/pdf", content_disposition_type="inline")
 
+
+
+def text_chapter(route: dict, number: int) -> tuple[Path, libros.Book, libros.Chapter]:
+    path = archivo_libro(route)
+    if path is None or route["fuente"].get("formato") not in libros.FORMATS:
+        raise HTTPException(404, "book_missing")
+    try:
+        book = libros.open_book(path)
+    except (OSError, libros.BookError):
+        raise HTTPException(422, "book_read")
+    if not 1 <= number <= len(book.chapters):
+        raise HTTPException(404, "unit_missing")
+    return path, book, book.chapters[number - 1]
+
+
+@app.get("/api/rutas/{ruta_id}/unidades/{numero}/capitulo")
+def chapter_location(ruta_id: str, numero: int):
+    _, _, chapter = text_chapter(buscar_ruta(ruta_id), numero)
+    return {"url": f"{RUNNER_ORIGIN}{BOOK_PREFIX}{quote(ruta_id, safe='')}/chapter/{numero}", "links": chapter.links}
+
+
+@app.get(BOOK_PREFIX + "{ruta_id}/chapter/{numero}", response_class=HTMLResponse)
+def render_book_chapter(ruta_id: str, numero: int):
+    _, _, chapter = text_chapter(buscar_ruta(ruta_id), numero)
+    return ("<!doctype html><html><head><meta charset=utf-8>"
+            f"<title>{escape(chapter.title)}</title>"
+            '<link rel="stylesheet" href="../reader.css"></head>'
+            f'<body><main id="chapter-start">{chapter.markup}</main></body></html>')
+
+
+@app.get(BOOK_PREFIX + "{ruta_id}/reader.css")
+def book_styles(ruta_id: str):
+    return Response(
+        "html{color-scheme:light dark}main{max-width:70ch;margin:1.5rem auto;padding:0 1rem}"
+        "body{font:1rem/1.6 system-ui,sans-serif;overflow-wrap:anywhere}"
+        "img{max-width:100%;height:auto}pre{overflow:auto;padding:1em;background:Canvas;border:1px solid GrayText}"
+        "td,th{padding:.3em;border:1px solid GrayText}table{border-collapse:collapse}",
+        media_type="text/css",
+    )
+
+
+@app.get(BOOK_PREFIX + "{ruta_id}/assets/{index}")
+def book_asset(ruta_id: str, index: int):
+    path, book, _ = text_chapter(buscar_ruta(ruta_id), 1)
+    if not 0 <= index < len(book.assets):
+        raise HTTPException(404, "not_found")
+    try:
+        data, media_type = libros.image(path, book.assets[index])
+    except (libros.BookError, OSError, ValueError, KeyError):
+        raise HTTPException(404, "not_found")
+    return Response(data, media_type=media_type)
 
 
 @app.get("/api/rutas/{ruta_id}/unidades/{unit_id}/leccion")
@@ -526,6 +635,9 @@ def rango_unidad(ruta: dict, numero: int) -> tuple[int, int] | None:
 
 def secciones_unidad(ruta: dict, numero: int) -> list[dict]:
     """Secciones (título, página, texto) de una unidad; se guardan en datos/secciones/."""
+    if ruta["fuente"].get("formato") in libros.FORMATS:
+        _, _, chapter = text_chapter(ruta, numero)
+        return chapter.sections
     pdf = archivo_libro(ruta)
     rango = rango_unidad(ruta, numero)
     if pdf is None or rango is None:
@@ -624,14 +736,29 @@ def poner_estado(ruta_id: str, numero: int, peticion: PeticionEstado, request: R
 
 
 @app.post("/api/rutas/libro")
-async def ruta_desde_libro(request: Request, lenguaje: str = "", titulo: str = ""):
-    """Cuerpo = el PDF tal cual. Se guarda en datos/libros/ y se lee aislado."""
+async def ruta_desde_libro(request: Request, lenguaje: str = "", titulo: str = "", formato: str = "pdf"):
+    """Store a local book and build its route."""
     exigir_origen(request)
+    if formato not in libros.FORMATS | {"pdf"}:
+        raise HTTPException(422, "book_format")
+    if lenguaje and lenguaje not in lenguajes.LENGUAJES:
+        raise HTTPException(422, "route_create")
     datos = bytearray()
     async for trozo in request.stream():       # se lee con tope, por si no hay Content-Length
+        if len(datos) + len(trozo) > MAX_PDF:
+            raise HTTPException(413, "pdf_size" if formato == "pdf" else "book_limits")
         datos += trozo
-        if len(datos) > MAX_PDF:
-            raise HTTPException(413, "pdf_size")
+    if formato != "pdf":
+        async with BOOK_IMPORT_LOCK:
+            try:
+                ruta = await run_in_threadpool(import_text_book, bytes(datos), formato, lenguaje or None,
+                                               titulo.strip()[:150])
+            except libros.BookError as exc:
+                raise HTTPException(422, str(exc)) from exc
+            except (OSError, ValueError):
+                raise HTTPException(422, "route_create")
+            RUTAS[ruta["id"]] = ruta
+        return {"id": ruta["id"], "titulo": ruta["titulo"], "unidades": len(ruta["unidades"])}
     if not datos.startswith(b"%PDF-"):
         raise HTTPException(400, "pdf_invalid")
     if error := await run_in_threadpool(ejecutor.pdf_error, "qpdf", "pdftotext"):
@@ -655,6 +782,25 @@ async def ruta_desde_libro(request: Request, lenguaje: str = "", titulo: str = "
         raise HTTPException(422, "route_create")
     RUTAS[ruta["id"]] = ruta
     return {"id": ruta["id"], "titulo": ruta["titulo"], "unidades": len(ruta["unidades"])}
+
+
+def import_text_book(data: bytes, fmt: str, language: str | None, title: str) -> dict:
+    book = libros.parse_book(data, fmt)
+    directory = data_dir() / "libros"
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{hashlib.sha256(data).hexdigest()}.{fmt}"
+    # Replace atomically, so concurrent reads never see only part of the archive.
+    if not path.is_file():
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(dir=directory, delete=False) as output:
+                temporary = Path(output.name)
+                output.write(data)
+            temporary.replace(path)
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+    return creador_rutas.from_text_book(path, book, language, RUTAS, title)
 
 
 class PeticionRutaIA(BaseModel):
@@ -779,6 +925,40 @@ async def revisar(peticion: PeticionRevisar, request: Request):
     except ia.ErrorIA as e:
         return error_ai(request, e)
     return {"revision": texto}
+
+
+@app.post("/api/rutas/{ruta_id}/unidades/{numero}/ejercicios")
+async def import_book_exercises(ruta_id: str, numero: int, request: Request):
+    exigir_origen(request)
+    route = buscar_ruta(ruta_id)
+    if modulo_rutas.unidad(route, numero) is None:
+        raise HTTPException(404, "unit_missing")
+    if route["lenguaje"] not in lenguajes.LENGUAJES:
+        raise HTTPException(422, "challenge_invalid")
+    if archivo_libro(route) is None:
+        raise HTTPException(404, "book_missing")
+    key = (ruta_id, numero)
+    if key in BOOK_EXERCISES_RUNNING:
+        raise HTTPException(409, "book_exercises_busy")
+    BOOK_EXERCISES_RUNNING.add(key)
+    saved = {}
+    try:
+        settings = await run_in_threadpool(ia.status)
+        if not settings["disponible"]:
+            reason = settings["motivo"]
+            return error_ai(request, ia.ErrorIA("proveedor" if reason == "configura_modelos" else reason))
+        sections = await run_in_threadpool(secciones_unidad, route, numero)
+        return await run_in_threadpool(generador.book_exercises, route, numero, sections, RETOS.copy(),
+                                       request.state.language, saved=saved)
+    except libros.BookError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except ia.ErrorIA as exc:
+        return error_ai(request, exc)
+    except ejecutor.SinAislamiento:
+        raise HTTPException(503, "generation_no_sandbox")
+    finally:
+        RETOS.update(saved)
+        BOOK_EXERCISES_RUNNING.discard(key)
 
 
 class PeticionGenerar(BaseModel):

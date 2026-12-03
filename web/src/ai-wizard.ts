@@ -60,11 +60,94 @@ function steps(container: HTMLElement, entries: [label: string, value: string, d
   }));
 }
 
+interface ModelPreferences {
+  modelo: string | null;
+  opciones: string[];
+  nivel_modelos: { rapido: string | null; listo: string | null };
+  respaldo_flash?: boolean | null;
+}
+
+interface AISettings {
+  por_proveedor: Record<string, ModelPreferences>;
+}
+
+const modelsByTier = "@tiers";
+
+class ModelPicker {
+  private select: HTMLSelectElement;
+  private input: HTMLInputElement;
+  private custom: HTMLElement;
+  private fallback: HTMLInputElement;
+  private fallbackLabel: HTMLElement;
+  private fallbackPreference: boolean | null = null;
+  private savedModel = "";
+  private provider = "";
+
+  constructor(private suffix: "" | "-gemini") {
+    this.select = byId(`ia-modelo${suffix}`);
+    this.input = byId(`ia-modelo-id${suffix}`);
+    this.custom = byId(`ia-modelo-otro${suffix}`);
+    this.fallback = byId(`ia-respaldo${suffix}`);
+    this.fallbackLabel = byId(`ia-respaldo-opcion${suffix}`);
+    this.select.onchange = this.input.oninput = () => this.render();
+    this.fallback.onchange = () => { this.fallbackPreference = this.fallback.checked; };
+  }
+
+  load(provider: string, preferences: ModelPreferences) {
+    this.provider = provider;
+    this.savedModel = preferences.modelo ?? "";
+    this.fallbackPreference = preferences.respaldo_flash ?? null;
+    const { opciones, nivel_modelos } = preferences;
+    const separateTiers = Boolean(nivel_modelos.rapido && nivel_modelos.listo
+      && nivel_modelos.rapido !== nivel_modelos.listo);
+    const options = opciones.map((model) => new Option(model, model));
+    if (separateTiers) options.unshift(new Option("", modelsByTier));
+    this.select.replaceChildren(...options, new Option("", ""));
+    this.select.value = separateTiers ? modelsByTier : opciones.includes(this.savedModel) ? this.savedModel : "";
+    this.input.value = this.select.value ? "" : this.savedModel;
+    this.render();
+  }
+
+  private get model() {
+    return this.select.value === modelsByTier ? this.savedModel : this.select.value || this.input.value;
+  }
+
+  render(disabled = this.select.disabled) {
+    this.select.disabled = disabled;
+    for (const option of this.select.options) {
+      const key = option.value === modelsByTier ? "aiModelsByTier"
+        : option.value ? `aiModelOption.${option.value}` : "aiOtherModel";
+      const label = t(key);
+      option.textContent = label === key ? option.value : label;
+    }
+    this.custom.hidden = Boolean(this.select.value);
+    this.input.required = !this.custom.hidden;
+    this.input.disabled = disabled || this.custom.hidden;
+    this.fallbackLabel.hidden = this.provider !== "gemini_api";
+    this.fallback.disabled = disabled || this.fallbackLabel.hidden || this.model === "gemini-3.8-flash";
+    this.fallback.checked = this.model !== "gemini-3.8-flash"
+      && (this.fallbackPreference ?? this.model === "gemini-4-hydrogen");
+    if (!this.suffix) byId("ia-modelo-requerido").hidden = this.provider !== "openai_api";
+  }
+
+  settings() {
+    if (!this.input.reportValidity()) return null;
+    return {
+      ...(this.select.value !== modelsByTier && { modelo: this.model }),
+      ...(this.provider === "gemini_api" && this.fallbackPreference !== null
+        ? { respaldo_flash: this.fallbackPreference } : {}),
+    };
+  }
+}
+
 export class AIWizard {
   private dialog = byId("dialogo-ia");
   private provider = byId("ia-proveedor");
   private key = byId("ia-clave");
   private geminiKey = byId("ia-clave-gemini");
+  private apiModel = new ModelPicker("");
+  private geminiModel = new ModelPicker("-gemini");
+  private modelPreferences: AISettings["por_proveedor"] | null = null;
   private message = byId("ia-estado");
   private geminiMessage = byId("ia-estado-gemini");
   private cards: Record<string, ProviderCard> = {};
@@ -113,6 +196,7 @@ export class AIWizard {
     };
     this.provider.onchange = () => {
       this.key.value = "";
+      this.loadApiModel();
       this.render();
     };
     byId("form-ia").onsubmit = (event) => {
@@ -132,9 +216,14 @@ export class AIWizard {
     const active = this.current().proveedor;
     if (active?.endsWith("_api")) this.provider.value = active;
     this.notice = null;
+    this.modelPreferences = null;
     if (!this.pending) this.geminiAction = false;
     this.dialog.showModal();
     this.load(true);
+  }
+
+  private loadApiModel() {
+    if (this.modelPreferences) this.apiModel.load(this.provider.value, this.modelPreferences[this.provider.value]);
   }
 
   async load(detect = false) {
@@ -148,6 +237,12 @@ export class AIWizard {
     this.render();
     try {
       const { job, tested } = await this.api<ConnectionStatus>(base);
+      if (!this.modelPreferences) {
+        const settings = await this.api<AISettings>("/api/ia");
+        this.modelPreferences = settings.por_proveedor;
+        this.loadApiModel();
+        this.geminiModel.load("gemini_api", this.modelPreferences.gemini_api);
+      }
       const completed = this.job?.state === "running" && job?.state !== "running";
       this.job = job;
       this.tested = tested;
@@ -242,6 +337,12 @@ export class AIWizard {
     ] as const) {
       byId(id).disabled = busy;
     }
+    const modelDisabled = busy || !this.modelPreferences;
+    this.apiModel.render(modelDisabled);
+    this.geminiModel.render(modelDisabled);
+    byId("ia-guardar").disabled ||= modelDisabled;
+    byId("ia-guardar-gemini").disabled ||= modelDisabled;
+    byId("ia-probar").disabled ||= modelDisabled;
     byId("ia-apagar").disabled ||= !current.proveedor;
     const message = this.notice?.error || t(this.notice?.key || current.motivo || "ai_ready");
     const localNotice = this.geminiAction && this.notice;
@@ -296,21 +397,47 @@ export class AIWizard {
     return true;
   }
 
-  use(provider: string | null, probe: boolean, input = this.key) {
+  async use(provider: string | null, probe: boolean, input = this.key) {
     const subscription = provider !== null && providers.includes(provider);
     if (subscription && !this.agree(provider)) return;
+    const isApi = provider !== null && !subscription;
+    const geminiCard = input === this.geminiKey;
+    // A quick click can arrive before the model list loads; wait for it instead of
+    // ignoring the click.
+    if (isApi && !this.modelPreferences) {
+      if (!this.loading) void this.load();
+      for (let i = 0; i < 200 && !this.modelPreferences; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+    }
+    const model = isApi ? (geminiCard ? this.geminiModel : this.apiModel).settings() : null;
+    if (isApi && (!this.modelPreferences || !model)) {
+      this.geminiAction = geminiCard;
+      this.notice = { key: "aiModelsUnavailable" };
+      this.render();
+      return;
+    }
     const key = subscription ? "" : input.value.trim();
     input.value = "";
     return this.act(async () => {
       const previous = this.current().proveedor;
-      if (previous !== provider || key) {
-        await this.api("/api/ia", { metodo: "POST", cuerpo: { proveedor: provider, ...(key && { clave: key }) } });
+      if (previous !== provider || key || model) {
+        const saved = await this.api<ModelPreferences>("/api/ia", {
+          metodo: "POST", cuerpo: { proveedor: provider, ...(key && { clave: key }), ...model },
+        });
+        if (isApi && this.modelPreferences) {
+          this.modelPreferences[provider] = saved;
+          if (provider === this.provider.value) this.loadApiModel();
+          if (provider === "gemini_api") this.geminiModel.load(provider, saved);
+        }
       }
       await this.refresh();
       if (probe) {
         try {
           if (this.current().proveedor !== provider) throw new Error(t("aiSelectionChanged"));
-          await this.api("/api/ia/probar", { metodo: "POST" });
+          const result = await this.api<{ modelo?: string; aviso?: string }>("/api/ia/probar", { metodo: "POST" });
+          const message = result.modelo ? t("aiTestPassedModel", { model: result.modelo }) : t("aiTestPassed");
+          this.notice = { error: result.aviso ? `${message} ${result.aviso}` : message };
         } catch (error) {
           if (subscription && previous !== provider) {
             await this.refresh();
@@ -321,7 +448,6 @@ export class AIWizard {
           }
           throw error;
         }
-        this.notice = { key: "aiTestPassed" };
       } else {
         this.notice = null;
       }

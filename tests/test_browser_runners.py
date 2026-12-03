@@ -1,6 +1,7 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex (gpt-6.2-sol)
+# Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
+import base64
 import json
 import os
 import shutil
@@ -14,6 +15,7 @@ from urllib.request import Request, urlopen
 
 import pytest
 
+from libros_fixture import epub
 from servidor import ejecutor
 from servidor.paths import EXAMPLES, ROOT
 from servidor.retos import cargar_retos
@@ -107,16 +109,23 @@ def browser(tmp_path):
         def navigate(path):
             command(session + "/url", {"url": origin + path})
 
-        def evaluate(script, *args):
-            answer = command(session + "/execute/async", {"script": """
-                const args = Array.from(arguments);
-                const done = args.pop();
-                (async (...args) => {
-            """ + script + """
-                })(...args).then(value => done({ value }), error => done({ error: String(error) }));
-            """, "args": args})
-            assert "error" not in answer, answer
-            return answer.get("value")
+        def evaluate(script, *args, frame=None):
+            if frame:
+                element = command(session + "/element", {"using": "css selector", "value": frame})
+                command(session + "/frame", {"id": element})
+            try:
+                answer = command(session + "/execute/async", {"script": """
+                    const args = Array.from(arguments);
+                    const done = args.pop();
+                    (async (...args) => {
+                """ + script + """
+                    })(...args).then(value => done({ value }), error => done({ error: String(error) }));
+                """, "args": args})
+                assert "error" not in answer, answer
+                return answer.get("value")
+            finally:
+                if frame:
+                    command(session + "/frame", {"id": None})
 
         yield origin, navigate, evaluate
 
@@ -196,7 +205,8 @@ def test_free_gemini_is_first_and_saves_before_testing(browser):
             const path = new URL(url, location.origin).pathname;
             if (path === "/api/ia" && options?.method === "POST") {
                 posts.push([path, JSON.parse(options.body)]);
-                return new Response(JSON.stringify({ clave_guardada: true }));
+                // The test server keeps its data in a temporary folder.
+                return fetchActual(url, options);
             }
             if (path === "/api/estado" && posts.length) {
                 const state = await fetchActual(url, options).then(response => response.json());
@@ -211,7 +221,8 @@ def test_free_gemini_is_first_and_saves_before_testing(browser):
         document.getElementById("btn-bienvenida-ia").click();
         const card = document.getElementById("ia-tarjetas").firstElementChild;
         const link = card.querySelector("a");
-        const input = card.querySelector("input");
+        // The card also has a custom-model field since DOJO-009; use the key field.
+        const input = card.querySelector("#ia-clave-gemini");
         input.value = "test-dojo-gemini-key";
         card.querySelector("form").requestSubmit();
         await wait(() => document.getElementById("ia-estado-gemini").textContent === "El proveedor respondió OK.");
@@ -223,7 +234,8 @@ def test_free_gemini_is_first_and_saves_before_testing(browser):
     assert result == {
         "card": "ia-tarjeta-gemini", "title": "Gratis con tu cuenta de Google",
         "link": "https://aistudio.google.com/apikey", "target": "_blank", "input": "",
-        "posts": [["/api/ia", {"proveedor": "gemini_api", "clave": "test-dojo-gemini-key"}],
+        "posts": [["/api/ia", {"proveedor": "gemini_api", "clave": "test-dojo-gemini-key",
+                               "modelo": "gemini-4-hydrogen"}],
                   ["/api/ia/probar"]],
     }
 
@@ -412,3 +424,51 @@ def test_first_visit_welcome_and_continue_are_connected(browser):
         await until(() => !document.getElementById("vista-lector").hidden);
         return location.hash;
     """) == "#leer=2"
+
+
+def test_reader_opens_epub_in_an_opaque_sandbox(browser):
+    _, navigate, evaluate = browser
+    fixture = epub(chapter="""<h1>Numbers</h1><h2 id="drills">Exercises</h2><p>Practice here.</p>
+      <script>document.documentElement.dataset.bookScript = "executed";</script>
+      <img src="../img/dot.png" alt="One dot">
+      <a href="https://example.test/help">Reference</a>""")
+    navigate("/#mapa")
+    evaluate(
+        WAIT_FOR_VIEW + """
+        const book = Uint8Array.from(atob(args[0]), char => char.charCodeAt(0));
+        const result = await fetch("/api/rutas/libro?formato=epub", { method: "POST", body: book });
+        if (!result.ok) throw new Error(await result.text());
+        const route = await result.json();
+        const active = await fetch("/api/rutas/activa", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ruta_id: route.id }),
+        });
+        if (!active.ok) throw new Error(await active.text());
+        """,
+        base64.b64encode(fixture).decode(),
+    )
+    navigate("/?read=epub#leer=1")
+    evaluate(WAIT_FOR_VIEW + """
+        await until(() => !desk.hidden);
+        const frame = document.getElementById("lector-libro-html");
+        const select = document.getElementById("lector-seccion");
+        const links = document.getElementById("lector-enlaces");
+        await until(() => frame.src && select.options.length === 2 && !links.hidden);
+        if (!frame.hasAttribute("sandbox") || frame.getAttribute("sandbox") !== "" ||
+            new URL(frame.src).hostname !== "localhost" || frame.contentDocument !== null) {
+            throw new Error("Chapter frame is not in an opaque sandbox");
+        }
+        if (select.options[1].text !== "Exercises" ||
+            !links.querySelector("a[rel~=noopener][target=_blank]")) {
+            throw new Error("The chapter is missing sections or external links");
+        }
+        select.value = "0";
+        select.dispatchEvent(new Event("change"));
+        await until(() => frame.src.endsWith("#section-0"));
+    """)
+    actual = evaluate(WAIT_FOR_VIEW + """
+        const image = await until(() => document.querySelector("img")?.naturalWidth);
+        return [document.querySelector("h1").textContent, image,
+                document.documentElement.dataset.bookScript ?? null, document.scripts.length];
+    """, frame="#lector-libro-html")
+    assert actual == ["Numbers", 1, None, 0]

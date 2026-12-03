@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex (gpt-6.2-sol)
+# Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 """Detect subscription CLIs and manage cancellable setup processes."""
 
 from dataclasses import dataclass, field
@@ -28,6 +28,8 @@ JOB_TIMEOUT = 5 * 60
 def session_status(provider, *, binary=None, timeout=STATUS_TIMEOUT):
     if provider == "codex_cli":
         return "signed_in" if cli.codex_auth_file() else "signed_out"
+    if provider == "antigravity_cli":
+        return "signed_in" if cli.agy_token_file() else "signed_out"
     if provider not in AUTH_STATUS:
         return "unknown"
     binary = binary or cli.executable(provider)

@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex (gpt-6.2-sol)
+# Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 """Resolve localized catalog fields and API error messages."""
 
 LANGUAGES = {"es": "Spanish (español)", "en": "English (inglés)"}
@@ -7,7 +7,7 @@ TEXT_FIELDS = {"titulo", "descripcion", "resumen", "temas", "tema", "enunciado",
                "pistas", "practica", "parte"}
 ERRORS = {
     "rust_no_sandbox": {"es": "Rust no disponible en este sistema. Para ejecutar Rust, Dojo necesita un entorno aislado con Bubblewrap en Linux.", "en": "Rust is unavailable on this system. To run Rust, Dojo needs an isolated environment with Bubblewrap on Linux."},
-    "pdf_no_sandbox": {"es": "No se pueden procesar PDF en este sistema. Dojo necesita Bubblewrap en Linux para abrirlos de forma aislada.", "en": "PDF processing is unavailable on this system. Dojo needs Bubblewrap on Linux to process PDFs in isolation."},
+    "pdf_no_sandbox": {"es": "No se pueden procesar PDF en este sistema. Dojo necesita Bubblewrap en Linux para abrirlos de forma aislada. Si el libro no tiene DRM, puedes convertirlo a EPUB.", "en": "PDF processing is unavailable on this system. Dojo needs Bubblewrap on Linux to process PDFs in isolation. If the book is DRM-free, you can convert it to EPUB."},
     "pdf_missing_tools": {"es": "Instala qpdf y pdftotext para que Dojo pueda leer los PDF.", "en": "Install qpdf and pdftotext so Dojo can read PDFs."},
     "generation_no_sandbox": {"es": "No se pueden generar retos en este sistema. Dojo necesita Bubblewrap en Linux para comprobarlos de forma aislada.", "en": "Challenge generation is unavailable on this system. Dojo needs Bubblewrap on Linux to validate challenges in isolation."},
     "runner_path": {"es": "Ruta no permitida en el runner.", "en": "Path denied on the runner origin."},
@@ -25,6 +25,13 @@ ERRORS = {
     "book_missing": {"es": "Esta ruta no tiene libro.", "en": "This route has no book."},
     "lesson_missing": {"es": "Esta unidad no tiene lección.", "en": "This unit has no lesson."},
     "book_read": {"es": "No se pudo leer el libro.", "en": "Could not read the book."},
+    "book_format": {"es": "Elige PDF, EPUB, Markdown, HTML o ZIP.", "en": "Choose PDF, EPUB, Markdown, HTML, or ZIP."},
+    "book_drm": {"es": "Este libro tiene DRM y Dojo no puede abrirlo.", "en": "This book has DRM and Dojo cannot open it."},
+    "book_invalid": {"es": "No se pudo leer el libro o el archivo no es válido.", "en": "The book could not be read or the file is invalid."},
+    "book_limits": {"es": "El libro supera los límites de tamaño o complejidad.", "en": "The book exceeds the size or complexity limits."},
+    "book_timeout": {"es": "El libro tardó demasiado en procesarse.", "en": "The book took too long to process."},
+    "book_exercises_busy": {"es": "Ya se están preparando retos para este capítulo.", "en": "Challenges for this chapter are already being prepared."},
+    "book_exercises_limit": {"es": "Hay demasiado texto de ejercicios para procesar de una vez.", "en": "There is too much exercise text to process at once."},
     "pdf_size": {"es": "El PDF es demasiado grande.", "en": "The PDF is too large."},
     "pdf_invalid": {"es": "El archivo debe ser un PDF.", "en": "The file must be a PDF."},
     "route_create": {"es": "No se pudo crear la ruta.", "en": "Could not create the route."},
@@ -35,13 +42,14 @@ ERRORS = {
     "ai_cli_linux_only": {"es": "Próximamente en Windows y macOS. Por ahora, elige otro proveedor de IA.", "en": "Coming soon on Windows and macOS. Choose another AI provider for now."},
     "ai_cli_needs_bwrap": {"es": "Necesita Bubblewrap con aislamiento activo. Puedes elegir otro proveedor de IA.", "en": "Requires working Bubblewrap isolation. You can choose another AI provider."},
     "ai_antigravity_unavailable": {"es": "Antigravity está deshabilitado hasta que su inicio de sesión pueda aislarse.", "en": "Antigravity is disabled until its sign-in can be isolated."},
+    "ai_antigravity_sign_in": {"es": "Inicia sesión en Antigravity con `agy` y vuelve a probar.", "en": "Sign in to Antigravity with `agy` and test again."},
     "ai_codex_sign_in": {"es": "Inicia sesión con ChatGPT desde el asistente de IA.", "en": "Sign in to ChatGPT from the AI setup dialog."},
     "sin_clave": {"es": "Configura una clave válida para este proveedor.", "en": "Set a valid API key for this provider."},
     "tiempo": {"es": "La petición a la IA agotó el tiempo.", "en": "The AI request timed out."},
     "limite": {"es": "La IA está ocupada o alcanzó el límite de uso. Inténtalo de nuevo.", "en": "AI is busy or reached its usage limit. Try again."},
     "respuesta_invalida": {"es": "La IA devolvió una respuesta inválida.", "en": "AI returned an invalid response."},
     "proveedor": {"es": "El proveedor de IA no está disponible. Revisa su configuración.", "en": "The AI provider is unavailable. Check its settings."},
-    "configura_modelos": {"es": "Configura ia.modelos en perfil.yaml.", "en": "Set ia.modelos in perfil.yaml."},
+    "configura_modelos": {"es": "Elige un modelo en los ajustes de IA.", "en": "Choose a model in AI settings."},
     "configuracion_cli": {"es": "Antigravity requiere un perfil sin hooks ni plugins personales.", "en": "Antigravity requires a profile without personal hooks or plugins."},
     "ai_ready": {"es": "IA configurada", "en": "AI configured"},
     "rust_input": {"es": "Se esperaba código Rust y casos dentro de los límites.", "en": "Expected Rust code and test cases within the limits."},
@@ -51,6 +59,7 @@ ERRORS = {
     "rust_output": {"es": "Salida cortada: supera 64 KiB.", "en": "Output truncated: exceeds 64 KiB."},
     "rust_exit": {"es": "El proceso terminó con código {exit_code}.", "en": "The process exited with code {exit_code}."},
     "rust_compile": {"es": "Rust no generó el ejecutable.", "en": "Rust did not produce an executable."},
+    "profile_read": {"es": "No se pudo leer el perfil.", "en": "Could not read the profile."},
     "profile_save": {"es": "No se pudo guardar el perfil.", "en": "Could not save the profile."},
     "invalid_request": {"es": "Petición inválida.", "en": "Invalid request."},
     "ai_connection_busy": {"es": "Hay una conexión de IA en curso.", "en": "An AI connection is already in progress."},

@@ -35,6 +35,10 @@ Rust exercises need Linux, a Rust compiler that supports edition 2024 (Rust 1.85
 
 If Rust or the sandbox is unavailable, you can still read the Rust lessons, save your progress and run the Python exercises. On Windows or macOS, use a Linux system with working Bubblewrap to run the Rust exercises.
 
+## Importing EPUB, Markdown, and HTML
+
+Dojo imports DRM-free EPUB, Markdown, HTML, and ZIP collections of Markdown or HTML on Windows, macOS, and Linux. These imports need no extra tools or AI provider.
+
 ## PDF import and generated challenges
 
 PDF import needs Linux with Bubblewrap and `prlimit`, plus `qpdf` and `pdftotext` (provided by Poppler). Install the missing tools through your distribution and [connect AI](README.md#connect-ai). Generating challenges also needs AI and working isolation on Linux. The included courses are available without these extras.
