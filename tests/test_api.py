@@ -733,9 +733,10 @@ def test_language_override_and_saved_profile(cliente, user_data):
     assert default["titulo"] == "Python desde cero"
     english = cliente.get("/api/rutas/python-start?lang=en").json()
     assert english["titulo"] == "Python from Zero"
-    assert english["unidades"][0]["temas"][-3:] == ["strings", "comments", "output formatting"]
-    assert "_lessons" not in english["unidades"][0]
-    assert english["unidades"][0]["retos"][0]["titulo"] == "Museum door"
+    unit = next(unit for unit in english["unidades"] if unit["id"] == "primer-programa")
+    assert unit["temas"][-3:] == ["strings", "comments", "output formatting"]
+    assert "_lessons" not in unit
+    assert unit["retos"][0]["titulo"] == "Museum door"
     es = cliente.get("/api/retos/py-01-museum-door?lang=es").json()
     en = cliente.get("/api/retos/py-01-museum-door?lang=en").json()
     assert es["pistas"] != en["pistas"] and es["casos"] == en["casos"]
