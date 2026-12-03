@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex (gpt-6.2-sol)
+# Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
 import stat
 import zipfile
@@ -119,8 +119,12 @@ def test_epub_unit_limit_keeps_later_chapters_readable():
 @pytest.mark.parametrize("name", ["../chapter.html", "a/../chapter.html", "/chapter.html",
                                   "C:/chapter.html", "a\\chapter.html"])
 def test_unsafe_archive_paths_are_rejected(name):
+    # ZipInfo() turns "\\" into "/" on Windows; set the stored name directly so the
+    # archive really carries the hostile name on every system.
+    entry = zipfile.ZipInfo("placeholder.html")
+    entry.filename = entry.orig_filename = name
     with pytest.raises(libros.BookError, match="book_invalid"):
-        libros.parse_book(zip_bytes([(name, "<h1>Chapter</h1>")]), "zip")
+        libros.parse_book(zip_bytes([(entry, "<h1>Chapter</h1>")]), "zip")
 
 
 def test_zip_bounds_and_symlinks(monkeypatch):
