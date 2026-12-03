@@ -112,7 +112,7 @@
   "createdChallenge": "Ready: “{title}”.",
   "creatingRoute": "Creating the path… {seconds}s",
   "currentUnit": "Current unit: {number}. {title}",
-  "deskInput": "Input (one value per line)",
+  "deskInput": "What input() receives (one line per call)",
   "deskQuestion": "What are you stuck on? AI can see the section, your code, and its output. (Enter to send)",
   "deskShortcut": "Try examples and exercises here · Ctrl+Enter to run",
   "difficulty": "Difficulty",
@@ -272,5 +272,8 @@
   "writingSection": "AI is creating a challenge on “{title}” for the server to check… {seconds}s",
   "wrongOutput": "✗ {case}output differs on line {line}{count}",
   "yourLevel": "Your level",
-  "yourOutput": "Your output"
+  "yourOutput": "Your output",
+  "aiGeminiConnected": "✓ Connected. Your key is saved and Dojo will use Gemini for hints and reviews.",
+  "aiGeminiKeySaved": "Key saved · type a new one to replace it",
+  "deskInputHint": "Example: 21 on the first line, Ana on the second"
 }

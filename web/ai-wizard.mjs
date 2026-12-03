@@ -1,7 +1,7 @@
 // @ts-check
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Codex (gpt-6.2-sol)
+// Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
 import { t } from "./i18n.mjs";
 
@@ -189,6 +189,14 @@ export class AIWizard {
       if (card.help.textContent !== helpText) card.help.textContent = helpText;
       card.help.hidden = !help;
     }
+
+    // The free Gemini card has no step list, so it shows its own connected state.
+    const geminiActive = current.proveedor === "gemini_api" && Boolean(current.disponible);
+    const geminiStatus = byId("ia-gemini-activo");
+    geminiStatus.hidden = !geminiActive;
+    geminiStatus.textContent = geminiActive ? t("aiGeminiConnected") : "";
+    this.geminiKey.required = !geminiActive;
+    this.geminiKey.placeholder = geminiActive ? t("aiGeminiKeySaved") : "";
 
     const apiActive = current.proveedor === this.provider.value;
     const apiTested = this.tested === this.provider.value;

@@ -493,3 +493,5 @@ li.CodeMirror-hint-active .pista-firma, li.CodeMirror-hint-active .pista-icono {
 [tabindex="-1"]:focus {
   outline: none;
 }
+
+.ai-card-help.ai-card-ok { color: var(--color-green); font-weight: 600; }
