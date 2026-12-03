@@ -1,0 +1,168 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-10-older
+titulo:
+  es: ¿Quién es mayor?
+  en: Who is older?
+tema:
+  es: campos de un struct
+  en: struct fields
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que guarde dos personas en un struct `Person` y diga cuál es mayor.
+
+    **Entrada:** Dos líneas, una por persona. Cada línea tiene un nombre de una sola palabra, un espacio y una edad entera de 0 a 120.
+
+    **Salida:** Una línea con el nombre de la persona de más edad. Si las dos tienen la misma edad, imprime `same age`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    Ana 20
+    Luis 34
+    ```
+
+    Salida:
+    ```
+    Luis
+    ```
+  en: |
+    **Goal:** Write a program that stores two people in a struct `Person` and says which one is older.
+
+    **Input:** Two lines, one per person. Each line has a one-word name, a space and a whole-number age from 0 to 120.
+
+    **Output:** One line with the name of the older person. If both have the same age, print `same age`.
+
+    **Example:**
+
+    Input:
+    ```
+    Ana 20
+    Luis 34
+    ```
+
+    Output:
+    ```
+    Luis
+    ```
+codigo_inicial: |
+  #include <iostream>
+  #include <string>
+
+  struct Person {
+      std::string name;
+      int age;
+  };
+
+  int main() {
+      Person a;
+      Person b;
+      // 1. Read name and age of a, then of b
+      // 2. Compare the ages and print the older name, or same age
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - '`std::cin >> a.name >> a.age;` lee los dos datos de una línea directamente en los campos.'
+  - Compara `a.age` con `b.age`, no los nombres.
+  - 'Hay tres caminos: mayor, menor e iguales. Un `if`, un `else if` y un `else`.'
+  en:
+  - '`std::cin >> a.name >> a.age;` reads both values from one line straight into the fields.'
+  - Compare `a.age` with `b.age`, not the names.
+  - 'There are three paths: older, younger and equal. An `if`, an `else if` and an `else`.'
+casos:
+- entrada:
+  - Ana 20
+  - Luis 34
+  salida_esperada: |
+    Luis
+- entrada:
+  - Eva 41
+  - Max 41
+  salida_esperada: |
+    same age
+- entrada:
+  - Leo 9
+  - Mia 8
+  salida_esperada: |
+    Leo
+- entrada:
+  - Kai 0
+  - Zoe 120
+  salida_esperada: |
+    Zoe
+solucion: |
+  #include <iostream>
+  #include <string>
+
+  struct Person {
+      std::string name;
+      int age;
+  };
+
+  int main() {
+      Person a;
+      Person b;
+      std::cin >> a.name >> a.age;
+      std::cin >> b.name >> b.age;
+      if (a.age > b.age) {
+          std::cout << a.name << '\n';
+      } else if (b.age > a.age) {
+          std::cout << b.name << '\n';
+      } else {
+          std::cout << "same age" << '\n';
+      }
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+  #include <string>
+
+  struct Person {
+      std::string name;
+      int age;
+  };
+
+  int main() {
+      Person a;
+      Person b;
+      std::cin >> a.name >> a.age;
+      std::cin >> b.name >> b.age;
+      if (a.age >= b.age) {
+          std::cout << a.name << '\n';
+      } else if (b.age > a.age) {
+          std::cout << b.name << '\n';
+      } else {
+          std::cout << "same age" << '\n';
+      }
+      return 0;
+  }
+- |
+  #include <iostream>
+  #include <string>
+
+  struct Person {
+      std::string name;
+      int age;
+  };
+
+  int main() {
+      Person a;
+      Person b;
+      std::cin >> a.name >> a.age;
+      std::cin >> b.name >> b.age;
+      if (a.age < b.age) {
+          std::cout << a.name << '\n';
+      } else if (b.age < a.age) {
+          std::cout << b.name << '\n';
+      } else {
+          std::cout << "same age" << '\n';
+      }
+      return 0;
+  }

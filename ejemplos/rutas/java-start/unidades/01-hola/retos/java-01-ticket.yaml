@@ -1,0 +1,109 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-01-ticket
+titulo:
+  es: Entrada de cine
+  en: Movie ticket
+tema:
+  es: println
+  en: println
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que imprima una entrada de cine en tres líneas.
+
+    **Entrada:** No hay entrada.
+
+    **Salida:** Tres líneas, exactamente así:
+    1. `Ticket`
+    2. `Row 5`
+    3. `Seat 12`
+
+    **Ejemplo:**
+
+    ```
+    Ticket
+    Row 5
+    Seat 12
+    ```
+  en: |
+    **Goal:** Write a program that prints a movie ticket on three lines.
+
+    **Input:** There is no input.
+
+    **Output:** Three lines, exactly like this:
+    1. `Ticket`
+    2. `Row 5`
+    3. `Seat 12`
+
+    **Example:**
+
+    ```
+    Ticket
+    Row 5
+    Seat 12
+    ```
+codigo_inicial: |
+  public class Main {
+      public static void main(String[] args) {
+          // 1. Print Ticket
+          // 2. Print Row 5
+          // 3. Print Seat 12
+          // Write your code below
+
+      }
+  }
+pistas:
+  es:
+  - Cada línea de la salida puede ser un `System.out.println(...)` distinto.
+  - Los números forman parte del texto, así que van dentro de las comillas.
+  - Hay un espacio entre `Row` y `5`, y otro entre `Seat` y `12`.
+  en:
+  - Each output line can be its own `System.out.println(...)`.
+  - The numbers are part of the text, so they go inside the quotes.
+  - There is a space between `Row` and `5`, and another between `Seat` and `12`.
+casos:
+- entrada: []
+  salida_esperada: |
+    Ticket
+    Row 5
+    Seat 12
+- entrada:
+  - '5'
+  salida_esperada: |
+    Ticket
+    Row 5
+    Seat 12
+- entrada:
+  - Ticket
+  - ''
+  salida_esperada: |
+    Ticket
+    Row 5
+    Seat 12
+solucion: |
+  public class Main {
+      public static void main(String[] args) {
+          System.out.println("Ticket");
+          System.out.println("Row 5");
+          System.out.println("Seat 12");
+      }
+  }
+trampas:
+- |
+  public class Main {
+      public static void main(String[] args) {
+          System.out.print("Ticket");
+          System.out.print("Row 5");
+          System.out.print("Seat 12");
+      }
+  }
+- |
+  public class Main {
+      public static void main(String[] args) {
+          System.out.println("Ticket");
+          System.out.println("Row5");
+          System.out.println("Seat12");
+      }
+  }

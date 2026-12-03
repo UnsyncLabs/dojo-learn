@@ -1,0 +1,138 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-03-room-area
+titulo:
+  es: Superficie de una sala
+  en: Room area
+tema:
+  es: Mezclar números y líneas
+  en: Mixing numbers and lines
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea las medidas de una sala y su nombre, e imprima el nombre con la superficie.
+
+    **Entrada:** La primera línea tiene dos números enteros separados por un espacio: el ancho y el largo (0 o más). La segunda línea es un texto: el nombre de la sala, que puede tener espacios.
+
+    **Salida:** Una sola línea con el formato `<nombre>: <superficie>`: el nombre tal cual, dos puntos, un espacio y el ancho por el largo. Otros ejemplos: con `3 3` y `Box` imprime `Box: 9`; con `0 7` y `Empty hall` imprime `Empty hall: 0`; con `12 10` y `Gym` imprime `Gym: 120`.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    4 5
+    Living room
+    ```
+
+    El programa imprime:
+
+    ```
+    Living room: 20
+    ```
+  en: |
+    **Goal:** Write a program that reads the size of a room and its name, and prints the name with the area.
+
+    **Input:** The first line has two whole numbers separated by a space: the width and the length (0 or more). The second line is text: the room name, which may contain spaces.
+
+    **Output:** A single line in the format `<name>: <area>`: the name as it is, a colon, a space and the width times the length. Other examples: with `3 3` and `Box` it prints `Box: 9`; with `0 7` and `Empty hall` it prints `Empty hall: 0`; with `12 10` and `Gym` it prints `Gym: 120`.
+
+    **Example:**
+
+    Input:
+
+    ```
+    4 5
+    Living room
+    ```
+
+    The program prints:
+
+    ```
+    Living room: 20
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read the width and the length (same line)
+          // 2. Finish that line
+          // 3. Read the room name
+          // 4. Print the name and the area
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - '`nextInt()` se salta los espacios, así que dos llamadas seguidas leen los dos números de la misma línea.'
+  - Después del segundo número queda un salto de línea sin leer.
+  - La superficie es ancho por largo; calcúlala antes de unirla al texto o ponla entre paréntesis.
+  en:
+  - '`nextInt()` skips spaces, so two calls in a row read both numbers on the same line.'
+  - After the second number there is a line break left unread.
+  - The area is width times length; work it out before joining it to the text, or put it in parentheses.
+casos:
+- entrada:
+  - 4 5
+  - Living room
+  salida_esperada: |
+    Living room: 20
+- entrada:
+  - 3 3
+  - Box
+  salida_esperada: |
+    Box: 9
+- entrada:
+  - 0 7
+  - Empty hall
+  salida_esperada: |
+    Empty hall: 0
+- entrada:
+  - 12 10
+  - Gym
+  salida_esperada: |
+    Gym: 120
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int width = in.nextInt();
+          int length = in.nextInt();
+          in.nextLine();
+          String name = in.nextLine();
+          int area = width * length;
+          System.out.println(name + ": " + area);
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int width = in.nextInt();
+          int length = in.nextInt();
+          String name = in.nextLine();
+          int area = width * length;
+          System.out.println(name + ": " + area);
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int width = in.nextInt();
+          int length = in.nextInt();
+          in.nextLine();
+          String name = in.nextLine();
+          System.out.println(name + ": " + width + length);
+      }
+  }

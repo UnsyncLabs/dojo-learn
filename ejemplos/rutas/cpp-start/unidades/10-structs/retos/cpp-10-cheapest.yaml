@@ -1,0 +1,210 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-10-cheapest
+titulo:
+  es: El más barato
+  en: The cheapest
+tema:
+  es: vector de structs
+  en: vector of structs
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea una lista de productos y diga cuál es el más barato y cuánto cuestan todos juntos.
+
+    **Entrada:** La primera línea es cuántos productos vienen, un entero de 1 a 20. Después, una línea por producto con su nombre (una sola palabra), un espacio y su precio, un entero de 1 a 1000.
+
+    **Salida:** Dos líneas: el nombre del producto más barato y la suma de todos los precios. Si varios empatan como más baratos, imprime el que llegó primero.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    3
+    pen 3
+    book 12
+    clip 1
+    ```
+
+    Salida:
+    ```
+    clip
+    16
+    ```
+  en: |
+    **Goal:** Write a program that reads a list of products and says which one is the cheapest and how much they all cost together.
+
+    **Input:** The first line is how many products follow, a whole number from 1 to 20. Then one line per product with its name (a single word), a space and its price, a whole number from 1 to 1000.
+
+    **Output:** Two lines: the name of the cheapest product and the sum of all prices. If several tie as the cheapest, print the one that arrived first.
+
+    **Example:**
+
+    Input:
+    ```
+    3
+    pen 3
+    book 12
+    clip 1
+    ```
+
+    Output:
+    ```
+    clip
+    16
+    ```
+codigo_inicial: |
+  #include <iostream>
+  #include <string>
+  #include <vector>
+
+  struct Product {
+      std::string name;
+      int price;
+  };
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<Product> items;
+      // 1. Read n products (name and price) into items
+      // 2. Find the cheapest product and add up all prices
+      // 3. Print the cheapest name, then the total
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - Para leer cada producto, crea un `Product item;`, lee `item.name` e `item.price` y haz `push_back(item)`.
+  - Guarda el más barato como un `Product` completo, empezando por `items[0]`, para tener a mano su nombre y su precio.
+  - Para que gane el primero en un empate, solo cambia el más barato si el nuevo precio es estrictamente menor (`<`).
+  en:
+  - To read each product, create a `Product item;`, read `item.name` and `item.price` and call `push_back(item)`.
+  - Keep the cheapest as a whole `Product`, starting with `items[0]`, so you have both its name and its price.
+  - For the first one to win a tie, only change the cheapest if the new price is strictly lower (`<`).
+casos:
+- entrada:
+  - '3'
+  - pen 3
+  - book 12
+  - clip 1
+  salida_esperada: |
+    clip
+    16
+- entrada:
+  - '1'
+  - lamp 40
+  salida_esperada: |
+    lamp
+    40
+- entrada:
+  - '3'
+  - tea 5
+  - milk 5
+  - rice 9
+  salida_esperada: |
+    tea
+    19
+- entrada:
+  - '2'
+  - cake 8
+  - salt 2
+  salida_esperada: |
+    salt
+    10
+solucion: |
+  #include <iostream>
+  #include <string>
+  #include <vector>
+
+  struct Product {
+      std::string name;
+      int price;
+  };
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<Product> items;
+      for (int i = 0; i < n; i++) {
+          Product item;
+          std::cin >> item.name >> item.price;
+          items.push_back(item);
+      }
+      Product cheapest = items[0];
+      int total = 0;
+      for (const Product& item : items) {
+          if (item.price < cheapest.price) {
+              cheapest = item;
+          }
+          total += item.price;
+      }
+      std::cout << cheapest.name << '\n';
+      std::cout << total << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+  #include <string>
+  #include <vector>
+
+  struct Product {
+      std::string name;
+      int price;
+  };
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<Product> items;
+      for (int i = 0; i < n; i++) {
+          Product item;
+          std::cin >> item.name >> item.price;
+          items.push_back(item);
+      }
+      Product cheapest = items[0];
+      int total = 0;
+      for (const Product& item : items) {
+          if (item.price <= cheapest.price) {
+              cheapest = item;
+          }
+          total += item.price;
+      }
+      std::cout << cheapest.name << '\n';
+      std::cout << total << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+  #include <string>
+  #include <vector>
+
+  struct Product {
+      std::string name;
+      int price;
+  };
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<Product> items;
+      for (int i = 0; i < n; i++) {
+          Product item;
+          std::cin >> item.name >> item.price;
+          items.push_back(item);
+      }
+      Product cheapest = Product{"none", 0};
+      int total = 0;
+      for (const Product& item : items) {
+          if (item.price < cheapest.price) {
+              cheapest = item;
+          }
+          total += item.price;
+      }
+      std::cout << cheapest.name << '\n';
+      std::cout << total << '\n';
+      return 0;
+  }

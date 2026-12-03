@@ -1,0 +1,117 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-03-greeting
+titulo:
+  es: Saludo con nombre completo
+  en: Greeting with a full name
+tema:
+  es: std::getline
+  en: std::getline
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea un nombre completo y salude a esa persona.
+
+    **Entrada:** Una línea con un nombre, que puede tener espacios: por ejemplo `Ada Lovelace`, `Grace Hopper`, `Alan Mathison Turing` o solo `Linus`.
+
+    **Salida:** Una línea con `Hello, `, el nombre completo tal cual llega y un `!` al final. Por ejemplo `Hello, Linus!`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    Ada Lovelace
+    ```
+
+    Salida:
+    ```
+    Hello, Ada Lovelace!
+    ```
+  en: |
+    **Goal:** Write a program that reads a full name and greets that person.
+
+    **Input:** One line with a name, which may contain spaces: for example `Ada Lovelace`, `Grace Hopper`, `Alan Mathison Turing` or just `Linus`.
+
+    **Output:** One line with `Hello, `, the full name exactly as it arrives and a `!` at the end. For example `Hello, Linus!`.
+
+    **Example:**
+
+    Input:
+    ```
+    Ada Lovelace
+    ```
+
+    Output:
+    ```
+    Hello, Ada Lovelace!
+    ```
+codigo_inicial: |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      std::string name;
+      // 1. Read the whole line into name
+      // 2. Print the greeting
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - El nombre puede tener espacios, así que necesitas leer la línea entera.
+  - '`std::cin >> name` se para en el primer espacio. `std::getline` no.'
+  - 'Pega las piezas con `<<`: el texto fijo, la variable y el `!`. Revisa la coma y el espacio.'
+  en:
+  - The name may contain spaces, so you need to read the whole line.
+  - '`std::cin >> name` stops at the first space. `std::getline` does not.'
+  - 'Join the pieces with `<<`: the fixed text, the variable and the `!`. Check the comma and the space.'
+casos:
+- entrada:
+  - Ada Lovelace
+  salida_esperada: |
+    Hello, Ada Lovelace!
+- entrada:
+  - Linus
+  salida_esperada: |
+    Hello, Linus!
+- entrada:
+  - Grace Hopper
+  salida_esperada: |
+    Hello, Grace Hopper!
+- entrada:
+  - Alan Mathison Turing
+  salida_esperada: |
+    Hello, Alan Mathison Turing!
+solucion: |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      std::string name;
+      std::getline(std::cin, name);
+      std::cout << "Hello, " << name << "!" << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      std::string name;
+      std::cin >> name;
+      std::cout << "Hello, " << name << "!" << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      std::string name;
+      std::getline(std::cin, name);
+      std::cout << "Hello " << name << "!" << '\n';
+      return 0;
+  }

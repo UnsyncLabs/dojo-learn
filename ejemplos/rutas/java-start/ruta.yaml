@@ -1,0 +1,349 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+version_esquema: 1
+id: java-start
+titulo:
+  es: Java desde cero
+  en: Java from Zero
+lenguaje: java
+fuente:
+  tipo: ejemplo
+descripcion:
+  es: Aprende Java desde la primera línea, con programas de consola cortos, hasta
+    construir un proyecto pequeño con clases, listas y mapas.
+  en: Learn Java from the very first line, with short console programs, and work
+    up to a small project with classes, lists and maps.
+unidades:
+- id: antes
+  orden: 0
+  titulo:
+    es: Antes de programar
+    en: Before you code
+  resumen:
+    es: Qué es un programa, qué hace el compilador, cómo leer un error y cómo
+      se usa Dojo.
+    en: What a program is, what the compiler does, how to read an error and how
+      to use Dojo.
+  temas:
+    es:
+    - programa
+    - compilador
+    - salida y entrada
+    - mensajes de error
+    - cómo usar Dojo
+    en:
+    - program
+    - compiler
+    - output and input
+    - error messages
+    - how to use Dojo
+  prerrequisitos: []
+- id: hola
+  orden: 1
+  titulo:
+    es: Tu primer programa
+    en: Your first program
+  resumen:
+    es: Escribe texto en la consola con println y print, y deja notas con comentarios.
+    en: Write text to the console with println and print, and leave notes with comments.
+  temas:
+    es:
+    - public class Main
+    - main
+    - System.out.println
+    - System.out.print
+    - secuencias de escape
+    - comentarios
+    en:
+    - public class Main
+    - main
+    - System.out.println
+    - System.out.print
+    - escape sequences
+    - comments
+  prerrequisitos:
+  - antes
+- id: variables
+  orden: 2
+  titulo:
+    es: Variables y aritmética
+    en: Variables and arithmetic
+  resumen:
+    es: Guarda datos con un tipo y un nombre, y calcula con ellos.
+    en: Store data under a type and a name, and calculate with it.
+  temas:
+    es:
+    - int
+    - double
+    - char
+    - boolean
+    - String
+    - + - * / %
+    - división entera
+    en:
+    - int
+    - double
+    - char
+    - boolean
+    - String
+    - + - * / %
+    - integer division
+  prerrequisitos:
+  - hola
+- id: entrada
+  orden: 3
+  titulo:
+    es: Leer la entrada
+    en: Reading input
+  resumen:
+    es: Lee números y líneas con Scanner y evita la trampa de nextLine tras nextInt.
+    en: Read numbers and lines with Scanner and avoid the nextLine trap after nextInt.
+  temas:
+    es:
+    - Scanner
+    - nextInt
+    - nextDouble
+    - next
+    - nextLine
+    - nextLine después de nextInt
+    en:
+    - Scanner
+    - nextInt
+    - nextDouble
+    - next
+    - nextLine
+    - nextLine after nextInt
+  prerrequisitos:
+  - variables
+- id: decisiones
+  orden: 4
+  titulo:
+    es: Decisiones
+    en: Decisions
+  resumen:
+    es: Compara valores y elige qué parte del programa se ejecuta.
+    en: Compare values and choose which part of the program runs.
+  temas:
+    es:
+    - if
+    - else if
+    - else
+    - comparaciones
+    - '&&'
+    - '||'
+    - '!'
+    en:
+    - if
+    - else if
+    - else
+    - comparisons
+    - '&&'
+    - '||'
+    - '!'
+  prerrequisitos:
+  - entrada
+- id: bucles
+  orden: 5
+  titulo:
+    es: Bucles
+    en: Loops
+  resumen:
+    es: Repite instrucciones, cuenta y acumula resultados.
+    en: Repeat instructions, count and accumulate results.
+  temas:
+    es:
+    - while
+    - for
+    - do while
+    - break
+    - contadores
+    - acumuladores
+    en:
+    - while
+    - for
+    - do while
+    - break
+    - counters
+    - accumulators
+  prerrequisitos:
+  - decisiones
+- id: metodos
+  orden: 6
+  titulo:
+    es: Métodos
+    en: Methods
+  resumen:
+    es: Divide el programa en métodos static con parámetros y valor de retorno.
+    en: Split the program into static methods with parameters and return values.
+  temas:
+    es:
+    - static
+    - parámetros
+    - return
+    - void
+    - llamar a un método
+    en:
+    - static
+    - parameters
+    - return
+    - void
+    - calling a method
+  prerrequisitos:
+  - bucles
+- id: arreglos
+  orden: 7
+  titulo:
+    es: Arreglos y listas
+    en: Arrays and lists
+  resumen:
+    es: Guarda muchos valores en un arreglo o en un ArrayList y recórrelos.
+    en: Store many values in an array or an ArrayList and walk through them.
+  temas:
+    es:
+    - arreglos
+    - length
+    - índices
+    - ArrayList
+    - add
+    - get
+    - size
+    - for-each
+    en:
+    - arrays
+    - length
+    - indexes
+    - ArrayList
+    - add
+    - get
+    - size
+    - for-each
+  prerrequisitos:
+  - metodos
+- id: strings
+  orden: 8
+  titulo:
+    es: Trabajar con String
+    en: Working with String
+  resumen:
+    es: Recorre y recorta texto, busca dentro de él y compara cadenas bien.
+    en: Walk through and cut text, search inside it and compare strings correctly.
+  temas:
+    es:
+    - length
+    - charAt
+    - substring
+    - indexOf
+    - equals
+    - equals frente a ==
+    en:
+    - length
+    - charAt
+    - substring
+    - indexOf
+    - equals
+    - equals versus ==
+  prerrequisitos:
+  - arreglos
+- id: clases
+  orden: 9
+  titulo:
+    es: Clases y objetos
+    en: Classes and objects
+  resumen:
+    es: Crea tus propias clases con campos, constructores y métodos.
+    en: Create your own classes with fields, constructors and methods.
+  temas:
+    es:
+    - class
+    - objetos
+    - new
+    - campos
+    - constructores
+    - métodos de instancia
+    - private
+    en:
+    - class
+    - objects
+    - new
+    - fields
+    - constructors
+    - instance methods
+    - private
+  prerrequisitos:
+  - strings
+- id: excepciones
+  orden: 10
+  titulo:
+    es: Excepciones
+    en: Exceptions
+  resumen:
+    es: Entiende qué es una excepción y atrápala para que el programa no se caiga.
+    en: Understand what an exception is and catch it so the program does not crash.
+  temas:
+    es:
+    - excepciones
+    - try
+    - catch
+    - throw
+    - NumberFormatException
+    - Integer.parseInt
+    en:
+    - exceptions
+    - try
+    - catch
+    - throw
+    - NumberFormatException
+    - Integer.parseInt
+  prerrequisitos:
+  - clases
+- id: mapas
+  orden: 11
+  titulo:
+    es: Mapas
+    en: Maps
+  resumen:
+    es: Asocia claves con valores en un HashMap y usa TreeMap para salida ordenada.
+    en: Link keys to values in a HashMap and use TreeMap for sorted output.
+  temas:
+    es:
+    - HashMap
+    - put
+    - get
+    - getOrDefault
+    - containsKey
+    - TreeMap
+    - salida ordenada
+    en:
+    - HashMap
+    - put
+    - get
+    - getOrDefault
+    - containsKey
+    - TreeMap
+    - sorted output
+  prerrequisitos:
+  - excepciones
+- id: proyecto
+  orden: 12
+  titulo:
+    es: Proyecto final
+    en: Final project
+  resumen:
+    es: Junta todo lo aprendido en un programa completo que lee datos y escribe un informe.
+    en: Put everything together in a complete program that reads data and prints a report.
+  temas:
+    es:
+    - diseño del programa
+    - clases
+    - listas
+    - mapas
+    - validar la entrada
+    en:
+    - program design
+    - classes
+    - lists
+    - maps
+    - input validation
+  prerrequisitos:
+  - mapas

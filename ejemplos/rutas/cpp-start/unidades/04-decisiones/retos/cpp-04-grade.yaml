@@ -1,0 +1,148 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-04-grade
+titulo:
+  es: Nota con letra
+  en: Letter grade
+tema:
+  es: orden de las condiciones y ||
+  en: order of conditions and ||
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que convierta una puntuación en una letra, y que detecte puntuaciones imposibles.
+
+    **Entrada:** Una línea con un número entero. Normalmente va de 0 a 100, pero puede llegar un valor fuera de ese rango.
+
+    **Salida:** Una línea. Si la puntuación es menor que 0 o mayor que 100, imprime `invalid`. Si no: `A` para 90 o más, `B` para 75 o más, `C` para 50 o más y `F` para menos de 50.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    90
+    ```
+
+    Salida:
+    ```
+    A
+    ```
+  en: |
+    **Goal:** Write a program that turns a score into a letter, and that catches impossible scores.
+
+    **Input:** One line with a whole number. It usually goes from 0 to 100, but a value outside that range may arrive.
+
+    **Output:** One line. If the score is below 0 or above 100, print `invalid`. Otherwise: `A` for 90 or more, `B` for 75 or more, `C` for 50 or more and `F` for less than 50.
+
+    **Example:**
+
+    Input:
+    ```
+    90
+    ```
+
+    Output:
+    ```
+    A
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  int main() {
+      int score;
+      std::cin >> score;
+      // 1. First catch scores outside 0..100
+      // 2. Then check the letters from the highest to the lowest
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - Una puntuación no válida no debe recibir letra, así que compruébala la primera.
+  - '"Menor que 0 o mayor que 100" son dos comparaciones unidas con `||`.'
+  - C++ se queda con el primer camino verdadero. Si preguntas antes por `>= 50` que por `>= 90`, un 95 sacará `C`.
+  en:
+  - An invalid score must not get a letter, so check it first.
+  - '"Below 0 or above 100" is two comparisons joined with `||`.'
+  - C++ takes the first true path. If you ask about `>= 50` before `>= 90`, a 95 will get `C`.
+casos:
+- entrada:
+  - '90'
+  salida_esperada: |
+    A
+- entrada:
+  - '75'
+  salida_esperada: |
+    B
+- entrada:
+  - '50'
+  salida_esperada: |
+    C
+- entrada:
+  - '0'
+  salida_esperada: |
+    F
+- entrada:
+  - '101'
+  salida_esperada: |
+    invalid
+solucion: |
+  #include <iostream>
+
+  int main() {
+      int score;
+      std::cin >> score;
+      if (score < 0 || score > 100) {
+          std::cout << "invalid" << '\n';
+      } else if (score >= 90) {
+          std::cout << "A" << '\n';
+      } else if (score >= 75) {
+          std::cout << "B" << '\n';
+      } else if (score >= 50) {
+          std::cout << "C" << '\n';
+      } else {
+          std::cout << "F" << '\n';
+      }
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  int main() {
+      int score;
+      std::cin >> score;
+      if (score < 0 || score > 100) {
+          std::cout << "invalid" << '\n';
+      } else if (score >= 50) {
+          std::cout << "C" << '\n';
+      } else if (score >= 75) {
+          std::cout << "B" << '\n';
+      } else if (score >= 90) {
+          std::cout << "A" << '\n';
+      } else {
+          std::cout << "F" << '\n';
+      }
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  int main() {
+      int score;
+      std::cin >> score;
+      if (score < 0) {
+          std::cout << "invalid" << '\n';
+      } else if (score >= 90) {
+          std::cout << "A" << '\n';
+      } else if (score >= 75) {
+          std::cout << "B" << '\n';
+      } else if (score >= 50) {
+          std::cout << "C" << '\n';
+      } else {
+          std::cout << "F" << '\n';
+      }
+      return 0;
+  }

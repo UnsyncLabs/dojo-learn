@@ -1,0 +1,130 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-06-triple
+titulo:
+  es: El triple
+  en: Triple it
+tema:
+  es: parámetro y return
+  en: parameter and return
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que complete la función `triple`, que recibe un entero y devuelve ese número multiplicado por 3.
+
+    **Entrada:** Una línea con un número entero entre -10000 y 10000. El `main` del código inicial ya lo lee y llama a `triple`.
+
+    **Salida:** Una línea con el triple del número. Con `0` sale `0`; con `-4` sale `-12`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    5
+    ```
+
+    Salida:
+    ```
+    15
+    ```
+  en: |
+    **Goal:** Write a program that completes the function `triple`, which takes a whole number and returns that number times 3.
+
+    **Input:** One line with a whole number between -10000 and 10000. The `main` in the starter code already reads it and calls `triple`.
+
+    **Output:** One line with three times the number. With `0` it prints `0`; with `-4` it prints `-12`.
+
+    **Example:**
+
+    Input:
+    ```
+    5
+    ```
+
+    Output:
+    ```
+    15
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  int triple(int n) {
+      // 1. Return n multiplied by 3
+      // Replace the line below
+      return 0;
+  }
+
+  int main() {
+      // 2. Already done: read a number and print triple of it
+      int n;
+      std::cin >> n;
+      std::cout << triple(n) << '\n';
+      return 0;
+  }
+pistas:
+  es:
+  - Solo tienes que cambiar la línea `return 0;` de dentro de `triple`.
+  - Dentro de la función, `n` ya contiene el número que se pasó en la llamada.
+  - Devuelve el resultado de una multiplicación por 3. No imprimas nada dentro de la función.
+  en:
+  - You only need to change the `return 0;` line inside `triple`.
+  - Inside the function, `n` already holds the number passed in the call.
+  - Return the result of a multiplication by 3. Don't print anything inside the function.
+casos:
+- entrada:
+  - '5'
+  salida_esperada: |
+    15
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '-4'
+  salida_esperada: |
+    -12
+- entrada:
+  - '10000'
+  salida_esperada: |
+    30000
+solucion: |
+  #include <iostream>
+
+  int triple(int n) {
+      return n * 3;
+  }
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::cout << triple(n) << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  int triple(int n) {
+      return n + 3;
+  }
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::cout << triple(n) << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  int triple(int n) {
+      return n * n * n;
+  }
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::cout << triple(n) << '\n';
+      return 0;
+  }

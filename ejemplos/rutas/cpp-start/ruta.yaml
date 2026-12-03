@@ -1,0 +1,309 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+version_esquema: 1
+id: cpp-start
+titulo:
+  es: C++ desde cero
+  en: C++ from Zero
+lenguaje: cpp
+fuente:
+  tipo: ejemplo
+descripcion:
+  es: Aprende C++ desde la primera línea, con programas de consola cortos, hasta
+    construir un proyecto pequeño con vectores, structs y mapas.
+  en: Learn C++ from the very first line, with short console programs, and work
+    up to a small project with vectors, structs and maps.
+unidades:
+- id: antes
+  orden: 0
+  titulo:
+    es: Antes de programar
+    en: Before you code
+  resumen:
+    es: Qué es un programa, qué hace el compilador, cómo leer un error y cómo
+      se usa Dojo.
+    en: What a program is, what the compiler does, how to read an error and how
+      to use Dojo.
+  temas:
+    es:
+    - programa
+    - compilador
+    - salida y entrada
+    - mensajes de error
+    - cómo usar Dojo
+    en:
+    - program
+    - compiler
+    - output and input
+    - error messages
+    - how to use Dojo
+  prerrequisitos: []
+- id: hola
+  orden: 1
+  titulo:
+    es: Tu primer programa
+    en: Your first program
+  resumen:
+    es: Escribe texto en la consola con std::cout y controla dónde acaba cada línea.
+    en: Write text to the console with std::cout and control where each line ends.
+  temas:
+    es:
+    - std::cout
+    - operador <<
+    - std::endl y '\n'
+    - comentarios
+    en:
+    - std::cout
+    - << operator
+    - std::endl and '\n'
+    - comments
+  prerrequisitos:
+  - antes
+- id: variables
+  orden: 2
+  titulo:
+    es: Variables y aritmética
+    en: Variables and arithmetic
+  resumen:
+    es: Guarda valores con su tipo, cámbialos y calcula con ellos, incluida la
+      división entera y el resto.
+    en: Store values with their type, change them and calculate with them,
+      including integer division and remainder.
+  temas:
+    es:
+    - int
+    - double
+    - char
+    - bool
+    - std::string
+    - asignación
+    - aritmética
+    - división entera y %
+    en:
+    - int
+    - double
+    - char
+    - bool
+    - std::string
+    - assignment
+    - arithmetic
+    - integer division and %
+  prerrequisitos:
+  - hola
+- id: entrada
+  orden: 3
+  titulo:
+    es: Leer datos
+    en: Reading input
+  resumen:
+    es: Lee números y líneas de texto con std::cin y std::getline, y convierte
+      texto en números.
+    en: Read numbers and lines of text with std::cin and std::getline, and turn
+      text into numbers.
+  temas:
+    es:
+    - std::cin
+    - std::getline
+    - std::stoi y std::stod
+    - conversiones
+    en:
+    - std::cin
+    - std::getline
+    - std::stoi and std::stod
+    - conversions
+  prerrequisitos:
+  - variables
+- id: decisiones
+  orden: 4
+  titulo:
+    es: Decisiones
+    en: Decisions
+  resumen:
+    es: Haz que el programa elija un camino con if, else if y else, y combina
+      condiciones.
+    en: Make the program choose a path with if, else if and else, and combine
+      conditions.
+  temas:
+    es:
+    - if, else if, else
+    - comparaciones
+    - '&&, || y !'
+    en:
+    - if, else if, else
+    - comparisons
+    - '&&, || and !'
+  prerrequisitos:
+  - entrada
+- id: bucles
+  orden: 5
+  titulo:
+    es: Bucles
+    en: Loops
+  resumen:
+    es: Repite instrucciones con while y for, y usa contadores y acumuladores.
+    en: Repeat instructions with while and for, and use counters and accumulators.
+  temas:
+    es:
+    - while
+    - for
+    - contadores
+    - acumuladores
+    en:
+    - while
+    - for
+    - counters
+    - accumulators
+  prerrequisitos:
+  - decisiones
+- id: funciones
+  orden: 6
+  titulo:
+    es: Funciones
+    en: Functions
+  resumen:
+    es: Pon nombre a un trozo de código, pásale datos y devuelve un resultado.
+    en: Give a piece of code a name, pass it data and return a result.
+  temas:
+    es:
+    - funciones
+    - parámetros
+    - return
+    - void
+    en:
+    - functions
+    - parameters
+    - return
+    - void
+  prerrequisitos:
+  - bucles
+- id: vectores
+  orden: 7
+  titulo:
+    es: Vectores
+    en: Vectors
+  resumen:
+    es: Guarda muchos valores en un std::vector, recórrelo y modifícalo.
+    en: Store many values in a std::vector, loop over it and change it.
+  temas:
+    es:
+    - std::vector
+    - push_back
+    - size
+    - índices
+    - for por rango
+    en:
+    - std::vector
+    - push_back
+    - size
+    - indices
+    - range-based for
+  prerrequisitos:
+  - funciones
+- id: strings
+  orden: 8
+  titulo:
+    es: Trabajar con texto
+    en: Working with text
+  resumen:
+    es: Recorre, corta, busca y compara textos con std::string.
+    en: Walk through, slice, search and compare text with std::string.
+  temas:
+    es:
+    - std::string
+    - caracteres
+    - substr
+    - find
+    - concatenación
+    en:
+    - std::string
+    - characters
+    - substr
+    - find
+    - concatenation
+  prerrequisitos:
+  - vectores
+- id: referencias
+  orden: 9
+  titulo:
+    es: Referencias
+    en: References
+  resumen:
+    es: Entiende la diferencia entre copiar un valor y referirse a él, y pasa
+      datos a funciones sin copiarlos.
+    en: Understand the difference between copying a value and referring to it,
+      and pass data to functions without copying it.
+  temas:
+    es:
+    - copia y referencia
+    - '&'
+    - const &
+    - parámetros por referencia
+    en:
+    - copy and reference
+    - '&'
+    - const &
+    - reference parameters
+  prerrequisitos:
+  - strings
+- id: structs
+  orden: 10
+  titulo:
+    es: Structs
+    en: Structs
+  resumen:
+    es: Agrupa varios datos relacionados en un tipo propio con struct.
+    en: Group several related values into your own type with struct.
+  temas:
+    es:
+    - struct
+    - campos
+    - vectores de structs
+    en:
+    - struct
+    - fields
+    - vectors of structs
+  prerrequisitos:
+  - referencias
+- id: mapas
+  orden: 11
+  titulo:
+    es: Mapas
+    en: Maps
+  resumen:
+    es: Asocia claves con valores en un std::map para contar y buscar rápido.
+    en: Pair keys with values in a std::map to count and look things up quickly.
+  temas:
+    es:
+    - std::map
+    - claves y valores
+    - contar con mapas
+    - count y find
+    en:
+    - std::map
+    - keys and values
+    - counting with maps
+    - count and find
+  prerrequisitos:
+  - structs
+- id: proyecto
+  orden: 12
+  titulo:
+    es: Proyecto final
+    en: Final project
+  resumen:
+    es: Junta todo lo aprendido en un programa completo que lee datos y produce
+      un informe.
+    en: Put everything together in a complete program that reads data and
+      produces a report.
+  temas:
+    es:
+    - diseño de un programa
+    - funciones, vectores, structs y mapas juntos
+    - informe de salida
+    en:
+    - program design
+    - functions, vectors, structs and maps together
+    - output report
+  prerrequisitos:
+  - mapas

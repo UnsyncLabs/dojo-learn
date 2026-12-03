@@ -1,0 +1,145 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-02-rectangle
+titulo:
+  es: Área y perímetro
+  en: Area and perimeter
+tema:
+  es: orden de las operaciones
+  en: order of operations
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que calcule el área y el perímetro de un rectángulo.
+
+    **Entrada:** La primera línea es un número entero: el ancho. La segunda es otro entero: el alto. Los dos van de 0 a 1000. El código inicial ya los lee.
+
+    **Salida:** Dos líneas: el área (ancho por alto) y el perímetro (dos veces la suma de ancho y alto). Si un lado es 0, el área es `0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    3
+    4
+    ```
+
+    Salida:
+    ```
+    12
+    14
+    ```
+  en: |
+    **Goal:** Write a program that calculates the area and the perimeter of a rectangle.
+
+    **Input:** The first line is a whole number: the width. The second is another whole number: the height. Both go from 0 to 1000. The starter code already reads them.
+
+    **Output:** Two lines: the area (width times height) and the perimeter (twice the sum of width and height). If one side is 0, the area is `0`.
+
+    **Example:**
+
+    Input:
+    ```
+    3
+    4
+    ```
+
+    Output:
+    ```
+    12
+    14
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  int main() {
+      int width;
+      int height;
+      // 1. Already done: read width and height
+      std::cin >> width;
+      std::cin >> height;
+      // 2. Calculate the area
+      // 3. Calculate the perimeter
+      // 4. Print area, then perimeter, one per line
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - Guarda cada resultado en su propia variable `int` antes de imprimirlo.
+  - El área es una sola multiplicación.
+  - '`*` va antes que `+`. Usa paréntesis para sumar primero ancho y alto.'
+  en:
+  - Store each result in its own `int` variable before printing it.
+  - The area is a single multiplication.
+  - '`*` goes before `+`. Use parentheses to add width and height first.'
+casos:
+- entrada:
+  - '3'
+  - '4'
+  salida_esperada: |
+    12
+    14
+- entrada:
+  - '0'
+  - '5'
+  salida_esperada: |
+    0
+    10
+- entrada:
+  - '1'
+  - '1'
+  salida_esperada: |
+    1
+    4
+- entrada:
+  - '1000'
+  - '7'
+  salida_esperada: |
+    7000
+    2014
+solucion: |
+  #include <iostream>
+
+  int main() {
+      int width;
+      int height;
+      std::cin >> width;
+      std::cin >> height;
+      int area = width * height;
+      int perimeter = 2 * (width + height);
+      std::cout << area << '\n';
+      std::cout << perimeter << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  int main() {
+      int width;
+      int height;
+      std::cin >> width;
+      std::cin >> height;
+      int area = width * height;
+      int perimeter = width + height * 2;
+      std::cout << area << '\n';
+      std::cout << perimeter << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  int main() {
+      int width;
+      int height;
+      std::cin >> width;
+      std::cin >> height;
+      int area = width * height;
+      int perimeter = width + height;
+      std::cout << area << '\n';
+      std::cout << perimeter << '\n';
+      return 0;
+  }

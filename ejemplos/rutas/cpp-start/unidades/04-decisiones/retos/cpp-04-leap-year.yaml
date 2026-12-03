@@ -1,0 +1,130 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-04-leap-year
+titulo:
+  es: Año bisiesto
+  en: Leap year
+tema:
+  es: combinar && y ||
+  en: combining && and ||
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que diga si un año es bisiesto.
+
+    **Entrada:** Una línea con un año, un número entero de 1 a 9999.
+
+    **Salida:** Una línea: `leap` si el año es bisiesto y `common` si no lo es. Un año es bisiesto si es divisible entre 4 pero no entre 100, o si es divisible entre 400. Por eso 2024 y 2000 son `leap`, y 1900 y 2023 son `common`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    2024
+    ```
+
+    Salida:
+    ```
+    leap
+    ```
+  en: |
+    **Goal:** Write a program that says whether a year is a leap year.
+
+    **Input:** One line with a year, a whole number from 1 to 9999.
+
+    **Output:** One line: `leap` if the year is a leap year and `common` if it is not. A year is a leap year if it is divisible by 4 but not by 100, or if it is divisible by 400. So 2024 and 2000 are `leap`, and 1900 and 2023 are `common`.
+
+    **Example:**
+
+    Input:
+    ```
+    2024
+    ```
+
+    Output:
+    ```
+    leap
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  int main() {
+      int year;
+      std::cin >> year;
+      // 1. Write the leap year rule as one condition
+      // 2. Print leap or common
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - '"Divisible entre 4" significa `year % 4 == 0`. "No divisible entre 100" usa `!=`.'
+  - 'La regla tiene dos partes unidas por "o": (divisible entre 4 y no entre 100) o (divisible entre 400).'
+  - Usa paréntesis para agrupar la parte con `&&` antes de unirla con `||`, y prueba con 1900 y 2000.
+  en:
+  - '"Divisible by 4" means `year % 4 == 0`. "Not divisible by 100" uses `!=`.'
+  - 'The rule has two parts joined by "or": (divisible by 4 and not by 100) or (divisible by 400).'
+  - Use parentheses to group the `&&` part before joining it with `||`, and test with 1900 and 2000.
+casos:
+- entrada:
+  - '2024'
+  salida_esperada: |
+    leap
+- entrada:
+  - '2023'
+  salida_esperada: |
+    common
+- entrada:
+  - '1900'
+  salida_esperada: |
+    common
+- entrada:
+  - '2000'
+  salida_esperada: |
+    leap
+- entrada:
+  - '4'
+  salida_esperada: |
+    leap
+solucion: |
+  #include <iostream>
+
+  int main() {
+      int year;
+      std::cin >> year;
+      if ((year % 4 == 0 && year % 100 != 0) || year % 400 == 0) {
+          std::cout << "leap" << '\n';
+      } else {
+          std::cout << "common" << '\n';
+      }
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  int main() {
+      int year;
+      std::cin >> year;
+      if (year % 4 == 0) {
+          std::cout << "leap" << '\n';
+      } else {
+          std::cout << "common" << '\n';
+      }
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  int main() {
+      int year;
+      std::cin >> year;
+      if (year % 4 == 0 && year % 100 != 0) {
+          std::cout << "leap" << '\n';
+      } else {
+          std::cout << "common" << '\n';
+      }
+      return 0;
+  }

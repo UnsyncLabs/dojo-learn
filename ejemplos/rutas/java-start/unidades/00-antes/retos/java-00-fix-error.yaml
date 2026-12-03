@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-00-fix-error
+titulo:
+  es: Arregla el error
+  en: Fix the error
+tema:
+  es: Leer un error de compilación
+  en: Reading a compile error
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que imprima dos líneas, `Ready` y `Go!`. El código inicial casi lo hace, pero le falta un solo carácter y no compila. Ejecútalo, lee el mensaje de error y arréglalo.
+
+    **Entrada:** No hay entrada.
+
+    **Salida:** Dos líneas:
+    1. `Ready`
+    2. `Go!`
+
+    **Ejemplo:**
+
+    ```
+    Ready
+    Go!
+    ```
+  en: |
+    **Goal:** Write a program that prints two lines, `Ready` and `Go!`. The starter code almost does it, but one single character is missing and it does not compile. Run it, read the error message and fix it.
+
+    **Input:** There is no input.
+
+    **Output:** Two lines:
+    1. `Ready`
+    2. `Go!`
+
+    **Example:**
+
+    ```
+    Ready
+    Go!
+    ```
+codigo_inicial: |
+  public class Main {
+      public static void main(String[] args) {
+          // 1. Run it and read the error: which line does it name?
+          // 2. Add the missing character on that line
+          System.out.println("Ready")
+          System.out.println("Go!");
+      }
+  }
+pistas:
+  es:
+  - El mensaje empieza con `Main.java:` y un número. Ese número es la línea del problema.
+  - El mensaje dice `';' expected`. Compara esa línea con la siguiente.
+  - El `^` señala justo después del paréntesis de cierre de la línea con el fallo.
+  en:
+  - The message starts with `Main.java:` and a number. That number is the line with the problem.
+  - The message says `';' expected`. Compare that line with the next one.
+  - The `^` points right after the closing parenthesis of the broken line.
+casos:
+- entrada: []
+  salida_esperada: |
+    Ready
+    Go!
+- entrada:
+  - Ready
+  salida_esperada: |
+    Ready
+    Go!
+- entrada:
+  - ''
+  - '1'
+  salida_esperada: |
+    Ready
+    Go!
+solucion: |
+  public class Main {
+      public static void main(String[] args) {
+          System.out.println("Ready");
+          System.out.println("Go!");
+      }
+  }
+trampas:
+- |
+  public class Main {
+      public static void main(String[] args) {
+          System.out.println("Go!");
+      }
+  }
+- |
+  public class Main {
+      public static void main(String[] args) {
+          System.out.println("Ready;");
+          System.out.println("Go!");
+      }
+  }

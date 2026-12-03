@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-00-change-text
+titulo:
+  es: Cambia el mensaje
+  en: Change the message
+tema:
+  es: Modificar un programa
+  en: Changing a program
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que imprima `Good night` en lugar de `Good morning`. El código inicial ya imprime `Good morning`: solo tienes que cambiar el texto.
+
+    **Entrada:** No hay entrada.
+
+    **Salida:** Una sola línea con el texto exacto `Good night`.
+
+    **Ejemplo:**
+
+    ```
+    Good night
+    ```
+  en: |
+    **Goal:** Write a program that prints `Good night` instead of `Good morning`. The starter code already prints `Good morning`: you only have to change the text.
+
+    **Input:** There is no input.
+
+    **Output:** A single line with the exact text `Good night`.
+
+    **Example:**
+
+    ```
+    Good night
+    ```
+codigo_inicial: |
+  public class Main {
+      public static void main(String[] args) {
+          // 1. Run this program once and look at what it prints
+          // 2. Change the text between the quotes
+          System.out.println("Good morning");
+      }
+  }
+pistas:
+  es:
+  - Solo cambia lo que hay entre las comillas; el resto se queda igual.
+  - La palabra nueva es `night` y va en minúsculas.
+  - Deja un único espacio entre `Good` y `night`.
+  en:
+  - Only change what is between the quotes; everything else stays the same.
+  - The new word is `night` and it is lowercase.
+  - Leave a single space between `Good` and `night`.
+casos:
+- entrada: []
+  salida_esperada: |
+    Good night
+- entrada:
+  - Good morning
+  salida_esperada: |
+    Good night
+- entrada:
+  - '0'
+  salida_esperada: |
+    Good night
+solucion: |
+  public class Main {
+      public static void main(String[] args) {
+          System.out.println("Good night");
+      }
+  }
+trampas:
+- |
+  public class Main {
+      public static void main(String[] args) {
+          System.out.println("Good morning");
+      }
+  }
+- |
+  public class Main {
+      public static void main(String[] args) {
+          System.out.println("Good Night");
+      }
+  }

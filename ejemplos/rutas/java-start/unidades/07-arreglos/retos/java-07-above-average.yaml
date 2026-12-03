@@ -1,0 +1,203 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-07-above-average
+titulo:
+  es: Por encima de la media
+  en: Above average
+tema:
+  es: Dos recorridos sobre el mismo arreglo
+  en: Two passes over the same array
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea varios números enteros e imprima los que están por encima de la media.
+
+    **Entrada:** La primera línea es un número entero N (1 o más). Luego hay N líneas, cada una con un número entero.
+
+    **Salida:** Los números que son estrictamente mayores que la media (la suma dividida entre N), uno por línea y en el mismo orden en que llegaron. Un número igual a la media no cuenta. Si ninguno es mayor que la media (por ejemplo, si todos son iguales), imprime la palabra `none`.
+
+    La media puede tener decimales: con 1 y 2 la media es 1.5, así que solo se imprime 2.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    4
+    10
+    40
+    20
+    30
+    ```
+
+    El programa imprime:
+
+    ```
+    40
+    30
+    ```
+  en: |
+    **Goal:** Write a program that reads several whole numbers and prints the ones above the average.
+
+    **Input:** The first line is a whole number N (1 or more). Then there are N lines, each with a whole number.
+
+    **Output:** The numbers that are strictly greater than the average (the sum divided by N), one per line and in the same order they arrived. A number equal to the average doesn't count. If none is greater than the average (for example, if they are all equal), print the word `none`.
+
+    The average may have decimals: with 1 and 2 the average is 1.5, so only 2 is printed.
+
+    **Example:**
+
+    Input:
+
+    ```
+    4
+    10
+    40
+    20
+    30
+    ```
+
+    The program prints:
+
+    ```
+    40
+    30
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read N and fill an array with N numbers
+          // 2. First pass: add up all the numbers
+          // 3. Work out the average as a double
+          // 4. Second pass: print the numbers greater than the average
+          // 5. If you printed none, print none
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - Necesitas dos recorridos. En el primero sumas; en el segundo ya conoces la media y puedes comparar.
+  - 'Calcula la media como `double`: `(double) sum / n`. Si divides dos `int`, pierdes los decimales.'
+  - Usa un contador de números impresos. Si al final sigue en 0, imprime `none`. Y fíjate en que es mayor estricto, `>`, no `>=`.
+  en:
+  - You need two passes. In the first you add up; in the second you already know the average and can compare.
+  - 'Work out the average as a `double`: `(double) sum / n`. If you divide two `int`s, you lose the decimals.'
+  - Keep a counter of printed numbers. If it is still 0 at the end, print `none`. And note it is strictly greater, `>`, not `>=`.
+casos:
+- entrada:
+  - '4'
+  - '10'
+  - '40'
+  - '20'
+  - '30'
+  salida_esperada: |
+    40
+    30
+- entrada:
+  - '3'
+  - '5'
+  - '5'
+  - '5'
+  salida_esperada: |
+    none
+- entrada:
+  - '3'
+  - '1'
+  - '2'
+  - '3'
+  salida_esperada: |
+    3
+- entrada:
+  - '2'
+  - '-2'
+  - '-1'
+  salida_esperada: |
+    -1
+- entrada:
+  - '1'
+  - '8'
+  salida_esperada: |
+    none
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int n = in.nextInt();
+          int[] nums = new int[n];
+          int sum = 0;
+          for (int i = 0; i < n; i++) {
+              nums[i] = in.nextInt();
+              sum = sum + nums[i];
+          }
+          double average = (double) sum / n;
+          int printed = 0;
+          for (int x : nums) {
+              if (x > average) {
+                  System.out.println(x);
+                  printed++;
+              }
+          }
+          if (printed == 0) {
+              System.out.println("none");
+          }
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int n = in.nextInt();
+          int[] nums = new int[n];
+          int sum = 0;
+          for (int i = 0; i < n; i++) {
+              nums[i] = in.nextInt();
+              sum = sum + nums[i];
+          }
+          double average = (double) sum / n;
+          int printed = 0;
+          for (int x : nums) {
+              if (x >= average) {
+                  System.out.println(x);
+                  printed++;
+              }
+          }
+          if (printed == 0) {
+              System.out.println("none");
+          }
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int n = in.nextInt();
+          int[] nums = new int[n];
+          int sum = 0;
+          for (int i = 0; i < n; i++) {
+              nums[i] = in.nextInt();
+              sum = sum + nums[i];
+          }
+          int average = sum / n;
+          int printed = 0;
+          for (int x : nums) {
+              if (x > average) {
+                  System.out.println(x);
+                  printed++;
+              }
+          }
+          if (printed == 0) {
+              System.out.println("none");
+          }
+      }
+  }

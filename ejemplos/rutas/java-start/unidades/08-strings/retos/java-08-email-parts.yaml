@@ -1,0 +1,156 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-08-email-parts
+titulo:
+  es: Partes de un correo
+  en: Parts of an email
+tema:
+  es: indexOf y substring
+  en: indexOf and substring
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que separe una dirección de correo en usuario y dominio.
+
+    **Entrada:** La primera línea es un texto sin espacios: la dirección de correo. Tiene como mucho un `@`.
+
+    **Salida:**
+    - Si el texto es válido, dos líneas: primero el usuario (todo lo que hay antes del `@`) y después el dominio (todo lo que hay después del `@`). El `@` no se imprime.
+    - Si no es válido, una sola línea con la palabra `invalid`.
+
+    Un texto no es válido si no tiene `@`, si el `@` es el primer carácter (usuario vacío) o si el `@` es el último (dominio vacío). Por ejemplo, `@mail.com` y `bob@` imprimen `invalid`. Con `a@b` imprime `a` y `b`.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    ana@mail.com
+    ```
+
+    El programa imprime:
+
+    ```
+    ana
+    mail.com
+    ```
+  en: |
+    **Goal:** Write a program that splits an email address into user and domain.
+
+    **Input:** The first line is a text without spaces: the email address. It has at most one `@`.
+
+    **Output:**
+    - If the text is valid, two lines: first the user (everything before the `@`) and then the domain (everything after the `@`). The `@` is not printed.
+    - If it is not valid, a single line with the word `invalid`.
+
+    A text is not valid if it has no `@`, if the `@` is the first character (empty user) or if the `@` is the last one (empty domain). For example, `@mail.com` and `bob@` print `invalid`. With `a@b` it prints `a` and `b`.
+
+    **Example:**
+
+    Input:
+
+    ```
+    ana@mail.com
+    ```
+
+    The program prints:
+
+    ```
+    ana
+    mail.com
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read the address
+          // 2. Find the position of '@' with indexOf
+          // 3. If there is no '@', or it is the first or the last character, print invalid
+          // 4. Otherwise print the part before it and the part after it
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - '`indexOf(''@'')` devuelve `-1` si no hay `@`, `0` si está al principio y `length() - 1` si está al final. Esos tres casos son `invalid`.'
+  - El usuario es `substring(0, at)`. El límite final no se incluye, así que el `@` queda fuera.
+  - El dominio empieza justo después del `@`, en `at + 1`. Si usas `substring(at)`, el `@` se cuela en la salida.
+  en:
+  - '`indexOf(''@'')` returns `-1` if there is no `@`, `0` if it is at the start and `length() - 1` if it is at the end. Those three cases are `invalid`.'
+  - The user is `substring(0, at)`. The end limit is not included, so the `@` stays out.
+  - The domain starts right after the `@`, at `at + 1`. If you use `substring(at)`, the `@` sneaks into the output.
+casos:
+- entrada:
+  - ana@mail.com
+  salida_esperada: |
+    ana
+    mail.com
+- entrada:
+  - nomail
+  salida_esperada: |
+    invalid
+- entrada:
+  - '@mail.com'
+  salida_esperada: |
+    invalid
+- entrada:
+  - bob@
+  salida_esperada: |
+    invalid
+- entrada:
+  - a@b
+  salida_esperada: |
+    a
+    b
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          String email = in.next();
+          int at = email.indexOf('@');
+          if (at <= 0 || at == email.length() - 1) {
+              System.out.println("invalid");
+          } else {
+              System.out.println(email.substring(0, at));
+              System.out.println(email.substring(at + 1));
+          }
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          String email = in.next();
+          int at = email.indexOf('@');
+          if (at == -1) {
+              System.out.println("invalid");
+          } else {
+              System.out.println(email.substring(0, at));
+              System.out.println(email.substring(at + 1));
+          }
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          String email = in.next();
+          int at = email.indexOf('@');
+          if (at <= 0 || at == email.length() - 1) {
+              System.out.println("invalid");
+          } else {
+              System.out.println(email.substring(0, at));
+              System.out.println(email.substring(at));
+          }
+      }
+  }

@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-00-first-line
+titulo:
+  es: Tu primera línea
+  en: Your first line
+tema:
+  es: Imprimir texto
+  en: Printing text
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que imprima un saludo.
+
+    **Entrada:** No hay entrada.
+
+    **Salida:** Una sola línea con el texto exacto `Hello, Dojo!` (con la coma, el espacio y el signo de exclamación).
+
+    **Ejemplo:**
+
+    ```
+    Hello, Dojo!
+    ```
+  en: |
+    **Goal:** Write a program that prints a greeting.
+
+    **Input:** There is no input.
+
+    **Output:** A single line with the exact text `Hello, Dojo!` (with the comma, the space and the exclamation mark).
+
+    **Example:**
+
+    ```
+    Hello, Dojo!
+    ```
+codigo_inicial: |
+  public class Main {
+      public static void main(String[] args) {
+          // 1. Print the text Hello, Dojo! inside System.out.println("...");
+          // Write your code below
+
+      }
+  }
+pistas:
+  es:
+  - La instrucción que escribe una línea es `System.out.println(...);`.
+  - El texto va entre comillas dobles dentro de los paréntesis.
+  - Compara tu salida letra por letra con el ejemplo, incluidas la coma y la H mayúscula.
+  en:
+  - The instruction that writes a line is `System.out.println(...);`.
+  - The text goes between double quotes inside the parentheses.
+  - Compare your output letter by letter with the example, including the comma and the capital H.
+casos:
+- entrada: []
+  salida_esperada: |
+    Hello, Dojo!
+- entrada:
+  - '5'
+  salida_esperada: |
+    Hello, Dojo!
+- entrada:
+  - ''
+  salida_esperada: |
+    Hello, Dojo!
+solucion: |
+  public class Main {
+      public static void main(String[] args) {
+          System.out.println("Hello, Dojo!");
+      }
+  }
+trampas:
+- |
+  public class Main {
+      public static void main(String[] args) {
+          System.out.println("Hello Dojo!");
+      }
+  }
+- |
+  public class Main {
+      public static void main(String[] args) {
+          System.out.println("hello, dojo!");
+      }
+  }

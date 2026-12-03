@@ -1,0 +1,211 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-11-group-by-city
+titulo:
+  es: 'Agrupar por ciudad'
+  en: 'Group by city'
+tema:
+  es: 'Un mapa de listas'
+  en: 'A map of lists'
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que agrupe personas por la ciudad en la que viven.
+
+    **Entrada:** La primera línea es un número entero N (1 o más). Luego hay N líneas, cada una con un nombre y una ciudad separados por un espacio, por ejemplo `Ana Lima`. Ninguno tiene espacios dentro.
+
+    **Salida:** Una línea por ciudad, con las ciudades en orden alfabético. Cada línea tiene la ciudad, dos puntos, un espacio y los nombres de quienes viven allí, en el orden en que llegaron, separados por una coma y un espacio. No hay coma después del último nombre.
+
+    Con una sola persona, `Eva Oslo`, imprime `Oslo: Eva`. Si todos viven en `Rome`, como `Leo`, `Mia` y `Ana`, imprime `Rome: Leo, Mia, Ana`.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    4
+    Ana Lima
+    Leo Cusco
+    Mia Lima
+    Sam Cusco
+    ```
+
+    El programa imprime:
+
+    ```
+    Cusco: Leo, Sam
+    Lima: Ana, Mia
+    ```
+  en: |
+    **Goal:** Write a program that groups people by the city they live in.
+
+    **Input:** The first line is a whole number N (1 or more). Then there are N lines, each with a name and a city separated by a space, for example `Ana Lima`. Neither has spaces inside.
+
+    **Output:** One line per city, with the cities in alphabetical order. Each line has the city, a colon, a space and the names of the people who live there, in the order they arrived, separated by a comma and a space. There is no comma after the last name.
+
+    With a single person, `Eva Oslo`, it prints `Oslo: Eva`. If everyone lives in `Rome`, like `Leo`, `Mia` and `Ana`, it prints `Rome: Leo, Mia, Ana`.
+
+    **Example:**
+
+    Input:
+
+    ```
+    4
+    Ana Lima
+    Leo Cusco
+    Mia Lima
+    Sam Cusco
+    ```
+
+    The program prints:
+
+    ```
+    Cusco: Leo, Sam
+    Lima: Ana, Mia
+    ```
+codigo_inicial: |
+  import java.util.ArrayList;
+  import java.util.Scanner;
+  import java.util.TreeMap;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          TreeMap<String, ArrayList<String>> byCity = new TreeMap<>();
+          // 1. Read N, then each name and city
+          // 2. If the city is new, put an empty list for it
+          // 3. Add the name to that city's list
+          // 4. Walk the cities and print each line, with ", " only between names
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - 'El valor de cada ciudad es una lista de nombres: `TreeMap<String, ArrayList<String>>`.'
+  - 'Crea la lista solo la primera vez que ves una ciudad (`if (!byCity.containsKey(city))`). Si la creas siempre, borras los nombres anteriores.'
+  - 'Para no dejar una coma al final, añade `", "` antes de cada nombre menos el primero (cuando `i > 0`).'
+  en:
+  - 'The value for each city is a list of names: `TreeMap<String, ArrayList<String>>`.'
+  - 'Create the list only the first time you see a city (`if (!byCity.containsKey(city))`). If you always create it, you wipe the earlier names.'
+  - 'To avoid a comma at the end, add `", "` before every name except the first (when `i > 0`).'
+casos:
+- entrada:
+  - '4'
+  - 'Ana Lima'
+  - 'Leo Cusco'
+  - 'Mia Lima'
+  - 'Sam Cusco'
+  salida_esperada: |
+    Cusco: Leo, Sam
+    Lima: Ana, Mia
+- entrada:
+  - '1'
+  - 'Eva Oslo'
+  salida_esperada: |
+    Oslo: Eva
+- entrada:
+  - '3'
+  - 'Leo Rome'
+  - 'Mia Rome'
+  - 'Ana Rome'
+  salida_esperada: |
+    Rome: Leo, Mia, Ana
+- entrada:
+  - '3'
+  - 'Sam Rome'
+  - 'Eva Lima'
+  - 'Ana Oslo'
+  salida_esperada: |
+    Lima: Eva
+    Oslo: Ana
+    Rome: Sam
+solucion: |
+  import java.util.ArrayList;
+  import java.util.Scanner;
+  import java.util.TreeMap;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          TreeMap<String, ArrayList<String>> byCity = new TreeMap<>();
+          int n = in.nextInt();
+          for (int i = 0; i < n; i++) {
+              String name = in.next();
+              String city = in.next();
+              if (!byCity.containsKey(city)) {
+                  byCity.put(city, new ArrayList<>());
+              }
+              byCity.get(city).add(name);
+          }
+          for (String city : byCity.keySet()) {
+              ArrayList<String> names = byCity.get(city);
+              String line = city + ": ";
+              for (int i = 0; i < names.size(); i++) {
+                  if (i > 0) {
+                      line = line + ", ";
+                  }
+                  line = line + names.get(i);
+              }
+              System.out.println(line);
+          }
+      }
+  }
+trampas:
+- |
+  import java.util.ArrayList;
+  import java.util.Scanner;
+  import java.util.TreeMap;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          TreeMap<String, ArrayList<String>> byCity = new TreeMap<>();
+          int n = in.nextInt();
+          for (int i = 0; i < n; i++) {
+              String name = in.next();
+              String city = in.next();
+              byCity.put(city, new ArrayList<>());
+              byCity.get(city).add(name);
+          }
+          for (String city : byCity.keySet()) {
+              ArrayList<String> names = byCity.get(city);
+              String line = city + ": ";
+              for (int i = 0; i < names.size(); i++) {
+                  if (i > 0) {
+                      line = line + ", ";
+                  }
+                  line = line + names.get(i);
+              }
+              System.out.println(line);
+          }
+      }
+  }
+- |
+  import java.util.ArrayList;
+  import java.util.Scanner;
+  import java.util.TreeMap;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          TreeMap<String, ArrayList<String>> byCity = new TreeMap<>();
+          int n = in.nextInt();
+          for (int i = 0; i < n; i++) {
+              String name = in.next();
+              String city = in.next();
+              if (!byCity.containsKey(city)) {
+                  byCity.put(city, new ArrayList<>());
+              }
+              byCity.get(city).add(name);
+          }
+          for (String city : byCity.keySet()) {
+              ArrayList<String> names = byCity.get(city);
+              String line = city + ": ";
+              for (int i = 0; i < names.size(); i++) {
+                  line = line + names.get(i) + ", ";
+              }
+              System.out.println(line);
+          }
+      }
+  }

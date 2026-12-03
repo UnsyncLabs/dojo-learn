@@ -1,0 +1,139 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-02-hours-minutes
+titulo:
+  es: Horas y minutos
+  en: Hours and minutes
+tema:
+  es: División entera y resto
+  en: Integer division and remainder
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que convierta una cantidad de minutos en horas completas y minutos sobrantes.
+
+    **Entrada:** La primera línea es un número entero: los minutos (0 o más).
+
+    **Salida:** Dos líneas:
+    1. Las horas completas.
+    2. Los minutos que sobran (de 0 a 59).
+
+    Si los minutos son 0, imprime 0 en las dos líneas. Por ejemplo, 60 minutos son 1 hora y 0 minutos.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    135
+    ```
+
+    El programa imprime:
+
+    ```
+    2
+    15
+    ```
+  en: |
+    **Goal:** Write a program that turns a number of minutes into full hours and leftover minutes.
+
+    **Input:** The first line is a whole number: the minutes (0 or more).
+
+    **Output:** Two lines:
+    1. The full hours.
+    2. The leftover minutes (from 0 to 59).
+
+    If the minutes are 0, print 0 on both lines. For example, 60 minutes are 1 hour and 0 minutes.
+
+    **Example:**
+
+    Input:
+
+    ```
+    135
+    ```
+
+    The program prints:
+
+    ```
+    2
+    15
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read the input (already done for you)
+          int minutes = in.nextInt();
+          // 2. Print the full hours
+          // 3. Print the leftover minutes
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - Una hora tiene 60 minutos.
+  - Al dividir dos `int`, Java corta los decimales. Eso te da las horas completas.
+  - El operador `%` te da lo que sobra de esa división.
+  en:
+  - One hour has 60 minutes.
+  - When you divide two `int` values, Java cuts off the decimals. That gives you the full hours.
+  - The `%` operator gives you what is left over from that division.
+casos:
+- entrada:
+  - '135'
+  salida_esperada: |
+    2
+    15
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - '59'
+  salida_esperada: |
+    0
+    59
+- entrada:
+  - '60'
+  salida_esperada: |
+    1
+    0
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int minutes = in.nextInt();
+          System.out.println(minutes / 60);
+          System.out.println(minutes % 60);
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int minutes = in.nextInt();
+          System.out.println(minutes / 60.0);
+          System.out.println(minutes % 60);
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int minutes = in.nextInt();
+          System.out.println(minutes % 60);
+          System.out.println(minutes / 60);
+      }
+  }

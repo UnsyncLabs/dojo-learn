@@ -1,0 +1,166 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-05-largest
+titulo:
+  es: El mayor hasta el cero
+  en: Largest until zero
+tema:
+  es: centinela y máximo
+  en: sentinel and maximum
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea números hasta encontrar un 0 y diga cuál es el mayor.
+
+    **Entrada:** Varias líneas, cada una con un número entero distinto de 0 (pueden ser negativos). La última línea siempre es `0`, que marca el final y no forma parte de los datos.
+
+    **Salida:** Una línea con el mayor número leído antes del 0. Si el primer número ya es `0`, no hay datos: imprime `empty`. Si todos son negativos, el mayor es negativo (por ejemplo, con `-7`, `-2`, `-9` sale `-2`).
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    4
+    17
+    9
+    0
+    ```
+
+    Salida:
+    ```
+    17
+    ```
+  en: |
+    **Goal:** Write a program that reads numbers until it finds a 0 and says which one is the largest.
+
+    **Input:** Several lines, each with a whole number other than 0 (they may be negative). The last line is always `0`, which marks the end and is not part of the data.
+
+    **Output:** One line with the largest number read before the 0. If the first number is already `0`, there is no data: print `empty`. If they are all negative, the largest is negative (for example, with `-7`, `-2`, `-9` the answer is `-2`).
+
+    **Example:**
+
+    Input:
+    ```
+    4
+    17
+    9
+    0
+    ```
+
+    Output:
+    ```
+    17
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  int main() {
+      int value;
+      std::cin >> value;
+      // 1. If the first value is 0, print empty and stop
+      // 2. Keep the largest value seen so far, starting with the first one
+      // 3. While value is not 0: update the largest, then read the next value
+      // 4. Print the largest
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - 'Es un bucle con centinela: lee antes del `while` y vuelve a leer al final de cada vuelta.'
+  - Si el mayor empieza en 0, una lista de negativos nunca lo supera. Empieza con el primer valor leído.
+  - Antes del bucle, comprueba si el primer valor es 0 para imprimir `empty`. `return 0;` termina `main` ahí mismo.
+  en:
+  - 'It is a sentinel loop: read before the `while` and read again at the end of each pass.'
+  - If the largest starts at 0, a list of negatives never beats it. Start with the first value read.
+  - Before the loop, check whether the first value is 0 to print `empty`. `return 0;` ends `main` right there.
+casos:
+- entrada:
+  - '4'
+  - '17'
+  - '9'
+  - '0'
+  salida_esperada: |
+    17
+- entrada:
+  - '0'
+  salida_esperada: |
+    empty
+- entrada:
+  - '-7'
+  - '-2'
+  - '-9'
+  - '0'
+  salida_esperada: |
+    -2
+- entrada:
+  - '5'
+  - '0'
+  salida_esperada: |
+    5
+- entrada:
+  - '3'
+  - '3'
+  - '8'
+  - '8'
+  - '0'
+  salida_esperada: |
+    8
+solucion: |
+  #include <iostream>
+
+  int main() {
+      int value;
+      std::cin >> value;
+      if (value == 0) {
+          std::cout << "empty" << '\n';
+          return 0;
+      }
+      int largest = value;
+      while (value != 0) {
+          if (value > largest) {
+              largest = value;
+          }
+          std::cin >> value;
+      }
+      std::cout << largest << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  int main() {
+      int value;
+      std::cin >> value;
+      if (value == 0) {
+          std::cout << "empty" << '\n';
+          return 0;
+      }
+      int largest = 0;
+      while (value != 0) {
+          if (value > largest) {
+              largest = value;
+          }
+          std::cin >> value;
+      }
+      std::cout << largest << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  int main() {
+      int value;
+      std::cin >> value;
+      int largest = value;
+      while (value != 0) {
+          if (value > largest) {
+              largest = value;
+          }
+          std::cin >> value;
+      }
+      std::cout << largest << '\n';
+      return 0;
+  }

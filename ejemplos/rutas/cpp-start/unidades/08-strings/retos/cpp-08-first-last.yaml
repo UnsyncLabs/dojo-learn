@@ -1,0 +1,137 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-08-first-last
+titulo:
+  es: Primera y última
+  en: First and last
+tema:
+  es: índices y size
+  en: indices and size
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea una palabra y muestre su primera letra, su última letra y cuántas letras tiene.
+
+    **Entrada:** Una línea con una palabra sin espacios, de 1 a 30 caracteres.
+
+    **Salida:** Tres líneas: la primera letra, la última letra y la cantidad de caracteres. Si la palabra tiene una sola letra, esa letra es a la vez la primera y la última.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    dojo
+    ```
+
+    Salida:
+    ```
+    d
+    o
+    4
+    ```
+  en: |
+    **Goal:** Write a program that reads a word and shows its first letter, its last letter and how many letters it has.
+
+    **Input:** One line with a word without spaces, from 1 to 30 characters.
+
+    **Output:** Three lines: the first letter, the last letter and the number of characters. If the word has a single letter, that letter is both the first and the last.
+
+    **Example:**
+
+    Input:
+    ```
+    dojo
+    ```
+
+    Output:
+    ```
+    d
+    o
+    4
+    ```
+codigo_inicial: |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      std::string word;
+      std::cin >> word;
+      // 1. Print the first character (index 0)
+      // 2. Print the last character
+      // 3. Print how many characters the word has
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - Los índices empiezan en 0, así que la primera letra es `word[0]`.
+  - '`word.size()` es la cantidad de caracteres. El último índice es uno menos.'
+  - 'Prueba mentalmente con `a`: tamaño 1, último índice 0.'
+  en:
+  - Indices start at 0, so the first letter is `word[0]`.
+  - '`word.size()` is the number of characters. The last index is one less.'
+  - 'Try it in your head with `a`: size 1, last index 0.'
+casos:
+- entrada:
+  - dojo
+  salida_esperada: |
+    d
+    o
+    4
+- entrada:
+  - a
+  salida_esperada: |
+    a
+    a
+    1
+- entrada:
+  - Compiler
+  salida_esperada: |
+    C
+    r
+    8
+- entrada:
+  - x9
+  salida_esperada: |
+    x
+    9
+    2
+solucion: |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      std::string word;
+      std::cin >> word;
+      std::cout << word[0] << '\n';
+      std::cout << word[word.size() - 1] << '\n';
+      std::cout << word.size() << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      std::string word;
+      std::cin >> word;
+      std::cout << word[1] << '\n';
+      std::cout << word[word.size() - 1] << '\n';
+      std::cout << word.size() << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      std::string word;
+      std::cin >> word;
+      std::cout << word[0] << '\n';
+      std::cout << word[word.size() - 1] << '\n';
+      std::cout << word.size() - 1 << '\n';
+      return 0;
+  }

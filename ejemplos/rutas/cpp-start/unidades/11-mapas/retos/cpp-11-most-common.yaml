@@ -1,0 +1,200 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-11-most-common
+titulo:
+  es: La más repetida
+  en: The most common
+tema:
+  es: buscar el máximo en un mapa
+  en: finding the maximum in a map
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que encuentre la palabra que más se repite en una lista.
+
+    **Entrada:** La primera línea es cuántas palabras vienen, de 1 a 30. Después llega una palabra por línea, en minúsculas y sin espacios.
+
+    **Salida:** Una línea con la palabra más repetida, un espacio y cuántas veces aparece. Si varias empatan, imprime la primera en orden alfabético: con `b`, `a`, `b`, `a` sale `a 2`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    5
+    pear
+    apple
+    pear
+    fig
+    pear
+    ```
+
+    Salida:
+    ```
+    pear 3
+    ```
+  en: |
+    **Goal:** Write a program that finds the word that repeats the most in a list.
+
+    **Input:** The first line is how many words follow, from 1 to 30. Then one word arrives per line, in lowercase and without spaces.
+
+    **Output:** One line with the most repeated word, a space and how many times it appears. If several tie, print the first one in alphabetical order: with `b`, `a`, `b`, `a` it prints `a 2`.
+
+    **Example:**
+
+    Input:
+    ```
+    5
+    pear
+    apple
+    pear
+    fig
+    pear
+    ```
+
+    Output:
+    ```
+    pear 3
+    ```
+codigo_inicial: |
+  #include <iostream>
+  #include <map>
+  #include <string>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::map<std::string, int> counts;
+      // 1. Read n words and count them in the map
+      // 2. Loop over the map keeping the word with the highest count
+      // 3. Print that word and its count
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - Primero cuenta todas las palabras; luego, en otro bucle, busca la de más apariciones.
+  - 'Guarda dos variables: la mejor palabra hasta ahora y su número. Empieza el número en 0.'
+  - El mapa ya se recorre en orden alfabético. Si solo cambias de mejor palabra cuando el número es estrictamente mayor (`>`), en un empate se queda la primera alfabéticamente.
+  en:
+  - First count all the words; then, in another loop, look for the one with the most appearances.
+  - 'Keep two variables: the best word so far and its count. Start the count at 0.'
+  - The map is already visited in alphabetical order. If you only change the best word when the count is strictly greater (`>`), in a tie the alphabetically first one stays.
+casos:
+- entrada:
+  - '5'
+  - pear
+  - apple
+  - pear
+  - fig
+  - pear
+  salida_esperada: |
+    pear 3
+- entrada:
+  - '4'
+  - b
+  - a
+  - b
+  - a
+  salida_esperada: |
+    a 2
+- entrada:
+  - '1'
+  - solo
+  salida_esperada: |
+    solo 1
+- entrada:
+  - '5'
+  - zeta
+  - beta
+  - zeta
+  - alfa
+  - beta
+  salida_esperada: |
+    beta 2
+solucion: |
+  #include <iostream>
+  #include <map>
+  #include <string>
+  #include <vector>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<std::string> words;
+      std::map<std::string, int> counts;
+      for (int i = 0; i < n; i++) {
+          std::string word;
+          std::cin >> word;
+          words.push_back(word);
+          counts[word]++;
+      }
+      std::string best = "";
+      int bestCount = 0;
+      for (const auto& entry : counts) {
+          if (entry.second > bestCount) {
+              best = entry.first;
+              bestCount = entry.second;
+          }
+      }
+      std::cout << best << " " << bestCount << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+  #include <map>
+  #include <string>
+  #include <vector>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<std::string> words;
+      std::map<std::string, int> counts;
+      for (int i = 0; i < n; i++) {
+          std::string word;
+          std::cin >> word;
+          words.push_back(word);
+          counts[word]++;
+      }
+      std::string best = "";
+      int bestCount = 0;
+      for (const auto& entry : counts) {
+          if (entry.second >= bestCount) {
+              best = entry.first;
+              bestCount = entry.second;
+          }
+      }
+      std::cout << best << " " << bestCount << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+  #include <map>
+  #include <string>
+  #include <vector>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<std::string> words;
+      std::map<std::string, int> counts;
+      for (int i = 0; i < n; i++) {
+          std::string word;
+          std::cin >> word;
+          words.push_back(word);
+          counts[word]++;
+      }
+      std::string best = "";
+      int bestCount = 0;
+      for (const std::string& word : words) {
+          if (counts[word] > bestCount) {
+              best = word;
+              bestCount = counts[word];
+          }
+      }
+      std::cout << best << " " << bestCount << '\n';
+      return 0;
+  }

@@ -1,0 +1,120 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-01-menu
+titulo:
+  es: Menú con hueco
+  en: Menu with a gap
+tema:
+  es: líneas vacías
+  en: empty lines
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que imprima un menú con una línea vacía debajo del título.
+
+    **Entrada:** No hay entrada. Si llega alguna línea, ignórala.
+
+    **Salida:** Cuatro líneas: `MENU` en mayúsculas, una línea vacía, `1. Start` y `2. Exit`. La línea vacía no lleva ningún carácter.
+
+    **Ejemplo:**
+
+    Entrada: (vacía)
+
+    Salida:
+    ```
+    MENU
+
+    1. Start
+    2. Exit
+    ```
+  en: |
+    **Goal:** Write a program that prints a menu with an empty line under the title.
+
+    **Input:** There is no input. If any line arrives, ignore it.
+
+    **Output:** Four lines: `MENU` in capitals, an empty line, `1. Start` and `2. Exit`. The empty line has no characters at all.
+
+    **Example:**
+
+    Input: (empty)
+
+    Output:
+    ```
+    MENU
+
+    1. Start
+    2. Exit
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  int main() {
+      // 1. Print the title
+      // 2. Print an empty line
+      // 3. Print the two options
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - Una línea vacía es solo un salto de línea, sin texto delante.
+  - 'Después de `MENU` necesitas dos saltos seguidos: uno termina el título y otro forma la línea vacía.'
+  - Revisa el punto y el espacio después de cada número de opción.
+  en:
+  - An empty line is just a newline, with no text before it.
+  - 'After `MENU` you need two newlines in a row: one ends the title and one makes the empty line.'
+  - Check the dot and the space after each option number.
+casos:
+- entrada: []
+  salida_esperada: |
+    MENU
+
+    1. Start
+    2. Exit
+- entrada:
+  - '5'
+  salida_esperada: |
+    MENU
+
+    1. Start
+    2. Exit
+- entrada:
+  - ''
+  - Ana
+  salida_esperada: |
+    MENU
+
+    1. Start
+    2. Exit
+solucion: |
+  #include <iostream>
+
+  int main() {
+      std::cout << "MENU" << '\n';
+      std::cout << '\n';
+      std::cout << "1. Start" << '\n';
+      std::cout << "2. Exit" << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  int main() {
+      std::cout << "MENU" << '\n';
+      std::cout << "1. Start" << '\n';
+      std::cout << "2. Exit" << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  int main() {
+      std::cout << "MENU" << '\n';
+      std::cout << "1. Start" << '\n';
+      std::cout << '\n';
+      std::cout << "2. Exit" << '\n';
+      return 0;
+  }

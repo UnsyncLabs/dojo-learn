@@ -1,0 +1,138 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-03-twice
+titulo:
+  es: El número repetido
+  en: The repeated number
+tema:
+  es: std::to_string y std::stoi
+  en: std::to_string and std::stoi
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que escriba un número dos veces seguidas y luego use ese resultado como número.
+
+    **Entrada:** Una línea con un número entero de 0 a 9999.
+
+    **Salida:** Dos líneas. La primera es el número escrito dos veces pegado, como texto: con `21` sale `2121`, con `7` sale `77`. La segunda es ese resultado convertido en número más 1: `2122`, `78`. Si llega `0`, la primera línea es `00` y la segunda `1`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    21
+    ```
+
+    Salida:
+    ```
+    2121
+    2122
+    ```
+  en: |
+    **Goal:** Write a program that writes a number twice in a row and then uses that result as a number.
+
+    **Input:** One line with a whole number from 0 to 9999.
+
+    **Output:** Two lines. The first is the number written twice side by side, as text: `21` gives `2121`, `7` gives `77`. The second is that result turned into a number plus 1: `2122`, `78`. If `0` arrives, the first line is `00` and the second is `1`.
+
+    **Example:**
+
+    Input:
+    ```
+    21
+    ```
+
+    Output:
+    ```
+    2121
+    2122
+    ```
+codigo_inicial: |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      int number;
+      std::cin >> number;
+      // 1. Turn number into text with std::to_string
+      // 2. Join the text with itself and print it
+      // 3. Turn the joined text back into a number, add 1 and print it
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - Con texto, `+` pega; con números, `+` suma. Necesitas las dos cosas en momentos distintos.
+  - Pasa el número a `std::string` con `std::to_string` y concatena esa cadena consigo misma.
+  - Para la segunda línea convierte la cadena pegada con `std::stoi` y súmale 1. Fíjate en el caso `0`.
+  en:
+  - With text, `+` joins; with numbers, `+` adds. You need both, at different moments.
+  - Turn the number into a `std::string` with `std::to_string` and concatenate that string with itself.
+  - For the second line, convert the joined string with `std::stoi` and add 1. Watch the `0` case.
+casos:
+- entrada:
+  - '21'
+  salida_esperada: |
+    2121
+    2122
+- entrada:
+  - '7'
+  salida_esperada: |
+    77
+    78
+- entrada:
+  - '0'
+  salida_esperada: |
+    00
+    1
+- entrada:
+  - '9999'
+  salida_esperada: |
+    99999999
+    100000000
+- entrada:
+  - '105'
+  salida_esperada: |
+    105105
+    105106
+solucion: |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      int number;
+      std::cin >> number;
+      std::string text = std::to_string(number);
+      std::string doubled = text + text;
+      std::cout << doubled << '\n';
+      std::cout << std::stoi(doubled) + 1 << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      int number;
+      std::cin >> number;
+      int doubled = number * 100 + number;
+      std::cout << doubled << '\n';
+      std::cout << doubled + 1 << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      int number;
+      std::cin >> number;
+      std::string text = std::to_string(number);
+      std::string doubled = text + text;
+      std::cout << doubled << '\n';
+      std::cout << doubled + "1" << '\n';
+      return 0;
+  }

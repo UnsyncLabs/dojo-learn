@@ -1,0 +1,177 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-11-phone-book
+titulo:
+  es: Agenda de teléfonos
+  en: Phone book
+tema:
+  es: guardar y buscar por clave
+  en: storing and looking up by key
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que guarde una agenda de teléfonos en un mapa y busque el número de una persona.
+
+    **Entrada:** La primera línea es cuántas entradas vienen, de 0 a 20. Después, una línea por entrada con un nombre (una palabra), un espacio y un número de teléfono (sin espacios, por ejemplo `555-1234`). La última línea es el nombre que hay que buscar.
+
+    **Salida:** Una línea con el teléfono de ese nombre, o `unknown` si no está en la agenda. Si un nombre aparece varias veces, vale el último teléfono que llegó.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    2
+    ana 555-1234
+    luis 555-9876
+    luis
+    ```
+
+    Salida:
+    ```
+    555-9876
+    ```
+  en: |
+    **Goal:** Write a program that stores a phone book in a map and looks up a person's number.
+
+    **Input:** The first line is how many entries follow, from 0 to 20. Then one line per entry with a name (one word), a space and a phone number (without spaces, for example `555-1234`). The last line is the name to look up.
+
+    **Output:** One line with that name's phone number, or `unknown` if it is not in the phone book. If a name appears several times, the last number that arrived wins.
+
+    **Example:**
+
+    Input:
+    ```
+    2
+    ana 555-1234
+    luis 555-9876
+    luis
+    ```
+
+    Output:
+    ```
+    555-9876
+    ```
+codigo_inicial: |
+  #include <iostream>
+  #include <map>
+  #include <string>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::map<std::string, std::string> phones;
+      // 1. Read n entries (name and number) and store each one in phones
+      // 2. Read the name to look up
+      // 3. If it is in the map, print its number; otherwise print unknown
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - '`phones[name] = number;` guarda la pareja. Si el nombre ya estaba, sustituye el número, que es justo lo que se pide.'
+  - 'No uses `phones[query]` para comprobar si está: si no está, lo crea vacío e imprimirías una línea en blanco.'
+  - '`phones.count(query)` devuelve 1 si el nombre está y 0 si no.'
+  en:
+  - '`phones[name] = number;` stores the pair. If the name was already there, it replaces the number, which is exactly what is asked.'
+  - 'Don''t use `phones[query]` to check whether it is there: if it isn''t, it creates it empty and you would print a blank line.'
+  - '`phones.count(query)` returns 1 if the name is there and 0 if not.'
+casos:
+- entrada:
+  - '2'
+  - ana 555-1234
+  - luis 555-9876
+  - luis
+  salida_esperada: |
+    555-9876
+- entrada:
+  - '1'
+  - ana 555-1234
+  - zoe
+  salida_esperada: |
+    unknown
+- entrada:
+  - '0'
+  - ana
+  salida_esperada: |
+    unknown
+- entrada:
+  - '3'
+  - eva 111
+  - max 222
+  - eva 333
+  - eva
+  salida_esperada: |
+    333
+solucion: |
+  #include <iostream>
+  #include <map>
+  #include <string>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::map<std::string, std::string> phones;
+      for (int i = 0; i < n; i++) {
+          std::string name;
+          std::string number;
+          std::cin >> name >> number;
+          phones[name] = number;
+      }
+      std::string query;
+      std::cin >> query;
+      if (phones.count(query) == 1) {
+          std::cout << phones[query] << '\n';
+      } else {
+          std::cout << "unknown" << '\n';
+      }
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+  #include <map>
+  #include <string>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::map<std::string, std::string> phones;
+      for (int i = 0; i < n; i++) {
+          std::string name;
+          std::string number;
+          std::cin >> name >> number;
+          phones[name] = number;
+      }
+      std::string query;
+      std::cin >> query;
+      std::cout << phones[query] << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+  #include <map>
+  #include <string>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::map<std::string, std::string> phones;
+      for (int i = 0; i < n; i++) {
+          std::string name;
+          std::string number;
+          std::cin >> name >> number;
+          if (phones.count(name) == 0) {
+              phones[name] = number;
+          }
+      }
+      std::string query;
+      std::cin >> query;
+      if (phones.count(query) == 1) {
+          std::cout << phones[query] << '\n';
+      } else {
+          std::cout << "unknown" << '\n';
+      }
+      return 0;
+  }

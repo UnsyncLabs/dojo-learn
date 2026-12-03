@@ -1,0 +1,111 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-00-fix-semicolon
+titulo:
+  es: Arregla el error
+  en: Fix the error
+tema:
+  es: leer un error de compilación
+  en: reading a compile error
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que cuente la salida de una carrera. El código inicial tiene un error de un solo carácter y no compila: pulsa ▶ Run, lee el mensaje y arréglalo.
+
+    **Entrada:** No hay entrada. Si llega alguna línea, ignórala.
+
+    **Salida:** Tres líneas, en este orden: `Ready`, `Set` y `Go`.
+
+    **Ejemplo:**
+
+    Entrada: (vacía)
+
+    Salida:
+    ```
+    Ready
+    Set
+    Go
+    ```
+  en: |
+    **Goal:** Write a program that counts down the start of a race. The starter code has a one-character mistake and does not compile: press ▶ Run, read the message and fix it.
+
+    **Input:** There is no input. If any line arrives, ignore it.
+
+    **Output:** Three lines, in this order: `Ready`, `Set` and `Go`.
+
+    **Example:**
+
+    Input: (empty)
+
+    Output:
+    ```
+    Ready
+    Set
+    Go
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  int main() {
+      // 1. Press Run and read the first error: which line does it point to?
+      // 2. Add the missing character, then run again
+      std::cout << "Ready" << '\n';
+      std::cout << "Set" << '\n'
+      std::cout << "Go" << '\n';
+      return 0;
+  }
+pistas:
+  es:
+  - El mensaje del compilador dice qué esperaba encontrar y en qué línea. Mira también la línea de justo antes.
+  - Compara el final de cada línea que escribe. Una de ellas no termina igual que las otras.
+  - Falta un punto y coma. Añádelo sin borrar ninguna línea.
+  en:
+  - The compiler message says what it expected and on which line. Look at the line just before it, too.
+  - Compare the end of each printing line. One of them does not end like the others.
+  - A semicolon is missing. Add it without deleting any line.
+casos:
+- entrada: []
+  salida_esperada: |
+    Ready
+    Set
+    Go
+- entrada:
+  - Go
+  salida_esperada: |
+    Ready
+    Set
+    Go
+- entrada:
+  - ''
+  salida_esperada: |
+    Ready
+    Set
+    Go
+solucion: |
+  #include <iostream>
+
+  int main() {
+      std::cout << "Ready" << '\n';
+      std::cout << "Set" << '\n';
+      std::cout << "Go" << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  int main() {
+      std::cout << "Ready" << '\n';
+      std::cout << "Go" << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  int main() {
+      std::cout << "Ready" << '\n';
+      std::cout << "Set";
+      std::cout << "Go" << '\n';
+      return 0;
+  }

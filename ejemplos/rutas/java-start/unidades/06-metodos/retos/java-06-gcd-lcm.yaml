@@ -1,0 +1,214 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-06-gcd-lcm
+titulo:
+  es: Divisor y múltiplo comunes
+  en: Common divisor and multiple
+tema:
+  es: Métodos que usan otros métodos
+  en: Methods that use other methods
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que calcule el máximo común divisor y el mínimo común múltiplo de dos números, con un método para cada uno.
+
+    **Entrada:** La primera línea es un número entero `a` y la segunda otro número entero `b`. Los dos están entre 1 y 1000.
+
+    **Salida:** Dos líneas:
+    1. El máximo común divisor: el número más grande que divide exactamente a `a` y a `b`.
+    2. El mínimo común múltiplo: el número más pequeño mayor que 0 que es múltiplo de `a` y de `b`.
+
+    Si los dos números son iguales, las dos líneas son ese número. Por ejemplo, con 4 y 9 imprime 1 y 36.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    12
+    18
+    ```
+
+    El programa imprime:
+
+    ```
+    6
+    36
+    ```
+  en: |
+    **Goal:** Write a program that works out the greatest common divisor and the least common multiple of two numbers, with one method for each.
+
+    **Input:** The first line is a whole number `a` and the second is another whole number `b`. Both are between 1 and 1000.
+
+    **Output:** Two lines:
+    1. The greatest common divisor: the largest number that divides both `a` and `b` exactly.
+    2. The least common multiple: the smallest number above 0 that is a multiple of both `a` and `b`.
+
+    If the two numbers are equal, both lines are that number. For example, with 4 and 9 it prints 1 and 36.
+
+    **Example:**
+
+    Input:
+
+    ```
+    12
+    18
+    ```
+
+    The program prints:
+
+    ```
+    6
+    36
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      // 1. Return the largest number that divides both a and b
+      static int gcd(int a, int b) {
+          return 1;
+      }
+
+      // 2. Return the least common multiple (use gcd)
+      static int lcm(int a, int b) {
+          return 1;
+      }
+
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 3. Read a and b
+          // 4. Print gcd(a, b), then lcm(a, b)
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - Para `gcd`, recorre los candidatos desde el menor de los dos números hacia abajo y devuelve el primero que divide a ambos.
+  - 'El menor de los dos también puede ser el divisor común: no lo dejes fuera del bucle.'
+  - El mínimo común múltiplo es `a * b` dividido entre su máximo común divisor. `a * b` a secas solo sirve si no tienen divisores comunes.
+  en:
+  - For `gcd`, walk the candidates from the smaller of the two numbers downward and return the first one that divides both.
+  - 'The smaller number itself can be the common divisor: don''t leave it out of the loop.'
+  - The least common multiple is `a * b` divided by their greatest common divisor. Plain `a * b` only works when they share no divisors.
+casos:
+- entrada:
+  - '12'
+  - '18'
+  salida_esperada: |
+    6
+    36
+- entrada:
+  - '7'
+  - '7'
+  salida_esperada: |
+    7
+    7
+- entrada:
+  - '1'
+  - '9'
+  salida_esperada: |
+    1
+    9
+- entrada:
+  - '4'
+  - '9'
+  salida_esperada: |
+    1
+    36
+- entrada:
+  - '6'
+  - '12'
+  salida_esperada: |
+    6
+    12
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      static int gcd(int a, int b) {
+          int start = a;
+          if (b < a) {
+              start = b;
+          }
+          for (int i = start; i >= 1; i--) {
+              if (a % i == 0 && b % i == 0) {
+                  return i;
+              }
+          }
+          return 1;
+      }
+
+      static int lcm(int a, int b) {
+          return a / gcd(a, b) * b;
+      }
+
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int a = in.nextInt();
+          int b = in.nextInt();
+          System.out.println(gcd(a, b));
+          System.out.println(lcm(a, b));
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      static int gcd(int a, int b) {
+          int start = a;
+          if (b < a) {
+              start = b;
+          }
+          for (int i = start; i >= 1; i--) {
+              if (a % i == 0 && b % i == 0) {
+                  return i;
+              }
+          }
+          return 1;
+      }
+
+      static int lcm(int a, int b) {
+          return a * b;
+      }
+
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int a = in.nextInt();
+          int b = in.nextInt();
+          System.out.println(gcd(a, b));
+          System.out.println(lcm(a, b));
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      static int gcd(int a, int b) {
+          int result = 1;
+          int smaller = a;
+          if (b < a) {
+              smaller = b;
+          }
+          for (int i = 1; i < smaller; i++) {
+              if (a % i == 0 && b % i == 0) {
+                  result = i;
+              }
+          }
+          return result;
+      }
+
+      static int lcm(int a, int b) {
+          return a / gcd(a, b) * b;
+      }
+
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int a = in.nextInt();
+          int b = in.nextInt();
+          System.out.println(gcd(a, b));
+          System.out.println(lcm(a, b));
+      }
+  }

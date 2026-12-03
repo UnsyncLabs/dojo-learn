@@ -1,0 +1,245 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-09-cap-scores
+titulo:
+  es: Recortar notas
+  en: Cap the scores
+tema:
+  es: modificar un vector por referencia
+  en: changing a vector by reference
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa con una función `capScores` que recorte las notas que pasan de un límite y diga cuántas ha cambiado.
+
+    **Entrada:** La primera línea es cuántas notas vienen, un entero de 0 a 20. Después llega una nota entera por línea. La última línea es el límite, un número entero. El `main` del código inicial ya lee todo, llama a `capScores` e imprime.
+
+    **Salida:** Primero una línea con cuántas notas eran mayores que el límite. Después, una línea por nota, en el orden original, ya recortada: cada nota mayor que el límite pasa a valer el límite, y las demás no cambian. Una nota igual al límite no cuenta como cambiada. Si no hay notas, solo sale `0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    4
+    95
+    60
+    120
+    100
+    100
+    ```
+
+    Salida:
+    ```
+    1
+    95
+    60
+    100
+    100
+    ```
+  en: |
+    **Goal:** Write a program with a function `capScores` that cuts down the scores above a limit and says how many it changed.
+
+    **Input:** The first line is how many scores follow, a whole number from 0 to 20. Then one whole-number score arrives per line. The last line is the limit, a whole number. The `main` in the starter code already reads everything, calls `capScores` and prints.
+
+    **Output:** First a line with how many scores were greater than the limit. Then one line per score, in the original order, already capped: every score greater than the limit becomes the limit, and the others don't change. A score equal to the limit doesn't count as changed. If there are no scores, only `0` comes out.
+
+    **Example:**
+
+    Input:
+    ```
+    4
+    95
+    60
+    120
+    100
+    100
+    ```
+
+    Output:
+    ```
+    1
+    95
+    60
+    100
+    100
+    ```
+codigo_inicial: |
+  #include <iostream>
+  #include <vector>
+
+  int capScores(std::vector<int>& values, int limit) {
+      // 1. Go through values so that you can change each element
+      // 2. If an element is greater than limit, set it to limit and count it
+      // 3. Return how many elements you changed
+      // Replace the line below
+      return 0;
+  }
+
+  int main() {
+      // 4. Already done: read, call capScores and print
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      for (int i = 0; i < n; i++) {
+          int value;
+          std::cin >> value;
+          values.push_back(value);
+      }
+      int limit;
+      std::cin >> limit;
+      int changed = capScores(values, limit);
+      std::cout << changed << '\n';
+      for (int value : values) {
+          std::cout << value << '\n';
+      }
+      return 0;
+  }
+pistas:
+  es:
+  - El vector llega por `&` (sin `const`) porque la función tiene que cambiarlo.
+  - 'En `for (int& value : values)`, asignar a `value` cambia el elemento del vector. Sin el `&` cambiarías una copia.'
+  - 'Cuenta solo las notas estrictamente mayores (`>`): una nota igual al límite se queda como está y no suma.'
+  en:
+  - The vector arrives by `&` (without `const`) because the function has to change it.
+  - 'In `for (int& value : values)`, assigning to `value` changes the vector''s element. Without the `&` you would change a copy.'
+  - 'Count only scores strictly greater (`>`): a score equal to the limit stays as it is and doesn''t add up.'
+casos:
+- entrada:
+  - '4'
+  - '95'
+  - '60'
+  - '120'
+  - '100'
+  - '100'
+  salida_esperada: |
+    1
+    95
+    60
+    100
+    100
+- entrada:
+  - '0'
+  - '50'
+  salida_esperada: |
+    0
+- entrada:
+  - '3'
+  - '10'
+  - '20'
+  - '30'
+  - '5'
+  salida_esperada: |
+    3
+    5
+    5
+    5
+- entrada:
+  - '2'
+  - '40'
+  - '50'
+  - '50'
+  salida_esperada: |
+    0
+    40
+    50
+solucion: |
+  #include <iostream>
+  #include <vector>
+
+  int capScores(std::vector<int>& values, int limit) {
+      int changed = 0;
+      for (int& value : values) {
+          if (value > limit) {
+              value = limit;
+              changed++;
+          }
+      }
+      return changed;
+  }
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      for (int i = 0; i < n; i++) {
+          int value;
+          std::cin >> value;
+          values.push_back(value);
+      }
+      int limit;
+      std::cin >> limit;
+      int changed = capScores(values, limit);
+      std::cout << changed << '\n';
+      for (int value : values) {
+          std::cout << value << '\n';
+      }
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+  #include <vector>
+
+  int capScores(std::vector<int> values, int limit) {
+      int changed = 0;
+      for (int& value : values) {
+          if (value > limit) {
+              value = limit;
+              changed++;
+          }
+      }
+      return changed;
+  }
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      for (int i = 0; i < n; i++) {
+          int value;
+          std::cin >> value;
+          values.push_back(value);
+      }
+      int limit;
+      std::cin >> limit;
+      int changed = capScores(values, limit);
+      std::cout << changed << '\n';
+      for (int value : values) {
+          std::cout << value << '\n';
+      }
+      return 0;
+  }
+- |
+  #include <iostream>
+  #include <vector>
+
+  int capScores(std::vector<int>& values, int limit) {
+      int changed = 0;
+      for (int& value : values) {
+          if (value >= limit) {
+              value = limit;
+              changed++;
+          }
+      }
+      return changed;
+  }
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      for (int i = 0; i < n; i++) {
+          int value;
+          std::cin >> value;
+          values.push_back(value);
+      }
+      int limit;
+      std::cin >> limit;
+      int changed = capScores(values, limit);
+      std::cout << changed << '\n';
+      for (int value : values) {
+          std::cout << value << '\n';
+      }
+      return 0;
+  }

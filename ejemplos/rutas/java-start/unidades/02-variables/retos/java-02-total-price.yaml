@@ -1,0 +1,133 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-02-total-price
+titulo:
+  es: Precio total
+  en: Total price
+tema:
+  es: Multiplicar enteros
+  en: Multiplying integers
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que calcule cuánto cuestan varias entradas de concierto.
+
+    **Entrada:** La primera línea es un número entero: cuántas entradas compras (0 o más). La segunda línea es un número entero: el precio de una entrada.
+
+    **Salida:** Una sola línea con el precio total, como número entero. Si compras 0 entradas, imprime 0.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    3
+    8
+    ```
+
+    El programa imprime:
+
+    ```
+    24
+    ```
+  en: |
+    **Goal:** Write a program that works out how much several concert tickets cost.
+
+    **Input:** The first line is a whole number: how many tickets you buy (0 or more). The second line is a whole number: the price of one ticket.
+
+    **Output:** A single line with the total price, as a whole number. If you buy 0 tickets, print 0.
+
+    **Example:**
+
+    Input:
+
+    ```
+    3
+    8
+    ```
+
+    The program prints:
+
+    ```
+    24
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read the input (already done for you)
+          int tickets = in.nextInt();
+          int price = in.nextInt();
+          // 2. Calculate the total price
+          // 3. Print it
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - El total es el número de entradas por el precio de cada una.
+  - En Java multiplicar se escribe con `*`.
+  - Imprime la cuenta o una variable que la guarde, sin comillas alrededor.
+  en:
+  - The total is the number of tickets times the price of each one.
+  - In Java you multiply with `*`.
+  - Print the calculation or a variable that holds it, without quotes around it.
+casos:
+- entrada:
+  - '3'
+  - '8'
+  salida_esperada: |
+    24
+- entrada:
+  - '0'
+  - '15'
+  salida_esperada: |
+    0
+- entrada:
+  - '1'
+  - '1'
+  salida_esperada: |
+    1
+- entrada:
+  - '12'
+  - '25'
+  salida_esperada: |
+    300
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int tickets = in.nextInt();
+          int price = in.nextInt();
+          int total = tickets * price;
+          System.out.println(total);
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int tickets = in.nextInt();
+          int price = in.nextInt();
+          System.out.println(tickets + price);
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int tickets = in.nextInt();
+          int price = in.nextInt();
+          System.out.println("tickets * price");
+      }
+  }

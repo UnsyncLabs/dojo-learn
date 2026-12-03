@@ -1,0 +1,109 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-01-cat
+titulo:
+  es: Gato de texto
+  en: Text cat
+tema:
+  es: Dibujar con texto
+  en: Drawing with text
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que dibuje la cara de un gato con caracteres.
+
+    **Entrada:** No hay entrada.
+
+    **Salida:** Tres líneas, exactamente así, con los espacios del principio incluidos:
+    1. ` /\_/\` (empieza con un espacio)
+    2. `( o.o )`
+    3. ` > ^ <` (empieza con un espacio)
+
+    **Ejemplo:**
+
+    ```
+     /\_/\
+    ( o.o )
+     > ^ <
+    ```
+  en: |
+    **Goal:** Write a program that draws a cat face with characters.
+
+    **Input:** There is no input.
+
+    **Output:** Three lines, exactly like this, including the leading spaces:
+    1. ` /\_/\` (starts with a space)
+    2. `( o.o )`
+    3. ` > ^ <` (starts with a space)
+
+    **Example:**
+
+    ```
+     /\_/\
+    ( o.o )
+     > ^ <
+    ```
+codigo_inicial: |
+  public class Main {
+      public static void main(String[] args) {
+          // 1. Print the ears: remember each \ must be written as \\
+          // 2. Print the eyes
+          // 3. Print the mouth
+          // Write your code below
+
+      }
+  }
+pistas:
+  es:
+  - Las barras normales `/` se escriben tal cual; solo las invertidas `\` necesitan escape.
+  - La primera línea tiene dos barras invertidas, así que en tu código aparecen como `\\` dos veces.
+  - Los espacios al principio de las líneas 1 y 3 también cuentan; ponlos dentro de las comillas.
+  en:
+  - Forward slashes `/` are written as they are; only backslashes `\` need an escape.
+  - The first line has two backslashes, so in your code they appear as `\\` twice.
+  - The spaces at the start of lines 1 and 3 count too; put them inside the quotes.
+casos:
+- entrada: []
+  salida_esperada: |2
+     /\_/\
+    ( o.o )
+     > ^ <
+- entrada:
+  - cat
+  salida_esperada: |2
+     /\_/\
+    ( o.o )
+     > ^ <
+- entrada:
+  - ''
+  - ''
+  salida_esperada: |2
+     /\_/\
+    ( o.o )
+     > ^ <
+solucion: |
+  public class Main {
+      public static void main(String[] args) {
+          System.out.println(" /\\_/\\");
+          System.out.println("( o.o )");
+          System.out.println(" > ^ <");
+      }
+  }
+trampas:
+- |
+  public class Main {
+      public static void main(String[] args) {
+          System.out.println("/\\_/\\");
+          System.out.println("( o.o )");
+          System.out.println("> ^ <");
+      }
+  }
+- |
+  public class Main {
+      public static void main(String[] args) {
+          System.out.println(" /\\_/\\");
+          System.out.println("(o.o)");
+          System.out.println(" > ^ <");
+      }
+  }

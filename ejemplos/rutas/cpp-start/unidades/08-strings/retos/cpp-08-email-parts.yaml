@@ -1,0 +1,138 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-08-email-parts
+titulo:
+  es: Partes de un correo
+  en: Parts of an email
+tema:
+  es: find y substr
+  en: find and substr
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que separe una dirección de correo en usuario y dominio.
+
+    **Entrada:** Una línea con un texto sin espacios. Tiene como mucho una `@`, y si la tiene, hay al menos un carácter antes y después de ella.
+
+    **Salida:** Si el texto tiene `@`: dos líneas, primero lo que hay antes de la `@` y después lo que hay detrás. La `@` no se imprime. Si el texto no tiene `@`, imprime solo `invalid`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    ana@dojo.dev
+    ```
+
+    Salida:
+    ```
+    ana
+    dojo.dev
+    ```
+  en: |
+    **Goal:** Write a program that splits an email address into user and domain.
+
+    **Input:** One line with a text without spaces. It has at most one `@`, and if it has one, there is at least one character before and after it.
+
+    **Output:** If the text has an `@`: two lines, first what comes before the `@` and then what comes after it. The `@` is not printed. If the text has no `@`, print only `invalid`.
+
+    **Example:**
+
+    Input:
+    ```
+    ana@dojo.dev
+    ```
+
+    Output:
+    ```
+    ana
+    dojo.dev
+    ```
+codigo_inicial: |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      std::string email;
+      std::cin >> email;
+      // 1. Find the position of '@'
+      // 2. If it is not there (npos), print invalid and stop
+      // 3. Print the part before '@', then the part after it
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - '`email.find(''@'')` te da la posición de la arroba, o `std::string::npos` si no está.'
+  - 'Lo de antes son `at` caracteres desde el 0: `substr(0, at)`.'
+  - 'Lo de después empieza una posición más allá de la arroba: `substr(at + 1)`. Comprueba `npos` antes de cortar.'
+  en:
+  - '`email.find(''@'')` gives you the position of the at sign, or `std::string::npos` if it isn''t there.'
+  - 'The part before is `at` characters from 0: `substr(0, at)`.'
+  - 'The part after starts one position past the at sign: `substr(at + 1)`. Check `npos` before cutting.'
+casos:
+- entrada:
+  - ana@dojo.dev
+  salida_esperada: |
+    ana
+    dojo.dev
+- entrada:
+  - nobody
+  salida_esperada: |
+    invalid
+- entrada:
+  - a@b
+  salida_esperada: |
+    a
+    b
+- entrada:
+  - first.last@uni.edu
+  salida_esperada: |
+    first.last
+    uni.edu
+solucion: |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      std::string email;
+      std::cin >> email;
+      int at = email.find('@');
+      if (at == std::string::npos) {
+          std::cout << "invalid" << '\n';
+          return 0;
+      }
+      std::cout << email.substr(0, at) << '\n';
+      std::cout << email.substr(at + 1) << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      std::string email;
+      std::cin >> email;
+      int at = email.find('@');
+      if (at == std::string::npos) {
+          std::cout << "invalid" << '\n';
+          return 0;
+      }
+      std::cout << email.substr(0, at) << '\n';
+      std::cout << email.substr(at) << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      std::string email;
+      std::cin >> email;
+      int at = email.find('@');
+      std::cout << email.substr(0, at) << '\n';
+      std::cout << email.substr(at + 1) << '\n';
+      return 0;
+  }

@@ -1,0 +1,210 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-09-rectangle
+titulo:
+  es: La clase Rectangle
+  en: The Rectangle class
+tema:
+  es: Constructor y métodos de instancia
+  en: Constructor and instance methods
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que cree un objeto `Rectangle` con el ancho y el alto leídos, e imprima su área y su perímetro usando métodos de la clase.
+
+    **Entrada:** La primera línea es un número entero: el ancho. La segunda línea es otro número entero: el alto. Los dos son mayores que 0.
+
+    **Salida:** Dos líneas:
+    1. El área: ancho por alto.
+    2. El perímetro: la suma de los cuatro lados, es decir, dos veces el ancho más dos veces el alto.
+
+    Con ancho 1 y alto 1 imprime `1` y `4`.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    4
+    3
+    ```
+
+    El programa imprime:
+
+    ```
+    12
+    14
+    ```
+  en: |
+    **Goal:** Write a program that creates a `Rectangle` object with the width and height it reads, and prints its area and perimeter using methods of the class.
+
+    **Input:** The first line is a whole number: the width. The second line is another whole number: the height. Both are greater than 0.
+
+    **Output:** Two lines:
+    1. The area: width times height.
+    2. The perimeter: the sum of the four sides, that is, twice the width plus twice the height.
+
+    With width 1 and height 1 it prints `1` and `4`.
+
+    **Example:**
+
+    Input:
+
+    ```
+    4
+    3
+    ```
+
+    The program prints:
+
+    ```
+    12
+    14
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 4. Read width and height
+          // 5. Create a Rectangle with new
+          // 6. Print r.area() and r.perimeter()
+          // Write your code below
+      }
+  }
+
+  class Rectangle {
+      // 1. Fields: width and height
+      // 2. Constructor that receives both and stores them with this
+      // 3. Methods area() and perimeter() that return an int
+  }
+pistas:
+  es:
+  - 'La clase necesita dos campos `int`, un constructor `Rectangle(int width, int height)` y dos métodos sin `static`.'
+  - En el constructor, guarda cada parámetro en su campo con `this.width = width;`.
+  - 'Cuidado con el orden de las operaciones: `2 * width + height` solo duplica el ancho. Usa `2 * width + 2 * height` o `2 * (width + height)`.'
+  en:
+  - 'The class needs two `int` fields, a constructor `Rectangle(int width, int height)` and two methods without `static`.'
+  - In the constructor, store each parameter in its field with `this.width = width;`.
+  - 'Watch the order of operations: `2 * width + height` only doubles the width. Use `2 * width + 2 * height` or `2 * (width + height)`.'
+casos:
+- entrada:
+  - '4'
+  - '3'
+  salida_esperada: |
+    12
+    14
+- entrada:
+  - '1'
+  - '1'
+  salida_esperada: |
+    1
+    4
+- entrada:
+  - '5'
+  - '5'
+  salida_esperada: |
+    25
+    20
+- entrada:
+  - '10'
+  - '2'
+  salida_esperada: |
+    20
+    24
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int w = in.nextInt();
+          int h = in.nextInt();
+          Rectangle r = new Rectangle(w, h);
+          System.out.println(r.area());
+          System.out.println(r.perimeter());
+      }
+  }
+
+  class Rectangle {
+      int width;
+      int height;
+
+      Rectangle(int width, int height) {
+          this.width = width;
+          this.height = height;
+      }
+
+      int area() {
+          return width * height;
+      }
+
+      int perimeter() {
+          return 2 * (width + height);
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int w = in.nextInt();
+          int h = in.nextInt();
+          Rectangle r = new Rectangle(w, h);
+          System.out.println(r.area());
+          System.out.println(r.perimeter());
+      }
+  }
+
+  class Rectangle {
+      int width;
+      int height;
+
+      Rectangle(int width, int height) {
+          this.width = width;
+          this.height = height;
+      }
+
+      int area() {
+          return width * height;
+      }
+
+      int perimeter() {
+          return 2 * width + height;
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int w = in.nextInt();
+          int h = in.nextInt();
+          Rectangle r = new Rectangle(w, h);
+          System.out.println(r.area());
+          System.out.println(r.perimeter());
+      }
+  }
+
+  class Rectangle {
+      int width;
+      int height;
+
+      Rectangle(int width, int height) {
+          this.width = width;
+          this.height = width;
+      }
+
+      int area() {
+          return width * height;
+      }
+
+      int perimeter() {
+          return 2 * (width + height);
+      }
+  }

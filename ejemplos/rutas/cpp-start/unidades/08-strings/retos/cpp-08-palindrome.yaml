@@ -1,0 +1,163 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-08-palindrome
+titulo:
+  es: Palíndromo
+  en: Palindrome
+tema:
+  es: construir y comparar textos
+  en: building and comparing texts
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que diga si una frase se lee igual al derecho y al revés, sin contar los espacios.
+
+    **Entrada:** Una línea con letras minúsculas y espacios, con al menos una letra.
+
+    **Salida:** Una línea: `yes` si, quitando los espacios, la frase se lee igual de izquierda a derecha que de derecha a izquierda, o `no` si no. Con `never odd or even` sale `yes`. Una sola letra es `yes`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    never odd or even
+    ```
+
+    Salida:
+    ```
+    yes
+    ```
+  en: |
+    **Goal:** Write a program that says whether a sentence reads the same forwards and backwards, ignoring spaces.
+
+    **Input:** One line with lowercase letters and spaces, with at least one letter.
+
+    **Output:** One line: `yes` if, after removing the spaces, the sentence reads the same from left to right as from right to left, or `no` if not. With `never odd or even` it prints `yes`. A single letter is `yes`.
+
+    **Example:**
+
+    Input:
+    ```
+    never odd or even
+    ```
+
+    Output:
+    ```
+    yes
+    ```
+codigo_inicial: |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      std::string text;
+      std::getline(std::cin, text);
+      // 1. Build a new string clean with every character of text that is not a space
+      // 2. Compare clean[i] with the character at the same distance from the end
+      // 3. Print yes if all pairs match, otherwise no
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - Construye un texto nuevo vacío y añádele con `+=` cada carácter que no sea `' '`.
+  - El carácter que corresponde a `clean[i]` desde el final es `clean[clean.size() - 1 - i]`.
+  - 'Hay que comparar todas las parejas, no solo la primera y la última: `abca` empieza y acaba igual, pero es `no`.'
+  en:
+  - Build a new empty text and add to it with `+=` every character that is not `' '`.
+  - The character that matches `clean[i]` from the end is `clean[clean.size() - 1 - i]`.
+  - 'You must compare every pair, not only the first and the last: `abca` starts and ends the same, but it is `no`.'
+casos:
+- entrada:
+  - never odd or even
+  salida_esperada: |
+    yes
+- entrada:
+  - abca
+  salida_esperada: |
+    no
+- entrada:
+  - a
+  salida_esperada: |
+    yes
+- entrada:
+  - step on no pets
+  salida_esperada: |
+    yes
+- entrada:
+  - dojo
+  salida_esperada: |
+    no
+solucion: |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      std::string text;
+      std::getline(std::cin, text);
+      std::string clean = "";
+      for (char c : text) {
+          if (c != ' ') {
+              clean += c;
+          }
+      }
+      bool same = true;
+      for (int i = 0; i < clean.size(); i++) {
+          if (clean[i] != clean[clean.size() - 1 - i]) {
+              same = false;
+          }
+      }
+      if (same) {
+          std::cout << "yes" << '\n';
+      } else {
+          std::cout << "no" << '\n';
+      }
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      std::string text;
+      std::getline(std::cin, text);
+      bool same = true;
+      for (int i = 0; i < text.size(); i++) {
+          if (text[i] != text[text.size() - 1 - i]) {
+              same = false;
+          }
+      }
+      if (same) {
+          std::cout << "yes" << '\n';
+      } else {
+          std::cout << "no" << '\n';
+      }
+      return 0;
+  }
+- |
+  #include <iostream>
+  #include <string>
+
+  int main() {
+      std::string text;
+      std::getline(std::cin, text);
+      std::string clean = "";
+      for (char c : text) {
+          if (c != ' ') {
+              clean += c;
+          }
+      }
+      bool same = true;
+      if (clean[0] != clean[clean.size() - 1]) {
+          same = false;
+      }
+      if (same) {
+          std::cout << "yes" << '\n';
+      } else {
+          std::cout << "no" << '\n';
+      }
+      return 0;
+  }

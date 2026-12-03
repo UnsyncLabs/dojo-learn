@@ -1,0 +1,252 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-10-account
+titulo:
+  es: Cuenta bancaria
+  en: Bank account
+tema:
+  es: struct con funciones que cambian campos
+  en: struct with functions that change fields
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa con un struct `Account` que tenga un saldo y las funciones miembro `deposit` y `withdraw`, y úsalo para procesar operaciones.
+
+    **Entrada:** La primera línea es el saldo inicial, un entero de 0 a 10000. La segunda es cuántas operaciones vienen, de 1 a 20. Después, una línea por operación: la palabra `deposit` o `withdraw`, un espacio y una cantidad entera de 1 a 10000.
+
+    **Salida:** Una línea por operación. Con `deposit`, suma la cantidad e imprime el saldo nuevo. Con `withdraw`, si la cantidad es mayor que el saldo, imprime `denied` y el saldo no cambia; si no, resta la cantidad e imprime el saldo nuevo. Sacar exactamente todo el saldo está permitido y deja `0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    100
+    3
+    withdraw 30
+    deposit 50
+    withdraw 200
+    ```
+
+    Salida:
+    ```
+    70
+    120
+    denied
+    ```
+  en: |
+    **Goal:** Write a program with a struct `Account` that has a balance and the member functions `deposit` and `withdraw`, and use it to process operations.
+
+    **Input:** The first line is the starting balance, a whole number from 0 to 10000. The second is how many operations follow, from 1 to 20. Then one line per operation: the word `deposit` or `withdraw`, a space and a whole-number amount from 1 to 10000.
+
+    **Output:** One line per operation. With `deposit`, add the amount and print the new balance. With `withdraw`, if the amount is greater than the balance, print `denied` and the balance doesn't change; otherwise subtract the amount and print the new balance. Taking out exactly the whole balance is allowed and leaves `0`.
+
+    **Example:**
+
+    Input:
+    ```
+    100
+    3
+    withdraw 30
+    deposit 50
+    withdraw 200
+    ```
+
+    Output:
+    ```
+    70
+    120
+    denied
+    ```
+codigo_inicial: |
+  #include <iostream>
+  #include <string>
+
+  struct Account {
+      int balance;
+
+      void deposit(int amount) {
+          // 1. Add amount to balance
+      }
+
+      bool withdraw(int amount) {
+          // 2. If amount is greater than balance, return false and change nothing
+          // 3. Otherwise subtract amount and return true
+          // Replace the line below
+          return false;
+      }
+  };
+
+  int main() {
+      Account acc;
+      std::cin >> acc.balance;
+      int n;
+      std::cin >> n;
+      // 4. Repeat n times: read the action and the amount, call deposit or withdraw,
+      //    and print the new balance or denied
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - '`withdraw` devuelve `bool`: `true` si se pudo sacar el dinero, `false` si no. En `main` úsalo dentro de un `if`.'
+  - 'Para leer cada operación: `std::cin >> action >> amount;`, con `action` de tipo `std::string`, y compara con `action == "deposit"`.'
+  - Solo se deniega si la cantidad es estrictamente mayor que el saldo. Sacar 50 con saldo 50 es válido.
+  en:
+  - '`withdraw` returns `bool`: `true` if the money could be taken out, `false` if not. In `main`, use it inside an `if`.'
+  - 'To read each operation: `std::cin >> action >> amount;`, with `action` of type `std::string`, and compare with `action == "deposit"`.'
+  - It is only denied if the amount is strictly greater than the balance. Taking out 50 with a balance of 50 is valid.
+casos:
+- entrada:
+  - '100'
+  - '3'
+  - withdraw 30
+  - deposit 50
+  - withdraw 200
+  salida_esperada: |
+    70
+    120
+    denied
+- entrada:
+  - '50'
+  - '1'
+  - withdraw 50
+  salida_esperada: |
+    0
+- entrada:
+  - '0'
+  - '2'
+  - withdraw 1
+  - deposit 1
+  salida_esperada: |
+    denied
+    1
+- entrada:
+  - '10'
+  - '3'
+  - deposit 5
+  - withdraw 15
+  - withdraw 1
+  salida_esperada: |
+    15
+    0
+    denied
+solucion: |
+  #include <iostream>
+  #include <string>
+
+  struct Account {
+      int balance;
+
+      void deposit(int amount) {
+          balance += amount;
+      }
+
+      bool withdraw(int amount) {
+          if (amount > balance) {
+              return false;
+          }
+          balance -= amount;
+          return true;
+      }
+  };
+
+  int main() {
+      Account acc;
+      std::cin >> acc.balance;
+      int n;
+      std::cin >> n;
+      for (int i = 0; i < n; i++) {
+          std::string action;
+          int amount;
+          std::cin >> action >> amount;
+          if (action == "deposit") {
+              acc.deposit(amount);
+              std::cout << acc.balance << '\n';
+          } else if (acc.withdraw(amount)) {
+              std::cout << acc.balance << '\n';
+          } else {
+              std::cout << "denied" << '\n';
+          }
+      }
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+  #include <string>
+
+  struct Account {
+      int balance;
+
+      void deposit(int amount) {
+          balance += amount;
+      }
+
+      bool withdraw(int amount) {
+          if (amount >= balance) {
+              return false;
+          }
+          balance -= amount;
+          return true;
+      }
+  };
+
+  int main() {
+      Account acc;
+      std::cin >> acc.balance;
+      int n;
+      std::cin >> n;
+      for (int i = 0; i < n; i++) {
+          std::string action;
+          int amount;
+          std::cin >> action >> amount;
+          if (action == "deposit") {
+              acc.deposit(amount);
+              std::cout << acc.balance << '\n';
+          } else if (acc.withdraw(amount)) {
+              std::cout << acc.balance << '\n';
+          } else {
+              std::cout << "denied" << '\n';
+          }
+      }
+      return 0;
+  }
+- |
+  #include <iostream>
+  #include <string>
+
+  struct Account {
+      int balance;
+
+      void deposit(int amount) {
+          balance += amount;
+      }
+
+      bool withdraw(int amount) {
+          balance -= amount;
+          return true;
+      }
+  };
+
+  int main() {
+      Account acc;
+      std::cin >> acc.balance;
+      int n;
+      std::cin >> n;
+      for (int i = 0; i < n; i++) {
+          std::string action;
+          int amount;
+          std::cin >> action >> amount;
+          if (action == "deposit") {
+              acc.deposit(amount);
+              std::cout << acc.balance << '\n';
+          } else if (acc.withdraw(amount)) {
+              std::cout << acc.balance << '\n';
+          } else {
+              std::cout << "denied" << '\n';
+          }
+      }
+      return 0;
+  }

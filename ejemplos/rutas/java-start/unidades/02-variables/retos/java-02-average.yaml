@@ -1,0 +1,146 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-02-average
+titulo:
+  es: La media de tres notas
+  en: Average of three scores
+tema:
+  es: División con decimales
+  en: Division with decimals
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que calcule la media de tres notas, con decimales.
+
+    **Entrada:** Tres líneas, cada una con un número entero: las tres notas. Pueden ser 0 o negativas.
+
+    **Salida:** Una sola línea con la media como `double`, tal como la escribe `System.out.println`: con punto y al menos un decimal, sin redondear. Por ejemplo, la media de 1, 2 y 2 se imprime `1.6666666666666667`, y la de 0, 0 y 0 se imprime `0.0`.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    4
+    5
+    6
+    ```
+
+    El programa imprime:
+
+    ```
+    5.0
+    ```
+  en: |
+    **Goal:** Write a program that works out the average of three scores, with decimals.
+
+    **Input:** Three lines, each with a whole number: the three scores. They may be 0 or negative.
+
+    **Output:** A single line with the average as a `double`, the way `System.out.println` writes it: with a dot and at least one decimal, without rounding. For example, the average of 1, 2 and 2 prints as `1.6666666666666667`, and the average of 0, 0 and 0 prints as `0.0`.
+
+    **Example:**
+
+    Input:
+
+    ```
+    4
+    5
+    6
+    ```
+
+    The program prints:
+
+    ```
+    5.0
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read the input (already done for you)
+          int a = in.nextInt();
+          int b = in.nextInt();
+          int c = in.nextInt();
+          // 2. Add the three scores
+          // 3. Divide so the result keeps its decimals, then print it
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - La media es la suma de las tres notas dividida entre 3.
+  - Si divides dos `int`, se pierden los decimales. Uno de los dos lados tiene que ser `double`.
+  - 'Mira el orden de las operaciones: la división va antes que la suma si no pones paréntesis.'
+  en:
+  - The average is the sum of the three scores divided by 3.
+  - If you divide two `int` values, the decimals are lost. One of the two sides must be a `double`.
+  - 'Watch the order of operations: division happens before addition unless you use parentheses.'
+casos:
+- entrada:
+  - '4'
+  - '5'
+  - '6'
+  salida_esperada: |
+    5.0
+- entrada:
+  - '1'
+  - '2'
+  - '2'
+  salida_esperada: |
+    1.6666666666666667
+- entrada:
+  - '0'
+  - '0'
+  - '0'
+  salida_esperada: |
+    0.0
+- entrada:
+  - '-3'
+  - '0'
+  - '4'
+  salida_esperada: |
+    0.3333333333333333
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int a = in.nextInt();
+          int b = in.nextInt();
+          int c = in.nextInt();
+          int sum = a + b + c;
+          double average = sum / 3.0;
+          System.out.println(average);
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int a = in.nextInt();
+          int b = in.nextInt();
+          int c = in.nextInt();
+          int average = (a + b + c) / 3;
+          System.out.println(average);
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int a = in.nextInt();
+          int b = in.nextInt();
+          int c = in.nextInt();
+          double average = a + b + c / 3.0;
+          System.out.println(average);
+      }
+  }

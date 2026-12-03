@@ -1,0 +1,239 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-09-counter
+titulo:
+  es: Un contador
+  en: A counter
+tema:
+  es: Campo private y métodos que lo cambian
+  en: A private field and methods that change it
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa con una clase `Counter` que guarde un número y lo cambie según las órdenes que lea.
+
+    **Entrada:** La primera línea es un número entero N (1 o más): cuántas órdenes vienen. Luego hay N líneas, cada una con una de estas tres palabras:
+    - `add`: suma 1 al contador.
+    - `reset`: vuelve a poner el contador en 0.
+    - `show`: imprime el valor actual del contador.
+
+    El contador empieza en 0.
+
+    **Salida:** Una línea con el valor del contador por cada orden `show`, en el orden en que llegan. Las órdenes `add` y `reset` no imprimen nada.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    5
+    add
+    add
+    show
+    reset
+    show
+    ```
+
+    El programa imprime:
+
+    ```
+    2
+    0
+    ```
+  en: |
+    **Goal:** Write a program with a `Counter` class that stores a number and changes it according to the commands it reads.
+
+    **Input:** The first line is a whole number N (1 or more): how many commands follow. Then there are N lines, each with one of these three words:
+    - `add`: adds 1 to the counter.
+    - `reset`: sets the counter back to 0.
+    - `show`: prints the current value of the counter.
+
+    The counter starts at 0.
+
+    **Output:** One line with the counter's value for each `show` command, in the order they arrive. The `add` and `reset` commands print nothing.
+
+    **Example:**
+
+    Input:
+
+    ```
+    5
+    add
+    add
+    show
+    reset
+    show
+    ```
+
+    The program prints:
+
+    ```
+    2
+    0
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          Counter c = new Counter();
+          // 3. Read N
+          // 4. For each command, call the right method of c
+          // Write your code below
+      }
+  }
+
+  class Counter {
+      private int count;
+
+      // 1. Methods add() and reset() that change count
+      // 2. Method getCount() that returns count
+  }
+pistas:
+  es:
+  - '`count` empieza en 0 sin hacer nada, porque Java pone los campos `int` a 0.'
+  - Lee cada orden con `in.next()` y decide con `if`, `else if`. Para `show`, imprime `c.getCount()`.
+  - 'Compara las órdenes con `equals`: `cmd.equals("add")`. Con `==` ninguna orden coincidiría, porque el texto leído es otro objeto.'
+  en:
+  - '`count` starts at 0 without doing anything, because Java sets `int` fields to 0.'
+  - Read each command with `in.next()` and decide with `if`, `else if`. For `show`, print `c.getCount()`.
+  - 'Compare commands with `equals`: `cmd.equals("add")`. With `==` no command would match, because the text you read is another object.'
+casos:
+- entrada:
+  - '5'
+  - add
+  - add
+  - show
+  - reset
+  - show
+  salida_esperada: |
+    2
+    0
+- entrada:
+  - '1'
+  - show
+  salida_esperada: |
+    0
+- entrada:
+  - '7'
+  - add
+  - reset
+  - add
+  - add
+  - add
+  - show
+  - show
+  salida_esperada: |
+    3
+    3
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          Counter c = new Counter();
+          int n = in.nextInt();
+          for (int i = 0; i < n; i++) {
+              String cmd = in.next();
+              if (cmd.equals("add")) {
+                  c.add();
+              } else if (cmd.equals("reset")) {
+                  c.reset();
+              } else if (cmd.equals("show")) {
+                  System.out.println(c.getCount());
+              }
+          }
+      }
+  }
+
+  class Counter {
+      private int count;
+
+      void add() {
+          count++;
+      }
+
+      void reset() {
+          count = 0;
+      }
+
+      int getCount() {
+          return count;
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          Counter c = new Counter();
+          int n = in.nextInt();
+          for (int i = 0; i < n; i++) {
+              String cmd = in.next();
+              if (cmd == "add") {
+                  c.add();
+              } else if (cmd == "reset") {
+                  c.reset();
+              } else {
+                  System.out.println(c.getCount());
+              }
+          }
+      }
+  }
+
+  class Counter {
+      private int count;
+
+      void add() {
+          count++;
+      }
+
+      void reset() {
+          count = 0;
+      }
+
+      int getCount() {
+          return count;
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          Counter c = new Counter();
+          int n = in.nextInt();
+          for (int i = 0; i < n; i++) {
+              String cmd = in.next();
+              if (cmd.equals("add")) {
+                  c.add();
+              } else if (cmd.equals("reset")) {
+                  c.reset();
+              } else if (cmd.equals("show")) {
+                  System.out.println(c.getCount());
+              }
+          }
+      }
+  }
+
+  class Counter {
+      private int count;
+
+      void add() {
+          count++;
+      }
+
+      void reset() {
+          int count = 0;
+      }
+
+      int getCount() {
+          return count;
+      }
+  }

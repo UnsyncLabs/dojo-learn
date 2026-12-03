@@ -1,0 +1,190 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-07-count-target
+titulo:
+  es: ¿Cuántas veces?
+  en: How many times?
+tema:
+  es: for por rango y contador
+  en: range-based for and a counter
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que guarde una lista de números y cuente cuántas veces aparece un número buscado.
+
+    **Entrada:** La primera línea es cuántos números vienen, un entero de 0 a 20. Después llega un número entero por línea. La última línea es el número que hay que buscar.
+
+    **Salida:** Una línea con cuántas veces aparece el número buscado en la lista. Si no aparece, o si la lista está vacía, imprime `0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    5
+    3
+    7
+    3
+    1
+    3
+    3
+    ```
+
+    Salida:
+    ```
+    3
+    ```
+  en: |
+    **Goal:** Write a program that stores a list of numbers and counts how many times a target number appears.
+
+    **Input:** The first line is how many numbers follow, a whole number from 0 to 20. Then one whole number arrives per line. The last line is the number to look for.
+
+    **Output:** One line with how many times the target number appears in the list. If it doesn't appear, or the list is empty, print `0`.
+
+    **Example:**
+
+    Input:
+    ```
+    5
+    3
+    7
+    3
+    1
+    3
+    3
+    ```
+
+    Output:
+    ```
+    3
+    ```
+codigo_inicial: |
+  #include <iostream>
+  #include <vector>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      // 1. Read n numbers into values with push_back
+      // 2. Read the target number
+      // 3. Count how many elements are equal to target, then print the count
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - 'Lee la lista completa antes de leer el número buscado: llega en la última línea.'
+  - Un contador empieza en 0 y suma 1 cada vez que se cumple la condición.
+  - 'Con `for (int value : values)` recorres todos los elementos. Compara con `==`, no con `>=`.'
+  en:
+  - 'Read the whole list before reading the target: it arrives on the last line.'
+  - A counter starts at 0 and adds 1 each time the condition holds.
+  - 'With `for (int value : values)` you visit every element. Compare with `==`, not `>=`.'
+casos:
+- entrada:
+  - '5'
+  - '3'
+  - '7'
+  - '3'
+  - '1'
+  - '3'
+  - '3'
+  salida_esperada: |
+    3
+- entrada:
+  - '0'
+  - '4'
+  salida_esperada: |
+    0
+- entrada:
+  - '3'
+  - '1'
+  - '2'
+  - '9'
+  - '5'
+  salida_esperada: |
+    0
+- entrada:
+  - '4'
+  - '2'
+  - '8'
+  - '6'
+  - '8'
+  - '8'
+  salida_esperada: |
+    2
+solucion: |
+  #include <iostream>
+  #include <vector>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      for (int i = 0; i < n; i++) {
+          int value;
+          std::cin >> value;
+          values.push_back(value);
+      }
+      int target;
+      std::cin >> target;
+      int count = 0;
+      for (int value : values) {
+          if (value == target) {
+              count++;
+          }
+      }
+      std::cout << count << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+  #include <vector>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      for (int i = 0; i < n; i++) {
+          int value;
+          std::cin >> value;
+          values.push_back(value);
+      }
+      int target;
+      std::cin >> target;
+      int count = 0;
+      for (int value : values) {
+          if (value >= target) {
+              count++;
+          }
+      }
+      std::cout << count << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+  #include <vector>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      for (int i = 0; i < n - 1; i++) {
+          int value;
+          std::cin >> value;
+          values.push_back(value);
+      }
+      int target;
+      std::cin >> target;
+      int count = 0;
+      for (int value : values) {
+          if (value == target) {
+              count++;
+          }
+      }
+      std::cout << count << '\n';
+      return 0;
+  }
