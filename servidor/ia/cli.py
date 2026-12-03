@@ -26,7 +26,9 @@ DESKTOP_ENVIRONMENT = {"DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_
                        "XDG_CURRENT_DESKTOP", "DBUS_SESSION_BUS_ADDRESS", "SHELL"}
 WINDOWS_ENVIRONMENT = {"SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "TEMP", "TMP",
                        "USERPROFILE", "APPDATA", "LOCALAPPDATA", "HOMEDRIVE", "HOMEPATH",
-                       "PROGRAMFILES", "PROGRAMFILES(X86)", "PROGRAMDATA", "USERNAME"}
+                       "PROGRAMFILES", "PROGRAMFILES(X86)", "PROGRAMDATA", "USERNAME",
+                       # Installers pick the x64 or ARM64 build from this.
+                       "PROCESSOR_ARCHITECTURE"}
 ISOLATED_CLIS = {"codex_cli", "antigravity_cli"}
 CODEX_FILE_AUTH = 'cli_auth_credentials_store="file"'
 

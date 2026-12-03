@@ -219,3 +219,9 @@ def test_linux_bwrap_keeps_network_and_mounts_only_provider_files(provider, fake
         assert env["HOME"] == str(fake_home) and "CODEX_HOME" not in env
         assert user_binds == [("--bind", str(fake_home / name), str(fake_home / name))
                               for name in (".claude", ".claude.json")]
+
+
+def test_claude_installer_redirect_host_is_allowed():
+    # claude.ai/install.ps1 and install.sh redirect here; v0.1.0 rejected it.
+    assert instaladores.official_url("https://downloads.claude.ai/claude-code-releases/bootstrap.ps1")
+    assert not instaladores.official_url("https://downloads.claude.ai.evil.example/bootstrap.ps1")
