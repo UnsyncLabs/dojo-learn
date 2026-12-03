@@ -12,6 +12,11 @@ pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Requires Window
 
 @pytest.mark.parametrize("provider", ("codex_cli", "antigravity_cli"))
 def test_appcontainer_blocks_user_profile_access(provider):
+    import subprocess
+
     from servidor.ia import appcontainer
 
-    assert appcontainer.isolation_probe(provider)
+    try:
+        assert appcontainer.isolation_probe(provider)
+    except subprocess.CalledProcessError as error:
+        pytest.fail(f"probe exit {error.returncode}: {error.output!r}")
