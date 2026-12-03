@@ -55,6 +55,10 @@ Dojo consulta GitHub al abrir para buscar actualizaciones. Puedes desactivar la 
 
 Cuando usas la IA, Dojo envía al proveedor elegido el contexto de la función que pediste. Las pistas y revisiones pueden incluir tu código, entradas y salidas de prueba, errores, chat reciente y la solución de referencia del reto. Al generar una ruta o un reto, Dojo puede enviar el tema, intereses del perfil, puntos débiles y fragmentos de tu PDF, según la petición. Los términos del proveedor rigen el tratamiento de esas solicitudes. Consulta la [política de seguridad](SECURITY.md) para más detalles.
 
+## Apoya Dojo
+
+Dojo es libre y gratuito. Si te ayuda a aprender, puedes apoyar su desarrollo en [Ko-fi](https://ko-fi.com/y0shm4st3r).
+
 ## Para desarrolladores
 
 - **Modo navegador.** Con Python 3.11 o posterior, ejecuta `bash herramientas/descargar_vendor.sh`, instala el proyecto en un entorno virtual con `python -m pip install ".[test]"` y ejecuta `dojo`. Usa Git Bash en Windows. La [referencia de desarrollo](docs/desarrollo.md#modo-navegador-windows-macos-y-linux) incluye los comandos de instalación.
