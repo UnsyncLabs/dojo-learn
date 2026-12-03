@@ -109,7 +109,7 @@
           </div>
           <div class="mesa-editor"><textarea id="editor-mesa"></textarea></div>
           <label class="mesa-etiqueta"><span data-i18n="deskInput"></span>
-            <textarea id="mesa-entrada" rows="2" spellcheck="false"></textarea>
+            <textarea id="mesa-entrada" rows="2" spellcheck="false" data-i18n-placeholder="deskInputHint"></textarea>
           </label>
           <div class="mesa-botones">
             <button id="btn-mesa-run" class="btn btn-run" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-play"/></svg><span data-i18n="run"></span></button>
@@ -358,6 +358,7 @@
               <div class="ai-card-actions">
                 <button id="ia-guardar-gemini" type="submit" class="btn btn-run" data-i18n="aiGeminiSaveTest"></button>
               </div>
+              <p id="ia-gemini-activo" class="ai-card-help ai-card-ok" hidden></p>
               <p id="ia-estado-gemini" class="ai-card-help" role="status"></p>
             </form>
           </li>
