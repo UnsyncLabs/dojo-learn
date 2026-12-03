@@ -9,6 +9,7 @@ export interface DojoElements {
   "form-generar": HTMLFormElement;
   "form-ia": HTMLFormElement;
   "form-ia-gemini": HTMLFormElement;
+  "form-ia-groq": HTMLFormElement;
   "form-ruta": HTMLFormElement;
   "buscar-actualizaciones": HTMLInputElement;
   "dialogo-si": HTMLButtonElement;
@@ -33,16 +34,20 @@ export interface DojoElements {
   "gen-unidad": HTMLSelectElement;
   "ia-modelo": HTMLSelectElement;
   "ia-modelo-gemini": HTMLSelectElement;
+  "ia-modelo-groq": HTMLSelectElement;
   "ia-modelo-id": HTMLInputElement;
   "ia-modelo-id-gemini": HTMLInputElement;
   "ia-respaldo": HTMLInputElement;
   "ia-respaldo-gemini": HTMLInputElement;
+  "ia-respaldo-gratis": HTMLInputElement;
   "ia-apagar": HTMLButtonElement;
   "ia-clave": HTMLInputElement;
   "ia-clave-gemini": HTMLInputElement;
+  "ia-clave-groq": HTMLInputElement;
   "ia-detectar": HTMLButtonElement;
   "ia-guardar": HTMLButtonElement;
   "ia-guardar-gemini": HTMLButtonElement;
+  "ia-guardar-groq": HTMLButtonElement;
   "ia-probar": HTMLButtonElement;
   "ia-proveedor": HTMLSelectElement;
   "ia-tarjeta": HTMLTemplateElement;

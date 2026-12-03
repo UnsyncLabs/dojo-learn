@@ -83,7 +83,8 @@ async function api<T = unknown>(ruta: string,
   if (language) url.searchParams.set("lang", language);
   const respuesta = await fetch(url, opciones);
   const datos: unknown = await respuesta.json().catch(() => ({}));
-  if (metodo === "POST" && aiActions.has(url.pathname)) {
+  const bookExercises = /^\/api\/rutas\/[^/]+\/unidades\/\d+\/ejercicios$/.test(url.pathname);
+  if (metodo === "POST" && (aiActions.has(url.pathname) || bookExercises)) {
     const notice = url.pathname === "/api/ia/probar" ? null : respuesta.headers.get("X-Dojo-AI-Notice");
     const status = $("aviso-ia");
     status.textContent = notice ? decodeURIComponent(notice) : "";

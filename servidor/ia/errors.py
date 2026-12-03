@@ -11,7 +11,10 @@ ERRORS[GEMINI_BUSY] = {
 }
 
 GEMINI_DAILY_QUOTA = "gemini_cupo_diario"
-ERRORS[GEMINI_DAILY_QUOTA] = {
+DAILY_QUOTA = "cupo_diario"
+PROVIDER_BUSY = "proveedor_saturado"
+ERRORS[PROVIDER_BUSY] = ERRORS[GEMINI_BUSY]
+ERRORS[DAILY_QUOTA] = ERRORS[GEMINI_DAILY_QUOTA] = {
     "es": "Se acabó el cupo gratis de hoy; vuelve mañana o conecta otra IA.",
     "en": "Today's free quota is used up. Try again tomorrow or connect another AI.",
 }
@@ -25,9 +28,18 @@ ERRORS["gemini_model_fallback"] = {
     "es": "El modelo estaba saturado; respondió Flash",
     "en": "The model was busy; Flash answered",
 }
+ERRORS["free_provider_busy_fallback"] = {
+    "es": "{source} estaba saturado; respondió {target}",
+    "en": "{source} was busy; {target} answered",
+}
+ERRORS["free_provider_quota_fallback"] = {
+    "es": "Se agotó el cupo diario de {source}; respondió {target}",
+    "en": "{source}'s daily quota was used up; {target} answered",
+}
 
 
 class ErrorIA(Exception):
-    def __init__(self, codigo: str):
+    def __init__(self, codigo: str, *, status: int | None = None):
         super().__init__(codigo)
         self.codigo = codigo
+        self.status = status

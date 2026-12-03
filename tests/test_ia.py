@@ -31,6 +31,10 @@ API = {
         "x-goog-api-key", SECRET,
     ),
 }
+CHAT_URLS = {
+    "groq_api": "https://api.groq.com/openai/v1/chat/completions",
+    "openrouter_api": "https://openrouter.ai/api/v1/chat/completions",
+}
 
 
 @pytest.fixture
@@ -70,6 +74,8 @@ def api_payload(provider, result, schema):
     if provider == "openai_api":
         return {"status": "completed", "output": [
             {"type": "reasoning"}, {"type": "message", "content": [{"type": "output_text", "text": text}]}]}
+    if provider in CHAT_URLS:
+        return {"choices": [{"finish_reason": "stop", "message": {"content": text, "reasoning": "private"}}]}
     return {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": text}]}}]}
 
 
@@ -121,6 +127,114 @@ def test_api_request_and_response(provider, schema, profile, monkeypatch):
     mock_transport(monkeypatch, respond)
     assert complete(schema) == result
     assert len(requests) == 1
+
+
+@pytest.mark.parametrize("provider,model", [
+    ("groq_api", "openai/gpt-oss-120b"),
+    ("openrouter_api", "openrouter/free"),
+    ("openrouter_api", "vendor/custom-model:free"),
+])
+@pytest.mark.parametrize("schema", [None, SCHEMA], ids=["text", "structured"])
+def test_chat_adapter_contract(provider, model, schema, profile, monkeypatch):
+    data = profile(None)
+    ia.configure(provider, SECRET, model=model)
+    result = RESULT if schema else "OK"
+    seen = []
+
+    def respond(request):
+        seen.append(request)
+        assert str(request.url) == CHAT_URLS[provider] and request.method == "POST"
+        assert request.headers["Authorization"] == "Bearer " + SECRET
+        assert SECRET.encode() not in request.content
+        body = json.loads(request.content)
+        assert body["model"] == model
+        system, user = body["messages"]
+        assert system["role"] == "system" and "Write all prose in English" in system["content"]
+        assert user == {"role": "user", "content": "Prompt"}
+        if schema:
+            assert body["response_format"] == {"type": "json_object"}
+            assert json.loads(system["content"].splitlines()[-1]) == schema
+        else:
+            assert "response_format" not in body
+        return httpx.Response(200, json=api_payload(provider, result, schema))
+
+    mock_transport(monkeypatch, respond)
+    assert complete(schema) == result
+    assert len(seen) == 1
+    stored = data / "claves.env"
+    assert stored.read_text().splitlines() == [f"{KEY_NAMES[provider]}={SECRET}"]
+    if os.name != "nt":
+        assert stored.stat().st_mode & 0o777 == 0o600
+
+
+@pytest.mark.parametrize("provider", CHAT_URLS)
+@pytest.mark.parametrize("status,message,code,count", [
+    (401, "invalid key", "sin_clave", 1),
+    (429, "Rate limit reached for requests per day (RPD)", "cupo_diario", 1),
+    (429, "Rate limit exceeded: free-models-per-day", "cupo_diario", 1),
+    (429, "The model is overloaded", "proveedor_saturado", 1),
+    (429, "Requests per minute", "limite", 2),
+    (503, "Service unavailable", "proveedor_saturado", 1),
+    (500, "Internal server error", "proveedor", 2),
+])
+def test_chat_adapter_sanitizes_errors(provider, status, message, code, count, profile, monkeypatch, caplog):
+    profile(provider)
+    with pytest.raises(ia.ErrorIA, match="sin_clave"):
+        complete()
+    monkeypatch.setenv(KEY_NAMES[provider], SECRET)
+    seen = []
+
+    def respond(request):
+        seen.append(request)
+        return httpx.Response(status, json={"error": {"message": f"{message} ({SECRET})"}})
+
+    mock_transport(monkeypatch, respond)
+    with pytest.raises(ia.ErrorIA, match=f"^{code}$"):
+        complete()
+    assert len(seen) == count
+    assert SECRET not in caplog.text
+
+
+@pytest.mark.parametrize("alternate,configured_model,backup_model,success", [
+    ("groq_api", "openai/gpt-oss-20b", "openai/gpt-oss-20b", True),
+    ("openrouter_api", "vendor/paid-model", "openrouter/free", True),
+    ("groq_api", None, "openai/gpt-oss-120b", False),
+    ("openai_api", "paid-model", None, False),
+    ("anthropic_api", None, None, False),
+    (None, None, None, False),
+])
+def test_free_provider_fallback_is_single_and_uses_only_free_models(
+    alternate, configured_model, backup_model, success, profile, monkeypatch
+):
+    profile(None)
+    if alternate:
+        ia.configure(alternate, "backup-key", model=configured_model)
+    if alternate == "groq_api":
+        ia.configure("openrouter_api", "unused-router-key")
+    ia.configure("gemini_api", "original-key")
+    seen = []
+
+    def respond(request):
+        seen.append(request.url.host)
+        if request.url.host == "generativelanguage.googleapis.com":
+            assert request.headers["x-goog-api-key"] == "original-key"
+            return httpx.Response(429, json={"error": {"message": "Daily quota exceeded."}})
+        assert str(request.url) == CHAT_URLS[alternate]
+        assert request.headers["Authorization"] == "Bearer backup-key"
+        assert json.loads(request.content)["model"] == backup_model
+        if success:
+            return httpx.Response(200, json=api_payload(alternate, RESULT, SCHEMA))
+        return httpx.Response(429, json={"error": {"message": "Requests per minute"}})
+
+    mock_transport(monkeypatch, respond)
+    if success:
+        assert complete() == RESULT
+    else:
+        with pytest.raises(ia.ErrorIA, match="gemini_cupo_diario"):
+            complete()
+    assert seen == ["generativelanguage.googleapis.com"] + (
+        [httpx.URL(CHAT_URLS[alternate]).host] if backup_model else [])
+    assert ia.status()["proveedor"] == "gemini_api"
 
 
 @pytest.mark.parametrize("provider", API)

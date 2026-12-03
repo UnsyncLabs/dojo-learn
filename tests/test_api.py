@@ -988,6 +988,44 @@ def test_gemini_fallback_notice_on_tutor_response(cliente, monkeypatch):
     assert "X-Dojo-AI-Notice" not in cliente.get("/api/ia").headers
 
 
+def test_free_provider_fallback_notice_and_persistent_opt_out(cliente, monkeypatch):
+    for provider, key in (("groq_api", "fallback-groq-key"), ("gemini_api", "active-gemini-key")):
+        assert cliente.post("/api/ia", json={"proveedor": provider, "clave": key}, headers=ORIGEN).is_success
+    assert cliente.get("/api/ia").json()["respaldo_proveedor_gratis"] is True
+
+    calls = []
+
+    def gemini(_prompt, _system, _schema, model, _timeout, _key, *, retries=1):
+        calls.append((model, retries))
+        raise ia.ErrorIA("gemini_saturado")
+
+    def groq(_prompt, _system, _schema, model, _timeout, key, *, retries):
+        assert key == "fallback-groq-key"
+        calls.append((model, retries))
+        return "OK"
+
+    monkeypatch.setitem(ia.PROVIDERS, "gemini_api", gemini)
+    monkeypatch.setitem(ia.PROVIDERS, "groq_api", groq)
+    result = cliente.post("/api/ia/probar?lang=es", headers=ORIGEN)
+    message = "Gemini estaba saturado; respondió Groq"
+    assert result.json() == {"ok": True, "modelo": "openai/gpt-oss-120b", "aviso": message}
+    assert unquote(result.headers["X-Dojo-AI-Notice"]) == message
+    assert calls == [("gemini-4-hydrogen", 1), ("gemini-3.8-flash", 0), ("openai/gpt-oss-120b", 0)]
+    assert cliente.get("/api/ia/conexion").json()["tested"] is None
+    assert cliente.get("/api/ia").json()["proveedor"] == "gemini_api"
+
+    calls.clear()
+    preference = {"respaldo_proveedor_gratis": False}
+    assert cliente.post("/api/perfil", json=preference).status_code == 403
+    assert cliente.post("/api/perfil", json={"respaldo_proveedor_gratis": "false"}, headers=ORIGEN).status_code == 422
+    assert cliente.post("/api/perfil", json=preference, headers=ORIGEN).is_success
+    assert cliente.get("/api/ia").json()["respaldo_proveedor_gratis"] is False
+    result = cliente.post("/api/ia/probar", headers=ORIGEN)
+    assert result.json()["codigo"] == "gemini_saturado"
+    assert "X-Dojo-AI-Notice" not in result.headers
+    assert calls == [("gemini-4-hydrogen", 1), ("gemini-3.8-flash", 0)]
+
+
 @pytest.mark.parametrize("language", ["es", "en"])
 def test_ai_round_trip_all_features_offline(cliente, ia_falsa, monkeypatch, tmp_path, language):
     monkeypatch.setattr(ejecutor, "require_isolation", lambda: None)
