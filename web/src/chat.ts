@@ -1,6 +1,5 @@
-// @ts-check
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Claude (Opus 5.5)
+// Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 //
 // AI chat for challenges and the reader's practice desk.
 // Chat history lives in localStorage. Recent messages are sent with each request.
@@ -13,21 +12,43 @@
 // enviar(texto, historial) devuelve la respuesta del proveedor (texto). historial
 // son los mensajes anteriores [{ rol: "alumno" | "claude", texto }].
 
-import { t } from "./i18n.mjs";
-import { aHtml } from "./markdown.mjs";
+import { errorMessage, t, type MessageValues } from "./i18n.js";
+import { aHtml } from "./markdown.js";
+
+type Label = string | { key: string; values?: MessageValues };
+interface ChatLine {
+  rol: "alumno" | "claude";
+  texto: string;
+  etiqueta?: Label;
+  clase?: string;
+}
+type Send = (text: string, history: Pick<ChatLine, "rol" | "texto">[]) => Promise<string>;
+interface ChatOptions {
+  lista: HTMLElement;
+  entrada: HTMLTextAreaElement;
+  boton: HTMLButtonElement;
+  enviar: Send;
+  beforeSend?: () => boolean;
+}
 
 const MAX_GUARDADOS = 60;   // mensajes por conversación en localStorage
 
 export class Chat {
-  constructor({ lista, entrada, boton, enviar, beforeSend }) {
+  private lista: HTMLElement;
+  private entrada: HTMLTextAreaElement;
+  private boton: HTMLButtonElement;
+  private enviar: Send;
+  private beforeSend?: () => boolean;
+  private clave: string | null = null;
+  mensajes: ChatLine[] = [];
+  ocupado = false;
+
+  constructor({ lista, entrada, boton, enviar, beforeSend }: ChatOptions) {
     this.lista = lista;
     this.entrada = entrada;
     this.boton = boton;
     this.enviar = enviar;
     this.beforeSend = beforeSend;
-    this.clave = null;
-    this.mensajes = [];
-    this.ocupado = false;
 
     this.boton.onclick = () => this.mandarEntrada();
     // Enter manda, Shift+Enter hace salto de línea (como en cualquier chat).
@@ -39,7 +60,7 @@ export class Chat {
     };
   }
 
-  abrir(clave) {
+  abrir(clave: string) {
     this.clave = clave;
     try {
       this.mensajes = JSON.parse(localStorage.getItem("dojo:" + clave) || "[]");
@@ -75,7 +96,7 @@ export class Chat {
     this.bajar();
   }
 
-  burbuja(m) {
+  burbuja(m: ChatLine) {
     const div = document.createElement("div");
     div.className = `msg msg-${m.rol}` + (m.clase ? " " + m.clase : "");
     if (m.etiqueta) {
@@ -103,7 +124,7 @@ export class Chat {
   }
 
   // opciones.enviar sustituye a la función de envío normal (para Revisar).
-  async mandar(texto, opciones = {}) {
+  async mandar(texto: string, opciones: { etiqueta?: Label; clase?: string; enviar?: Send } = {}) {
     if (this.ocupado || !this.clave) return false;
     this.ocupado = true;
     this.boton.disabled = true;
@@ -117,11 +138,11 @@ export class Chat {
     this.bajar();
     try {
       const respuesta = await (opciones.enviar || this.enviar)(texto, historial);
-      const nuevo = { rol: "claude", texto: respuesta, clase: opciones.clase };
+      const nuevo: ChatLine = { rol: "claude", texto: respuesta, clase: opciones.clase };
       if (this.clave !== clave) {
         // Cambió de reto mientras la IA pensaba: la respuesta va a su conversación.
         try {
-          const otros = JSON.parse(localStorage.getItem("dojo:" + clave) || "[]");
+          const otros: ChatLine[] = JSON.parse(localStorage.getItem("dojo:" + clave) || "[]");
           otros.push({ rol: "alumno", texto, etiqueta: opciones.etiqueta }, nuevo);
           localStorage.setItem("dojo:" + clave, JSON.stringify(otros.slice(-MAX_GUARDADOS)));
         } catch { /* sin guardado */ }
@@ -137,7 +158,7 @@ export class Chat {
       this.mensajes.pop();
       this.pintar();
       this.entrada.value = opciones.etiqueta ? "" : texto;
-      const error = this.burbuja({ rol: "claude", texto: String(e.message || e), etiqueta: { key: "error" }, clase: "mal" });
+      const error = this.burbuja({ rol: "claude", texto: errorMessage(e) || String(e), etiqueta: { key: "error" }, clase: "mal" });
       this.lista.append(error);
       this.bajar();
       return false;

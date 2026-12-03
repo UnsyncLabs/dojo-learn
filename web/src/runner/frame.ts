@@ -1,18 +1,22 @@
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
 // Escrito con Codex (gpt-6.2-sol)
 
+import type { CompletionRequest, RunRequest, WorkerMessage } from "../types/runner.js";
+
+type FrameRequest = { tipo: "peticion"; payload: (RunRequest | CompletionRequest) & { id: string } };
+
 const appOrigin = new URL(location.href);
 appOrigin.hostname = "127.0.0.1";
 const mode = location.hash.slice(1);
-const send = (payload) => parent.postMessage(payload, appOrigin.origin);
+const send = (payload: WorkerMessage) => parent.postMessage(payload, appOrigin.origin);
 
 if (parent !== window && (mode === "run" || mode === "complete")) {
-  const script = mode === "run" ? "./python.worker.mjs" : "./python.completar.worker.mjs";
+  const script = mode === "run" ? "./python.worker.js" : "./python.completar.worker.js";
   try {
     const worker = new Worker(new URL(script, import.meta.url), { type: "module" });
-    worker.onmessage = ({ data }) => send(data);
+    worker.onmessage = ({ data }: MessageEvent<WorkerMessage>) => send(data);
     worker.onerror = () => send({ tipo: "fallo_carga" });
-    addEventListener("message", (event) => {
+    addEventListener("message", (event: MessageEvent<FrameRequest | null>) => {
       if (event.origin !== appOrigin.origin || event.source !== parent) return;
       if (event.data?.tipo === "peticion") worker.postMessage(event.data.payload);
     });

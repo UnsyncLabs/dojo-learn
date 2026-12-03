@@ -1,17 +1,16 @@
-// @ts-check
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Claude (Opus 5.5)
+// Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 //
 // Conversor mínimo de markdown a HTML para los enunciados.
 // Entiende: párrafos, listas numeradas y con guiones (anidadas por sangría),
 // bloques ``` de código, `código` en línea y **negrita**.
 // Todo el texto se escapa antes, así un enunciado no puede meter HTML.
 
-function escapar(texto) {
+function escapar(texto: string) {
   return texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-export function enLinea(texto) {
+export function enLinea(texto: string) {
   return escapar(texto)
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
@@ -22,14 +21,14 @@ export function enLinea(texto) {
  * @param {string} markdown
  * @param {{runnable?: string}} [options]
  */
-export function aHtml(markdown, { runnable } = {}) {
+export function aHtml(markdown: string, { runnable }: { runnable?: string } = {}) {
   // A leading HTML comment (the author header of lesson files) is not content.
   const lineas = markdown.replace(/\r\n/g, "\n").replace(/^\s*<!--[\s\S]*?-->\s*\n?/, "")
     .split("\n");
   let html = "";
-  let parrafo = [];
+  let parrafo: string[] = [];
   // Pila de listas abiertas: { sangria, etiqueta }.
-  const pila = [];
+  const pila: { sangria: number; etiqueta: "ul" | "ol" }[] = [];
 
   const cerrarParrafo = () => {
     if (parrafo.length) html += `<p>${enLinea(parrafo.join(" "))}</p>`;
@@ -37,7 +36,7 @@ export function aHtml(markdown, { runnable } = {}) {
   };
   const cerrarListas = (hasta = -1) => {
     while (pila.length && pila[pila.length - 1].sangria > hasta) {
-      html += `</li></${pila.pop().etiqueta}>`;
+      html += `</li></${pila.pop()!.etiqueta}>`;
     }
   };
 
@@ -77,7 +76,7 @@ export function aHtml(markdown, { runnable } = {}) {
       if (tope && tope.sangria === sangria) {
         html += "</li>";
         if (tope.etiqueta !== etiqueta) {   // cambia de tipo al mismo nivel
-          html += `</${pila.pop().etiqueta}><${etiqueta}>`;
+          html += `</${pila.pop()!.etiqueta}><${etiqueta}>`;
           pila.push({ sangria, etiqueta });
         }
       } else {

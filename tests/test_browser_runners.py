@@ -250,7 +250,7 @@ for url in ({origin + '/api/rutas'!r}, "/api/rutas"):
 print(input())
 """
     result = evaluate(r"""
-        const { Runner, Completador } = await import("/runners/python.mjs");
+        const { Runner, Completador } = await import("/dist/runners/python.js");
         const runner = new Runner(() => {});
         const completion = new Completador();
         try {

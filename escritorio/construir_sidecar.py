@@ -28,6 +28,9 @@ def native_target():
 
 
 def main():
+    web = ROOT / "web"
+    if not (web / "dist/app.js").is_file():
+        raise SystemExit("Missing web/dist. Run npm ci && npm run build from the project root.")
     required = (
         ROOT / "web/vendor/pyodide/pyodide.asm.wasm",
         ROOT / "web/vendor/codemirror/codemirror.js",
@@ -59,7 +62,12 @@ def main():
                 "--hidden-import", "uvicorn.loops.auto",
                 "--hidden-import", "uvicorn.protocols.http.auto",
                 "--hidden-import", "uvicorn.protocols.websockets.auto",
-                "--add-data", f"{ROOT / 'web'}:servidor/web_assets",
+                "--add-data", f"{web / 'index.html'}:servidor/web_assets",
+                "--add-data", f"{web / 'styles.css'}:servidor/web_assets",
+                "--add-data", f"{web / 'i18n'}:servidor/web_assets/i18n",
+                "--add-data", f"{web / 'runner' / 'runner.html'}:servidor/web_assets/runner",
+                "--add-data", f"{web / 'dist'}:servidor/web_assets/dist",
+                "--add-data", f"{web / 'vendor'}:servidor/web_assets/vendor",
                 "--add-data", f"{ROOT / 'ejemplos'}:servidor/examples",
                 "--add-data", f"{ROOT / 'LICENSE'}:.",
                 "--add-data", f"{ROOT / 'THIRD_PARTY.md'}:.",

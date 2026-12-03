@@ -13,7 +13,7 @@ import webbrowser
 from logging.handlers import RotatingFileHandler
 from threading import Thread
 
-from servidor.paths import data_dir
+from servidor.paths import WEB, data_dir
 
 HOST = "127.0.0.1"
 PREFERRED_PORT = 8810
@@ -57,6 +57,8 @@ def main():
     parser.add_argument("--no-browser", action="store_true", help="do not open the browser")
     parser.add_argument("--port", type=port_number, help="listen on this port (0 picks a free port)")
     args = parser.parse_args()
+    if not (WEB / "dist/app.js").is_file():
+        parser.exit(1, "Missing web/dist. Run npm ci && npm run build from the project root.\n")
 
     import uvicorn
 

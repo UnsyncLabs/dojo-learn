@@ -10,6 +10,12 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.2]
+
+### Changed
+
+- Migrated the web app to strict TypeScript. Source builds use esbuild, and packaged apps include the compiled JavaScript.
+
 ## [0.1.0]
 
 ### Added

@@ -1,22 +1,40 @@
-// @ts-check
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
 // Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 //
 // The iframe and its workers use the dedicated localhost origin.
 
-import { localizedError, t } from "../i18n.mjs";
+import { localizedError, t } from "../i18n.js";
+
+import type {
+  LanguageRunner, RequestType, RunResult, RunnerStatus, WorkerMessage, WorkerProtocol, WorkerReply,
+} from "../types/runner.js";
 
 export const TIMEOUT_MS = 5000;
 export const TIMEOUT_COMPLETAR_MS = 4000;
 const LOAD_TIMEOUT_MS = 45_000;
 
+interface PendingRequest {
+  id: string;
+  type: RequestType;
+  resolve: (message: WorkerMessage) => void;
+  reject: (error: Error) => void;
+  timer: ReturnType<typeof setTimeout>;
+}
+
 class WorkerFrame {
-  /**
-   * @param {string} mode
-   * @param {() => void} [onReady]
-   * @param {(error: Error) => void} [onFailure]
-   */
-  constructor(mode, onReady = () => {}, onFailure = () => {}) {
+  private frame: HTMLIFrameElement;
+  private origin: string;
+  readonly ready: Promise<void>;
+  // The Promise executor assigns both handlers synchronously.
+  private resolveReady!: () => void;
+  private rejectReady!: (error: Error) => void;
+  private loadTimer: ReturnType<typeof setTimeout>;
+  private pending: PendingRequest | null = null;
+  private onMessage: (event: MessageEvent<WorkerMessage | null>) => void;
+  closed?: Error;
+
+  constructor(mode: "run" | "complete", onReady: () => void = () => {},
+    private onFailure: (error: Error) => void = () => {}) {
     this.frame = document.createElement("iframe");
     this.frame.hidden = true;
     this.frame.title = t("pythonFrame");
@@ -34,7 +52,6 @@ class WorkerFrame {
     // Callers still see a rejection when awaiting ready, even if loading fails
     // before anyone invokes Run or autocomplete.
     this.ready.catch(() => {});
-    this.onFailure = onFailure;
     this.onMessage = (event) => {
       if (event.origin !== this.origin || event.source !== this.frame.contentWindow) return;
       const message = event.data;
@@ -58,20 +75,20 @@ class WorkerFrame {
     document.body.append(this.frame);
   }
 
-  async request(payload, type, timeout) {
+  async request<T extends RequestType>(payload: WorkerProtocol[T]["request"], type: T, timeout: number) {
     await this.ready;
     if (this.closed) throw this.closed;
     this.cancelPending(localizedError("requestReplaced"));
     const id = crypto.randomUUID();
-    return new Promise((resolve, reject) => {
+    return new Promise<WorkerReply<T>>((resolve, reject) => {
       const timer = setTimeout(() => this.close(new RequestTimeout()), timeout);
-      this.pending = { id, type, resolve, reject, timer };
-      this.frame.contentWindow.postMessage({ tipo: "peticion", payload: { ...payload, id } },
+      this.pending = { id, type, resolve: (message) => resolve(message as WorkerMessage & WorkerReply<T>), reject, timer };
+      this.frame.contentWindow!.postMessage({ tipo: "peticion", payload: { ...payload, id } },
         this.origin);
     });
   }
 
-  cancelPending(error) {
+  cancelPending(error: Error) {
     if (!this.pending) return;
     clearTimeout(this.pending.timer);
     this.pending.reject(error);
@@ -92,10 +109,12 @@ class WorkerFrame {
 
 class RequestTimeout extends Error {}
 
-export class Runner {
-  /** @param {RunnerStatus} alCambiarEstado */
-  constructor(alCambiarEstado) {
-    this.alCambiarEstado = alCambiarEstado;
+export class Runner implements LanguageRunner {
+  listo = false;
+  private bridge!: WorkerFrame;
+  promesaListo!: Promise<void>;
+
+  constructor(private alCambiarEstado: RunnerStatus) {
     this.createFrame();
   }
 
@@ -113,7 +132,7 @@ export class Runner {
     this.promesaListo = this.bridge.ready;
   }
 
-  async correr(codigo, entrada) {
+  async correr(codigo: string, entrada: string[]): Promise<RunResult> {
     try {
       const { resultados } = await this.bridge.request({ codigo, casos: [{ entrada }], inputExhausted: t("inputExhausted") },
         "resultado", TIMEOUT_MS);
@@ -132,7 +151,10 @@ export class Runner {
 }
 
 export class Completador {
-  async completar(codigo, linea, columna) {
+  private stopped = false;
+  private bridge?: WorkerFrame;
+
+  async completar(codigo: string, linea: number, columna: number) {
     if (this.stopped) return [];
     if (!this.bridge || this.bridge.closed) this.bridge = new WorkerFrame("complete");
     try {

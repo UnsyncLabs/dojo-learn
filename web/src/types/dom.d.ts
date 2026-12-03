@@ -3,7 +3,13 @@
 // Escrito con Codex (gpt-6.2-sol)
 
 // Controls in index.html used through the ID lookup helpers.
-interface DojoElements {
+export interface DojoElements {
+  "btn-chat-enviar": HTMLButtonElement;
+  "btn-mesa-ayuda": HTMLButtonElement;
+  "form-generar": HTMLFormElement;
+  "form-ia": HTMLFormElement;
+  "form-ia-gemini": HTMLFormElement;
+  "form-ruta": HTMLFormElement;
   "buscar-actualizaciones": HTMLInputElement;
   "dialogo-si": HTMLButtonElement;
   "btn-leer": HTMLButtonElement;
@@ -54,44 +60,3 @@ interface DojoElements {
   "selector-idioma": HTMLSelectElement;
   "selector-ruta": HTMLSelectElement;
 }
-
-type RunnerStatus = (text: string, state: string, translate?: () => string) => void;
-
-// The subset of the vendored CodeMirror 5 API used by Dojo.
-interface EditorPosition {
-  line: number;
-  ch: number;
-}
-
-interface DojoEditor {
-  state: { completionActive?: unknown };
-  getValue(): string;
-  setValue(value: string): void;
-  clearHistory(): void;
-  focus(): void;
-  refresh(): void;
-  getInputField(): HTMLElement;
-  setOption(name: "mode", value: string): void;
-  setOption(name: "readOnly", value: boolean): void;
-  on(event: "change" | "inputRead", handler: (editor: DojoEditor, change: { origin: string; text: string[] }) => void): void;
-  getCursor(): EditorPosition;
-  getLine(line: number): string;
-  getTokenAt(pos: EditorPosition): { type: string | null };
-  showHint(options: { hint: (editor: DojoEditor, callback: (result: unknown) => void) => void; completeSingle: boolean }): void;
-  somethingSelected(): boolean;
-  indentSelection(how: "add" | "subtract"): void;
-  replaceSelection(text: string, selection: "end"): void;
-}
-
-declare const CodeMirror: {
-  fromTextArea(element: HTMLTextAreaElement, options: {
-    mode: string;
-    theme: string;
-    lineNumbers: boolean;
-    indentUnit: number;
-    tabSize: number;
-    matchBrackets: boolean;
-    extraKeys: Record<string, (editor: DojoEditor) => void>;
-  }): DojoEditor;
-  Pos(line: number, ch: number): EditorPosition;
-};

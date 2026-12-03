@@ -5,14 +5,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { browserLanguage, setMessages, t } from "../../web/i18n.mjs";
+import { browserLanguage, setMessages, t } from "../../web/dist/i18n.js";
 
 const root = new URL("../../web/", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), "utf8");
 const es = JSON.parse(read("i18n/es.json"));
 const en = JSON.parse(read("i18n/en.json"));
-const sources = ["index.html", "app.mjs", "chat.mjs", "runner/frame.mjs",
-  "runner/runner.html", "runner/python.worker.mjs", "runners/python.mjs", "runners/rust.mjs"];
+const sources = ["index.html", "src/app.ts", "src/chat.ts", "src/runner/frame.ts",
+  "runner/runner.html", "src/runner/python.worker.ts", "src/runners/python.ts", "src/runners/rust.ts"];
 
 test("ES and EN have the same keys, placeholders, and all static translation references", () => {
   assert.deepEqual(Object.keys(es).sort(), Object.keys(en).sort());
@@ -29,7 +29,7 @@ test("ES and EN have the same keys, placeholders, and all static translation ref
 
 test("the HTML and app contain no hard-coded Spanish UI copy", () => {
   const html = read("index.html").replace(/<!--[\s\S]*?-->/g, "");
-  const app = read("app.mjs").replace(/^[ \t]*\/\/.*$/gm, "").replace(/\s\/\/.*$/gm, "");
+  const app = read("src/app.ts").replace(/^[ \t]*\/\/.*$/gm, "").replace(/\s\/\/.*$/gm, "");
   assert.doesNotMatch(html, />\s*(?!Dojo\b|(?:ES|EN|Python|Rust|Ctrl|Enter|Esc)\s*<)[a-záéíóú¿¡]+[^<]*</iu);
   assert.doesNotMatch(html + app, /(?:\b(?:Pulsa|Elige|Eligiendo|Ejecutando|Cargando|Creando|Todavía|Pendiente|Hecha|Revisar|Reiniciar|Pedir pista|Ir a practicar)\b|[¿¡])/u);
 });

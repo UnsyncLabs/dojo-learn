@@ -61,7 +61,7 @@ Dojo is free and open source. If it helps you learn, you can support its develop
 
 ## For developers
 
-- **Browser mode.** With Python 3.11 or later, run `bash herramientas/descargar_vendor.sh`, install the project in a virtual environment with `python -m pip install ".[test]"` and run `dojo`. Use Git Bash on Windows. The [development reference](docs/desarrollo.md#modo-navegador-windows-macos-y-linux) includes setup commands.
+- **Browser mode.** With Python 3.11 or later and Node 22 or later, run `bash herramientas/descargar_vendor.sh`, build the web app with `npm ci && npm run build`, install the project in a virtual environment with `python -m pip install ".[test]"` and run `dojo`. Use Git Bash on Windows. The [development reference](docs/desarrollo.md#modo-navegador-windows-macos-y-linux) includes setup commands.
 - **Build the desktop app.** Follow the [Tauri build steps](docs/desarrollo.md#compilar-la-app-de-escritorio).
 - **Test.** Run `python -m pytest` and `node --test tests/js/*.test.mjs`. See [Contributing](CONTRIBUTING.md) for content validation and the pull request workflow.
 

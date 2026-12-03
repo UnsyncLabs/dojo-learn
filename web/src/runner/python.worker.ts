@@ -1,5 +1,5 @@
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Claude (Opus 5.5)
+// Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 //
 // Runner: ejecuta el código del alumno con Pyodide (CPython compilado a
 // WebAssembly) dentro de un Web Worker, un hilo aparte del navegador.
@@ -7,7 +7,8 @@
 // congela; el hilo principal espera 5 s y mata el worker con terminate().
 // El código nunca sale del navegador: el servidor no ejecuta nada.
 
-import { loadPyodide } from "../vendor/pyodide/pyodide.mjs";
+import { loadPyodide, type Pyodide } from "../../vendor/pyodide/pyodide.mjs";
+import type { RunRequest, RunResult } from "../types/runner.js";
 
 // Código Python que prepara cada ejecución: captura print(), sustituye
 // input() y recorta el traceback para que sólo muestre líneas del alumno.
@@ -59,9 +60,9 @@ def _dojo_run(codigo, entrada, input_exhausted):
     })
 `;
 
-let pyodide = null;
+let pyodide: Pyodide | null = null;
 
-const carga = loadPyodide({ indexURL: new URL("../vendor/pyodide/", import.meta.url).href })
+const carga = loadPyodide({ indexURL: new URL("../../vendor/pyodide/", import.meta.url).href })
   .then((p) => {
     pyodide = p;
     pyodide.runPython(PREPARACION);
@@ -71,11 +72,11 @@ const carga = loadPyodide({ indexURL: new URL("../vendor/pyodide/", import.meta.
 
 // Mensaje: { id, codigo, casos: [{ entrada: [...] }, ...] }
 // Respuesta: { tipo: "resultado", id, resultados: [{ salida, stderr, error, cortada }, ...] }
-onmessage = async ({ data }) => {
+self.onmessage = async ({ data }: MessageEvent<RunRequest & { id: string }>) => {
   await carga;
   if (!pyodide) return;
   const ejecutar = pyodide.globals.get("_dojo_run");
-  const resultados = [];
+  const resultados: RunResult[] = [];
   try {
     for (const caso of data.casos) {
       const entrada = pyodide.toPy(caso.entrada || []);

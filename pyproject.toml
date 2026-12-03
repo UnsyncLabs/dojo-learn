@@ -8,7 +8,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dojo-learn"
-version = "0.1.1"
+version = "0.1.2"
 description = "Local learning and programming practice with Dojo"
 readme = "README.md"
 license = "MIT"
@@ -36,5 +36,5 @@ include-package-data = false
 "servidor.examples" = "ejemplos"
 
 [tool.setuptools.package-data]
-"servidor.web_assets" = ["*.css", "*.html", "*.mjs", "i18n/*.json", "runner/*", "runners/*", "vendor/**/*"]
+"servidor.web_assets" = ["*.css", "*.html", "i18n/*.json", "runner/*.html", "dist/*.js", "dist/**/*.js", "vendor/**/*"]
 "servidor.examples" = ["**/*.yaml", "**/*.md"]
