@@ -10,6 +10,10 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Run C++17 and Java 17+ exercises and runnable lesson examples on Linux with Bubblewrap.
+
 ## [0.2.0]
 
 ### Added

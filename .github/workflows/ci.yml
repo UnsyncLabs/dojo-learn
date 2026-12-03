@@ -50,6 +50,16 @@ jobs:
         run: |
           dojo --help
           python -c "from herramientas.doctor import report; from servidor.paths import EXAMPLES, WEB; import servidor.app; assert (WEB / 'dist' / 'runner' / 'python.worker.js').is_file(); assert report()['comprobaciones']['vendor']['estado'] == 'ok'; assert (EXAMPLES / 'rutas' / 'python-start' / 'ruta.yaml').is_file()"
+      - uses: actions/setup-java@v5
+        if: runner.os == 'Linux'
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install Linux runner dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap g++
       - name: Python tests
         # Print a traceback if one test hangs longer than 5 minutes.
         run: python -m pytest -v -o faulthandler_timeout=300

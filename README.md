@@ -26,7 +26,7 @@ Open [GitHub Releases](https://github.com/UnsyncLabs/dojo-learn/releases), expan
 | macOS | `.dmg` for Apple Silicon or Intel |
 | Linux (x86-64) | `.AppImage` |
 
-Follow the [installation guide](INSTALL.md) to open the app and handle any security prompts. Running Rust exercises, importing PDFs and generating challenges require additional tools on Linux.
+Follow the [installation guide](INSTALL.md) to open the app and handle any security prompts. Running compiled-language exercises, importing PDFs and generating challenges require additional tools on Linux.
 
 ## Connect AI
 
@@ -53,7 +53,9 @@ On Linux, PDF import uses [isolated PDF tools](INSTALL.md#pdf-import-and-generat
 
 ## Privacy and security
 
-Your progress, code drafts, profile and imported books are stored on your computer. With AI off, lessons and practice run locally. Python executes in a browser sandbox, and Rust and generated-code validation use Bubblewrap on Linux. Dojo's API listens only on your computer.
+Dojo also runs [C++17 and Java 17+ exercises](INSTALL.md#c-and-java-exercises) on Linux with Bubblewrap.
+
+Your progress, code drafts, profile and imported books are stored on your computer. With AI off, lessons and practice run locally. Python executes in a browser sandbox, and Rust, C++, Java and generated-code validation use Bubblewrap on Linux. Dojo's API listens only on your computer.
 
 Dojo contacts GitHub when it opens to check for updates. You can turn off the check in the `?` help panel. Desktop updates are signed, and browser mode links to Releases when a newer version is available.
 

@@ -15,17 +15,21 @@ from servidor.output import normalize
 
 
 def execute(code, cases):
+    return execute_worker("servidor.runner_rust", [], code, cases)
+
+
+def execute_worker(module, args, code, cases):
     ejecutor.require_isolation()
     request = json.dumps({"code": code, "cases": cases}).encode()
     result = ejecutor.capture(
-        [sys.executable, "-m", "servidor.runner_rust"], data=request,
+        [sys.executable, "-m", module, *args], data=request,
         timeout=45 + len(cases) * runner_rust.CASE_TIME,
         # JSON escaping can use up to six bytes per byte captured by the worker.
         output_limit=(len(cases) + 1) * (6 * ejecutor.OUTPUT_LIMIT + 4096),
         cwd=ROOT,
     )
     if not result.ok:
-        raise runner_rust.Unavailable("el proceso runner de Rust no respondió correctamente")
+        raise runner_rust.Unavailable("el proceso runner no respondió correctamente")
     response = json.loads(result.stdout)
     if "busy" in response:
         raise runner_rust.Busy(response["busy"])

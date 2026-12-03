@@ -57,7 +57,7 @@ def test_vendor_download_keeps_license_texts(tmp_path, monkeypatch, npm_pyodide_
         (downloads / "LICENSE").write_bytes(licenses["Pyodide"])
     cm = dict.fromkeys(
         ("lib/codemirror.js", "lib/codemirror.css", "mode/python/python.js", "mode/rust/rust.js",
-         "addon/mode/simple.js", "addon/edit/matchbrackets.js", "addon/hint/show-hint.js",
+         "mode/clike/clike.js", "addon/mode/simple.js", "addon/edit/matchbrackets.js", "addon/hint/show-hint.js",
          "addon/hint/show-hint.css", "theme/material-darker.css"), b"asset",
     )
     cm["LICENSE"] = licenses["CodeMirror"]
@@ -79,5 +79,6 @@ def test_vendor_download_keeps_license_texts(tmp_path, monkeypatch, npm_pyodide_
     monkeypatch.setenv("DOJO_VENDOR_PYTHON", sys.executable)
 
     subprocess.run(["bash", str(script)], check=True, timeout=20)
+    assert (tmp_path / "web/vendor/codemirror/clike.js").is_file()
     dest = tmp_path / "web/vendor/LICENSES"
     assert {file.stem: file.read_bytes() for file in dest.iterdir()} == licenses

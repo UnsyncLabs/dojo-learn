@@ -18,15 +18,15 @@ export interface AIStatus {
   motivo: string;
 }
 
-export interface RustStatus {
+export interface CompilerStatus {
   estado: "ok" | "aviso" | "falta";
   codigo?: string;
-  rustc_instalado: boolean;
+  rustc_instalado?: boolean;
 }
 
 export interface Status {
   ia: AIStatus;
-  comprobaciones: { rust: RustStatus };
+  comprobaciones: Record<"rust" | "cpp" | "java", CompilerStatus>;
 }
 
 export interface Environment {

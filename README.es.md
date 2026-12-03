@@ -26,7 +26,7 @@ Abre [GitHub Releases](https://github.com/UnsyncLabs/dojo-learn/releases), despl
 | macOS | `.dmg` para Apple Silicon o Intel |
 | Linux (x86-64) | `.AppImage` |
 
-Sigue la [guía de instalación](INSTALL.es.md) para abrir la app y manejar los avisos de seguridad. Para ejecutar retos de Rust, importar PDF y generar retos hacen falta herramientas adicionales en Linux.
+Sigue la [guía de instalación](INSTALL.es.md) para abrir la app y manejar los avisos de seguridad. Para ejecutar retos de lenguajes compilados, importar PDF y generar retos hacen falta herramientas adicionales en Linux.
 
 ## Conectar la IA
 
@@ -53,7 +53,9 @@ En Linux, importar PDF usa [herramientas PDF aisladas](INSTALL.es.md#importar-pd
 
 ## Privacidad y seguridad
 
-Tu progreso, los borradores de código, tu perfil y los libros que importes se guardan en tu equipo. Con la IA apagada, las lecciones y la práctica funcionan en local. Python se ejecuta en un entorno aislado del navegador. Rust y la validación del código generado usan Bubblewrap en Linux. La API de Dojo sólo escucha en tu equipo.
+Dojo también ejecuta [retos de C++17 y Java 17+](INSTALL.es.md#retos-de-c-y-java) en Linux con Bubblewrap.
+
+Tu progreso, los borradores de código, tu perfil y los libros que importes se guardan en tu equipo. Con la IA apagada, las lecciones y la práctica funcionan en local. Python se ejecuta en un entorno aislado del navegador. Rust, C++, Java y la validación del código generado usan Bubblewrap en Linux. La API de Dojo sólo escucha en tu equipo.
 
 Dojo consulta GitHub al abrir para buscar actualizaciones. Puedes desactivar la comprobación en el panel de ayuda `?`. Las actualizaciones de escritorio llevan firma y el modo navegador enlaza a Releases cuando hay una versión nueva.
 

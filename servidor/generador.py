@@ -89,11 +89,20 @@ def _prompt(ruta: dict, numero: int, tema: str, dificultad: str, titulos: list[s
     u = modulo_rutas.unidad(ruta, numero)
     language = ruta["lenguaje"]
     lenguaje = lenguajes.LENGUAJES[language]["nombre"]
-    rust = ("\nRust: un archivo .rs, edición 2021 y sólo biblioteca estándar. "
+    program = ("\nRust: un archivo .rs, edición 2021 y sólo biblioteca estándar. "
             "Incluye fn main en solución y trampas. Lee las líneas de entrada desde stdin, "
             "sin imprimir un prompt, y escribe la salida con println!. Cada trampa debe compilar. "
             "Aplica las indicaciones de input() y print() a sus equivalentes en Rust.\n"
             if language == "rust" else "")
+    if language == "cpp":
+        program = ("\nC++17: un archivo .cpp con main y sólo la biblioteca estándar. "
+                   "Lee desde stdin con std::cin y escribe con std::cout, sin imprimir prompts. "
+                   "Tanto la solución como las trampas deben compilar.\n")
+    elif language == "java":
+        program = ("\nJava 17: un archivo Main.java, sin declaración package, con la clase pública Main "
+                   "y public static void main(String[] args). Usa sólo la biblioteca estándar. "
+                   "Lee desde System.in y escribe en System.out, sin imprimir prompts. "
+                   "Tanto la solución como las trampas deben compilar.\n")
     debil = ""
     if debiles and (debiles.get("errores") or debiles.get("temas")):
         errores = ", ".join(f"{e['tipo']} ({e['veces']})" for e in debiles.get("errores", []))
@@ -109,7 +118,7 @@ def _prompt(ruta: dict, numero: int, tema: str, dificultad: str, titulos: list[s
                      f"{seccion['texto'][:4000]}\n")
     return f"""Crea un reto nuevo.
 
-Lenguaje: {lenguaje}{rust}
+Lenguaje: {lenguaje}{program}
 Ruta: {ruta['titulo']}
 Unidad {numero}: {u['titulo']}. {u['resumen']}
 Temas de esta unidad: {", ".join(u['temas'])}

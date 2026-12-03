@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
 # Escrito con Codex (gpt-6.2-sol)
-"""Entries for the frozen web server and its existing Linux Rust worker."""
+"""Entries for the frozen web server and Linux language workers."""
 
 import _thread
 import os
 import sys
 from threading import Thread
 
-from servidor import launcher, runner_rust
+from servidor import launcher, runner_compiled, runner_rust
 
 
 def stop_with_parent():
@@ -27,10 +27,12 @@ def main():
         else:
             os.environ["LD_LIBRARY_PATH"] = original
 
-    if sys.argv[1:3] == ["-m", "servidor.runner_rust"]:
+    workers = {"servidor.runner_rust": runner_rust.main, "servidor.runner_compiled": runner_compiled.main}
+    if sys.argv[1:2] == ["-m"] and len(sys.argv) >= 3 and sys.argv[2] in workers:
         # In a frozen build sys.executable reruns this entry, even in a scope.
+        worker = workers[sys.argv[2]]
         del sys.argv[1:3]
-        runner_rust.main()
+        worker()
         return 0
 
     if len(sys.argv) > 1 and sys.argv[1] == "--desktop-parent":
