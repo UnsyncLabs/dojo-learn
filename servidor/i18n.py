@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex (gpt-6.2-sol)
+# Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 """Resolve localized catalog fields and API error messages."""
 
 LANGUAGES = {"es": "Spanish (español)", "en": "English (inglés)"}
@@ -35,6 +35,7 @@ ERRORS = {
     "ai_cli_linux_only": {"es": "Próximamente en Windows y macOS. Por ahora, elige otro proveedor de IA.", "en": "Coming soon on Windows and macOS. Choose another AI provider for now."},
     "ai_cli_needs_bwrap": {"es": "Necesita Bubblewrap con aislamiento activo. Puedes elegir otro proveedor de IA.", "en": "Requires working Bubblewrap isolation. You can choose another AI provider."},
     "ai_antigravity_unavailable": {"es": "Antigravity está deshabilitado hasta que su inicio de sesión pueda aislarse.", "en": "Antigravity is disabled until its sign-in can be isolated."},
+    "ai_antigravity_sign_in": {"es": "Inicia sesión en Antigravity con `agy` y vuelve a probar.", "en": "Sign in to Antigravity with `agy` and test again."},
     "ai_codex_sign_in": {"es": "Inicia sesión con ChatGPT desde el asistente de IA.", "en": "Sign in to ChatGPT from the AI setup dialog."},
     "sin_clave": {"es": "Configura una clave válida para este proveedor.", "en": "Set a valid API key for this provider."},
     "tiempo": {"es": "La petición a la IA agotó el tiempo.", "en": "The AI request timed out."},

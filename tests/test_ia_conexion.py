@@ -85,13 +85,17 @@ def test_status_from_native_user_install_path(provider, fake_auth, fake_home):
     binary = fake_auth(provider)
     info = conexion.describe(provider)
     assert info["installed"] is True
-    assert info["session"] == ("unknown" if provider == "antigravity_cli" else "signed_out")
+    assert info["session"] == "signed_out"
     binary.with_suffix(".allow").touch()
     if provider == "codex_cli":
         (fake_home / ".codex").mkdir()
         (fake_home / ".codex/auth.json").touch()
+    if provider == "antigravity_cli":
+        # Antigravity is signed in when its token file exists (DOJO, 2026-12-03).
+        (fake_home / ".gemini/antigravity-cli").mkdir(parents=True)
+        (fake_home / ".gemini/antigravity-cli/antigravity-oauth-token").touch()
     info = conexion.describe(provider)
-    assert info["session"] == ("unknown" if provider == "antigravity_cli" else "signed_in")
+    assert info["session"] == "signed_in"
     assert str(binary) not in repr(info)
     assert "Private CLI output" not in repr(info)
 
@@ -165,7 +169,7 @@ def test_reject_installer_redirect_official_host_boundary(tmp_path, monkeypatch)
     ("darwin", None, False, "ai_cli_linux_only", "ai_cli_linux_only"),
     ("linux", None, False, "ai_cli_needs_bwrap", "ai_cli_needs_bwrap"),
     ("linux", "/usr/bin/bwrap", False, "ai_cli_needs_bwrap", "ai_cli_needs_bwrap"),
-    ("linux", "/usr/bin/bwrap", True, None, "ai_antigravity_unavailable"),
+    ("linux", "/usr/bin/bwrap", True, None, None),
 ))
 def test_cli_availability(platform, bwrap, works, codex_reason, agy_reason, monkeypatch):
     monkeypatch.setattr(cli, "sys", SimpleNamespace(platform=platform))
@@ -225,3 +229,24 @@ def test_claude_installer_redirect_host_is_allowed():
     # claude.ai/install.ps1 and install.sh redirect here; v0.1.0 rejected it.
     assert instaladores.official_url("https://downloads.claude.ai/claude-code-releases/bootstrap.ps1")
     assert not instaladores.official_url("https://downloads.claude.ai.evil.example/bootstrap.ps1")
+
+
+def test_antigravity_sandbox_mounts_only_its_token(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    token = home / ".gemini/antigravity-cli/antigravity-oauth-token"
+    token.parent.mkdir(parents=True)
+    token.write_text("token")
+    (home / ".gemini/antigravity-cli/conversation_summaries.db").write_text("private")
+    monkeypatch.setattr(cli.Path, "home", lambda: home)
+    monkeypatch.setattr(cli, "unavailable_reason", lambda _: None)
+    monkeypatch.setattr(cli.shutil, "which", lambda name: "/usr/bin/bwrap" if name == "bwrap" else None)
+    root = tmp_path / "job"
+    (root / "workspace").mkdir(parents=True)
+    env = {}
+    command = cli.sandbox_command("antigravity_cli", "/usr/bin/true", ["-p"], env, root)
+    mounted = [command[i + 1] for i, arg in enumerate(command) if arg in ("--bind", "--ro-bind")]
+    assert str(token.resolve()) in mounted
+    assert command[command.index(str(token.resolve())) - 1] == "--ro-bind"
+    assert not any("conversation_summaries" in path for path in mounted)
+    assert str(home.resolve()) not in mounted
+    assert env["HOME"] == str(root / "home")

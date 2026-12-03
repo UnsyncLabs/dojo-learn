@@ -57,8 +57,15 @@ def unavailable_reason(provider):
     bwrap = shutil.which("bwrap")
     if not bwrap or not bwrap_works(bwrap):
         return "ai_cli_needs_bwrap"
-    if provider == "antigravity_cli":
-        return "ai_antigravity_unavailable"
+    return None
+
+
+def agy_token_file():
+    # Antigravity keeps its sign-in in this single file; the sandbox mounts only it.
+    folder = Path.home().resolve() / ".gemini" / "antigravity-cli"
+    token = folder / "antigravity-oauth-token"
+    if not folder.is_symlink() and not token.is_symlink() and token.is_file():
+        return token
     return None
 
 
@@ -143,6 +150,14 @@ def sandbox_command(provider, binary, flags, env, root):
         config.mkdir()
         env["CODEX_HOME"] = str(config)
         command += ["--new-session", "--ro-bind", str(auth), str(config / "auth.json")]
+    elif provider == "antigravity_cli":
+        token = agy_token_file()
+        if token is None:
+            raise ErrorIA("ai_antigravity_sign_in")
+        home = root / "home"
+        session = home / ".gemini" / "antigravity-cli"
+        session.mkdir(parents=True)
+        command += ["--new-session", "--ro-bind", str(token), str(session / token.name)]
     else:
         home = Path.home().resolve()
         command += ["--dir", str(home)]
