@@ -78,7 +78,7 @@ cargo install tauri-cli --version "^2" --locked
 python escritorio/construir_sidecar.py
 cargo check --manifest-path escritorio/src-tauri/Cargo.toml
 cd escritorio
-cargo tauri build --bundles appimage
+cargo tauri build --bundles appimage --config '{"bundle":{"createUpdaterArtifacts":false}}'
 ```
 
 En Windows usa `--bundles msi,nsis` y en macOS usa `--bundles dmg`. Busca los
@@ -87,8 +87,8 @@ sidecar si cambias el servidor, la web o los ejemplos. El script escribe el ejec
 `escritorio/src-tauri/binaries/` con el target triple nativo. Usa PyInstaller en modo
 `--onefile` para que Tauri pueda instalar un solo ejecutable con sus dependencias y recursos.
 
-El workflow de release usa tags `v*` que coincidan con la versión de `tauri.conf.json`.
-Los instaladores se suben a un borrador de GitHub Release. Las actualizaciones son manuales.
+El comando anterior crea un instalador de prueba sin artefactos de actualización.
+El workflow de release crea los artefactos firmados según [Contributing](../CONTRIBUTING.md#releases).
 
 ### Dependencias opcionales y entorno local en Arch Linux
 

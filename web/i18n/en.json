@@ -1,5 +1,9 @@
 {
   "_attribution": "Escrito con Codex (gpt-6.2-sol)",
+  "checkUpdates": "Check for updates when Dojo opens",
+  "newVersion": "A new version is available ({version}).",
+  "viewReleases": "View releases",
+  "draftSaveFailed": "Could not save or load a draft. Check that the server is available and the draft fits within 48 KiB.",
   "aiConnect": "Connect AI",
   "aiSelectionChanged": "The active provider changed. Choose the provider again before testing.",
   "aiDetectAgain": "Check again",
@@ -202,6 +206,7 @@
   "requestReplaced": "The request was replaced.",
   "reset": "Reset",
   "resetConfirm": "Discard your code and restore the starter code?",
+  "resetDeskConfirm": "Discard the practice desk code and input?",
   "result": "Result",
   "resultsPanels": "Result panels",
   "retry": "Retry",

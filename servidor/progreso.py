@@ -1,12 +1,13 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Claude (Opus 5.5)
+# Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 """Progreso en SQLite (datos/dojo.sqlite): intentos, estado de cada unidad y ajustes.
 
 SQLite es una base de datos en un solo archivo, sin servidor: la librería
-`sqlite3` viene con Python. Tres tablas:
+`sqlite3` viene con Python:
 - intentos: cada Run (qué reto, cuántos casos pasó, el tipo de error)
 - unidades: estado de cada unidad de una ruta (pendiente, en_curso, hecha)
 - ajustes:  clave y valor (por ejemplo la ruta activa)
+- borradores: código y entrada de la unidad o del reto
 """
 
 import re
@@ -20,7 +21,8 @@ from servidor import i18n
 from servidor.paths import data_dir
 from servidor.rutas import legacy_unit_id
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+MAX_DRAFTS = 1000
 ESTADOS = ("pendiente", "en_curso", "hecha")
 
 ESQUEMA = """
@@ -49,6 +51,15 @@ CREATE TABLE IF NOT EXISTS unidades (
     estado      TEXT NOT NULL,
     actualizado TEXT NOT NULL,
     PRIMARY KEY (ruta_id, unidad_id)
+)
+"""
+
+DRAFT_SCHEMA = """
+CREATE TABLE borradores (
+    clave TEXT PRIMARY KEY,
+    codigo TEXT NOT NULL,
+    entrada TEXT NOT NULL,
+    actualizado TEXT NOT NULL
 )
 """
 
@@ -92,16 +103,18 @@ class Progreso:
             version = self._db.execute("PRAGMA user_version").fetchone()[0]
             if version == SCHEMA_VERSION:
                 return
-            if version != 0:
+            if version not in (0, 1):
                 raise ValueError(f"Versión de la base de Dojo desconocida: {version}")
-            if self._db.execute("PRAGMA table_info(unidades)").fetchall():
-                _backup_database(path)
-                self._migrate_units(routes)
-            else:
-                self._db.execute(UNIT_SCHEMA)
-            for statement in ESQUEMA.split(";"):
-                if statement.strip():
-                    self._db.execute(statement)
+            if version == 0:
+                if self._db.execute("PRAGMA table_info(unidades)").fetchall():
+                    _backup_database(path)
+                    self._migrate_units(routes)
+                else:
+                    self._db.execute(UNIT_SCHEMA)
+                for statement in ESQUEMA.split(";"):
+                    if statement.strip():
+                        self._db.execute(statement)
+            self._db.execute(DRAFT_SCHEMA)
             self._db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
     def _migrate_units(self, routes: dict) -> None:
@@ -205,6 +218,38 @@ class Progreso:
     def poner_ajuste(self, clave: str, valor: str):
         self._ejecutar("INSERT INTO ajustes (clave, valor) VALUES (?, ?) "
                        "ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor", (clave, valor))
+
+    def reclamar_comprobacion(self, ahora: int, intervalo: int) -> bool:
+        with self._candado, self._db:
+            result = self._db.execute(
+                "INSERT INTO ajustes (clave, valor) VALUES ('browser_update_checked', ?) "
+                "ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor "
+                "WHERE CAST(ajustes.valor AS INTEGER) <= ?",
+                (str(ahora), ahora - intervalo))
+            return result.rowcount == 1
+
+    def borrador(self, clave: str) -> dict | None:
+        rows = self._ejecutar(
+            "SELECT codigo, entrada, actualizado FROM borradores WHERE clave = ?", (clave,))
+        return dict(rows[0]) if rows else None
+
+    def guardar_borrador(self, clave: str, codigo: str, entrada: str, solo_si_falta: bool) -> bool:
+        with self._candado, self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            existing = self._db.execute("SELECT 1 FROM borradores WHERE clave = ?", (clave,)).fetchone()
+            if existing and solo_si_falta:
+                return True
+            if not existing and self._db.execute("SELECT COUNT(*) FROM borradores").fetchone()[0] >= MAX_DRAFTS:
+                return False
+            self._db.execute(
+                "INSERT INTO borradores (clave, codigo, entrada, actualizado) VALUES (?, ?, ?, ?) "
+                "ON CONFLICT (clave) DO UPDATE SET codigo = excluded.codigo, "
+                "entrada = excluded.entrada, actualizado = excluded.actualizado",
+                (clave, codigo, entrada, _ahora()))
+            return True
+
+    def borrar_borrador(self, clave: str) -> None:
+        self._ejecutar("DELETE FROM borradores WHERE clave = ?", (clave,))
 
 
 def tipo_de_error(texto: str) -> str | None:

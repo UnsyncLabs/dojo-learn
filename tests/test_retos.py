@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Claude (Opus 5.5)
+# Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 """Tests de retos: carga, casos, comparación, ejecutor aislado, validación y guardado."""
 import json
 import shutil
@@ -260,7 +260,7 @@ def test_progress_migration_preserves_rows_and_is_idempotent(tmp_path):
         assert db.execute("SELECT * FROM intentos").fetchone() == attempt
         assert db.execute("PRAGMA user_version").fetchone() == (0,)
     with closing(sqlite3.connect(copy)) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (1,)
+        assert db.execute("PRAGMA user_version").fetchone() == (2,)
         assert db.execute("SELECT actualizado FROM unidades ORDER BY ruta_id, actualizado").fetchall() == [
             (row[-1],) for row in old_units]
     migrated = copy.read_bytes()
@@ -268,6 +268,23 @@ def test_progress_migration_preserves_rows_and_is_idempotent(tmp_path):
         pass
     assert copy.read_bytes() == migrated
     assert list(tmp_path.glob("dojo.sqlite.bak-*")) == [backup]
+
+
+def test_version_one_upgrade_keeps_progress_and_reopens_drafts(tmp_path):
+    path = tmp_path / "dojo.sqlite"
+    with closing(sqlite3.connect(path)) as db, db:
+        db.executescript(progreso.ESQUEMA)
+        db.execute(progreso.UNIT_SCHEMA)
+        db.execute("INSERT INTO unidades VALUES ('python-start', 'u01', 'hecha', '2026-01-01')")
+        db.execute("PRAGMA user_version = 1")
+    with closing(progreso.Progreso(path)) as tracker:
+        assert tracker.estados("python-start") == {"u01": "hecha"}
+        assert tracker.guardar_borrador("mesa:python-start/u01", "print(1)", "42", False)
+    with closing(progreso.Progreso(path)) as tracker:
+        draft = tracker.borrador("mesa:python-start/u01")
+        assert (draft["codigo"], draft["entrada"]) == ("print(1)", "42")
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute("PRAGMA user_version").fetchone() == (2,)
 
 
 def test_folder_routes_from_user_data_and_independent_folder_order(tmp_path, monkeypatch):

@@ -49,7 +49,9 @@ On Linux, install the [PDF tools](INSTALL.md#pdf-import-and-generated-challenges
 
 ## Privacy and security
 
-Your progress, profile and imported books are stored on your computer. With AI off, lessons and practice run locally. Python executes in a browser sandbox, and Rust and generated-code validation use Bubblewrap on Linux. Dojo's API listens only on your computer.
+Your progress, code drafts, profile and imported books are stored on your computer. With AI off, lessons and practice run locally. Python executes in a browser sandbox, and Rust and generated-code validation use Bubblewrap on Linux. Dojo's API listens only on your computer.
+
+Dojo contacts GitHub when it opens to check for updates. You can turn off the check in the `?` help panel. Desktop updates are signed, and browser mode links to Releases when a newer version is available.
 
 When you use AI, Dojo sends the selected provider the context for the feature you requested. Hints and reviews can include your code, test inputs and outputs, errors, recent chat and the challenge's reference solution. Generating a course or exercise can include your topic, profile interests, weak points and excerpts from your PDF, depending on the request. Your provider's terms govern how it handles these requests. See the [security policy](SECURITY.md) for details.
 

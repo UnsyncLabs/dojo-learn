@@ -15,6 +15,7 @@ import { browserLanguage, loadMessages, localizedError, setMessages, t, translat
 import { isShortcutHelp, nextUnit, showWelcome } from "./navigation.mjs";
 import { AIWizard } from "./ai-wizard.mjs";
 import { Chat } from "./chat.mjs";
+import { Drafts } from "./borradores.mjs";
 import { crearCompletador, crearRunner } from "./runners/index.mjs";
 
 /**
@@ -28,8 +29,7 @@ const elapsed = (start) => Math.round((Date.now() - start) / 1000);
 const UNIT_STATES = ["pendiente", "en_curso", "hecha"];
 let language;
 
-// ---------- Guardado del código en el navegador ----------
-// El progreso vive en el servidor (SQLite); aquí sólo el borrador de cada reto.
+// Browser preferences and one-time reads of old drafts.
 const guardado = {
   leer(clave) { try { return localStorage.getItem("dojo:" + clave); } catch { return null; } },
   escribir(clave, valor) { try { localStorage.setItem("dojo:" + clave, valor); } catch { /* sin guardado */ } },
@@ -39,11 +39,11 @@ const guardado = {
 // ---------- Llamadas a la API ----------
 /**
  * @param {string} ruta
- * @param {{metodo?: string, cuerpo?: unknown, crudo?: BodyInit, tipo?: string}} [options]
+ * @param {{metodo?: string, cuerpo?: unknown, crudo?: BodyInit, tipo?: string, keepalive?: boolean}} [options]
  */
-async function api(ruta, { metodo = "GET", cuerpo, crudo, tipo } = {}) {
+async function api(ruta, { metodo = "GET", cuerpo, crudo, tipo, keepalive = false } = {}) {
   /** @type {RequestInit & {headers: Record<string, string>}} */
-  const opciones = { method: metodo, headers: {} };
+  const opciones = { method: metodo, headers: {}, keepalive };
   if (crudo !== undefined) {
     opciones.body = crudo;
     opciones.headers["Content-Type"] = tipo || "application/octet-stream";
@@ -58,6 +58,29 @@ async function api(ruta, { metodo = "GET", cuerpo, crudo, tipo } = {}) {
   if (!respuesta.ok) throw new Error(datos.detail || t("apiStatus", { status: respuesta.status }));
   return datos;
 }
+
+const draftErrors = new Set();
+function paintDraftStatus() {
+  $("estado-borrador").textContent = draftErrors.size ? t("draftSaveFailed") : "";
+}
+const drafts = new Drafts(api, guardado, (key, error) => {
+  if (error) draftErrors.add(key);
+  else draftErrors.delete(key);
+  paintDraftStatus();
+});
+let challengeDraft = null;
+let deskDraft = null;
+let viewRequest = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") drafts.flushAll();
+});
+window.addEventListener("pagehide", () => drafts.flushAll());
+window.addEventListener("dojo-flush-drafts", () => {
+  editor.setOption("readOnly", true);
+  editorMesa.setOption("readOnly", true);
+  $("mesa-entrada").readOnly = true;
+  drafts.flushAll();
+});
 
 // ---------- Optional AI ----------
 let ai = { proveedor: null, disponible: false, motivo: "sin_proveedor" };
@@ -127,6 +150,7 @@ let lector = null;        // { unidad, secciones, indice } del capítulo abierto
 
 // ---------- Vistas ----------
 function mostrarVista(nombre) {
+  if (currentView !== nombre) drafts.flushAll();
   currentView = nombre;
   $("vista-mapa").hidden = nombre !== "mapa";
   $("vista-practica").hidden = nombre !== "practica";
@@ -161,8 +185,7 @@ const editor = CodeMirror.fromTextArea($("editor"), {
   },
 });
 editor.on("change", () => {
-  if (!reto) return;
-  guardado.escribir("codigo:" + reto.id, editor.getValue());
+  if (challengeDraft) drafts.queue(challengeDraft, { codigo: editor.getValue(), entrada: "" });
   // Revisar sólo vale para el código exacto que pasó los casos.
   $("btn-revisar").disabled = ai.disponible && editor.getValue() !== codigoAprobado;
 });
@@ -183,9 +206,11 @@ const editorMesa = CodeMirror.fromTextArea($("editor-mesa"), {
     "Ctrl-Space": (cm) => sugerir(cm),
   },
 });
-editorMesa.on("change", () => {
-  if (lector) guardado.escribir(`mesa:${rutaId}:${lector.unidad}`, editorMesa.getValue());
-});
+function saveDesk() {
+  if (deskDraft) drafts.queue(deskDraft, { codigo: editorMesa.getValue(), entrada: $("mesa-entrada").value });
+}
+editorMesa.on("change", saveDesk);
+$("mesa-entrada").oninput = saveDesk;
 
 // ---------- Autocompletado ----------
 // Jedi (en un worker con Pyodide) propone nombres como VS Code: métodos de una
@@ -387,7 +412,10 @@ async function cargarRutas() {
 }
 
 async function cambiarRuta(id, { vista = "mapa" } = {}) {
+  if (vista === "mapa") viewRequest++;
   if (id !== rutaId) {
+    drafts.flushAll();
+    deskDraft = challengeDraft = null;
     lector = null;
     reto = null;
     $("mapa-unidades").replaceChildren();
@@ -414,6 +442,7 @@ function updateNavigation() {
 }
 
 function irAlMapa() {
+  viewRequest++;
   history.replaceState(null, "", "#mapa");
   document.title = mapa.titulo + " · Dojo";
   mostrarVista("mapa");
@@ -559,19 +588,29 @@ function continuePath() {
 
 // ---------- Lector: libro + mesa de práctica ----------
 async function abrirLector(numero, indice = null) {
+  const request = ++viewRequest;
   const u = mapa.unidades.find((x) => x.numero === numero);
   if (!u) return irAlMapa();
   prepararRunner(mapa.con_retos ? mapa.lenguaje : null);
   if (!lector || lector.unidad !== numero) {
-    lector = { unidad: numero, secciones: [], indice: null };
-    editorMesa.setValue(guardado.leer(`mesa:${rutaId}:${numero}`) ?? "");
+    drafts.flushAll();
+    const hasLesson = u.tiene_leccion && !(mapa.tiene_libro && u.pagina);
+    const key = `${hasLesson ? "leccion" : "mesa"}:${encodeURIComponent(rutaId)}/${encodeURIComponent(u.id)}`;
+    const oldKey = `mesa:${rutaId}:${numero}`;
+    const saved = await drafts.load(key, oldKey);
+    if (request !== viewRequest) return;
+    lector = { unidad: numero, secciones: [], indice: null, oldKey };
+    deskDraft = null;
+    editorMesa.setValue(saved?.codigo ?? "");
+    $("mesa-entrada").value = saved?.entrada ?? "";
+    deskDraft = key;
     editorMesa.clearHistory();
     $("mesa-salida").textContent = "";
     $("mesa-error").hidden = true;
     chatMesa.abrir(`chat-mesa:${rutaId}:${numero}`);
     const reading = lector;
     await renderReading(u, reading);
-    if (lector !== reading) return;
+    if (lector !== reading || request !== viewRequest) return;
   }
   pintarRetosLector();
   if (indice !== null) irASeccion(indice);
@@ -814,8 +853,10 @@ function showPractice(challenge = null) {
 }
 
 async function irAPractica() {
+  const request = ++viewRequest;
   if (reto?.ruta === rutaId) {
     await prepararRunner(reto.lenguaje);
+    if (request !== viewRequest) return;
     history.replaceState(null, "", "#reto=" + encodeURIComponent(reto.id));
     document.title = reto.titulo + " · Dojo";
     mostrarVista("practica");
@@ -833,16 +874,23 @@ async function tryChallenge() {
 }
 
 async function abrirReto(id) {
+  const request = ++viewRequest;
+  drafts.flushAll();
+  const key = "reto:" + encodeURIComponent(id);
   let challenge;
   try {
     challenge = await api("/api/retos/" + encodeURIComponent(id));
   } catch {
-    irAlMapa();
+    if (request === viewRequest) irAlMapa();
     return;
   }
+  if (request !== viewRequest) return;
   if (challenge.ruta !== rutaId) await cambiarRuta(challenge.ruta, { vista: "ninguna" });
+  if (request !== viewRequest) return;
+  const saved = await drafts.load(key, "codigo:" + id);
+  if (request !== viewRequest) return;
+  prepararRunner(challenge.lenguaje);
   reto = challenge;
-  await prepararRunner(reto.lenguaje);
   showPractice(reto);
   history.replaceState(null, "", "#reto=" + encodeURIComponent(reto.id));
   $("selector").value = reto.id;
@@ -853,8 +901,9 @@ async function abrirReto(id) {
   codigoAprobado = null;
   $("btn-volver-libro").hidden = !(lector && lector.unidad === reto.unidad && reto.ruta === rutaId);
   mostrarVista("practica");
-  const guardadoCodigo = guardado.leer("codigo:" + reto.id);
-  editor.setValue(guardadoCodigo !== null ? guardadoCodigo : reto.codigo_inicial);
+  challengeDraft = null;
+  editor.setValue(saved?.codigo ?? reto.codigo_inicial);
+  challengeDraft = key;
   editor.clearHistory();
   editor.focus();
 
@@ -1294,12 +1343,36 @@ $("btn-chat-nuevo").onclick = () => {
   if (reto) { $("nivel").value = "1"; guardado.borrar("nivel:" + reto.id); }
 };
 $("btn-revisar").onclick = pedirRevision;
-$("btn-reiniciar").onclick = () => { $("dialogo").hidden = false; };
+$("btn-reiniciar").onclick = $("btn-mesa-reiniciar").onclick = () => {
+  $("texto-reiniciar").textContent = t(currentView === "lector" ? "resetDeskConfirm" : "resetConfirm");
+  $("dialogo").hidden = false;
+};
 $("dialogo-no").onclick = () => { $("dialogo").hidden = true; };
-$("dialogo-si").onclick = () => {
+$("dialogo-si").onclick = async () => {
+  const isDesk = currentView === "lector";
+  const key = isDesk ? deskDraft : challengeDraft;
+  if (!key) return;
+  const oldKey = isDesk ? lector.oldKey : "codigo:" + reto.id;
+  const cm = isDesk ? editorMesa : editor;
+  const initial = isDesk ? "" : reto.codigo_inicial;
+  const input = $("mesa-entrada");
+  $("dialogo-si").disabled = true;
+  cm.setOption("readOnly", true);
+  if (isDesk) input.readOnly = true;
+  if (await drafts.reset(key, oldKey) && key === (isDesk ? deskDraft : challengeDraft)) {
+    if (isDesk) deskDraft = null;
+    else challengeDraft = null;
+    cm.setValue(initial);
+    cm.clearHistory();
+    if (isDesk) {
+      input.value = "";
+      deskDraft = key;
+    } else challengeDraft = key;
+  }
+  cm.setOption("readOnly", false);
+  if (isDesk) input.readOnly = false;
+  $("dialogo-si").disabled = false;
   $("dialogo").hidden = true;
-  guardado.borrar("codigo:" + reto.id);
-  editor.setValue(reto.codigo_inicial);
 };
 $("btn-generar").onclick = () => abrirGenerador();
 $("gen-cancelar").onclick = () => { $("dialogo-generar").hidden = true; };
@@ -1322,6 +1395,8 @@ async function refreshLanguage() {
   pintarBotonAutocompletar();
   setRunnerStatus(...runnerStatus);
   renderWelcome();
+  paintDraftStatus();
+  paintUpdate();
   editor.getInputField().setAttribute("aria-label", t("codeEditor"));
   editorMesa.getInputField().setAttribute("aria-label", t("codeEditor"));
   chatMesa.pintar();
@@ -1371,13 +1446,52 @@ async function refreshLanguage() {
 }
 
 const languagePicker = $("selector-idioma");
-language = (await api("/api/perfil?browser_lang=" + browserLanguage(navigator.language))).idioma;
+const profile = await api("/api/perfil?browser_lang=" + browserLanguage(navigator.language));
+const updateToggle = $("buscar-actualizaciones");
+let updateVersion = null;
+let updateRequest = 0;
+language = profile.idioma;
 setMessages(await loadMessages(language));
 translatePage(language);
 editor.getInputField().setAttribute("aria-label", t("codeEditor"));
 editorMesa.getInputField().setAttribute("aria-label", t("codeEditor"));
 languagePicker.value = language;
+updateToggle.checked = profile.buscar_actualizaciones;
+$("version-dojo").textContent = "Dojo " + profile.version;
 pintarBotonAutocompletar();
+
+function paintUpdate() {
+  const notice = $("aviso-actualizacion");
+  notice.hidden = !updateToggle.checked || !updateVersion;
+  $("version-disponible").textContent = updateVersion ? t("newVersion", { version: updateVersion }) : "";
+}
+
+async function checkBrowserUpdate() {
+  const request = ++updateRequest;
+  if (profile.escritorio || !updateToggle.checked) return;
+  try {
+    const { version } = await api("/api/actualizaciones", { metodo: "POST" });
+    if (request !== updateRequest) return;
+    updateVersion = version;
+    paintUpdate();
+  } catch { /* Offline checks are optional. */ }
+}
+
+updateToggle.onchange = async () => {
+  const enabled = updateToggle.checked;
+  updateToggle.disabled = true;
+  $("estado-actualizaciones").textContent = "";
+  try {
+    await api("/api/perfil", { metodo: "POST", cuerpo: { buscar_actualizaciones: enabled } });
+    paintUpdate();
+    void checkBrowserUpdate();
+  } catch (error) {
+    updateToggle.checked = !enabled;
+    $("estado-actualizaciones").textContent = error.message;
+  } finally {
+    updateToggle.disabled = false;
+  }
+};
 
 languagePicker.onchange = async () => {
   const nextLanguage = languagePicker.value;
@@ -1421,3 +1535,4 @@ if (activa && hash.startsWith("reto=")) {
   mostrarVista("vacia");
   refreshEnvironment();
 }
+void checkBrowserUpdate();

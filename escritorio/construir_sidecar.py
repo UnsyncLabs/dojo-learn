@@ -52,6 +52,7 @@ def main():
                 "--name", NAME, "--paths", str(ROOT),
                 "--distpath", str(build / "dist"), "--workpath", str(build / "work"),
                 "--specpath", str(build),
+                "--copy-metadata", "dojo-learn",
                 "--hidden-import", "servidor.app",
                 "--hidden-import", "uvicorn.logging",
                 "--hidden-import", "uvicorn.lifespan.on",

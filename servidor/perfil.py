@@ -47,13 +47,21 @@ def language(default="es") -> str:
     return preferred if preferred in tuple(LANGUAGES) else default
 
 
-def save_language(language: str) -> None:
-    if language not in LANGUAGES:
+def check_updates(profile: dict) -> bool:
+    return profile.get("buscar_actualizaciones") is not False
+
+
+def save_preferences(language: str | None = None, updates: bool | None = None) -> dict:
+    if language is not None and language not in LANGUAGES:
         raise ValueError("Invalid profile language")
     with _profile_lock:
         profile = load_profile()
-        profile["idioma"] = language
+        if language is not None:
+            profile["idioma"] = language
+        if updates is not None:
+            profile["buscar_actualizaciones"] = updates
         _save_profile(profile)
+        return profile
 
 
 def save_ai(provider: str | None, before_replace=None) -> None:

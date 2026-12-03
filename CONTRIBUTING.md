@@ -18,3 +18,9 @@ Escrito con Codex (gpt-6.2-sol)
 
 4. Keep English and Spanish versions of learner-facing text in sync. Use the project header where the file format supports it. Put `SPDX-License-Identifier: MIT` first, then the copyright line, then one `Escrito con` line naming the AI model used, such as `Escrito con Codex (gpt-6.2-sol)`. Preserve prior model attribution on that line.
 5. Write commit messages in English. In the pull request, summarize the change and the checks you ran.
+
+## Releases
+
+Keep the versions in `pyproject.toml`, `escritorio/src-tauri/Cargo.toml` and `escritorio/src-tauri/tauri.conf.json` aligned with the release tag. The desktop workflow uploads installers, updater signatures and `latest.json` to a draft using the Actions secret `TAURI_SIGNING_PRIVATE_KEY` and an empty `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+
+Verify the target platforms and signatures in the draft before publishing. Publish versions intended for automatic updates as regular GitHub Releases. The updater uses `releases/latest`, which skips pre-releases.
