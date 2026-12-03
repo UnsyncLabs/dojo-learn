@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">
+  <!-- SPDX-License-Identifier: MIT
+       Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+       Escrito con Claude (Opus 5.5)
+       Dojo banner: dawn over green hills with a torii gate. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f3b35c"/>
+      <stop offset="0.45" stop-color="#f8d58a"/>
+      <stop offset="0.75" stop-color="#fbe9b7"/>
+      <stop offset="1" stop-color="#e9f0c4"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fffbe8"/>
+      <stop offset="0.35" stop-color="#fff1c2" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#fff1c2" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fdf8e4" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#fdf8e4" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#fdf8e4" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d2418" stop-opacity="0"/>
+      <stop offset="1" stop-color="#0d2418" stop-opacity="0.55"/>
+    </linearGradient>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <filter id="textshadow" x="-10%" y="-30%" width="120%" height="160%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0b1f14" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <!-- Sky and sun -->
+  <rect width="1280" height="640" fill="url(#sky)"/>
+  <circle cx="900" cy="250" r="230" fill="url(#sun)"/>
+  <circle cx="900" cy="250" r="62" fill="#fff8dc"/>
+
+  <!-- Distant birds -->
+  <g fill="none" stroke="#5b4a2a" stroke-width="3" stroke-linecap="round" opacity="0.55">
+    <path d="M690 120q10-8 20 0q10-8 20 0"/>
+    <path d="M745 95q7-6 14 0q7-6 14 0"/>
+    <path d="M300 150q8-6 16 0q8-6 16 0"/>
+  </g>
+
+  <!-- Far mountains -->
+  <path d="M0 330 L120 250 L210 290 L330 190 L450 280 L560 230 L660 290 L780 210 L900 270 L1010 200 L1130 260 L1280 210 L1280 420 L0 420 Z"
+        fill="#a9c79a" opacity="0.85"/>
+  <rect y="300" width="1280" height="90" fill="url(#mist)"/>
+
+  <!-- Middle ridges -->
+  <path d="M0 380 C120 330 220 340 320 360 C440 385 520 320 640 330 C760 340 840 390 960 360 C1070 332 1170 300 1280 330 L1280 480 L0 480 Z"
+        fill="#76ad78"/>
+  <rect y="370" width="1280" height="70" fill="url(#mist)" opacity="0.8"/>
+
+  <!-- Near hills -->
+  <path d="M0 450 C150 410 260 430 380 445 C520 462 600 420 720 425 C860 431 930 470 1060 455 C1150 444 1220 420 1280 425 L1280 640 L0 640 Z"
+        fill="#3f8a55"/>
+
+  <!-- Torii on the hill -->
+  <g transform="translate(1102 410) scale(0.62)">
+    <rect x="22" y="40" width="16" height="122" rx="3" fill="#c64a2c"/>
+    <rect x="142" y="40" width="16" height="122" rx="3" fill="#c64a2c"/>
+    <rect x="12" y="58" width="156" height="12" rx="3" fill="#c64a2c"/>
+    <rect x="84" y="40" width="12" height="20" fill="#c64a2c"/>
+    <path d="M-12 26 Q90 4 192 26 L186 42 Q90 24 -6 42 Z" fill="#2a2420"/>
+    <path d="M-2 38 Q90 22 182 38 L180 46 Q90 32 0 46 Z" fill="#c64a2c"/>
+  </g>
+
+  <!-- River -->
+  <path d="M520 640 C560 590 600 560 690 540 C780 520 820 505 880 495 C820 520 780 545 720 565 C650 590 640 610 640 640 Z"
+        fill="#cde8c6" opacity="0.9"/>
+  <path d="M560 640 C590 600 630 575 700 556" fill="none" stroke="#fffbe8" stroke-width="3" opacity="0.6"/>
+
+  <!-- Foreground and shadow for the text -->
+  <path d="M0 520 C140 490 260 505 380 520 C470 532 520 560 540 640 L0 640 Z" fill="#245c3a"/>
+  <path d="M880 640 C900 560 980 530 1080 520 C1170 512 1230 520 1280 530 L1280 640 Z" fill="#245c3a"/>
+  <rect width="1280" height="640" fill="url(#shade)"/>
+
+  <!-- Bamboo, left -->
+  <g stroke-linecap="round">
+    <g stroke="#1b4a2e" stroke-width="16">
+      <path d="M38 640 L52 40"/>
+      <path d="M96 640 L104 90"/>
+    </g>
+    <g stroke="#11351f" stroke-width="4">
+      <path d="M36 520 h32 M40 380 h30 M44 240 h28 M48 120 h26"/>
+      <path d="M90 500 h28 M94 330 h26 M98 190 h24"/>
+    </g>
+    <g fill="#2c7a46">
+      <path d="M52 70 q40 -6 70 18 q-40 4 -70 -18 z"/>
+      <path d="M50 150 q-34 -8 -56 10 q34 6 56 -10 z"/>
+      <path d="M104 120 q36 -12 64 6 q-36 10 -64 -6 z"/>
+      <path d="M102 250 q34 0 54 22 q-34 -2 -54 -22 z"/>
+      <path d="M48 300 q-30 -10 -52 4 q30 8 52 -4 z"/>
+    </g>
+  </g>
+
+  <!-- Bamboo, right -->
+  <g stroke-linecap="round">
+    <g stroke="#1b4a2e" stroke-width="14">
+      <path d="M1258 640 L1250 60"/>
+    </g>
+    <g stroke="#11351f" stroke-width="4">
+      <path d="M1244 500 h28 M1242 340 h26 M1240 190 h24"/>
+    </g>
+    <g fill="#2c7a46">
+      <path d="M1250 90 q-38 -8 -66 14 q38 4 66 -14 z"/>
+      <path d="M1250 220 q-30 -10 -52 6 q30 8 52 -6 z"/>
+      <path d="M1248 300 q-34 0 -56 20 q34 -2 56 -20 z"/>
+    </g>
+  </g>
+
+  <!-- Wordmark -->
+  <g filter="url(#textshadow)" fill="#ffffff" font-family="Noto Sans Mono, DejaVu Sans Mono, monospace">
+    <g transform="translate(250 210)">
+      <rect x="0" y="0" width="150" height="150" rx="34" fill="#18212f"/>
+      <path d="M2 7l10-4 10 4 M4 9h16 M7 9v12 M17 9v12 M6 14h12"
+            transform="translate(18 18) scale(4.75)" fill="none"
+            stroke="#83db92" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="430" y="340" font-size="168" font-weight="700" letter-spacing="-4">Dojo</text>
+    <text x="438" y="398" font-size="28" font-weight="500" fill="#f4fbef">learn to code, one challenge at a time</text>
+  </g>
+</svg>
