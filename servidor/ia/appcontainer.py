@@ -404,7 +404,7 @@ def run(provider, root, binary, flags, stdin, timeout, session_source, *, output
             permissions(answer_path, owner, sid, FILE_READ_WRITE, low=True)
         status, data = capture(executable, flags, workspace, env, stdin, timeout, capabilities, answer)
         if status:
-            raise subprocess.CalledProcessError(status, executable.name)
+            raise subprocess.CalledProcessError(status, executable.name, output=data)
         if answer is not None:
             data = answer.read(MAX_OUTPUT + 1)
             if len(data) > MAX_OUTPUT:
@@ -437,7 +437,7 @@ def isolation_probe(provider):
         workspace = root / "workspace"
         workspace.mkdir()
         (workspace / "probe-parent.cmd").write_text(
-            '@"%COMSPEC%" /d /v:off /c probe-child.cmd\n@exit /b %errorlevel%\n', encoding="ascii")
+            '@"%COMSPEC%" /d /v:off /c probe-child.cmd 2>&1\n@exit /b %errorlevel%\n', encoding="ascii")
         (workspace / "probe-child.cmd").write_text(PROBE_CHILD, encoding="ascii")
         values = {
             "DOJO_CANARY": str(canary), "DOJO_PROFILE": str(home),
