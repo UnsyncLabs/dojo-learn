@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex (gpt-6.2-sol)
+# Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 """Exercise the setup workflow with local fake CLIs and HTTP responses."""
 
 import os
@@ -238,6 +238,7 @@ def test_antigravity_sandbox_mounts_only_its_token(tmp_path, monkeypatch):
     token.write_text("token")
     (home / ".gemini/antigravity-cli/conversation_summaries.db").write_text("private")
     monkeypatch.setattr(cli.Path, "home", lambda: home)
+    monkeypatch.setattr(cli, "sys", SimpleNamespace(platform="linux"))
     monkeypatch.setattr(cli, "unavailable_reason", lambda _: None)
     monkeypatch.setattr(cli.shutil, "which", lambda name: "/usr/bin/bwrap" if name == "bwrap" else None)
     root = tmp_path / "job"
