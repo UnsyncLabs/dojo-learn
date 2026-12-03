@@ -132,9 +132,8 @@ FILE_WORK_AND_DELETE = "0x1301bf"
 PROC_THREAD_ATTRIBUTE_HANDLE_LIST = 0x20002
 PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES = 0x20009
 PROC_THREAD_ATTRIBUTE_JOB_LIST = 0x2000D
-# LPAC avoids the implicit grants to All Application Packages.
-PROC_THREAD_ATTRIBUTE_ALL_APPLICATION_PACKAGES_POLICY = 0x2000F
-PROCESS_CREATION_ALL_APPLICATION_PACKAGES_OPT_OUT = 1
+# A plain AppContainer, not LPAC: LPAC also blocks the system files that cmd.exe
+# scripts and most CLIs need. The user's profile stays closed either way.
 JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000
 JOB_OBJECT_BASIC_ACCOUNTING_INFORMATION = 1
 JOB_OBJECT_EXTENDED_LIMIT_INFORMATION = 9
@@ -274,8 +273,6 @@ def launch(binary, args, cwd, env, capabilities, job, handles):
         PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES: capabilities,
         PROC_THREAD_ATTRIBUTE_HANDLE_LIST: (P * len(handles))(*handles),
         PROC_THREAD_ATTRIBUTE_JOB_LIST: (P * 1)(job),
-        PROC_THREAD_ATTRIBUTE_ALL_APPLICATION_PACKAGES_POLICY:
-            D(PROCESS_CREATION_ALL_APPLICATION_PACKAGES_OPT_OUT),
     }
     info = ProcessInfo()
     with process_attributes(attrs) as attributes:
