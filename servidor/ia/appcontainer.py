@@ -302,7 +302,7 @@ def drain(fd, output):
         output.extend(os.read(fd, available.value))
 
 
-def capture(binary, args, cwd, env, stdin, timeout, capabilities, answer):
+def capture(binary, args, cwd, env, stdin, timeout, capabilities, answer, merge_errors=False):
     deadline = monotonic() + timeout
     with ExitStack() as stack:
         job = stack.enter_context(job_object())
@@ -317,7 +317,8 @@ def capture(binary, args, cwd, env, stdin, timeout, capabilities, answer):
             with ExitStack() as inherited:
                 inherited.callback(os.close, write_fd)
                 handles = []
-                for source in (input_file.fileno(), write_fd, errors.fileno()):
+                error_fd = write_fd if merge_errors else errors.fileno()
+                for source in (input_file.fileno(), write_fd, error_fd):
                     fd = os.dup(source)
                     inherited.callback(os.close, fd)
                     os.set_inheritable(fd, True)
@@ -370,7 +371,7 @@ def container_environment(root):
 
 
 def run(provider, root, binary, flags, stdin, timeout, session_source, *, output_file=None,
-        probe_env=None):
+        probe_env=None, merge_errors=False):
     session = root / SESSION_PATHS[provider]
     session.parent.mkdir(parents=True)
     # Only the native executable is staged. Never grant access to an install
@@ -402,7 +403,8 @@ def run(provider, root, binary, flags, stdin, timeout, session_source, *, output
             # Keep the original file open so the host never reopens a child path.
             answer = stack.enter_context(answer_path.open("x+b"))
             permissions(answer_path, owner, sid, FILE_READ_WRITE, low=True)
-        status, data = capture(executable, flags, workspace, env, stdin, timeout, capabilities, answer)
+        status, data = capture(executable, flags, workspace, env, stdin, timeout, capabilities, answer,
+                               merge_errors)
         if status:
             raise subprocess.CalledProcessError(status, executable.name, output=data)
         if answer is not None:
@@ -445,7 +447,8 @@ def isolation_probe(provider):
             "DOJO_SESSION": str(root / SESSION_PATHS[provider]),
         }
         output = run(provider, root, system_directory() / "cmd.exe",
-                     ["/d", "/v:off", "/c", "probe-parent.cmd"], None, 5, source, probe_env=values)
+                     ["/d", "/v:off", "/c", "probe-parent.cmd"], None, 5, source, probe_env=values,
+                     merge_errors=True)
         return (output == "dojo-session-probe" and not outside.exists()
                 and (workspace / "written.txt").read_bytes().strip() == b"workspace")
 
