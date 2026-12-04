@@ -419,10 +419,19 @@ async function refreshEnvironment() {
 }
 
 function renderWelcome() {
-  for (const track of ["python", "rust"]) {
-    $("btn-bienvenida-" + track).hidden = !rutas.some((route) => route.id === track + "-start");
-  }
-  $("bienvenida-rutas").hidden = $("btn-bienvenida-python").hidden && $("btn-bienvenida-rust").hidden;
+  // Bundled starter routes, Python first, then the others in the server's order.
+  const starters = rutas.filter((route) => route.id.endsWith("-start"))
+    .sort((a, b) => Number(b.id === "python-start") - Number(a.id === "python-start"));
+  const list = $("bienvenida-lista-rutas");
+  list.replaceChildren(...starters.map((route) => {
+    const button = document.createElement("button");
+    button.className = "btn";
+    button.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-map"/></svg>';
+    button.append(Object.assign(document.createElement("span"), { textContent: route.titulo }));
+    button.onclick = () => cambiarRuta(route.id);
+    return button;
+  }));
+  $("bienvenida-rutas").hidden = !starters.length;
   // Bundled Python challenges provide a predictable first run without a compiler or AI.
   const canTry = rutas.some((route) => route.id === "python-start");
   $("btn-probar-reto").hidden = !canTry;
@@ -1465,8 +1474,6 @@ $("btn-leer").onclick = () => {
 };
 $("btn-practicar").onclick = irAPractica;
 $("btn-probar-reto").onclick = tryChallenge;
-$("btn-bienvenida-python").onclick = () => cambiarRuta("python-start");
-$("btn-bienvenida-rust").onclick = () => cambiarRuta("rust-start");
 $("btn-bienvenida-ia").onclick = openAISettings;
 $("btn-reintentar").onclick = retryRunner;
 $("btn-mesa-reintentar").onclick = retryRunner;
