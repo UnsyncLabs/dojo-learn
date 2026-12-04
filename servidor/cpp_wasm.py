@@ -22,9 +22,13 @@ RUNNER_PREFIX = f"/runner/cpp-wasm/{VERSION}/"
 EXNREF_VERSION = f"{VERSION}-eh.1"
 EXNREF_RUNNER_PREFIX = f"/runner/cpp-wasm/{EXNREF_VERSION}/"
 SYSROOT = "assets/bin/sysroot.tar.gz"
-SDK_URL = "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-33/"
-SDK_ARCHIVE = "wasi-sysroot-33.0%2Bm.tar.gz"
-SDK_RECEIPT = (124253494, "063bc1b56582b9923e08ac9b89e58789618d851763f01530b3ff20b9e5df0ca3")
+# The exception headers and libraries from the WASI SDK 33 sysroot, renamed to the
+# LiveCodes layout and packed with their licenses (see README.txt inside). Hosted by
+# Dojo so learners download about 5 MB instead of the full 124 MB SDK sysroot.
+SDK_URL = "https://github.com/UnsyncLabs/dojo-learn/releases/download/cpp-eh-runtime-1/"
+SDK_ARCHIVE = "cpp-eh-runtime-wasi-sdk-33.tar.gz"
+SDK_RECEIPT = (4892261, "287e6f7c19bb5f3618a97c88cc8fe97db2c0b460dec089b5e8f15db3beac2e56")
+SDK_EXTRAS = ("README.txt", "licenses")
 # Hash the canonical tar so the gzip encoder version does not affect verification.
 EXNREF_SYSROOT_RECEIPT = (28211200, "17ffb24dc5ef8ff2ab7e88bc72bcaea06ee1265e65e2b920993f77b950266344")
 CXX_HEADERS = "include/c++/v1"
@@ -92,12 +96,10 @@ def _copy_member(source, member, target, name):
             target.addfile(entry, contents)
 
 
-def _pack_exnref_sysroot(base: Path, sdk: Path, output: BinaryIO):
-    upstream = "wasi-sysroot-33.0+m"
-    headers = upstream + "/include/wasm32-wasip1/eh/c++/v1"
-    libdir = "lib/wasm32-wasi/"
-    libraries = {libdir + name for name in CXX_LIBRARIES}
-    sdk_libraries = {upstream + "/lib/wasm32-wasip1/eh/" + name: libdir + name for name in CXX_LIBRARIES}
+def _pack_exnref_sysroot(base: Path, runtime: Path, output: BinaryIO, notices: Path | None = None):
+    # The runtime archive already uses the final names: replace the base sysroot's
+    # C++ headers and libraries with it, and keep its README and licenses aside.
+    libraries = {"lib/wasm32-wasi/" + name for name in CXX_LIBRARIES}
 
     with gzip.GzipFile(filename="", mode="wb", fileobj=output, mtime=0) as compressed:
         with tarfile.open(fileobj=compressed, mode="w", format=tarfile.GNU_FORMAT) as target:
@@ -106,12 +108,18 @@ def _pack_exnref_sysroot(base: Path, sdk: Path, output: BinaryIO):
                     if member.name == CXX_HEADERS or member.name.startswith(CXX_HEADERS + "/") or member.name in libraries:
                         continue
                     _copy_member(source, member, target, member.name)
-            with tarfile.open(sdk, "r|gz") as source:
+            with tarfile.open(runtime, "r|gz") as source:
                 for member in source:
-                    if member.name == headers or member.name.startswith(headers + "/"):
-                        _copy_member(source, member, target, CXX_HEADERS + member.name[len(headers):])
-                    elif member.name in sdk_libraries:
-                        _copy_member(source, member, target, sdk_libraries[member.name])
+                    extra = member.name.split("/", 1)[0] in SDK_EXTRAS
+                    if member.name == CXX_HEADERS or member.name.startswith(CXX_HEADERS + "/") or member.name in libraries:
+                        _copy_member(source, member, target, member.name)
+                    elif extra and notices is not None and member.isfile():
+                        path = notices / Path(member.name).name
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        with source.extractfile(member) as contents:
+                            path.write_bytes(contents.read())
+                    elif not extra:
+                        raise wasm_assets.InvalidAsset(member.name)
 
 
 def download(exnref: bool = False):
@@ -127,8 +135,10 @@ def download(exnref: bool = False):
             wasm_assets.download(stage, SDK_URL, {SDK_ARCHIVE: SDK_RECEIPT}, threading.Lock(), follow_redirects=True)
             bundle = stage / "sysroot.tar.gz"
             with bundle.open("wb") as output:
-                _pack_exnref_sysroot(cache_dir() / SYSROOT, stage / SDK_ARCHIVE, output)
+                _pack_exnref_sysroot(cache_dir() / SYSROOT, stage / SDK_ARCHIVE, output, stage / "notices")
             if not verified_exnref_sysroot(bundle):
                 raise wasm_assets.InvalidAsset(SYSROOT)
             target.parent.mkdir(parents=True, exist_ok=True)
+            for notice in (stage / "notices").glob("*"):
+                os.replace(notice, target.parent.parent.parent / notice.name)
             os.replace(bundle, target)

@@ -27,10 +27,15 @@ provides the compiler binaries, in-memory filesystem, and WASI sysroot. Dojo sav
 and notices alongside the verified downloads. The bundled workers carry the upstream license files
 and notices supplied with their dependencies. Compiled programs use WASI preview 1.
 
-On engines with standard WebAssembly exception handling (exnref), Dojo also downloads the
+On engines with standard WebAssembly exception handling (exnref), Dojo also downloads, with
+consent, a small archive hosted in the
+[cpp-eh-runtime-1 release](https://github.com/UnsyncLabs/dojo-learn/releases/tag/cpp-eh-runtime-1).
+It holds the WASI Preview 1 exception variants of the C++ headers, libc++, libc++abi and
+libunwind, extracted unmodified from the
 [WASI SDK 33 sysroot release](https://github.com/WebAssembly/wasi-sdk/releases/tag/wasi-sdk-33)
-with consent. The local exception profile replaces the C++ headers and libraries with the
-SDK's WASI Preview 1 exception variants and adds libunwind. Both profiles share the LiveCodes
+and only renamed, with the LLVM and WASI SDK license texts and a README giving their origin.
+Dojo saves those notices next to the local exception profile, which replaces the C++ headers
+and libraries of the LiveCodes sysroot and adds libunwind. Both profiles share the LiveCodes
 compiler binaries and notice files.
 
 | Component | Version | License | Upstream |

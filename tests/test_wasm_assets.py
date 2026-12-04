@@ -106,10 +106,10 @@ def test_cpp_exception_profile_reuses_cache_and_verifies_both_archives(tmp_path,
     compiler = "assets/bin/clang.wasm.gz"
     base = archive({header: b"no EH", "lib/wasm32-wasi/libc.a": b"C runtime"})
     sdk = archive({
-        "wasi-sysroot-33.0+m/include/wasm32-wasip1/eh/c++/v1/iostream": b"EH headers",
-        **{f"wasi-sysroot-33.0+m/lib/wasm32-wasip1/eh/{name}": name.encode()
-           for name in ("libc++.a", "libc++abi.a", "libunwind.a")},
-        "wasi-sysroot-33.0+m/lib/wasm32-wasip2/libc.a": b"wrong ABI",
+        "README.txt": b"provenance",
+        "licenses/LLVM-LICENSE.TXT": b"Apache-2.0 WITH LLVM-exception",
+        header: b"EH headers",
+        **{f"lib/wasm32-wasi/{name}": name.encode() for name in ("libc++.a", "libc++abi.a", "libunwind.a")},
     })
     files = {cpp_wasm.SYSROOT: base, compiler: b"shared compiler"}
     monkeypatch.setattr(cpp_wasm, "ASSETS", {name: receipt(body) for name, body in files.items()})
@@ -162,6 +162,9 @@ def test_cpp_exception_profile_reuses_cache_and_verifies_both_archives(tmp_path,
             "lib/wasm32-wasi/libc++abi.a", "lib/wasm32-wasi/libunwind.a",
         ]
         assert bundle.extractfile(header).read() == b"EH headers"
+    notices = cpp_wasm.exnref_cache_dir()
+    assert (notices / "README.txt").read_bytes() == b"provenance"
+    assert (notices / "LLVM-LICENSE.TXT").read_bytes() == b"Apache-2.0 WITH LLVM-exception"
     assert editor.post(exnref, headers=origins).status_code == 200
     assert len(requests) == 2
 
