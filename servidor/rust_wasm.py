@@ -33,6 +33,7 @@ TARGET_LIB = Path("lib/rustlib") / TARGET / "lib"
 NOTICE_FILES = {"LICENSE-APACHE", "LICENSE-MIT", "COPYRIGHT"}
 windows_reserved = getattr(ntpath, "isreserved", lambda part: PureWindowsPath(part).is_reserved())
 MAX_WASM = 8 * 1024 * 1024
+WORKSPACE_RIGHTS = "0x1201ff"  # FILE_WORK plus FILE_DELETE_CHILD.
 _install_lock = RLock()
 _compile_lock = Lock()
 
@@ -159,12 +160,15 @@ def compile_in_container(code, toolchain, timeout, cancelled):
         sid = appcontainer.sid_text(capabilities.sid)
         owner = appcontainer.owner_sid(root)
         appcontainer.permissions(root, owner, sid, appcontainer.FILE_READ_EXECUTE)
-        appcontainer.permissions(workspace, owner, sid, appcontainer.FILE_WORK,
+        # rust-lld writes main.wasm through a temporary file that it renames, which
+        # needs FILE_DELETE_CHILD on the folder. The workspace is private to this
+        # compilation and is removed afterwards.
+        appcontainer.permissions(workspace, owner, sid, WORKSPACE_RIGHTS,
                                  inherit=appcontainer.FILE_WORK_AND_DELETE, low=True)
         env = appcontainer.container_environment(root)
         # The WASI worker requires a declared memory maximum before instantiation.
         args = ["--edition", "2021", "--target", TARGET, "-C", "opt-level=1", "-C", "debuginfo=0",
-                "-C", "link-arg=--max-memory=67108864", "--remap-path-prefix", f"{workspace}=.", "main.rs", "-o", "main.wasm"]
+                "-C", "link-arg=--max-memory=67108864", "-C", "link-arg=--verbose", "--remap-path-prefix", f"{workspace}=.", "main.rs", "-o", "main.wasm"]
         try:
             status, stderr = appcontainer.capture(compiler, args, workspace, env, None, timeout,
                                                   capabilities, None, merge_errors=True,
