@@ -16,6 +16,8 @@ license-files = ["LICENSE", "THIRD_PARTY.md"]
 requires-python = ">=3.11"
 dependencies = [
     "fastapi==0.165.0",
+    # 1.46.0 changed get_logger() and breaks FastAPI 0.165 requests.
+    "opentelemetry-api==1.45.2",
     "uvicorn==0.54.0",
     "PyYAML==6.0.4",
     "httpx==0.28.1",
