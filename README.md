@@ -50,6 +50,10 @@ Review what you plan to share before asking the tutor for help. See [Privacy and
 
 **Python from Zero** and **Rust from Zero** each have 12 units and 48 challenges with lessons in English and Spanish. Choose a course, open **Map** and start the first unit. You can change the language with **ES / EN** and keep your progress. Python exercises run on Windows, macOS and Linux. You can read the Rust lessons on all three systems and [run the Rust exercises on Linux](INSTALL.md#rust-exercises).
 
+## Practice in your editor
+
+On Linux, open **Settings → Connect terminal** in Dojo, then run `dojo bajar <challenge-id> [parent-folder]`. Open the new challenge folder in your editor and run `dojo probar` there, or pass that folder as an argument. Dojo shows the result of each case and saves a fully passing attempt while the app is open. The same tests run offline, and the command tells you when progress could not be saved. [Install the terminal command](INSTALL.md#terminal-command).
+
 ## Import your book
 
 Choose **New path → From a book**. DRM-free EPUB, Markdown, HTML, and ZIP collections of Markdown or HTML import locally on Windows, macOS, and Linux without AI. An EPUB follows its table of contents and reading order. For Markdown use `#` for chapters and `##` for sections. In HTML use `h1` and `h2`. Use **Read** on the map to open the chapter and pick a section.

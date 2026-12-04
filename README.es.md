@@ -50,6 +50,10 @@ Revisa lo que piensas compartir antes de pedir ayuda al tutor. Consulta [Privaci
 
 **Python desde cero** y **Rust desde cero** tienen 12 unidades y 48 retos cada una, con lecciones en español e inglés. Elige una ruta, abre **Mapa** y empieza por la primera unidad. Puedes cambiar el idioma con **ES / EN** y conservar el progreso. Los retos de Python se ejecutan en Windows, macOS y Linux. Puedes leer las lecciones de Rust en los tres sistemas y [ejecutar los retos de Rust en Linux](INSTALL.es.md#retos-de-rust).
 
+## Practicar en tu editor
+
+En Linux, abre **Ajustes → Conectar terminal** en Dojo y ejecuta `dojo bajar <id-reto> [carpeta-padre]`. Abre la carpeta del reto en tu editor y ejecuta `dojo probar` desde allí, o pásale la carpeta como argumento. Dojo muestra qué casos pasan y guarda el intento si pasan todos y la app está abierta. Las mismas pruebas funcionan sin abrir la app y el comando avisa si el progreso no se pudo guardar. [Instalar el comando](INSTALL.es.md#comando-de-terminal).
+
 ## Importar tu libro
 
 Elige **Nueva ruta → Desde un libro**. EPUB sin DRM, Markdown, HTML y los ZIP de Markdown o HTML se importan en local en Windows, macOS y Linux sin IA. EPUB sigue el índice y el orden de lectura. En Markdown usa `#` para capítulos y `##` para secciones. En HTML usa `h1` y `h2`. Pulsa **Leer** en el mapa para abrir el capítulo y elegir una sección.

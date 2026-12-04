@@ -46,7 +46,7 @@
       <button id="btn-mapa" class="btn" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-map"/></svg><span data-i18n="map"></span></button>
       <button id="btn-leer" class="btn" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-read"/></svg><span data-i18n="read"></span></button>
       <button id="btn-practicar" class="btn" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-practice"/></svg><span data-i18n="practice"></span></button>
-      <button id="btn-config-ia" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-settings"/></svg><span data-i18n="aiSettings"></span></button>
+      <button id="btn-config-ia" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-settings"/></svg><span data-i18n="settings"></span></button>
       <button id="btn-atajos" class="btn" aria-haspopup="dialog" aria-keyshortcuts="?" data-i18n-aria-label="shortcuts"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-help"/></svg><span aria-hidden="true">?</span></button>
     </nav>
     <div class="app-content">
@@ -347,12 +347,24 @@
 
   <dialog id="dialogo-ia" class="dialogo ai-wizard" aria-labelledby="ia-titulo">
     <header class="ai-wizard-header">
-      <h2 id="ia-titulo" data-i18n="aiConnect"></h2>
+      <h2 id="ia-titulo" data-i18n="settings"></h2>
       <div class="ai-card-actions">
         <button type="button" id="ia-detectar" class="btn" data-i18n="aiDetectAgain"></button>
         <button type="button" id="ia-cerrar" class="btn" data-i18n="aiClose" autofocus></button>
       </div>
     </header>
+    <section class="ai-card" aria-labelledby="terminal-connect">
+      <div><button type="button" class="btn" id="terminal-connect" data-i18n="terminalConnect"></button></div>
+      <div id="terminal-pairing" hidden>
+        <label>
+          <span data-i18n="terminalToken"></span>
+          <input id="terminal-token" type="text" readonly spellcheck="false">
+        </label>
+        <p class="nota" data-i18n="terminalHelp"></p>
+      </div>
+      <p id="terminal-status" class="nota" role="status" hidden></p>
+    </section>
+    <h3 data-i18n="aiSettings"></h3>
     <div id="ia-tarjetas" class="ai-cards">
       <section class="ai-card" id="ia-tarjeta-gemini" aria-labelledby="ia-gemini-titulo">
         <h3 id="ia-gemini-titulo" data-i18n="aiGeminiFree"></h3>

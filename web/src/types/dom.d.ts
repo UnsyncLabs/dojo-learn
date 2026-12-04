@@ -71,4 +71,6 @@ export interface DojoElements {
   "selector": HTMLSelectElement;
   "selector-idioma": HTMLSelectElement;
   "selector-ruta": HTMLSelectElement;
+  "terminal-connect": HTMLButtonElement;
+  "terminal-token": HTMLInputElement;
 }

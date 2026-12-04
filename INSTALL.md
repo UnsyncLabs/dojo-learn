@@ -29,6 +29,14 @@ Unsent drafts and chat may be lost when you close the desktop app. Your progress
 2. In your file manager, right-click the download and open **Properties → Permissions**. Enable **Allow executing file as program** or the equivalent option.
 3. Double-click the AppImage. If your system reports a FUSE error, install the FUSE compatibility package recommended by your distribution or use [browser mode](README.md#for-developers).
 
+## Terminal command
+
+From a source checkout, follow the [browser-mode setup](README.md#for-developers) to install the `dojo` command in a virtual environment. `dojo probar` needs Linux with working Bubblewrap and `prlimit`. Install the relevant compiler for Rust, C++ or Java as described below.
+
+Open **Settings → Connect terminal** in the app once. Both the desktop app and a regular Python package installation use `~/.local/share/dojo-learn` by default. For a server launched directly from a checkout with `./dojo.sh`, set `DOJO_DATOS` to the checkout's `datos` directory in the terminal running the client, or set both to the same data directory. Pairing is stored there in `terminal.json` with mode `600`. Keep that file private.
+
+Run `dojo bajar <challenge-id>` (the ID is in the exercise URL after `#reto=`), then run `dojo probar <challenge-id>` from the same parent directory. Reopen Dojo and rerun the checks to save an attempt that passed offline.
+
 ## Rust exercises
 
 Rust exercises need Linux, a Rust compiler that supports edition 2024 (Rust 1.85 or later), a system linker, Bubblewrap and `prlimit` (from util-linux). Dojo shows what's missing on the welcome screen. On Linux, install the missing tools through your distribution. If your distribution's Rust compiler is too old, use the [official Rust installer](https://www.rust-lang.org/tools/install). Reopen Dojo after installing the tools and select **Retry** in the Rust exercise.

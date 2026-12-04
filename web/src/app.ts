@@ -160,6 +160,39 @@ function openAISettings() {
   wizard.open();
 }
 
+const terminalDialog = $("dialogo-ia");
+const terminalConnect = $("terminal-connect");
+const terminalToken = $("terminal-token");
+const terminalPairing = $("terminal-pairing");
+const terminalStatus = $("terminal-status");
+let pairingRequest = 0;
+terminalDialog.addEventListener("close", () => {
+  pairingRequest += 1;
+  terminalConnect.disabled = false;
+  terminalToken.value = "";
+  terminalPairing.hidden = true;
+  terminalStatus.hidden = true;
+});
+terminalConnect.onclick = async () => {
+  const request = ++pairingRequest;
+  terminalConnect.disabled = true;
+  terminalStatus.hidden = true;
+  try {
+    const { token } = await api<{ token: string }>("/api/terminal", { metodo: "POST" });
+    if (request !== pairingRequest || !terminalDialog.open) return;
+    terminalToken.value = token;
+    terminalPairing.hidden = false;
+    terminalToken.focus();
+  } catch (error) {
+    if (request !== pairingRequest || !terminalDialog.open) return;
+    terminalPairing.hidden = true;
+    terminalStatus.textContent = errorMessage(error);
+    terminalStatus.hidden = false;
+  } finally {
+    if (request === pairingRequest) terminalConnect.disabled = false;
+  }
+};
+
 function requireAI() {
   if (ai.disponible) return true;
   openAISettings();
@@ -194,7 +227,6 @@ function mostrarVista(nombre: View) {
   $("vista-mapa").hidden = nombre !== "mapa";
   $("vista-practica").hidden = nombre !== "practica";
   $("vista-vacia").hidden = nombre !== "vacia";
-  $("btn-config-ia").hidden = nombre === "vacia";
   $("vista-lector").hidden = nombre !== "lector";
 
   for (const [view, id] of Object.entries({ mapa: "btn-mapa", practica: "btn-practicar", lector: "btn-leer" })) {

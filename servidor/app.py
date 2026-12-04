@@ -30,6 +30,7 @@ and checks Host and Origin to protect the local API.
 
 import asyncio
 import hashlib
+import hmac
 import json
 import mimetypes
 import os
@@ -54,7 +55,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from herramientas import doctor
 from servidor import ia, compiled_client, creador_rutas, generador, lenguajes, progreso, runner_rust, rust_client, tutor
-from servidor import actualizaciones, ejecutor, i18n, libros, perfil
+from servidor import actualizaciones, ejecutor, i18n, libros, perfil, terminal
 from servidor.ia import cli, conexion
 from servidor import retos as modulo_retos
 from servidor.paths import ROOT, WEB, data_dir
@@ -110,6 +111,13 @@ async def lifespan(_app: FastAPI):
     RUTAS = modulo_rutas.cargar_rutas()
     RETOS = modulo_retos.cargar_retos()
     with closing(progreso.Progreso(routes=RUTAS)) as PROGRESO:
+        _app.state.terminal = terminal.Pairing.create(PUERTO)
+        if os.name == "posix" and terminal.Pairing.read() is not None:
+            try:
+                _app.state.terminal.save()
+            except OSError:
+                # A pairing file that cannot be updated should not block startup.
+                pass
         try:
             yield
         finally:
@@ -180,6 +188,15 @@ async def proteger(request: Request, call_next):
                 pass
             if requested is not None:
                 return error_response(request, 422, "language")
+    if path == terminal.TERMINAL_PATH or path.startswith(terminal.TERMINAL_PATH + "/"):
+        if (request.client is None or request.client.host != "127.0.0.1"
+                or "forwarded" in request.headers or "x-forwarded-for" in request.headers):
+            return error_response(request, 403, "terminal_peer")
+        if path not in (terminal.TERMINAL_PATH, terminal.TERMINAL_PATH + "/ping"):
+            supplied = request.headers.get(terminal.TOKEN_HEADER, "").encode("utf-8")
+            paired = request.app.state.terminal
+            if not hmac.compare_digest(supplied, paired.token.encode("ascii")):
+                return error_response(request, 401, "terminal_token")
     if path == "/api/rutas/libro":
         limit = MAX_PDF
     elif path.startswith("/api/borradores/"):
@@ -841,6 +858,27 @@ async def ruta_con_ia(peticion: PeticionRutaIA, request: Request):
 
 # ---------- Retos e intentos ----------
 
+@app.post(terminal.TERMINAL_PATH)
+def pair_terminal(request: Request):
+    exigir_origen(request)
+    if os.name != "posix":
+        raise HTTPException(503, "terminal_unavailable")
+    pairing = request.app.state.terminal
+    try:
+        pairing.save()
+    except OSError:
+        raise HTTPException(503, "terminal_unavailable") from None
+    return JSONResponse({"token": pairing.token}, headers={"Cache-Control": "no-store"})
+
+
+@app.get(terminal.TERMINAL_PATH + "/ping")
+def terminal_ping(request: Request):
+    # A stale port might belong to another process. The CLI checks this
+    # fingerprint before sending the per-process credential to that port.
+    return JSONResponse({"fingerprint": request.app.state.terminal.fingerprint},
+                        headers={"Cache-Control": "no-store"})
+
+
 @app.get("/api/retos")
 def lista_retos(request: Request, ruta: str = ""):
     aprobados = PROGRESO.aprobados()
@@ -859,6 +897,7 @@ def lista_retos(request: Request, ruta: str = ""):
 
 
 @app.get("/api/retos/{reto_id}")
+@app.get(terminal.TERMINAL_PATH + "/retos/{reto_id}")
 def un_reto(reto_id: str, request: Request):
     reto = buscar_reto(reto_id)
     ruta = RUTAS.get(reto["ruta"])
@@ -882,10 +921,31 @@ class PeticionIntento(BaseModel):
     error: str = Field("", max_length=MAX_TEXTO)
 
 
+class TerminalAttempt(BaseModel):
+    reto_id: str
+    fingerprint: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
+@app.post(terminal.TERMINAL_PATH + "/intentos")
+def terminal_attempt(attempt: TerminalAttempt, request: Request):
+    reto = buscar_reto(attempt.reto_id)
+    route = RUTAS.get(reto["ruta"])
+    language = route["lenguaje"] if route else "python"
+    cases = reto["casos"]
+    if attempt.fingerprint != terminal.case_fingerprint(language, cases):
+        raise HTTPException(409, "terminal_changed")
+    result = PeticionIntento(reto_id=attempt.reto_id, casos_ok=len(cases), casos_total=len(cases))
+    return record_attempt(result, request, reto)
+
+
 @app.post("/api/intentos")
 def guardar_intento(peticion: PeticionIntento, request: Request):
     exigir_origen(request)
     reto = buscar_reto(peticion.reto_id)
+    return record_attempt(peticion, request, reto)
+
+
+def record_attempt(peticion: PeticionIntento, request: Request, reto: dict):
     tipo = progreso.tipo_de_error(peticion.error)
     if not tipo and peticion.casos_ok < peticion.casos_total:
         tipo = "salida distinta"
