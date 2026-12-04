@@ -32,6 +32,8 @@ export interface Status {
 export interface Environment {
   python: string;
   rust: string;
+  cpp: string;
+  java: string;
   ia: string;
   rust_detalle?: string;
 }

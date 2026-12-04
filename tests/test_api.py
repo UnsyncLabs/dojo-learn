@@ -1126,11 +1126,13 @@ def test_ai_invalid_structured_output(cliente, ia_falsa, monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize("vendor, rust, ai, expected", [
-    ("ok", "ok", "ok", {"python": "ok", "rust": "ok", "ia": "ok"}),
-    ("falta", "falta", "aviso", {"python": "falta", "rust": "falta", "ia": "falta"}),
-    ("ok", "aviso", "aviso", {"python": "ok", "rust": "falta", "ia": "falta"}),
+    ("ok", "ok", "ok", {"python": "ok", "rust": "ok", "ia": "ok", "cpp": "ok", "java": "descargable"}),
+    ("falta", "falta", "aviso", {"python": "falta", "rust": "falta", "ia": "falta", "cpp": "ok", "java": "descargable"}),
+    ("ok", "aviso", "aviso", {"python": "ok", "rust": "falta", "ia": "falta", "cpp": "ok", "java": "descargable"}),
 ])
 def test_welcome_environment_reports_only_available_components(monkeypatch, vendor, rust, ai, expected):
+    monkeypatch.setattr(modulo_app.lenguajes, "cpp_status", lambda: {"disponible": True, "estado": "native"})
+    monkeypatch.setattr(modulo_app.lenguajes, "java_status", lambda: {"disponible": False, "estado": "downloadable"})
     checks = {name: {"estado": value, "detalle": "not for the welcome panel"} for name, value in (
         ("python", "ok"), ("vendor", vendor), ("rust", rust), ("ia", ai), ("bwrap", "falta"),
     )}
@@ -1171,6 +1173,7 @@ def test_optional_features_report_missing_sandbox(cliente, monkeypatch, user_dat
     assert state["rust"]["codigo"] == "rust_no_sandbox"
     assert state["cpp"]["codigo"] == state["java"]["codigo"] == "compiled_no_sandbox"
     assert environment["rust"] == "falta"
+    assert environment["cpp"] in ("ok", "descargable") and environment["java"] in ("ok", "descargable")
     assert environment["rust_detalle"] == state["rust"]["detalle"] == i18n.message("rust_no_sandbox", language)
     assert state["pdf"]["detalle"] == i18n.message("pdf_no_sandbox", language)
     assert state["generacion"]["detalle"] == i18n.message("generation_no_sandbox", language)

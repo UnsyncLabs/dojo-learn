@@ -445,12 +445,13 @@ function renderEnvironment() {
   $("entorno-estado").textContent = available ? ""
     : t(environment === "error" ? "environmentFailed" : "environmentLoading");
   if (!available) return;
-  for (const key of ["python", "rust", "ia"] as const) {
+  for (const key of ["python", "rust", "cpp", "java", "ia"] as const) {
     const status = $("entorno-" + key);
     const ok = statusReport[key] === "ok";
     status.textContent = key === "rust" && statusReport.rust_detalle
       ? statusReport.rust_detalle
-      : t(ok ? "environmentReady" : key === "ia" ? "aiNotConfigured" : "environmentMissing");
+      : t(ok ? "environmentReady" : key === "ia" ? "aiNotConfigured"
+        : statusReport[key] === "descargable" ? "environmentDownload" : "environmentMissing");
     status.classList.toggle("ok", ok);
   }
 }
