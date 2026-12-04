@@ -1,0 +1,315 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-12-report
+titulo:
+  es: 'Paso 4: el informe completo'
+  en: 'Step 4: the full report'
+tema:
+  es: programa completo
+  en: complete program
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea los exámenes de una clase y produzca el informe de notas completo.
+
+    **Entrada:** La primera línea es cuántos exámenes vienen, de 1 a 30. Después, una línea por examen con el nombre del estudiante (una palabra en minúsculas), un espacio y la nota, un entero de 0 a 100. El mismo nombre puede aparecer varias veces.
+
+    **Salida:** Primero, una línea por estudiante en orden alfabético: nombre, espacio, media entera (suma de sus notas entre su número de exámenes, sin decimales), espacio y letra (`A` desde 90, `B` desde 75, `C` desde 50, `F` por debajo). Después, `best NAME` con el estudiante de media más alta; si empatan, el primero en orden alfabético. Por último, `passed X of Y`: X es cuántos estudiantes tienen media de 50 o más e Y cuántos estudiantes distintos hay.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    5
+    luis 80
+    ana 95
+    luis 60
+    eva 40
+    ana 88
+    ```
+
+    Salida:
+    ```
+    ana 91 A
+    eva 40 F
+    luis 70 C
+    best ana
+    passed 2 of 3
+    ```
+  en: |
+    **Goal:** Write a program that reads a class's exams and produces the complete grade report.
+
+    **Input:** The first line is how many exams follow, from 1 to 30. Then one line per exam with the student's name (one lowercase word), a space and the score, a whole number from 0 to 100. The same name may appear several times.
+
+    **Output:** First, one line per student in alphabetical order: name, space, whole-number average (sum of their scores divided by their number of exams, without decimals), space and letter (`A` from 90, `B` from 75, `C` from 50, `F` below that). Then `best NAME` with the student with the highest average; if there is a tie, the first one in alphabetical order. Finally, `passed X of Y`: X is how many students have an average of 50 or more and Y is how many different students there are.
+
+    **Example:**
+
+    Input:
+    ```
+    5
+    luis 80
+    ana 95
+    luis 60
+    eva 40
+    ana 88
+    ```
+
+    Output:
+    ```
+    ana 91 A
+    eva 40 F
+    luis 70 C
+    best ana
+    passed 2 of 3
+    ```
+codigo_inicial: |
+  #include <iostream>
+  #include <map>
+  #include <string>
+
+  struct Totals {
+      int sum = 0;
+      int count = 0;
+
+      int average() const {
+          // 1. Return the whole-number average
+          // Replace the line below
+          return 0;
+      }
+  };
+
+  char letterFor(int score) {
+      // 2. Return 'A' from 90, 'B' from 75, 'C' from 50, otherwise 'F'
+      // Replace the line below
+      return 'F';
+  }
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::map<std::string, Totals> totals;
+      // 3. Read n exams and add each one to totals[name]
+      // 4. Loop over the map: print name, average and letter;
+      //    keep the best average and count who passed
+      // 5. Print the best line and the passed line
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - 'Reutiliza lo de los pasos anteriores: `letterFor` del paso 1 y el mapa de `Totals` del paso 3.'
+  - 'Haz todo en un solo recorrido del mapa: imprime la línea de cada estudiante y, a la vez, actualiza el mejor y el contador de aprobados.'
+  - Empieza la mejor media en -1 y cámbiala solo con `>`, así en un empate se queda el primero alfabético. Y es `totals.size()`, no `n`.
+  en:
+  - 'Reuse what you built in the previous steps: `letterFor` from step 1 and the map of `Totals` from step 3.'
+  - 'Do everything in a single pass over the map: print each student''s line and, at the same time, update the best and the pass counter.'
+  - Start the best average at -1 and change it only with `>`, so in a tie the alphabetically first one stays. And it is `totals.size()`, not `n`.
+casos:
+- entrada:
+  - '5'
+  - luis 80
+  - ana 95
+  - luis 60
+  - eva 40
+  - ana 88
+  salida_esperada: |
+    ana 91 A
+    eva 40 F
+    luis 70 C
+    best ana
+    passed 2 of 3
+- entrada:
+  - '1'
+  - ana 0
+  salida_esperada: |
+    ana 0 F
+    best ana
+    passed 0 of 1
+- entrada:
+  - '4'
+  - luis 90
+  - ana 95
+  - ana 85
+  - eva 75
+  salida_esperada: |
+    ana 90 A
+    eva 75 B
+    luis 90 A
+    best ana
+    passed 3 of 3
+- entrada:
+  - '3'
+  - luis 50
+  - luis 49
+  - eva 51
+  salida_esperada: |
+    eva 51 C
+    luis 49 F
+    best eva
+    passed 1 of 2
+solucion: |
+  #include <iostream>
+  #include <map>
+  #include <string>
+
+  struct Totals {
+      int sum = 0;
+      int count = 0;
+
+      int average() const {
+          return sum / count;
+      }
+  };
+
+  char letterFor(int score) {
+      if (score >= 90) {
+          return 'A';
+      } else if (score >= 75) {
+          return 'B';
+      } else if (score >= 50) {
+          return 'C';
+      }
+      return 'F';
+  }
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::map<std::string, Totals> totals;
+      for (int i = 0; i < n; i++) {
+          std::string name;
+          int score;
+          std::cin >> name >> score;
+          totals[name].sum += score;
+          totals[name].count++;
+      }
+      std::string best = "";
+      int bestAverage = -1;
+      int passed = 0;
+      for (const auto& entry : totals) {
+          int avg = entry.second.average();
+          std::cout << entry.first << " " << avg << " " << letterFor(avg) << '\n';
+          if (avg > bestAverage) {
+              best = entry.first;
+              bestAverage = avg;
+          }
+          if (avg >= 50) {
+              passed++;
+          }
+      }
+      std::cout << "best " << best << '\n';
+      std::cout << "passed " << passed << " of " << totals.size() << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+  #include <map>
+  #include <string>
+
+  struct Totals {
+      int sum = 0;
+      int count = 0;
+
+      int average() const {
+          return sum / count;
+      }
+  };
+
+  char letterFor(int score) {
+      if (score >= 90) {
+          return 'A';
+      } else if (score >= 75) {
+          return 'B';
+      } else if (score >= 50) {
+          return 'C';
+      }
+      return 'F';
+  }
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::map<std::string, Totals> totals;
+      for (int i = 0; i < n; i++) {
+          std::string name;
+          int score;
+          std::cin >> name >> score;
+          totals[name].sum += score;
+          totals[name].count++;
+      }
+      std::string best = "";
+      int bestAverage = -1;
+      int passed = 0;
+      for (const auto& entry : totals) {
+          int avg = entry.second.average();
+          std::cout << entry.first << " " << avg << " " << letterFor(avg) << '\n';
+          if (avg >= bestAverage) {
+              best = entry.first;
+              bestAverage = avg;
+          }
+          if (avg >= 50) {
+              passed++;
+          }
+      }
+      std::cout << "best " << best << '\n';
+      std::cout << "passed " << passed << " of " << totals.size() << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+  #include <map>
+  #include <string>
+
+  struct Totals {
+      int sum = 0;
+      int count = 0;
+
+      int average() const {
+          return sum / count;
+      }
+  };
+
+  char letterFor(int score) {
+      if (score > 90) {
+          return 'A';
+      } else if (score > 75) {
+          return 'B';
+      } else if (score > 50) {
+          return 'C';
+      }
+      return 'F';
+  }
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::map<std::string, Totals> totals;
+      for (int i = 0; i < n; i++) {
+          std::string name;
+          int score;
+          std::cin >> name >> score;
+          totals[name].sum += score;
+          totals[name].count++;
+      }
+      std::string best = "";
+      int bestAverage = -1;
+      int passed = 0;
+      for (const auto& entry : totals) {
+          int avg = entry.second.average();
+          std::cout << entry.first << " " << avg << " " << letterFor(avg) << '\n';
+          if (avg > bestAverage) {
+              best = entry.first;
+              bestAverage = avg;
+          }
+          if (avg >= 50) {
+              passed++;
+          }
+      }
+      std::cout << "best " << best << '\n';
+      std::cout << "passed " << passed << " of " << totals.size() << '\n';
+      return 0;
+  }

@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Claude (Opus 5.5)
+# Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 """Retos: carga desde ejemplos y datos, comparación de salidas, validación y guardado.
 
 Un reto es un archivo YAML. Aquí se leen todos al arrancar y se guardan en un
@@ -16,7 +16,7 @@ from pathlib import Path
 
 import yaml
 
-from servidor import ejecutor, paths, rust_client
+from servidor import compiled_client, ejecutor, paths, rust_client
 from servidor.output import normalize as normalizar
 
 CAMPOS_OBLIGATORIOS = ("id", "titulo", "ruta", "unidad", "tema", "dificultad",
@@ -137,8 +137,10 @@ def python_outcomes(code, cases):
             yield "ok", ""
 
 
-def rust_outcomes(code, cases):
-    result = rust_client.execute(code, [case["entrada"] for case in cases])
+def compiled_outcomes(language, code, cases):
+    inputs = [case["entrada"] for case in cases]
+    result = (rust_client.execute(code, inputs) if language == "rust" else
+              compiled_client.execute(language, code, inputs))
     if compilation := result["compilacion"]:
         yield "compile", (compilation["stderr"] or compilation["error"])[-1200:]
         return
@@ -153,13 +155,13 @@ def rust_outcomes(code, cases):
 
 def validar(reto: dict, lenguaje: str = "python") -> list[str]:
     """Require a correct solution and a detectable wrong result for each trap."""
-    evaluate = rust_outcomes if lenguaje == "rust" else python_outcomes
     cases = reto["casos"]
     problems = []
     programs = [reto["solucion"], *reto.get("trampas", [])]
     for index, code in enumerate(programs):
         label = f"trampa {index}" if index else "la solución"
-        outcomes = list(evaluate(code, cases))
+        outcomes = list(compiled_outcomes(lenguaje, code, cases) if lenguaje == "rust"
+                        or lenguaje in compiled_client.NAMES else python_outcomes(code, cases))
         compile_error = next((detail for kind, detail in outcomes if kind == "compile"), None)
         if compile_error is not None:
             problems.append(f"{label} no compiló:\n{compile_error}")

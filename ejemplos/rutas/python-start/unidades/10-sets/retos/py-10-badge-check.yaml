@@ -11,13 +11,58 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee el número de acreditaciones registradas, de 0 a 30. Luego lee sus códigos, un entero positivo por línea. Los códigos pueden repetirse.
-    2. Lee el número de consultas, de 1 a 30. Luego lee sus códigos, un entero positivo por línea.
-    3. Por cada consulta imprime `1` si el código está registrado, o `0` si falta. Imprime un resultado por línea, en el orden de las consultas.
+    **Objetivo:** Escribe un programa que responda consultas sobre credenciales registradas.
+
+    **Entrada:** Lee el número de acreditaciones registradas, de 0 a 30. Luego lee sus códigos, un entero positivo por línea. Los códigos pueden repetirse. Lee el número de consultas, de 1 a 30. Luego lee sus códigos, un entero positivo por línea.
+
+    **Salida:** Por cada consulta imprime `1` si el código está registrado, o `0` si falta. Imprime un resultado por línea, en el orden de las consultas.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    3
+    4
+    8
+    4
+    ```
+
+    Salida:
+    ```
+    0
+    0
+    0
+    ```
   en: |
-    1. Read the number of registered badges, from 0 to 30. Then read their codes, one positive integer per line. Codes may repeat.
-    2. Read the number of queries, from 1 to 30. Then read their codes, one positive integer per line.
-    3. For each query, print `1` if the code is registered or `0` if it is absent. Print one result per line, in query order.
+    **Goal:** Write a program that answers queries about registered badges.
+
+    **Input:** Read the number of registered badges, from 0 to 30. Then read their codes, one positive integer per line. Codes may repeat. Read the number of queries, from 1 to 30. Then read their codes, one positive integer per line.
+
+    **Output:** For each query, print `1` if the code is registered or `0` if it is absent. Print one result per line, in query order.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    3
+    4
+    8
+    4
+    ```
+
+    Output:
+    ```
+    0
+    0
+    0
+    ```
+codigo_inicial: |
+  # 1. Read the registered codes into a set
+  # 2. Read each query
+  # 3. Print its membership result
+  # Write your code below
 pistas:
   es:
   - Separa el registro de las consultas.

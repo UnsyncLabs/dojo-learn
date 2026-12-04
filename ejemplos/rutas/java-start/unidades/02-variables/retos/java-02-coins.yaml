@@ -1,0 +1,178 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-02-coins
+titulo:
+  es: El cambio en monedas
+  en: Change in coins
+tema:
+  es: Dividir y quedarse con el resto
+  en: Dividing and keeping the remainder
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que reparta una cantidad de céntimos en monedas de 25, 10, 5 y 1, usando siempre la moneda más grande posible.
+
+    **Entrada:** La primera línea es un número entero: los céntimos (0 o más).
+
+    **Salida:** Cuatro líneas, cada una con un número entero:
+    1. Cuántas monedas de 25.
+    2. Cuántas monedas de 10.
+    3. Cuántas monedas de 5.
+    4. Cuántas monedas de 1.
+
+    Usa primero tantas monedas de 25 como quepan; con lo que sobra, tantas de 10 como quepan; luego de 5; y el resto en monedas de 1. Por ejemplo, 30 céntimos son 1, 0, 1, 0. Si los céntimos son 0, imprime 0 en las cuatro líneas.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    68
+    ```
+
+    El programa imprime:
+
+    ```
+    2
+    1
+    1
+    3
+    ```
+  en: |
+    **Goal:** Write a program that splits an amount of cents into coins of 25, 10, 5 and 1, always using the biggest coin possible.
+
+    **Input:** The first line is a whole number: the cents (0 or more).
+
+    **Output:** Four lines, each with a whole number:
+    1. How many 25 coins.
+    2. How many 10 coins.
+    3. How many 5 coins.
+    4. How many 1 coins.
+
+    First use as many 25 coins as fit; with what is left, as many 10 coins as fit; then 5 coins; and the rest in 1 coins. For example, 30 cents are 1, 0, 1, 0. If the cents are 0, print 0 on all four lines.
+
+    **Example:**
+
+    Input:
+
+    ```
+    68
+    ```
+
+    The program prints:
+
+    ```
+    2
+    1
+    1
+    3
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read the input (already done for you)
+          int cents = in.nextInt();
+          // 2. Count the 25 coins and keep what is left
+          // 3. Do the same for 10 and 5
+          // 4. What is left are 1 coins; print the four counts
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - '`cents / 25` te dice cuántas monedas de 25 caben.'
+  - Después de contar un tipo de moneda, guarda en una variable lo que sobra con `%`.
+  - Cada moneda se calcula con lo que sobró de la anterior, no con la cantidad original.
+  en:
+  - '`cents / 25` tells you how many 25 coins fit.'
+  - After counting one kind of coin, store what is left in a variable using `%`.
+  - Each coin is worked out from what was left after the previous one, not from the original amount.
+casos:
+- entrada:
+  - '68'
+  salida_esperada: |
+    2
+    1
+    1
+    3
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+    0
+    0
+    0
+- entrada:
+  - '99'
+  salida_esperada: |
+    3
+    2
+    0
+    4
+- entrada:
+  - '30'
+  salida_esperada: |
+    1
+    0
+    1
+    0
+- entrada:
+  - '25'
+  salida_esperada: |
+    1
+    0
+    0
+    0
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int cents = in.nextInt();
+          int quarters = cents / 25;
+          int rest = cents % 25;
+          int dimes = rest / 10;
+          rest = rest % 10;
+          int nickels = rest / 5;
+          rest = rest % 5;
+          System.out.println(quarters);
+          System.out.println(dimes);
+          System.out.println(nickels);
+          System.out.println(rest);
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int cents = in.nextInt();
+          System.out.println(cents / 25);
+          System.out.println(cents % 25 / 10);
+          System.out.println(cents % 10 / 5);
+          System.out.println(cents % 5);
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int cents = in.nextInt();
+          int quarters = cents / 25;
+          int dimes = cents / 10;
+          int nickels = cents / 5;
+          System.out.println(quarters);
+          System.out.println(dimes);
+          System.out.println(nickels);
+          System.out.println(cents % 5);
+      }
+  }

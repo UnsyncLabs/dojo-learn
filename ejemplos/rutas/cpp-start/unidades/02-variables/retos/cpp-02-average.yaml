@@ -1,0 +1,137 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-02-average
+titulo:
+  es: Media de dos notas
+  en: Average of two grades
+tema:
+  es: int frente a double
+  en: int versus double
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que calcule la media exacta de dos notas enteras, con decimales si hace falta.
+
+    **Entrada:** Dos líneas, cada una con un número entero entre -100 y 100. El código inicial ya los lee en `a` y `b`.
+
+    **Salida:** Una línea con la media `(a + b) / 2` sin perder decimales. Imprime el `double` directamente con `std::cout`: si la media es entera sale sin decimales (`5`, no `5.0`), y si no, sale con ellos (`7.5`).
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    7
+    8
+    ```
+
+    Salida:
+    ```
+    7.5
+    ```
+  en: |
+    **Goal:** Write a program that calculates the exact average of two whole-number grades, with decimals when needed.
+
+    **Input:** Two lines, each with a whole number between -100 and 100. The starter code already reads them into `a` and `b`.
+
+    **Output:** One line with the average `(a + b) / 2` without losing decimals. Print the `double` directly with `std::cout`: if the average is whole it comes out without decimals (`5`, not `5.0`), otherwise with them (`7.5`).
+
+    **Example:**
+
+    Input:
+    ```
+    7
+    8
+    ```
+
+    Output:
+    ```
+    7.5
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  int main() {
+      int a;
+      int b;
+      // 1. Already done: read both grades
+      std::cin >> a;
+      std::cin >> b;
+      // 2. Calculate the average as a double, keeping the decimals
+      // 3. Print the average
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - La media es la suma dividida entre 2.
+  - Si divides dos enteros, C++ tira los decimales antes de guardar el resultado.
+  - Basta con que uno de los dos lados de `/` sea `double`, por ejemplo `2.0`. Y la suma va entre paréntesis.
+  en:
+  - The average is the sum divided by 2.
+  - If you divide two whole numbers, C++ throws away the decimals before storing the result.
+  - It is enough for one side of `/` to be a `double`, for example `2.0`. And the sum goes in parentheses.
+casos:
+- entrada:
+  - '7'
+  - '8'
+  salida_esperada: |
+    7.5
+- entrada:
+  - '4'
+  - '6'
+  salida_esperada: |
+    5
+- entrada:
+  - '-3'
+  - '4'
+  salida_esperada: |
+    0.5
+- entrada:
+  - '0'
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '100'
+  - '99'
+  salida_esperada: |
+    99.5
+solucion: |
+  #include <iostream>
+
+  int main() {
+      int a;
+      int b;
+      std::cin >> a;
+      std::cin >> b;
+      double average = (a + b) / 2.0;
+      std::cout << average << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  int main() {
+      int a;
+      int b;
+      std::cin >> a;
+      std::cin >> b;
+      double average = (a + b) / 2;
+      std::cout << average << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  int main() {
+      int a;
+      int b;
+      std::cin >> a;
+      std::cin >> b;
+      double average = a + b / 2.0;
+      std::cout << average << '\n';
+      return 0;
+  }

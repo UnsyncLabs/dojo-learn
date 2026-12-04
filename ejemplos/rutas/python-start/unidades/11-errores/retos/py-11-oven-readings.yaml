@@ -11,13 +11,48 @@ tema:
 dificultad: medio
 enunciado:
   es: |
-    1. Lee el número de lecturas, de 0 a 30. Después lee ese número de líneas. Una lectura válida se convierte con `int()` y queda entre 0 y 250, ambos incluidos.
-    2. Ignora las lecturas inválidas y sigue leyendo.
-    3. Imprime la cantidad de lecturas válidas y después su suma, en líneas separadas.
+    **Objetivo:** Escribe un programa que resuma las lecturas válidas de un horno.
+
+    **Entrada:** Lee el número de lecturas, de 0 a 30. Después lee ese número de líneas. Una lectura válida se convierte con `int()` y queda entre 0 y 250, ambos incluidos.
+
+    **Salida:** Ignora las lecturas inválidas y sigue leyendo. Imprime la cantidad de lecturas válidas y después su suma, en líneas separadas. Si ninguna lectura es válida, imprime `0` en ambas líneas.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    ```
+
+    Salida:
+    ```
+    0
+    0
+    ```
   en: |
-    1. Read the number of readings, from 0 to 30. Then read that many lines. A reading is valid if it converts with `int()` and falls between 0 and 250, inclusive.
-    2. Skip invalid readings and keep reading.
-    3. Print the count of valid readings and then their sum, on separate lines.
+    **Goal:** Write a program that summarizes the valid readings from an oven.
+
+    **Input:** Read the number of readings, from 0 to 30. Then read that many lines. A reading is valid if it converts with `int()` and falls between 0 and 250, inclusive.
+
+    **Output:** Skip invalid readings and keep reading. Print the count of valid readings and then their sum, on separate lines. If no readings are valid, print `0` on both lines.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    ```
+
+    Output:
+    ```
+    0
+    0
+    ```
+codigo_inicial: |
+  # 1. Read each line of data
+  # 2. Check conversion and range before counting it
+  # 3. Print the count and sum
+  # Write your code below
 pistas:
   es:
   - Hay líneas que fallan al convertir y otras que quedan fuera del rango.

@@ -11,9 +11,48 @@ tema:
 dificultad: medio
 enunciado:
   es: |
-    Lee una línea con la cantidad entera de invitados, de 0 a 100. Una comida cuesta 3 por invitado más 2 por el pedido completo si hay al menos un invitado. Escribe una función que devuelva el costo, con 0 para un pedido vacío. Imprime el costo entero en una línea.
+    **Objetivo:** Escribe un programa que calcule el costo de un pedido para un pícnic.
+
+    **Entrada:** Lee una línea con la cantidad entera de invitados, de 0 a 100.
+
+    **Salida:** Una comida cuesta 3 por invitado más 2 por el pedido completo si hay al menos un invitado. Escribe una función que devuelva el costo, con 0 para un pedido vacío. Imprime el costo entero en una línea.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    ```
+
+    Salida:
+    ```
+    0
+    ```
   en: |
-    Read one line with the whole-number guest count, from 0 through 100. A meal costs 3 per guest plus 2 for the entire order if there is at least one guest. Write a function returning the cost, with 0 for an empty order. Print the integer cost on one line.
+    **Goal:** Write a program that calculates the cost of a picnic order.
+
+    **Input:** Read one line with the whole-number guest count, from 0 through 100.
+
+    **Output:** A meal costs 3 per guest plus 2 for the entire order if there is at least one guest. Write a function returning the cost, with 0 for an empty order. Print the integer cost on one line.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    ```
+
+    Output:
+    ```
+    0
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the guest count
+      // 2. Write a function that handles empty and nonempty orders
+      // 3. Print its result
+      // Write your code below
+  }
 pistas:
   es:
   - El pedido vacío sigue una regla propia.

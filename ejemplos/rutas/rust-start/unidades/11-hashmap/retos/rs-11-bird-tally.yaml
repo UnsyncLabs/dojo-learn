@@ -11,11 +11,36 @@ tema:
 dificultad: medio
 enunciado:
   es: |
-    1. Lee hasta el fin de la entrada un código de ave por línea: `A`, `B` o `C`. Cuenta las apariciones de cada código en un HashMap.
-    2. Por cada código observado, imprime el código, un espacio y su frecuencia, una línea por código en orden alfabético A a C. Con entrada vacía, deja la salida vacía.
+    **Objetivo:** Escribe un programa que cuente las observaciones de cada tipo de ave.
+
+    **Entrada:** Lee hasta el fin de la entrada un código de ave por línea: `A`, `B` o `C`. Cuenta las apariciones de cada código en un HashMap.
+
+    **Salida:** Por cada código observado, imprime el código, un espacio y su frecuencia, una línea por código en orden alfabético A a C. Con entrada vacía, deja la salida vacía.
+
+    **Ejemplo:**
+
+    Entrada: (sin líneas)
+
+    Salida: (sin salida)
   en: |
-    1. Read one bird code per line until end of input: `A`, `B`, or `C`. Count occurrences of each code in a HashMap.
-    2. For each observed code, print the code, one space, and its count, one line per code in alphabetical order from A to C. For empty input, leave the output empty.
+    **Goal:** Write a program that counts observations of each bird code.
+
+    **Input:** Read one bird code per line until end of input: `A`, `B`, or `C`. Count occurrences of each code in a HashMap.
+
+    **Output:** For each observed code, print the code, one space, and its count, one line per code in alphabetical order from A to C. For empty input, leave the output empty.
+
+    **Example:**
+
+    Input: (no lines)
+
+    Output: (no output)
+codigo_inicial: |
+  fn main() {
+      // 1. Read all codes and count them in a HashMap
+      // 2. Visit observed codes alphabetically
+      // 3. Print each code and count
+      // Write your code below
+  }
 pistas:
   es:
   - Actualiza el contador de la clave que llega.

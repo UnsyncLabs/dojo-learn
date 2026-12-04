@@ -1,0 +1,136 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-04-even-odd
+titulo:
+  es: ¿Par o impar?
+  en: Even or odd?
+tema:
+  es: if y else
+  en: if and else
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que diga si un número entero es par o impar.
+
+    **Entrada:** La primera línea es un número entero. Puede ser 0 o negativo.
+
+    **Salida:** Una sola línea: `even` si el número es par, `odd` si es impar. El 0 es par. Los negativos también cuentan: `-3` es `odd` y `-4` es `even`.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    7
+    ```
+
+    El programa imprime:
+
+    ```
+    odd
+    ```
+  en: |
+    **Goal:** Write a program that says whether a whole number is even or odd.
+
+    **Input:** The first line is a whole number. It may be 0 or negative.
+
+    **Output:** A single line: `even` if the number is even, `odd` if it is odd. 0 is even. Negatives count too: `-3` is `odd` and `-4` is `even`.
+
+    **Example:**
+
+    Input:
+
+    ```
+    7
+    ```
+
+    The program prints:
+
+    ```
+    odd
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read the number
+          // 2. If it is even print even, otherwise print odd
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - Un número es par si el resto de dividirlo entre 2 es 0.
+  - El resto se calcula con `%`.
+  - En Java `-3 % 2` vale `-1`. Pregunta si el resto es 0, no si es 1.
+  en:
+  - A number is even if the remainder after dividing it by 2 is 0.
+  - The remainder is worked out with `%`.
+  - In Java `-3 % 2` is `-1`. Ask whether the remainder is 0, not whether it is 1.
+casos:
+- entrada:
+  - '7'
+  salida_esperada: |
+    odd
+- entrada:
+  - '0'
+  salida_esperada: |
+    even
+- entrada:
+  - '-3'
+  salida_esperada: |
+    odd
+- entrada:
+  - '-4'
+  salida_esperada: |
+    even
+- entrada:
+  - '10'
+  salida_esperada: |
+    even
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int number = in.nextInt();
+          if (number % 2 == 0) {
+              System.out.println("even");
+          } else {
+              System.out.println("odd");
+          }
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int number = in.nextInt();
+          if (number % 2 == 1) {
+              System.out.println("odd");
+          } else {
+              System.out.println("even");
+          }
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int number = in.nextInt();
+          if (number % 2 == 0) {
+              System.out.println("even");
+          } else if (number % 2 == 1) {
+              System.out.println("odd");
+          }
+      }
+  }

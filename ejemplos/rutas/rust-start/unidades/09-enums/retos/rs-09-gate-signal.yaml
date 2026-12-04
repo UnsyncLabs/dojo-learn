@@ -11,11 +11,47 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee un entero 0, 1 o 2 en una línea. Representa el estado del portón con un enum de tres variantes: cerrado, en movimiento y abierto, respectivamente.
-    2. Usa match con ese estado e imprime `STOP`, `WAIT` o `GO` respectivamente, en una sola línea.
+    **Objetivo:** Escribe un programa que muestre la señal correspondiente a una puerta.
+
+    **Entrada:** Lee un entero 0, 1 o 2 en una línea. Representa el estado del portón con un enum de tres variantes: cerrado, en movimiento y abierto, respectivamente.
+
+    **Salida:** Usa match con ese estado e imprime `STOP`, `WAIT` o `GO` respectivamente, en una sola línea.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    ```
+
+    Salida:
+    ```
+    STOP
+    ```
   en: |
-    1. Read an integer 0, 1, or 2 on one line. Represent the gate state with three enum variants: closed, moving, and open, respectively.
-    2. Match that state and print `STOP`, `WAIT`, or `GO` respectively on one line.
+    **Goal:** Write a program that displays the signal for a gate state.
+
+    **Input:** Read an integer 0, 1, or 2 on one line. Represent the gate state with three enum variants: closed, moving, and open, respectively.
+
+    **Output:** Match that state and print `STOP`, `WAIT`, or `GO` respectively on one line.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    ```
+
+    Output:
+    ```
+    STOP
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the state code and create the enum variant
+      // 2. Match the variant and print the signal
+      // Write your code below
+  }
 pistas:
   es:
   - Cada número representa una variante.

@@ -1,0 +1,249 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-10-age-check
+titulo:
+  es: 'Validar edades'
+  en: 'Validating ages'
+tema:
+  es: 'throw con mensajes propios'
+  en: 'throw with your own messages'
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que valide una lista de edades con un método `parseAge` que lance una excepción con un mensaje distinto para cada problema.
+
+    **Entrada:** Varias líneas, cada una con un texto sin espacios. La última línea es la palabra `end`, que no es una edad y marca el final.
+
+    **Salida:** Para cada línea antes de `end`, una línea:
+    - `ok ` seguido de la edad, si el texto es un número entero entre 0 y 130, ambos incluidos.
+    - `error: not a number`, si el texto no es un número entero (por ejemplo `abc` o `4.5`).
+    - `error: out of range`, si es un número entero pero menor que 0 o mayor que 130.
+
+    Al final, una línea `valid: ` seguida de cuántas edades fueron válidas. Si la primera línea ya es `end`, imprime solo `valid: 0`. Las edades 0 y 130 son válidas.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    25
+    abc
+    -4
+    130
+    end
+    ```
+
+    El programa imprime:
+
+    ```
+    ok 25
+    error: not a number
+    error: out of range
+    ok 130
+    valid: 2
+    ```
+  en: |
+    **Goal:** Write a program that validates a list of ages with a `parseAge` method that throws an exception with a different message for each problem.
+
+    **Input:** Several lines, each with a text without spaces. The last line is the word `end`, which is not an age and marks the end.
+
+    **Output:** For each line before `end`, one line:
+    - `ok ` followed by the age, if the text is a whole number between 0 and 130, both included.
+    - `error: not a number`, if the text is not a whole number (for example `abc` or `4.5`).
+    - `error: out of range`, if it is a whole number but less than 0 or greater than 130.
+
+    At the end, a line `valid: ` followed by how many ages were valid. If the first line is already `end`, print only `valid: 0`. The ages 0 and 130 are valid.
+
+    **Example:**
+
+    Input:
+
+    ```
+    25
+    abc
+    -4
+    130
+    end
+    ```
+
+    The program prints:
+
+    ```
+    ok 25
+    error: not a number
+    error: out of range
+    ok 130
+    valid: 2
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      // 1. parseAge: convert the text with Integer.parseInt
+      //    - if it is not a number, throw new IllegalArgumentException("not a number")
+      //    - if it is below 0 or above 130, throw new IllegalArgumentException("out of range")
+      //    - otherwise return the age
+      static int parseAge(String text) {
+          return 0;
+      }
+
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 2. Read lines until the line is end (compare with equals)
+          // 3. For each line: try parseAge, print ok or the error message
+          // 4. Print the valid line
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - 'Dentro de `parseAge`, rodea `Integer.parseInt` con `try` y, en su `catch`, lanza tú la excepción con `throw new IllegalArgumentException("not a number");`.'
+  - 'Después del `try`, comprueba el rango con un `if` y lanza la otra excepción. En `main`, un solo `catch (IllegalArgumentException e)` recibe las dos, y `e.getMessage()` te da el texto.'
+  - 'Los límites cuentan: 0 y 130 son válidos, así que el error es `age < 0 || age > 130`. Y compara la línea con `equals("end")`, no con `==`.'
+  en:
+  - 'Inside `parseAge`, wrap `Integer.parseInt` in a `try` and, in its `catch`, throw the exception yourself with `throw new IllegalArgumentException("not a number");`.'
+  - 'After the `try`, check the range with an `if` and throw the other exception. In `main`, a single `catch (IllegalArgumentException e)` receives both, and `e.getMessage()` gives you the text.'
+  - 'The limits count: 0 and 130 are valid, so the error is `age < 0 || age > 130`. And compare the line with `equals("end")`, not with `==`.'
+casos:
+- entrada:
+  - '25'
+  - 'abc'
+  - '-4'
+  - '130'
+  - 'end'
+  salida_esperada: |
+    ok 25
+    error: not a number
+    error: out of range
+    ok 130
+    valid: 2
+- entrada:
+  - 'end'
+  salida_esperada: |
+    valid: 0
+- entrada:
+  - '0'
+  - '131'
+  - '4.5'
+  - 'end'
+  salida_esperada: |
+    ok 0
+    error: out of range
+    error: not a number
+    valid: 1
+- entrada:
+  - '99'
+  - 'end'
+  salida_esperada: |
+    ok 99
+    valid: 1
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      static int parseAge(String text) {
+          int age;
+          try {
+              age = Integer.parseInt(text);
+          } catch (NumberFormatException e) {
+              throw new IllegalArgumentException("not a number");
+          }
+          if (age < 0 || age > 130) {
+              throw new IllegalArgumentException("out of range");
+          }
+          return age;
+      }
+
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int valid = 0;
+          while (true) {
+              String line = in.nextLine().trim();
+              if (line.equals("end")) {
+                  break;
+              }
+              try {
+                  int age = parseAge(line);
+                  System.out.println("ok " + age);
+                  valid++;
+              } catch (IllegalArgumentException e) {
+                  System.out.println("error: " + e.getMessage());
+              }
+          }
+          System.out.println("valid: " + valid);
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      static int parseAge(String text) {
+          int age;
+          try {
+              age = Integer.parseInt(text);
+          } catch (NumberFormatException e) {
+              throw new IllegalArgumentException("not a number");
+          }
+          if (age <= 0 || age > 130) {
+              throw new IllegalArgumentException("out of range");
+          }
+          return age;
+      }
+
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int valid = 0;
+          while (true) {
+              String line = in.nextLine().trim();
+              if (line.equals("end")) {
+                  break;
+              }
+              try {
+                  int age = parseAge(line);
+                  System.out.println("ok " + age);
+                  valid++;
+              } catch (IllegalArgumentException e) {
+                  System.out.println("error: " + e.getMessage());
+              }
+          }
+          System.out.println("valid: " + valid);
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      static int parseAge(String text) {
+          int age;
+          try {
+              age = Integer.parseInt(text);
+          } catch (NumberFormatException e) {
+              throw new IllegalArgumentException("not a number");
+          }
+          if (age < 0 || age > 130) {
+              throw new IllegalArgumentException("out of range");
+          }
+          return age;
+      }
+
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int valid = 0;
+          while (true) {
+              String line = in.nextLine().trim();
+              if (line.equals("end")) {
+                  break;
+              }
+              try {
+                  int age = parseAge(line);
+                  System.out.println("ok " + age);
+                  valid++;
+              } catch (IllegalArgumentException e) {
+                  System.out.println("error: not a number");
+              }
+          }
+          System.out.println("valid: " + valid);
+      }
+  }

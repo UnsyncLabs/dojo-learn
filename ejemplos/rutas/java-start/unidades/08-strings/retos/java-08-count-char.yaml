@@ -1,0 +1,153 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-08-count-char
+titulo:
+  es: Contar una letra
+  en: Count a letter
+tema:
+  es: Recorrer un texto con charAt
+  en: Walking through a text with charAt
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que cuente cuántas veces aparece un carácter dentro de un texto.
+
+    **Entrada:**
+    1. La primera línea es un texto. Puede tener espacios.
+    2. La segunda línea tiene un solo carácter: el que hay que contar.
+
+    **Salida:** Una sola línea con cuántas veces aparece ese carácter en el texto. Mayúsculas y minúsculas son distintas: en `Anna and Bob` la `a` minúscula aparece 2 veces, porque la `A` del principio no cuenta. Si no aparece ninguna vez, imprime `0`.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    banana split
+    a
+    ```
+
+    El programa imprime:
+
+    ```
+    3
+    ```
+  en: |
+    **Goal:** Write a program that counts how many times a character appears in a text.
+
+    **Input:**
+    1. The first line is a text. It may contain spaces.
+    2. The second line has a single character: the one to count.
+
+    **Output:** A single line with how many times that character appears in the text. Uppercase and lowercase are different: in `Anna and Bob` the lowercase `a` appears 2 times, because the `A` at the start doesn't count. If it never appears, print `0`.
+
+    **Example:**
+
+    Input:
+
+    ```
+    banana split
+    a
+    ```
+
+    The program prints:
+
+    ```
+    3
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read the whole text line with nextLine
+          // 2. Read the second line and take its first character with charAt(0)
+          // 3. Walk the text and count the matching characters
+          // 4. Print the count
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - Lee las dos líneas con `nextLine()`. El carácter buscado es `line.charAt(0)` de la segunda.
+  - Recorre el texto con `for (int i = 0; i < text.length(); i++)` y compara `text.charAt(i)` con el carácter usando `==`.
+  - No pases el texto a minúsculas; la `A` y la `a` deben contar por separado. Y empieza en el índice 0 para no saltarte la primera letra.
+  en:
+  - Read both lines with `nextLine()`. The searched character is `line.charAt(0)` of the second one.
+  - Walk the text with `for (int i = 0; i < text.length(); i++)` and compare `text.charAt(i)` with the character using `==`.
+  - Don't turn the text into lowercase; `A` and `a` must be counted separately. And start at index 0 so you don't skip the first letter.
+casos:
+- entrada:
+  - banana split
+  - a
+  salida_esperada: |
+    3
+- entrada:
+  - Anna and Bob
+  - a
+  salida_esperada: |
+    2
+- entrada:
+  - hello world
+  - z
+  salida_esperada: |
+    0
+- entrada:
+  - aaa
+  - a
+  salida_esperada: |
+    3
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          String text = in.nextLine();
+          char target = in.nextLine().charAt(0);
+          int count = 0;
+          for (int i = 0; i < text.length(); i++) {
+              if (text.charAt(i) == target) {
+                  count++;
+              }
+          }
+          System.out.println(count);
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          String text = in.nextLine().toLowerCase();
+          char target = in.nextLine().charAt(0);
+          int count = 0;
+          for (int i = 0; i < text.length(); i++) {
+              if (text.charAt(i) == target) {
+                  count++;
+              }
+          }
+          System.out.println(count);
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          String text = in.nextLine();
+          char target = in.nextLine().charAt(0);
+          int count = 0;
+          for (int i = 1; i < text.length(); i++) {
+              if (text.charAt(i) == target) {
+                  count++;
+              }
+          }
+          System.out.println(count);
+      }
+  }

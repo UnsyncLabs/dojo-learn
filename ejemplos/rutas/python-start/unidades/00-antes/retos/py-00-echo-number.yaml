@@ -1,0 +1,88 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+id: py-00-echo-number
+titulo:
+  es: Repite el número
+  en: Echo the number
+tema:
+  es: leer y mostrar un número
+  en: reading and displaying a number
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea un número y lo vuelva a mostrar.
+
+    **Entrada:** Una línea con un número entero de -100 a 100.
+
+    **Salida:** Una línea con el mismo valor, sin texto adicional. Conserva el signo si es negativo. Omite los ceros a la izquierda. Si vale cero, imprime `0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    7
+    ```
+
+    Salida:
+    ```
+    7
+    ```
+  en: |
+    **Goal:** Write a program that reads a number and displays it again.
+
+    **Input:** One line containing a whole number from -100 to 100.
+
+    **Output:** One line with the same value and no extra text. Keep the sign for a negative number. Omit leading zeros. If the value is zero, print `0`.
+
+    **Example:**
+
+    Input:
+    ```
+    7
+    ```
+
+    Output:
+    ```
+    7
+    ```
+codigo_inicial: |
+  # 1. Read one line of input
+  # 2. Convert the line to a whole number
+  # 3. Display that number
+  # Write your code below
+pistas:
+  es:
+  - '`input()` lee una línea de texto.'
+  - '`int()` convierte el texto en un número entero.'
+  - Pasa el entero a `print()` sin agregar etiquetas.
+  en:
+  - '`input()` reads one line of text.'
+  - '`int()` converts that text to a whole number.'
+  - Pass the whole number to `print()` without a label.
+casos:
+- entrada:
+  - '7'
+  salida_esperada: |
+    7
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '-9'
+  salida_esperada: |
+    -9
+- entrada:
+  - '004'
+  salida_esperada: |
+    4
+solucion: |
+  number = int(input())
+  print(number)
+trampas:
+- |
+  print("7")
+- |
+  number = int(input())
+  print(abs(number))

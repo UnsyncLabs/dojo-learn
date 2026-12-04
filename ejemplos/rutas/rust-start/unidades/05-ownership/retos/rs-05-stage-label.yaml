@@ -11,9 +11,50 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    Lee una línea de 0 a 12 dígitos ASCII, sin espacios. Conserva los ceros iniciales. Agrega `!` al final del texto. Imprime la etiqueta resultante en una línea y su longitud en bytes en la siguiente.
+    **Objetivo:** Escribe un programa que amplíe una etiqueta y mida su longitud.
+
+    **Entrada:** Lee una línea de 0 a 12 dígitos ASCII, sin espacios. Conserva los ceros iniciales.
+
+    **Salida:** Agrega `!` al final del texto. Imprime la etiqueta resultante en una línea y su longitud en bytes en la siguiente.
+
+    **Ejemplo:**
+
+    Entrada (una línea vacía):
+    ```
+
+    ```
+
+    Salida:
+    ```
+    !
+    1
+    ```
   en: |
-    Read one line of 0 through 12 ASCII digits with no spaces. Preserve leading zeros. Append `!` to the text. Print the resulting label on one line and its byte length on the next.
+    **Goal:** Write a program that extends a label and measures its length.
+
+    **Input:** Read one line of 0 through 12 ASCII digits with no spaces. Preserve leading zeros.
+
+    **Output:** Append `!` to the text. Print the resulting label on one line and its byte length on the next.
+
+    **Example:**
+
+    Input (one blank line):
+    ```
+
+    ```
+
+    Output:
+    ```
+    !
+    1
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the label as text
+      // 2. Append the exclamation mark
+      // 3. Print the label and its byte length
+      // Write your code below
+  }
 pistas:
   es:
   - Conserva el texto de entrada como un String que pueda cambiar.

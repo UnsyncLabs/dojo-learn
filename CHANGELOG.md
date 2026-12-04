@@ -10,6 +10,19 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Run C++17 and Java 17+ exercises and runnable lesson examples on Linux with Bubblewrap.
+- Connect Groq from its free-tier setup card or add OpenRouter with the free model router or a custom model ID.
+- Retry an overloaded or rate-limited request once with another configured free-tier provider, and show which provider answered.
+- Run Codex and Antigravity on Windows inside a per-request AppContainer with a Job Object.
+
+### Fixed
+
+- The back button moves between views in the desktop app.
+- The app icon uses the app's green.
+- The Google cards no longer show age labels.
+
 ## [0.2.0]
 
 ### Added

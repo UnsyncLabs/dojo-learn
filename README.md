@@ -4,6 +4,8 @@ Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
 Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 -->
 
+<p align="center"><img src="docs/marca/banner-en.jpg" alt="Dojo: learn to code, one challenge at a time" width="100%"></p>
+
 # Dojo
 
 [Leer en español](README.es.md)
@@ -26,16 +28,21 @@ Open [GitHub Releases](https://github.com/UnsyncLabs/dojo-learn/releases), expan
 | macOS | `.dmg` for Apple Silicon or Intel |
 | Linux (x86-64) | `.AppImage` |
 
-Follow the [installation guide](INSTALL.md) to open the app and handle any security prompts. Running Rust exercises, importing PDFs and generating challenges require additional tools on Linux.
+Follow the [installation guide](INSTALL.md) to open the app and handle any security prompts. Running compiled-language exercises, importing PDFs and generating challenges require additional tools on Linux.
 
 ## Connect AI
 
 Select **Connect AI** on the welcome screen and choose an option. You can switch back to **AI off** at any time.
 
-- **Gemini with a free Google account (18+).** Open Google AI Studio from the first card, sign in, create an API key, paste it into Dojo, choose a model and select **Save and test**. The free tier has usage and regional limits. Google may use what you send, including your code, to improve its products. [Gemini API terms](https://ai.google.dev/gemini-api/terms)
-- **Gemini with Antigravity (18+, Linux only for now).** Antigravity requires working Bubblewrap isolation. Sign in once with `agy` in a terminal, then choose the **Gemini** card and select **Test**. Inside its sandbox Antigravity sees only its sign-in file and an empty folder. The free plan has a weekly limit. [Antigravity FAQ](https://antigravity.google/docs/faq/)
-- **Claude or ChatGPT.** Choose **Claude** for Claude Code (Claude Pro or Max) or **ChatGPT** for Codex (ChatGPT Plus or Pro, Linux only for now, requires working Bubblewrap isolation). If prompted, select **Install** or open the official download and follow its instructions. Return to Dojo, select **Sign in**, finish in your browser and select **Test**. Requests count toward your subscription allowance. Anthropic recommends its API for applications. [Claude Code terms](https://code.claude.com/docs/en/legal-and-compliance)
-- **Your own API key.** Select **I have an API key**, choose Anthropic, OpenAI or Gemini, choose a model, paste your key and test the connection. Usage and any charges follow your API plan. For OpenAI, enter the model ID in the setup dialog.
+- **Gemini with a free Google account.** Open Google AI Studio from the first card, sign in, create an API key, paste it into Dojo, choose a model and select **Save and test**. The free tier has usage and regional limits. Google may use what you send, including your code, to improve its products. [Gemini API terms](https://ai.google.dev/gemini-api/terms)
+- **Free and fast: Groq.** Create an API key from the Groq card, paste it into Dojo, choose GPT-OSS 120B or 20B and select **Save and test**. Groq applies free-tier usage limits. By default Groq does not retain your requests or responses or use them for training. [Groq API keys](https://console.groq.com/keys) · [Groq data controls](https://console.groq.com/docs/your-data)
+- **Gemini with Antigravity.** Sign in once with `agy` in a terminal, then choose the **Gemini** card and select **Test**. The free plan has a weekly limit. [Antigravity FAQ](https://antigravity.google/docs/faq/)
+- **Claude or ChatGPT.** Choose **Claude** for Claude Code (Claude Pro or Max) or **ChatGPT** for Codex (ChatGPT Plus or Pro). If prompted, select **Install** or open the official download and follow its instructions. Return to Dojo, select **Sign in**, finish in your browser and select **Test**. Requests count toward your subscription allowance. Anthropic recommends its API for applications. [Claude Code terms](https://code.claude.com/docs/en/legal-and-compliance)
+- **Your own API key.** Under **I have an API key**, choose Anthropic, OpenAI, Gemini or OpenRouter. Paste your key, choose a model and test the connection. OpenAI requires a model ID. OpenRouter defaults to `openrouter/free` and has 50 free requests per day on accounts without purchased credits. You can enter a custom model ID. Charges depend on the model and account, and data retention depends on the model's provider. [OpenRouter API keys](https://openrouter.ai/keys) · [OpenRouter privacy](https://openrouter.ai/docs/features/privacy-and-logging)
+
+If your provider is busy or hits its quota, Dojo can resend the request to a free-tier model from Groq, Gemini or OpenRouter using a key you saved. Dojo shows which provider answered. You can disable **Use another free provider if mine is busy** in the setup dialog.
+
+Codex and Antigravity require working isolation: Bubblewrap on Linux or AppContainer on Windows. Dojo checks Windows isolation at startup. Both providers are coming soon on macOS.
 
 Review what you plan to share before asking the tutor for help. See [Privacy and security](#privacy-and-security) for what Dojo sends.
 
@@ -53,7 +60,9 @@ On Linux, PDF import uses [isolated PDF tools](INSTALL.md#pdf-import-and-generat
 
 ## Privacy and security
 
-Your progress, code drafts, profile and imported books are stored on your computer. With AI off, lessons and practice run locally. Python executes in a browser sandbox, and Rust and generated-code validation use Bubblewrap on Linux. Dojo's API listens only on your computer.
+Dojo also runs [C++17 and Java 17+ exercises](INSTALL.md#c-and-java-exercises) on Linux with Bubblewrap.
+
+Your progress, code drafts, profile and imported books are stored on your computer. With AI off, lessons and practice run locally. Python executes in a browser sandbox, and Rust, C++, Java and generated-code validation use Bubblewrap on Linux. Dojo's API listens only on your computer.
 
 Dojo contacts GitHub when it opens to check for updates. You can turn off the check in the `?` help panel. Desktop updates are signed, and browser mode links to Releases when a newer version is available.
 

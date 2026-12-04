@@ -1,0 +1,95 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-00-hello-dojo
+titulo:
+  es: Hola, Dojo
+  en: Hello, Dojo
+tema:
+  es: tu primera salida
+  en: your first output
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que salude a Dojo.
+
+    **Entrada:** No hay entrada. Si llega alguna línea, ignórala.
+
+    **Salida:** Una sola línea con el texto exacto `Hello, Dojo!` (con la coma, el espacio y el signo de exclamación).
+
+    **Ejemplo:**
+
+    Entrada: (vacía)
+
+    Salida:
+    ```
+    Hello, Dojo!
+    ```
+  en: |
+    **Goal:** Write a program that says hello to Dojo.
+
+    **Input:** There is no input. If any line arrives, ignore it.
+
+    **Output:** One single line with the exact text `Hello, Dojo!` (with the comma, the space and the exclamation mark).
+
+    **Example:**
+
+    Input: (empty)
+
+    Output:
+    ```
+    Hello, Dojo!
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  int main() {
+      // 1. Print the text Hello, Dojo! followed by '\n'
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - Para escribir en la pantalla usas `std::cout` seguido de `<<` y lo que quieres mostrar.
+  - El texto va entre comillas dobles, y la línea de código termina con punto y coma.
+  - Compara tu texto carácter a carácter con el del enunciado. La coma y el espacio cuentan.
+  en:
+  - To write on the screen you use `std::cout` followed by `<<` and what you want to show.
+  - The text goes between double quotes, and the line of code ends with a semicolon.
+  - Compare your text character by character with the one in the statement. The comma and the space count.
+casos:
+- entrada: []
+  salida_esperada: |
+    Hello, Dojo!
+- entrada:
+  - '5'
+  salida_esperada: |
+    Hello, Dojo!
+- entrada:
+  - ''
+  - Ana
+  salida_esperada: |
+    Hello, Dojo!
+solucion: |
+  #include <iostream>
+
+  int main() {
+      std::cout << "Hello, Dojo!" << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  int main() {
+      std::cout << "Hello Dojo!" << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  int main() {
+      std::cout << "hello, dojo!" << '\n';
+      return 0;
+  }

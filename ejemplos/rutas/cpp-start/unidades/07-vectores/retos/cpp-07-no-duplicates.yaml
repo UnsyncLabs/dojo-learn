@@ -1,0 +1,223 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-07-no-duplicates
+titulo:
+  es: Sin repetidos
+  en: No duplicates
+tema:
+  es: vector de resultados
+  en: a vector for the result
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que quite los números repetidos de una lista, dejando cada número en el lugar donde apareció por primera vez.
+
+    **Entrada:** La primera línea es cuántos números vienen, un entero de 1 a 20. Después llega un número entero por línea.
+
+    **Salida:** Una sola línea con los números sin repetir, separados por un espacio, en el orden de su primera aparición. Con `1`, `2`, `1`, `3`, `2` sale `1 2 3`. No pongas espacio al principio ni al final.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    5
+    1
+    2
+    1
+    3
+    2
+    ```
+
+    Salida:
+    ```
+    1 2 3
+    ```
+  en: |
+    **Goal:** Write a program that removes repeated numbers from a list, keeping each number where it first appeared.
+
+    **Input:** The first line is how many numbers follow, a whole number from 1 to 20. Then one whole number arrives per line.
+
+    **Output:** A single line with the numbers without repeats, separated by one space, in order of first appearance. With `1`, `2`, `1`, `3`, `2` it prints `1 2 3`. Don't put a space at the start or at the end.
+
+    **Example:**
+
+    Input:
+    ```
+    5
+    1
+    2
+    1
+    3
+    2
+    ```
+
+    Output:
+    ```
+    1 2 3
+    ```
+codigo_inicial: |
+  #include <iostream>
+  #include <vector>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      // 1. Read n numbers into values
+      std::vector<int> result;
+      // 2. For each value, check whether it is already in result
+      // 3. If it is not, add it to result with push_back
+      // 4. Print result on one line, with one space between numbers
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - Para saber si un número ya está en `result`, recorre `result` entero con otro bucle dentro del primero.
+  - Un `bool seen` que empieza en `false` en cada vuelta y pasa a `true` si encuentras el número sirve de señal.
+  - 'Para los espacios: imprime un espacio antes de cada número salvo el primero (`if (i > 0)`). Mirar solo el número anterior no basta: falla con `1 2 1`.'
+  en:
+  - To know whether a number is already in `result`, go through all of `result` with another loop inside the first one.
+  - A `bool seen` that starts as `false` on each pass and becomes `true` if you find the number works as a flag.
+  - 'For the spaces: print a space before every number except the first one (`if (i > 0)`). Looking only at the previous number is not enough: it fails with `1 2 1`.'
+casos:
+- entrada:
+  - '5'
+  - '1'
+  - '2'
+  - '1'
+  - '3'
+  - '2'
+  salida_esperada: |
+    1 2 3
+- entrada:
+  - '1'
+  - '42'
+  salida_esperada: |
+    42
+- entrada:
+  - '4'
+  - '7'
+  - '7'
+  - '7'
+  - '7'
+  salida_esperada: |
+    7
+- entrada:
+  - '6'
+  - '5'
+  - '-1'
+  - '5'
+  - '0'
+  - '-1'
+  - '0'
+  salida_esperada: |
+    5 -1 0
+- entrada:
+  - '3'
+  - '3'
+  - '2'
+  - '1'
+  salida_esperada: |
+    3 2 1
+solucion: |
+  #include <iostream>
+  #include <vector>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      for (int i = 0; i < n; i++) {
+          int value;
+          std::cin >> value;
+          values.push_back(value);
+      }
+      std::vector<int> result;
+      for (int value : values) {
+          bool seen = false;
+          for (int kept : result) {
+              if (kept == value) {
+                  seen = true;
+              }
+          }
+          if (!seen) {
+              result.push_back(value);
+          }
+      }
+      for (int i = 0; i < result.size(); i++) {
+          if (i > 0) {
+              std::cout << " ";
+          }
+          std::cout << result[i];
+      }
+      std::cout << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+  #include <vector>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      for (int i = 0; i < n; i++) {
+          int value;
+          std::cin >> value;
+          values.push_back(value);
+      }
+      std::vector<int> result;
+      for (int value : values) {
+          bool seen = false;
+          if (result.size() > 0 && result[result.size() - 1] == value) {
+              seen = true;
+          }
+          if (!seen) {
+              result.push_back(value);
+          }
+      }
+      for (int i = 0; i < result.size(); i++) {
+          if (i > 0) {
+              std::cout << " ";
+          }
+          std::cout << result[i];
+      }
+      std::cout << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+  #include <vector>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      for (int i = 0; i < n; i++) {
+          int value;
+          std::cin >> value;
+          values.push_back(value);
+      }
+      bool first = true;
+      for (int value : values) {
+          int times = 0;
+          for (int other : values) {
+              if (other == value) {
+                  times++;
+              }
+          }
+          if (times == 1) {
+              if (!first) {
+                  std::cout << " ";
+              }
+              std::cout << value;
+              first = false;
+          }
+      }
+      std::cout << '\n';
+      return 0;
+  }

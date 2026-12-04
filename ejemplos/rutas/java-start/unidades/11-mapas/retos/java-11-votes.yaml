@@ -1,0 +1,205 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-11-votes
+titulo:
+  es: 'Recuento de votos'
+  en: 'Vote count'
+tema:
+  es: 'Contar y buscar el máximo en un mapa'
+  en: 'Counting and finding the maximum in a map'
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que cuente votos y anuncie al ganador.
+
+    **Entrada:** Varias líneas, cada una con un nombre sin espacios: un voto para esa persona. La última línea es la palabra `end`, que no es un voto.
+
+    **Salida:** Una sola línea:
+    - El nombre con más votos, un espacio y su número de votos.
+    - Si hay empate en el máximo, gana el nombre que va primero en orden alfabético. Con `Zoe`, `Ana`, `Zoe`, `Ana` gana `Ana 2`.
+    - Si no hay ningún voto (la primera línea ya es `end`), imprime `no votes`.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    Leo
+    Ana
+    Leo
+    Mia
+    end
+    ```
+
+    El programa imprime:
+
+    ```
+    Leo 2
+    ```
+  en: |
+    **Goal:** Write a program that counts votes and announces the winner.
+
+    **Input:** Several lines, each with a name without spaces: one vote for that person. The last line is the word `end`, which is not a vote.
+
+    **Output:** A single line:
+    - The name with the most votes, a space and its number of votes.
+    - If there is a tie for the most, the name that comes first in alphabetical order wins. With `Zoe`, `Ana`, `Zoe`, `Ana` the winner is `Ana 2`.
+    - If there are no votes at all (the first line is already `end`), print `no votes`.
+
+    **Example:**
+
+    Input:
+
+    ```
+    Leo
+    Ana
+    Leo
+    Mia
+    end
+    ```
+
+    The program prints:
+
+    ```
+    Leo 2
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+  import java.util.TreeMap;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          TreeMap<String, Integer> votes = new TreeMap<>();
+          // 1. Read names until end, counting one vote each time
+          // 2. If there are no votes, print no votes
+          // 3. Otherwise walk the keys in order and keep the name with the most votes
+          // 4. Print the winner and their votes
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - 'Lee con `in.next()` dentro de un `while (true)` y sal con `break` cuando el nombre sea igual a `end` (con `equals`).'
+  - 'Un `TreeMap` recorre los nombres en orden alfabético. Guarda el mejor nombre y su número de votos, y cámbialos cuando encuentres uno con más.'
+  - 'Para que en un empate gane el primero en orden alfabético, cambia solo si tiene **más** votos (`>`), no si tiene los mismos. Y trata aparte el caso sin votos.'
+  en:
+  - 'Read with `in.next()` inside a `while (true)` and leave with `break` when the name equals `end` (with `equals`).'
+  - 'A `TreeMap` walks the names in alphabetical order. Keep the best name and its number of votes, and change them when you find one with more.'
+  - 'For the first name alphabetically to win a tie, change only if it has **more** votes (`>`), not the same. And handle the no-votes case separately.'
+casos:
+- entrada:
+  - 'Leo'
+  - 'Ana'
+  - 'Leo'
+  - 'Mia'
+  - 'end'
+  salida_esperada: |
+    Leo 2
+- entrada:
+  - 'end'
+  salida_esperada: |
+    no votes
+- entrada:
+  - 'Zoe'
+  - 'Ana'
+  - 'Zoe'
+  - 'Ana'
+  - 'end'
+  salida_esperada: |
+    Ana 2
+- entrada:
+  - 'Mia'
+  - 'end'
+  salida_esperada: |
+    Mia 1
+solucion: |
+  import java.util.Scanner;
+  import java.util.TreeMap;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          TreeMap<String, Integer> votes = new TreeMap<>();
+          while (true) {
+              String name = in.next();
+              if (name.equals("end")) {
+                  break;
+              }
+              votes.put(name, votes.getOrDefault(name, 0) + 1);
+          }
+          if (votes.size() == 0) {
+              System.out.println("no votes");
+          } else {
+              String winner = "";
+              int most = 0;
+              for (String name : votes.keySet()) {
+                  if (votes.get(name) > most) {
+                      winner = name;
+                      most = votes.get(name);
+                  }
+              }
+              System.out.println(winner + " " + most);
+          }
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+  import java.util.TreeMap;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          TreeMap<String, Integer> votes = new TreeMap<>();
+          while (true) {
+              String name = in.next();
+              if (name.equals("end")) {
+                  break;
+              }
+              votes.put(name, votes.getOrDefault(name, 0) + 1);
+          }
+          if (votes.size() == 0) {
+              System.out.println("no votes");
+          } else {
+              String winner = "";
+              int most = 0;
+              for (String name : votes.keySet()) {
+                  if (votes.get(name) >= most) {
+                      winner = name;
+                      most = votes.get(name);
+                  }
+              }
+              System.out.println(winner + " " + most);
+          }
+      }
+  }
+- |
+  import java.util.Scanner;
+  import java.util.TreeMap;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          TreeMap<String, Integer> votes = new TreeMap<>();
+          while (true) {
+              String name = in.next();
+              if (name.equals("end")) {
+                  break;
+              }
+              votes.put(name, votes.getOrDefault(name, 0) + 1);
+          }
+          {
+              String winner = "";
+              int most = 0;
+              for (String name : votes.keySet()) {
+                  if (votes.get(name) > most) {
+                      winner = name;
+                      most = votes.get(name);
+                  }
+              }
+              System.out.println(winner + " " + most);
+          }
+      }
+  }

@@ -55,10 +55,11 @@ else
 fi
 test -s "$LICENSES/Pyodide.txt"
 
-# CodeMirror 5: núcleo, modos Python y Rust cubiertos por el checksum del paquete, addons de paréntesis y sugerencias, tema oscuro.
+# CodeMirror 5: núcleo, modos Python, Rust y clike cubiertos por el checksum del paquete, addons de paréntesis y sugerencias, tema oscuro.
 mkdir "$TMP/cm" && tar -xzf "$TMP/cm.tgz" -C "$TMP/cm"
 cp "$TMP/cm/package/lib/codemirror.js" "$TMP/cm/package/lib/codemirror.css" \
    "$TMP/cm/package/mode/python/python.js" "$TMP/cm/package/mode/rust/rust.js" \
+   "$TMP/cm/package/mode/clike/clike.js" \
    "$TMP/cm/package/addon/mode/simple.js" "$TMP/cm/package/addon/edit/matchbrackets.js" \
    "$TMP/cm/package/addon/hint/show-hint.js" "$TMP/cm/package/addon/hint/show-hint.css" \
    "$TMP/cm/package/theme/material-darker.css" "$VENDOR/codemirror/"

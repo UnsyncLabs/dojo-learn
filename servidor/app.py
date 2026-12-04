@@ -7,7 +7,7 @@ Rutas de la API:
 - GET  /api/estado                      diagnóstico de dependencias y estado de IA
 - GET  /api/entorno                     estado resumido para la bienvenida
 - GET/POST /api/ia | POST /api/ia/probar  configurar IA y probar el proveedor
-- POST /api/ejecutar                    ejecutar un trabajo Rust aislado
+- POST /api/ejecutar                    ejecutar un trabajo compilado aislado
 - GET  /api/rutas                       rutas de aprendizaje y cuál está activa
 - GET  /api/rutas/{id}                  mapa: unidades con estado, retos y progreso
 - GET  /api/rutas/{id}/libro            el PDF del libro, para leerlo (#page=N)
@@ -53,9 +53,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
 from herramientas import doctor
-from servidor import ia, creador_rutas, generador, lenguajes, progreso, runner_rust, rust_client, tutor
+from servidor import ia, compiled_client, creador_rutas, generador, lenguajes, progreso, runner_rust, rust_client, tutor
 from servidor import actualizaciones, ejecutor, i18n, libros, perfil
-from servidor.ia import conexion
+from servidor.ia import cli, conexion
 from servidor import retos as modulo_retos
 from servidor.paths import ROOT, WEB, data_dir
 from servidor import rutas as modulo_rutas
@@ -105,6 +105,8 @@ mimetypes.add_type("application/wasm", ".wasm")
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     global RUTAS, RETOS, PROGRESO
+    if os.name == "nt":
+        await run_in_threadpool(cli.appcontainer_works)
     RUTAS = modulo_rutas.cargar_rutas()
     RETOS = modulo_retos.cargar_retos()
     with closing(progreso.Progreso(routes=RUTAS)) as PROGRESO:
@@ -235,29 +237,35 @@ def error_ai(request, exc) -> JSONResponse:
 @app.get("/api/perfil")
 def get_profile(request: Request):
     try:
-        enabled = perfil.check_updates(perfil.load_profile())
+        saved = perfil.load_profile()
     except (OSError, ValueError):
-        enabled = False
-    return {"idioma": request.state.language, "buscar_actualizaciones": enabled,
+        saved = {"buscar_actualizaciones": False}
+    return {"idioma": request.state.language, "buscar_actualizaciones": perfil.check_updates(saved),
+            "respaldo_proveedor_gratis": perfil.free_fallback_enabled(saved),
             "version": actualizaciones.VERSION, "escritorio": actualizaciones.desktop()}
 
 
 class ProfilePreference(BaseModel):
     idioma: Literal["es", "en"] | None = None
     buscar_actualizaciones: bool | None = Field(default=None, strict=True)
+    respaldo_proveedor_gratis: bool | None = Field(default=None, strict=True)
 
 
 @app.post("/api/perfil")
 def put_profile(preference: ProfilePreference, request: Request):
     exigir_origen(request)
-    if preference.idioma is None and preference.buscar_actualizaciones is None:
+    if all(value is None for value in (
+        preference.idioma, preference.buscar_actualizaciones, preference.respaldo_proveedor_gratis
+    )):
         raise HTTPException(422, "invalid_request")
     try:
-        saved = perfil.save_preferences(preference.idioma, preference.buscar_actualizaciones)
+        saved = perfil.save_preferences(preference.idioma, preference.buscar_actualizaciones,
+                                        free_fallback=preference.respaldo_proveedor_gratis)
     except (OSError, ValueError):
         raise HTTPException(500, "profile_save")
     return {"idioma": saved.get("idioma", request.state.language),
-            "buscar_actualizaciones": perfil.check_updates(saved)}
+            "buscar_actualizaciones": perfil.check_updates(saved),
+            "respaldo_proveedor_gratis": perfil.free_fallback_enabled(saved)}
 
 
 @app.post("/api/actualizaciones")
@@ -321,7 +329,7 @@ def lista_lenguajes():
 
 
 class AISettings(BaseModel):
-    proveedor: Literal["anthropic_api", "openai_api", "gemini_api", "codex_cli",
+    proveedor: Literal["anthropic_api", "openai_api", "gemini_api", "groq_api", "openrouter_api", "codex_cli",
                        "antigravity_cli", "claude_cli"] | None
     clave: str | None = Field(default=None, min_length=1, max_length=4096)
     modelo: str | None = None
@@ -412,6 +420,7 @@ def start_ai_connection(provider: SubscriptionCLI, action: Literal["install", "l
 def state(request: Request, reintentar: bool = False):
     if reintentar:
         rust_client.invalidate_status()
+        compiled_client.invalidate_status()
     report = doctor.report(request.state.language)
     report["comprobaciones"]["rust"]["rustc_instalado"] = shutil.which("rustc") is not None
     return report
@@ -434,7 +443,7 @@ class RunCase(BaseModel):
 
 
 class RunRequest(BaseModel):
-    lenguaje: Literal["rust"]
+    lenguaje: Literal["rust", "cpp", "java"]
     codigo: str = Field(max_length=runner_rust.MAX_CODE)
     casos: list[RunCase] = Field(min_length=1, max_length=runner_rust.MAX_CASES)
 
@@ -447,21 +456,27 @@ async def run_code(request: Request):
         if len(body) + len(chunk) > MAX_CUERPO:
             raise HTTPException(413, "too_large")
         body.extend(chunk)
+    error_prefix = "compiled"
     try:
         job = RunRequest.model_validate_json(body)
+        if job.lenguaje == "rust":
+            error_prefix = "rust"
         cases = [case.entrada for case in job.casos]
         if any(sum(len(line.encode()) + 1 for line in lines) > runner_rust.MAX_CASE_INPUT for lines in cases):
             raise ValueError
     except (ValidationError, ValueError):
-        raise HTTPException(422, "rust_input")
+        raise HTTPException(422, f"{error_prefix}_input")
     try:
-        result = await run_in_threadpool(rust_client.execute, job.codigo, cases)
+        if job.lenguaje == "rust":
+            result = await run_in_threadpool(rust_client.execute, job.codigo, cases)
+        else:
+            result = await run_in_threadpool(compiled_client.execute, job.lenguaje, job.codigo, cases)
     except ejecutor.SinAislamiento:
-        raise HTTPException(503, "rust_no_sandbox")
+        raise HTTPException(503, f"{error_prefix}_no_sandbox")
     except runner_rust.Unavailable:
-        raise HTTPException(503, "rust_unavailable")
+        raise HTTPException(503, f"{error_prefix}_unavailable")
     except runner_rust.Busy:
-        raise HTTPException(429, "rust_busy")
+        raise HTTPException(429, f"{error_prefix}_busy")
     for outcome in result["casos"] + ([result["compilacion"]] if result["compilacion"] else []):
         if code := outcome.get("codigo"):
             outcome["error"] = i18n.message(code, request.state.language, exit_code=outcome.pop("returncode", None))

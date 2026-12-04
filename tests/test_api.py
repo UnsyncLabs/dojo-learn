@@ -155,24 +155,25 @@ def test_ai_connection_uses_existing_probe_and_active_provider(cliente, monkeypa
     assert cliente.get(root + "/conexion").json()["tested"] is None
 
 
-def test_saved_codex_profile_is_inactive_on_windows(cliente, user_data, monkeypatch):
+def test_saved_codex_profile_is_inactive_without_windows_isolation(cliente, user_data, monkeypatch):
     profile = user_data / "perfil.yaml"
     saved = "ia: {proveedor: codex_cli}\n"
     profile.write_text(saved, encoding="utf-8")
     monkeypatch.setattr(ia.cli, "sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setattr(ia.cli, "appcontainer_works", lambda: False)
     monkeypatch.setitem(ia.PROVIDERS, "codex_cli", lambda *_: pytest.fail("Codex ran on Windows"))
     status = cliente.get("/api/estado").json()["ia"]
-    assert status == {"proveedor": None, "disponible": False, "motivo": "ai_cli_linux_only",
+    assert status == {"proveedor": None, "disponible": False, "motivo": "ai_cli_needs_appcontainer",
                       "nivel_modelos": {}}
     for provider in ("codex_cli", "antigravity_cli"):
         response = cliente.post("/api/ia?lang=en", json={"proveedor": provider}, headers=ORIGEN)
         assert response.status_code == 422
-        assert response.json()["codigo"] == "ai_cli_linux_only"
-        assert "Coming soon on Windows and macOS" in response.json()["detail"]
+        assert response.json()["codigo"] == "ai_cli_needs_appcontainer"
+        assert "Windows could not verify AppContainer isolation" in response.json()["detail"]
         response = cliente.post(f"/api/ia/conexion/{provider}/install", headers=ORIGEN)
-        assert response.status_code == 422 and response.json()["codigo"] == "ai_cli_linux_only"
+        assert response.status_code == 422 and response.json()["codigo"] == "ai_cli_needs_appcontainer"
     response = cliente.post("/api/ia/probar", headers=ORIGEN)
-    assert response.status_code == 502 and response.json()["codigo"] == "ai_cli_linux_only"
+    assert response.status_code == 502 and response.json()["codigo"] == "ai_cli_needs_appcontainer"
     assert profile.read_text(encoding="utf-8") == saved
 
 
@@ -659,6 +660,29 @@ def test_rust_run_validates_origin_and_limits(cliente, monkeypatch):
     assert calls == [(job["codigo"], [["one"], []])]
 
 
+@pytest.mark.parametrize("language", ("cpp", "java"))
+def test_compiled_registry_and_run_api(cliente, monkeypatch, language):
+    client = modulo_app.compiled_client
+    monkeypatch.setattr(client, "status", lambda name: {"ok": True, "codigo": "compiled_ready"})
+    registry = {item["id"]: item for item in cliente.get("/api/lenguajes").json()}
+    assert registry[language]["runner_web"] == language and registry[language]["disponible"]
+
+    outcome = {"codigo": "compiled_compile", "stderr": "compiler diagnostic", "returncode": 1}
+    calls = []
+
+    def execute(name, code, cases):
+        calls.append((name, code, cases))
+        return {"compilacion": outcome, "casos": []}
+
+    monkeypatch.setattr(client, "execute", execute)
+    job = {"lenguaje": language, "codigo": "invalid", "casos": [{"entrada": ["one"]}]}
+    assert cliente.post("/api/ejecutar", json=job).status_code == 403
+    result = cliente.post("/api/ejecutar?lang=en", json=job, headers=ORIGEN).json()
+    assert calls == [(language, "invalid", [["one"]])]
+    assert result["compilacion"]["error"] == "The code did not compile."
+    assert result["compilacion"]["stderr"] == "compiler diagnostic"
+
+
 def test_rust_route_readable_even_when_rustc_is_missing(cliente, monkeypatch):
     monkeypatch.setenv("PATH", "")
     mapa = cliente.get("/api/rutas/rust-start").json()
@@ -709,9 +733,10 @@ def test_language_override_and_saved_profile(cliente, user_data):
     assert default["titulo"] == "Python desde cero"
     english = cliente.get("/api/rutas/python-start?lang=en").json()
     assert english["titulo"] == "Python from Zero"
-    assert english["unidades"][0]["temas"][-3:] == ["strings", "comments", "output formatting"]
-    assert "_lessons" not in english["unidades"][0]
-    assert english["unidades"][0]["retos"][0]["titulo"] == "Museum door"
+    unit = next(unit for unit in english["unidades"] if unit["id"] == "primer-programa")
+    assert unit["temas"][-3:] == ["strings", "comments", "output formatting"]
+    assert "_lessons" not in unit
+    assert unit["retos"][0]["titulo"] == "Museum door"
     es = cliente.get("/api/retos/py-01-museum-door?lang=es").json()
     en = cliente.get("/api/retos/py-01-museum-door?lang=en").json()
     assert es["pistas"] != en["pistas"] and es["casos"] == en["casos"]
@@ -965,6 +990,44 @@ def test_gemini_fallback_notice_on_tutor_response(cliente, monkeypatch):
     assert "X-Dojo-AI-Notice" not in cliente.get("/api/ia").headers
 
 
+def test_free_provider_fallback_notice_and_persistent_opt_out(cliente, monkeypatch):
+    for provider, key in (("groq_api", "fallback-groq-key"), ("gemini_api", "active-gemini-key")):
+        assert cliente.post("/api/ia", json={"proveedor": provider, "clave": key}, headers=ORIGEN).is_success
+    assert cliente.get("/api/ia").json()["respaldo_proveedor_gratis"] is True
+
+    calls = []
+
+    def gemini(_prompt, _system, _schema, model, _timeout, _key, *, retries=1):
+        calls.append((model, retries))
+        raise ia.ErrorIA("gemini_saturado")
+
+    def groq(_prompt, _system, _schema, model, _timeout, key, *, retries):
+        assert key == "fallback-groq-key"
+        calls.append((model, retries))
+        return "OK"
+
+    monkeypatch.setitem(ia.PROVIDERS, "gemini_api", gemini)
+    monkeypatch.setitem(ia.PROVIDERS, "groq_api", groq)
+    result = cliente.post("/api/ia/probar?lang=es", headers=ORIGEN)
+    message = "Gemini estaba saturado; respondió Groq"
+    assert result.json() == {"ok": True, "modelo": "openai/gpt-oss-120b", "aviso": message}
+    assert unquote(result.headers["X-Dojo-AI-Notice"]) == message
+    assert calls == [("gemini-4-hydrogen", 1), ("gemini-3.8-flash", 0), ("openai/gpt-oss-120b", 0)]
+    assert cliente.get("/api/ia/conexion").json()["tested"] is None
+    assert cliente.get("/api/ia").json()["proveedor"] == "gemini_api"
+
+    calls.clear()
+    preference = {"respaldo_proveedor_gratis": False}
+    assert cliente.post("/api/perfil", json=preference).status_code == 403
+    assert cliente.post("/api/perfil", json={"respaldo_proveedor_gratis": "false"}, headers=ORIGEN).status_code == 422
+    assert cliente.post("/api/perfil", json=preference, headers=ORIGEN).is_success
+    assert cliente.get("/api/ia").json()["respaldo_proveedor_gratis"] is False
+    result = cliente.post("/api/ia/probar", headers=ORIGEN)
+    assert result.json()["codigo"] == "gemini_saturado"
+    assert "X-Dojo-AI-Notice" not in result.headers
+    assert calls == [("gemini-4-hydrogen", 1), ("gemini-3.8-flash", 0)]
+
+
 @pytest.mark.parametrize("language", ["es", "en"])
 def test_ai_round_trip_all_features_offline(cliente, ia_falsa, monkeypatch, tmp_path, language):
     monkeypatch.setattr(ejecutor, "require_isolation", lambda: None)
@@ -1036,6 +1099,8 @@ def test_optional_features_report_missing_sandbox(cliente, monkeypatch, user_dat
     # The Rust probe is cached per process: drop earlier results and ours.
     rust_client.invalidate_status()
     request.addfinalizer(rust_client.invalidate_status)
+    modulo_app.compiled_client.invalidate_status()
+    request.addfinalizer(modulo_app.compiled_client.invalidate_status)
 
     def unexpected_spawn(*args, **kwargs):
         pytest.fail("Dojo tried to start a local utility without isolation")
@@ -1045,6 +1110,7 @@ def test_optional_features_report_missing_sandbox(cliente, monkeypatch, user_dat
     state = cliente.get("/api/estado" + query).json()["comprobaciones"]
     environment = cliente.get("/api/entorno" + query).json()
     assert state["rust"]["codigo"] == "rust_no_sandbox"
+    assert state["cpp"]["codigo"] == state["java"]["codigo"] == "compiled_no_sandbox"
     assert environment["rust"] == "falta"
     assert environment["rust_detalle"] == state["rust"]["detalle"] == i18n.message("rust_no_sandbox", language)
     assert state["pdf"]["detalle"] == i18n.message("pdf_no_sandbox", language)

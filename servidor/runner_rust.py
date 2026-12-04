@@ -74,32 +74,32 @@ def scope_prefix():
     return []
 
 
-@lru_cache(maxsize=1)
-def runtime_mounts():
+@lru_cache(maxsize=4)
+def runtime_mounts(*extra_libraries):
     mounts = ["--ro-bind", "/usr/bin/prlimit", "/usr/bin/prlimit"]
     directories = [Path(path) for path in ("/lib", "/lib64", "/usr/lib", "/usr/lib64")]
     for directory in directories[:]:
         directories.extend(p for p in directory.glob("*-linux-gnu") if p.is_dir())
     for directory in directories:
-        for pattern in RUNTIME_LIBS:
+        for pattern in (*RUNTIME_LIBS, *extra_libraries):
             for library in sorted(directory.glob(pattern)):
                 if library.is_file():
                     mounts += ["--ro-bind", str(library.resolve()), str(library)]
     return mounts
 
 
-def error_code(result):
+def error_code(result, language="rust"):
     if result.timed_out:
-        return "rust_timeout"
+        return f"{language}_timeout"
     if result.truncated:
-        return "rust_output"
+        return f"{language}_output"
     if result.returncode:
-        return "rust_exit"
+        return f"{language}_exit"
     return None
 
 
-def case_result(result):
-    code = error_code(result)
+def case_result(result, language="rust"):
+    code = error_code(result, language)
     return {
         "salida": result.stdout, "stderr": result.stderr,
         "error": i18n.message(code, "es", exit_code=result.returncode) if code else "",
@@ -159,35 +159,37 @@ def run_job(code, cases, in_scope):
 
 
 
-def main():
+def run_worker(module, args, lock_name, run):
     """The worker owns the lock and every sandbox for the lifetime of a job."""
     try:
         # Enter the scope before opening the lock or creating the job directory.
-        in_scope = sys.argv[1:] == ["--in-scope"]
-        if not shutil.which("rustc"):
-            raise Unavailable("falta rustc. Instala Rust y reinicia Dojo.")
+        in_scope = sys.argv[1:2] == ["--in-scope"]
         ejecutor.require_isolation()
         import fcntl
         if not in_scope and (scope := scope_prefix()):
-            os.execv(scope[0], scope + [sys.executable, "-m", "servidor.runner_rust", "--in-scope"])
+            os.execv(scope[0], scope + [sys.executable, "-m", module, "--in-scope", *args])
         request = json.load(sys.stdin)
-        lock = Path("/tmp") / f"dojo-rust-{os.getuid()}.lock"
+        lock = Path("/tmp") / f"dojo-{lock_name}-{os.getuid()}.lock"
         fd = os.open(lock, os.O_NOFOLLOW | os.O_CREAT | os.O_RDWR | os.O_NONBLOCK, 0o600)
         with os.fdopen(fd, "rb+") as handle:
             metadata = os.fstat(handle.fileno())
             if not stat.S_ISREG(metadata.st_mode) or metadata.st_uid != os.getuid():
-                raise Unavailable("archivo de bloqueo de Rust inválido")
+                raise Unavailable("archivo de bloqueo del runner inválido")
             try:
                 fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError as exc:
-                raise Busy("Rust está ejecutando otro trabajo. Inténtalo de nuevo.") from exc
-            result = run_job(request["code"], request["cases"], in_scope)
+                raise Busy("El runner está ocupado. Inténtalo de nuevo.") from exc
+            result = run(request["code"], request["cases"], in_scope)
             result["cgroup"] = in_scope
     except Busy as exc:
         result = {"busy": str(exc)}
     except (Unavailable, ejecutor.SinAislamiento, OSError) as exc:
         result = {"unavailable": str(exc)}
     json.dump(result, sys.stdout)
+
+
+def main():
+    run_worker("servidor.runner_rust", [], "rust", run_job)
 
 
 if __name__ == "__main__":

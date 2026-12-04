@@ -1,0 +1,146 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-10-safe-divide
+titulo:
+  es: 'División segura'
+  en: 'Safe division'
+tema:
+  es: 'Atrapar ArithmeticException'
+  en: 'Catching ArithmeticException'
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que divida dos números enteros sin caerse cuando el divisor es 0.
+
+    **Entrada:** La primera línea es un número entero `a`. La segunda línea es otro número entero `b`.
+
+    **Salida:** Una sola línea:
+    - Si `b` no es 0, el resultado de la división entera `a / b` de Java, sin decimales. Por ejemplo, 17 entre 5 da `3`, y -7 entre 2 da `-3`.
+    - Si `b` es 0, el texto `cannot divide by zero`.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    17
+    5
+    ```
+
+    El programa imprime:
+
+    ```
+    3
+    ```
+  en: |
+    **Goal:** Write a program that divides two whole numbers without crashing when the divisor is 0.
+
+    **Input:** The first line is a whole number `a`. The second line is another whole number `b`.
+
+    **Output:** A single line:
+    - If `b` is not 0, the result of Java's integer division `a / b`, without decimals. For example, 17 divided by 5 gives `3`, and -7 divided by 2 gives `-3`.
+    - If `b` is 0, the text `cannot divide by zero`.
+
+    **Example:**
+
+    Input:
+
+    ```
+    17
+    5
+    ```
+
+    The program prints:
+
+    ```
+    3
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read a and b
+          // 2. Inside try: print a / b
+          // 3. In catch (ArithmeticException e): print the message from the statement
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - 'Dividir un `int` entre 0 lanza `ArithmeticException`. Pon la división dentro de un `try`.'
+  - 'Divide dos `int` para que no salgan decimales: `a / b`, sin `double`.'
+  - 'En el `catch` imprime el texto exacto del enunciado, no `e.getMessage()`, que dice `/ by zero`.'
+  en:
+  - 'Dividing an `int` by 0 throws `ArithmeticException`. Put the division inside a `try`.'
+  - 'Divide two `int`s so no decimals come out: `a / b`, without `double`.'
+  - 'In the `catch` print the exact text from the statement, not `e.getMessage()`, which says `/ by zero`.'
+casos:
+- entrada:
+  - '17'
+  - '5'
+  salida_esperada: |
+    3
+- entrada:
+  - '8'
+  - '0'
+  salida_esperada: |
+    cannot divide by zero
+- entrada:
+  - '-7'
+  - '2'
+  salida_esperada: |
+    -3
+- entrada:
+  - '0'
+  - '4'
+  salida_esperada: |
+    0
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int a = in.nextInt();
+          int b = in.nextInt();
+          try {
+              System.out.println(a / b);
+          } catch (ArithmeticException e) {
+              System.out.println("cannot divide by zero");
+          }
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int a = in.nextInt();
+          int b = in.nextInt();
+          try {
+              System.out.println(a / b);
+          } catch (ArithmeticException e) {
+              System.out.println(e.getMessage());
+          }
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int a = in.nextInt();
+          int b = in.nextInt();
+          try {
+              System.out.println((double) a / b);
+          } catch (ArithmeticException e) {
+              System.out.println("cannot divide by zero");
+          }
+      }
+  }

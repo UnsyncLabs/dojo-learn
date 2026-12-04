@@ -11,11 +11,46 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee una línea con letras A a Z en mayúsculas o minúsculas, dígitos o espacios. Puede estar vacía.
-    2. Quita los espacios de los extremos, cambia las letras a mayúsculas y conserva los espacios interiores. Imprime el texto resultante en una línea. Por ejemplo, de `a b` se obtiene `A B`. Con una línea vacía o de solo espacios, imprime una línea vacía.
+    **Objetivo:** Escribe un programa que normalice una etiqueta de estante.
+
+    **Entrada:** Lee una línea con letras A a Z en mayúsculas o minúsculas, dígitos o espacios. Puede estar vacía.
+
+    **Salida:** Quita los espacios de los extremos, cambia las letras a mayúsculas y conserva los espacios interiores. Imprime el texto resultante en una línea. Por ejemplo, de `a b` se obtiene `A B`. Con una línea vacía o de solo espacios, imprime una línea vacía.
+
+    **Ejemplo:**
+
+    Entrada (`␠` representa un espacio):
+    ```
+    ␠␠a␠b␠␠
+    ```
+
+    Salida:
+    ```
+    A B
+    ```
   en: |
-    1. Read one line containing letters A through Z in either case, digits, or spaces. It may be empty.
-    2. Remove spaces from the ends, uppercase the letters, and keep interior spaces. Print the result on one line. For example, `a b` becomes `A B`. For an empty line or a line of spaces, print an empty line.
+    **Goal:** Write a program that standardizes a shelf label.
+
+    **Input:** Read one line containing letters A through Z in either case, digits, or spaces. It may be empty.
+
+    **Output:** Remove spaces from the ends, uppercase the letters, and keep interior spaces. Print the result on one line. For example, `a b` becomes `A B`. For an empty line or a line of spaces, print an empty line.
+
+    **Example:**
+
+    Input (`␠` represents a space):
+    ```
+    ␠␠a␠b␠␠
+    ```
+
+    Output:
+    ```
+    A B
+    ```
+codigo_inicial: |
+  # 1. Read the whole line
+  # 2. Trim the ends and uppercase the letters
+  # 3. Print the new label
+  # Write your code below
 pistas:
   es:
   - Piensa en los extremos y las letras como dos cambios separados.

@@ -11,11 +11,52 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee el precio base y el cargo de servicio, dos enteros de 0 a 50 en líneas separadas. Guarda ambos como campos de un struct.
-    2. Imprime el precio total, calculado por un método que toma prestada la entrada. Imprime después el cargo original en otra línea.
+    **Objetivo:** Escribe un programa que calcule el precio con el cargo de servicio.
+
+    **Entrada:** Lee el precio base y el cargo de servicio, dos enteros de 0 a 50 en líneas separadas. Guarda ambos como campos de un struct.
+
+    **Salida:** Imprime el precio total, calculado por un método que toma prestada la entrada. Imprime después el cargo original en otra línea.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    0
+    ```
+
+    Salida:
+    ```
+    0
+    0
+    ```
   en: |
-    1. Read the base price and service fee, two integers from 0 to 50 on separate lines. Store both as fields of a struct.
-    2. Print the total price from a method that borrows the ticket, then print the original fee on a separate line.
+    **Goal:** Write a program that calculates the price including a service fee.
+
+    **Input:** Read the base price and service fee, two integers from 0 to 50 on separate lines. Store both as fields of a struct.
+
+    **Output:** Print the total price from a method that borrows the ticket, then print the original fee on a separate line.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    0
+    ```
+
+    Output:
+    ```
+    0
+    0
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read both prices and create a ticket struct
+      // 2. Call a method that borrows the ticket
+      // 3. Print the total and the fee
+      // Write your code below
+  }
 pistas:
   es:
   - Un struct guarda juntos los dos datos.

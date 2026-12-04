@@ -1,0 +1,167 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-07-reverse
+titulo:
+  es: Al revés
+  en: Backwards
+tema:
+  es: push_back e índices
+  en: push_back and indices
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea una lista de números y la imprima en orden inverso.
+
+    **Entrada:** La primera línea es cuántos números vienen, un entero de 0 a 20. Después llega un número entero por línea.
+
+    **Salida:** Los mismos números, uno por línea, empezando por el último y terminando por el primero. Si la cantidad es 0, no imprimas nada.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    3
+    4
+    8
+    15
+    ```
+
+    Salida:
+    ```
+    15
+    8
+    4
+    ```
+  en: |
+    **Goal:** Write a program that reads a list of numbers and prints it in reverse order.
+
+    **Input:** The first line is how many numbers follow, a whole number from 0 to 20. Then one whole number arrives per line.
+
+    **Output:** The same numbers, one per line, starting with the last one and ending with the first. If the count is 0, print nothing.
+
+    **Example:**
+
+    Input:
+    ```
+    3
+    4
+    8
+    15
+    ```
+
+    Output:
+    ```
+    15
+    8
+    4
+    ```
+codigo_inicial: |
+  #include <iostream>
+  #include <vector>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      // 1. Read n numbers and add each one to values with push_back
+      // 2. Print values from the last index down to index 0
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - 'Primero guarda todos los números: no puedes imprimir el último hasta haberlo leído.'
+  - Si el vector tiene `n` elementos, el último índice es `n - 1`.
+  - Un `for` que empieza en `n - 1` y resta 1 con `i--` debe seguir mientras `i >= 0`, para incluir el índice 0.
+  en:
+  - 'First store all the numbers: you can''t print the last one until you have read it.'
+  - If the vector has `n` elements, the last index is `n - 1`.
+  - A `for` that starts at `n - 1` and subtracts 1 with `i--` must keep going while `i >= 0`, so index 0 is included.
+casos:
+- entrada:
+  - '3'
+  - '4'
+  - '8'
+  - '15'
+  salida_esperada: |
+    15
+    8
+    4
+- entrada:
+  - '0'
+  salida_esperada: ''
+- entrada:
+  - '1'
+  - '-7'
+  salida_esperada: |
+    -7
+- entrada:
+  - '5'
+  - '1'
+  - '2'
+  - '3'
+  - '4'
+  - '5'
+  salida_esperada: |
+    5
+    4
+    3
+    2
+    1
+solucion: |
+  #include <iostream>
+  #include <vector>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      for (int i = 0; i < n; i++) {
+          int value;
+          std::cin >> value;
+          values.push_back(value);
+      }
+      for (int i = n - 1; i >= 0; i--) {
+          std::cout << values[i] << '\n';
+      }
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+  #include <vector>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      for (int i = 0; i < n; i++) {
+          int value;
+          std::cin >> value;
+          values.push_back(value);
+      }
+      for (int i = n - 1; i > 0; i--) {
+          std::cout << values[i] << '\n';
+      }
+      return 0;
+  }
+- |
+  #include <iostream>
+  #include <vector>
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::vector<int> values;
+      for (int i = 0; i < n; i++) {
+          int value;
+          std::cin >> value;
+          values.push_back(value);
+      }
+      for (int value : values) {
+          std::cout << value << '\n';
+      }
+      return 0;
+  }

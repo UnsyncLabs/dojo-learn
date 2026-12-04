@@ -1,0 +1,178 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-06-is-prime
+titulo:
+  es: ¿Es primo?
+  en: Is it prime?
+tema:
+  es: Métodos que devuelven boolean
+  en: Methods that return boolean
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que diga si un número es primo, usando un método `isPrime` que devuelve un `boolean`.
+
+    **Entrada:** La primera línea es un número entero de 0 o más.
+
+    **Salida:** Una sola línea: `prime` si el número es primo y `not prime` si no lo es.
+
+    Un número es primo si es mayor que 1 y solo se puede dividir exactamente entre 1 y entre sí mismo. El 0 y el 1 no son primos. El 2 sí es primo. El 4 y el 9 no lo son.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    7
+    ```
+
+    El programa imprime:
+
+    ```
+    prime
+    ```
+  en: |
+    **Goal:** Write a program that says whether a number is prime, using a method `isPrime` that returns a `boolean`.
+
+    **Input:** The first line is a whole number, 0 or more.
+
+    **Output:** A single line: `prime` if the number is prime and `not prime` if it is not.
+
+    A number is prime if it is greater than 1 and can only be divided exactly by 1 and by itself. 0 and 1 are not prime. 2 is prime. 4 and 9 are not.
+
+    **Example:**
+
+    Input:
+
+    ```
+    7
+    ```
+
+    The program prints:
+
+    ```
+    prime
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      // 1. Return true only if n is prime
+      static boolean isPrime(int n) {
+          return false;
+      }
+
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 2. Read the number
+          // 3. Print prime or not prime depending on isPrime
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - Empieza el método descartando los números menores que 2.
+  - Prueba con un bucle todos los divisores desde 2 hasta n - 1. Si alguno divide exacto (`n % i == 0`), devuelve `false`.
+  - Si el bucle termina sin encontrar divisor, devuelve `true`. Comprueba a mano qué pasa con 4.
+  en:
+  - Start the method by ruling out numbers below 2.
+  - Use a loop to try every divisor from 2 up to n - 1. If any divides exactly (`n % i == 0`), return `false`.
+  - If the loop ends without finding a divisor, return `true`. Check by hand what happens with 4.
+casos:
+- entrada:
+  - '7'
+  salida_esperada: |
+    prime
+- entrada:
+  - '1'
+  salida_esperada: |
+    not prime
+- entrada:
+  - '2'
+  salida_esperada: |
+    prime
+- entrada:
+  - '4'
+  salida_esperada: |
+    not prime
+- entrada:
+  - '0'
+  salida_esperada: |
+    not prime
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      static boolean isPrime(int n) {
+          if (n < 2) {
+              return false;
+          }
+          for (int i = 2; i < n; i++) {
+              if (n % i == 0) {
+                  return false;
+              }
+          }
+          return true;
+      }
+
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int number = in.nextInt();
+          if (isPrime(number)) {
+              System.out.println("prime");
+          } else {
+              System.out.println("not prime");
+          }
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      static boolean isPrime(int n) {
+          for (int i = 2; i < n; i++) {
+              if (n % i == 0) {
+                  return false;
+              }
+          }
+          return true;
+      }
+
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int number = in.nextInt();
+          if (isPrime(number)) {
+              System.out.println("prime");
+          } else {
+              System.out.println("not prime");
+          }
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      static boolean isPrime(int n) {
+          if (n < 2) {
+              return false;
+          }
+          for (int i = 2; i < n / 2; i++) {
+              if (n % i == 0) {
+                  return false;
+              }
+          }
+          return true;
+      }
+
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int number = in.nextInt();
+          if (isPrime(number)) {
+              System.out.println("prime");
+          } else {
+              System.out.println("not prime");
+          }
+      }
+  }

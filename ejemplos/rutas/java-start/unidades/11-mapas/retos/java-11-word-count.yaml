@@ -1,0 +1,187 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-11-word-count
+titulo:
+  es: 'Contar palabras'
+  en: 'Word count'
+tema:
+  es: 'Contar con TreeMap'
+  en: 'Counting with TreeMap'
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que cuente cuántas veces aparece cada palabra y muestre el resultado en orden alfabético.
+
+    **Entrada:** La primera línea es un número entero N (1 o más). Luego hay N líneas, cada una con una palabra en minúsculas, sin espacios.
+
+    **Salida:** Una línea por cada palabra distinta, en orden alfabético: la palabra, un espacio y cuántas veces apareció. Si solo hay una palabra, como `kiwi`, imprime `kiwi 1`.
+
+    Por ejemplo, con `pear`, `fig`, `banana` y `apple`, la salida empieza por `apple 1` y termina por `pear 1`.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    5
+    pear
+    apple
+    pear
+    fig
+    pear
+    ```
+
+    El programa imprime:
+
+    ```
+    apple 1
+    fig 1
+    pear 3
+    ```
+  en: |
+    **Goal:** Write a program that counts how many times each word appears and shows the result in alphabetical order.
+
+    **Input:** The first line is a whole number N (1 or more). Then there are N lines, each with a lowercase word without spaces.
+
+    **Output:** One line for each different word, in alphabetical order: the word, a space and how many times it appeared. If there is only one word, like `kiwi`, print `kiwi 1`.
+
+    For example, with `pear`, `fig`, `banana` and `apple`, the output starts with `apple 1` and ends with `pear 1`.
+
+    **Example:**
+
+    Input:
+
+    ```
+    5
+    pear
+    apple
+    pear
+    fig
+    pear
+    ```
+
+    The program prints:
+
+    ```
+    apple 1
+    fig 1
+    pear 3
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+  import java.util.TreeMap;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          TreeMap<String, Integer> counts = new TreeMap<>();
+          // 1. Read N
+          // 2. For each word, store one more than it had (0 if it is new)
+          // 3. Walk the keys and print each word with its count
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - 'Un `TreeMap` mantiene las claves en orden alfabético, así que no tienes que ordenar nada.'
+  - 'Para sumar uno: `counts.put(w, counts.getOrDefault(w, 0) + 1);`.'
+  - 'Si haces `counts.put(w, 1)` sin mirar lo que había, cada palabra queda siempre con 1.'
+  en:
+  - 'A `TreeMap` keeps its keys in alphabetical order, so you don''t have to sort anything.'
+  - 'To add one: `counts.put(w, counts.getOrDefault(w, 0) + 1);`.'
+  - 'If you do `counts.put(w, 1)` without looking at what was there, every word always ends up with 1.'
+casos:
+- entrada:
+  - '5'
+  - 'pear'
+  - 'apple'
+  - 'pear'
+  - 'fig'
+  - 'pear'
+  salida_esperada: |
+    apple 1
+    fig 1
+    pear 3
+- entrada:
+  - '1'
+  - 'kiwi'
+  salida_esperada: |
+    kiwi 1
+- entrada:
+  - '4'
+  - 'pear'
+  - 'fig'
+  - 'banana'
+  - 'apple'
+  salida_esperada: |
+    apple 1
+    banana 1
+    fig 1
+    pear 1
+- entrada:
+  - '3'
+  - 'fig'
+  - 'fig'
+  - 'fig'
+  salida_esperada: |
+    fig 3
+solucion: |
+  import java.util.Scanner;
+  import java.util.TreeMap;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          TreeMap<String, Integer> counts = new TreeMap<>();
+          int n = in.nextInt();
+          for (int i = 0; i < n; i++) {
+              String w = in.next();
+              counts.put(w, counts.getOrDefault(w, 0) + 1);
+          }
+          for (String w : counts.keySet()) {
+              System.out.println(w + " " + counts.get(w));
+          }
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+  import java.util.TreeMap;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          TreeMap<String, Integer> counts = new TreeMap<>();
+          int n = in.nextInt();
+          for (int i = 0; i < n; i++) {
+              String w = in.next();
+              counts.put(w, 1);
+          }
+          for (String w : counts.keySet()) {
+              System.out.println(w + " " + counts.get(w));
+          }
+      }
+  }
+- |
+  import java.util.Scanner;
+  import java.util.ArrayList;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          ArrayList<String> seen = new ArrayList<>();
+          java.util.HashMap<String, Integer> counts = new java.util.HashMap<>();
+          int n = in.nextInt();
+          for (int i = 0; i < n; i++) {
+              String w = in.next();
+              if (!seen.contains(w)) {
+                  seen.add(w);
+              }
+              counts.put(w, counts.getOrDefault(w, 0) + 1);
+          }
+          for (String w : seen) {
+              System.out.println(w + " " + counts.get(w));
+          }
+      }
+  }

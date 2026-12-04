@@ -1,0 +1,268 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-09-bank-account
+titulo:
+  es: 'Cuenta bancaria'
+  en: 'Bank account'
+tema:
+  es: 'Un objeto que protege sus reglas'
+  en: 'An object that guards its rules'
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa con una clase `Account` que guarde un saldo privado y procese depósitos y retiradas.
+
+    **Entrada:**
+    1. La primera línea es un número entero: el saldo inicial (0 o más).
+    2. La segunda línea es un número entero N (0 o más): cuántas operaciones vienen.
+    3. Luego hay N líneas. Cada una tiene una palabra y un número entero positivo separados por un espacio: `deposit 50` o `withdraw 30`.
+
+    **Salida:**
+    - `deposit X` suma X al saldo y no imprime nada.
+    - `withdraw X` resta X si hay saldo suficiente, sin imprimir nada. Se puede retirar exactamente todo el saldo. Si X es mayor que el saldo, no cambia nada e imprime la palabra `denied`.
+    - Al terminar todas las operaciones, imprime una línea `balance: ` seguida del saldo final.
+
+    Si N es 0, solo imprime el saldo inicial, por ejemplo `balance: 7`.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    100
+    3
+    withdraw 30
+    withdraw 500
+    deposit 10
+    ```
+
+    El programa imprime:
+
+    ```
+    denied
+    balance: 80
+    ```
+  en: |
+    **Goal:** Write a program with an `Account` class that keeps a private balance and handles deposits and withdrawals.
+
+    **Input:**
+    1. The first line is a whole number: the starting balance (0 or more).
+    2. The second line is a whole number N (0 or more): how many operations follow.
+    3. Then there are N lines. Each has a word and a positive whole number separated by a space: `deposit 50` or `withdraw 30`.
+
+    **Output:**
+    - `deposit X` adds X to the balance and prints nothing.
+    - `withdraw X` subtracts X if there is enough balance, printing nothing. You can withdraw exactly the whole balance. If X is greater than the balance, nothing changes and it prints the word `denied`.
+    - After all operations, print a line `balance: ` followed by the final balance.
+
+    If N is 0, it only prints the starting balance, for example `balance: 7`.
+
+    **Example:**
+
+    Input:
+
+    ```
+    100
+    3
+    withdraw 30
+    withdraw 500
+    deposit 10
+    ```
+
+    The program prints:
+
+    ```
+    denied
+    balance: 80
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 4. Read the starting balance and create the Account
+          // 5. Read N, then each operation: a word with in.next() and a number with in.nextInt()
+          // 6. Call deposit or withdraw; print denied when withdraw fails
+          // 7. Print the final balance line
+          // Write your code below
+      }
+  }
+
+  class Account {
+      private int balance;
+
+      // 1. Constructor that receives the starting balance
+      // 2. deposit(amount) and withdraw(amount); withdraw returns false if there is not enough
+      // 3. getBalance()
+  }
+pistas:
+  es:
+  - 'Lee cada operación en dos partes: `String op = in.next();` y `int amount = in.nextInt();`.'
+  - 'Haz que `withdraw` devuelva un `boolean`: `false` si no hay saldo suficiente, sin tocar `balance`, y `true` si pudo restar.'
+  - 'La regla es "no se puede retirar más de lo que hay": se rechaza solo si `amount > balance`. Retirar justo todo el saldo sí vale.'
+  en:
+  - 'Read each operation in two parts: `String op = in.next();` and `int amount = in.nextInt();`.'
+  - 'Make `withdraw` return a `boolean`: `false` if there is not enough balance, without touching `balance`, and `true` if it could subtract.'
+  - 'The rule is "you can''t take out more than there is": it is refused only if `amount > balance`. Taking out exactly the whole balance is fine.'
+casos:
+- entrada:
+  - '100'
+  - '3'
+  - 'withdraw 30'
+  - 'withdraw 500'
+  - 'deposit 10'
+  salida_esperada: |
+    denied
+    balance: 80
+- entrada:
+  - '7'
+  - '0'
+  salida_esperada: |
+    balance: 7
+- entrada:
+  - '50'
+  - '2'
+  - 'withdraw 50'
+  - 'withdraw 1'
+  salida_esperada: |
+    denied
+    balance: 0
+- entrada:
+  - '0'
+  - '2'
+  - 'deposit 20'
+  - 'withdraw 5'
+  salida_esperada: |
+    balance: 15
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          Account acc = new Account(in.nextInt());
+          int n = in.nextInt();
+          for (int i = 0; i < n; i++) {
+              String op = in.next();
+              int amount = in.nextInt();
+              if (op.equals("deposit")) {
+                  acc.deposit(amount);
+              } else if (!acc.withdraw(amount)) {
+                  System.out.println("denied");
+              }
+          }
+          System.out.println("balance: " + acc.getBalance());
+      }
+  }
+
+  class Account {
+      private int balance;
+
+      Account(int balance) {
+          this.balance = balance;
+      }
+
+      void deposit(int amount) {
+          balance = balance + amount;
+      }
+
+      boolean withdraw(int amount) {
+          if (amount > balance) {
+              return false;
+          }
+          balance = balance - amount;
+          return true;
+      }
+
+      int getBalance() {
+          return balance;
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          Account acc = new Account(in.nextInt());
+          int n = in.nextInt();
+          for (int i = 0; i < n; i++) {
+              String op = in.next();
+              int amount = in.nextInt();
+              if (op.equals("deposit")) {
+                  acc.deposit(amount);
+              } else if (!acc.withdraw(amount)) {
+                  System.out.println("denied");
+              }
+          }
+          System.out.println("balance: " + acc.getBalance());
+      }
+  }
+
+  class Account {
+      private int balance;
+
+      Account(int balance) {
+          this.balance = balance;
+      }
+
+      void deposit(int amount) {
+          balance = balance + amount;
+      }
+
+      boolean withdraw(int amount) {
+          if (amount >= balance) {
+              return false;
+          }
+          balance = balance - amount;
+          return true;
+      }
+
+      int getBalance() {
+          return balance;
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          Account acc = new Account(in.nextInt());
+          int n = in.nextInt();
+          for (int i = 0; i < n; i++) {
+              String op = in.next();
+              int amount = in.nextInt();
+              if (op.equals("deposit")) {
+                  acc.deposit(amount);
+              } else if (!acc.withdraw(amount)) {
+                  System.out.println("denied");
+              }
+          }
+          System.out.println("balance: " + acc.getBalance());
+      }
+  }
+
+  class Account {
+      private int balance;
+
+      Account(int balance) {
+          this.balance = balance;
+      }
+
+      void deposit(int amount) {
+          balance = balance + amount;
+      }
+
+      boolean withdraw(int amount) {
+          balance = balance - amount;
+          return balance >= 0;
+      }
+
+      int getBalance() {
+          return balance;
+      }
+  }

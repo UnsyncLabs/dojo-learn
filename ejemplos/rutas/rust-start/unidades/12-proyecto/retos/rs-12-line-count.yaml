@@ -11,9 +11,42 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    Lee todo el texto de stdin hasta el fin de la entrada. Cuenta cada línea, incluso si está vacía o sólo tiene espacios. Imprime el número de líneas en una sola línea de salida.
+    **Objetivo:** Escribe un programa que cuente todas las líneas de un texto.
+
+    **Entrada:** Lee todo el texto de stdin hasta el fin de la entrada.
+
+    **Salida:** Cuenta cada línea, incluso si está vacía o sólo tiene espacios. Imprime el número de líneas en una sola línea de salida. Si no llega ninguna línea, imprime `0`.
+
+    **Ejemplo:**
+
+    Entrada: (sin líneas)
+
+    Salida:
+    ```
+    0
+    ```
   en: |
-    Read all text from stdin until end of input. Count every line, even if it is empty or contains only spaces. Print the number of lines on one output line.
+    **Goal:** Write a program that counts all lines in a text.
+
+    **Input:** Read all text from stdin until end of input.
+
+    **Output:** Count every line, even if it is empty or contains only spaces. Print the number of lines on one output line. If no lines arrive, print `0`.
+
+    **Example:**
+
+    Input: (no lines)
+
+    Output:
+    ```
+    0
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read lines until input ends
+      // 2. Count blank and nonblank lines
+      // 3. Print the count
+      // Write your code below
+  }
 pistas:
   es:
   - Trabaja con el iterador de líneas.

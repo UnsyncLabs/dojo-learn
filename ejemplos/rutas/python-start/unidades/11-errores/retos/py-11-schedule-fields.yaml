@@ -11,11 +11,46 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee una sola línea que puede estar vacía. Una reserva válida contiene exactamente dos campos separados por una sola coma. Quita los espacios en blanco de los extremos de cada campo. Ambos deben quedar con algún carácter.
-    2. Si la línea es válida, imprime el número de caracteres del segundo campo limpio. Si es inválida, imprime `ERROR`.
+    **Objetivo:** Escribe un programa que compruebe el formato de una reserva.
+
+    **Entrada:** Lee una sola línea que puede estar vacía. Una reserva válida contiene exactamente dos campos separados por una sola coma. Quita los espacios en blanco de los extremos de cada campo. Ambos deben quedar con algún carácter.
+
+    **Salida:** Si la línea es válida, imprime el número de caracteres del segundo campo limpio. Si es inválida, imprime `ERROR`.
+
+    **Ejemplo:**
+
+    Entrada (una línea vacía):
+    ```
+
+    ```
+
+    Salida:
+    ```
+    ERROR
+    ```
   en: |
-    1. Read one line, which may be empty. A valid reservation contains exactly two fields separated by a single comma. Trim whitespace from the ends of each field. Both must have at least one character left.
-    2. If the line is valid, print the number of characters in the trimmed second field. If it is invalid, print `ERROR`.
+    **Goal:** Write a program that checks the format of a reservation.
+
+    **Input:** Read one line, which may be empty. A valid reservation contains exactly two fields separated by a single comma. Trim whitespace from the ends of each field. Both must have at least one character left.
+
+    **Output:** If the line is valid, print the number of characters in the trimmed second field. If it is invalid, print `ERROR`.
+
+    **Example:**
+
+    Input (one blank line):
+    ```
+
+    ```
+
+    Output:
+    ```
+    ERROR
+    ```
+codigo_inicial: |
+  # 1. Split the line at commas
+  # 2. Trim the fields and check for exactly two nonempty fields
+  # 3. Print the second field's length or the error
+  # Write your code below
 pistas:
   es:
   - Separar devuelve una lista, incluso si falta la coma.

@@ -13,6 +13,8 @@ KEY_NAMES = {
     "anthropic_api": "ANTHROPIC_API_KEY",
     "openai_api": "OPENAI_API_KEY",
     "gemini_api": "GEMINI_API_KEY",
+    "groq_api": "GROQ_API_KEY",
+    "openrouter_api": "OPENROUTER_API_KEY",
 }
 logger = logging.getLogger(__name__)
 

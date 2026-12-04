@@ -11,13 +11,48 @@ tema:
 dificultad: dificil
 enunciado:
   es: |
-    1. Lee N (de 0 a 6). Lee después N pares: un código 0, 1 o 2, seguido de una distancia D de 0 a 10, un entero por línea.
-    2. Modela cada movimiento con un enum: avanzar D (0), retroceder D (1) o volver al inicio (2, ignora D). Aplica los movimientos en orden a una posición guardada en un struct. Empieza en 0 y permite posiciones negativas.
-    3. Imprime la posición final y la mayor posición alcanzada, contando la inicial. Separa ambos números con un espacio.
+    **Objetivo:** Escribe un programa que siga una serie de movimientos y registre la posición máxima.
+
+    **Entrada:** Lee N (de 0 a 6). Lee después N pares: un código 0, 1 o 2, seguido de una distancia D de 0 a 10, un entero por línea.
+
+    **Salida:** Modela cada movimiento con un enum: avanzar D (0), retroceder D (1) o volver al inicio (2, ignora D). Aplica los movimientos en orden a una posición guardada en un struct. Empieza en 0 y permite posiciones negativas. Imprime la posición final y la mayor posición alcanzada, contando la inicial. Separa ambos números con un espacio. Si no hay movimientos, imprime `0 0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    ```
+
+    Salida:
+    ```
+    0 0
+    ```
   en: |
-    1. Read N (0 to 6). Then read N pairs: a code of 0, 1, or 2, followed by a distance D from 0 to 10, one integer per line.
-    2. Model each move with an enum: move forward D (0), move back D (1), or return to the start (2, ignoring D). Apply the moves in order to a position stored in a struct. Start at 0 and allow negative positions.
-    3. Print the final position and the highest position reached, including the starting position. Separate the numbers with one space.
+    **Goal:** Write a program that follows a series of moves and tracks the highest position.
+
+    **Input:** Read N (0 to 6). Then read N pairs: a code of 0, 1, or 2, followed by a distance D from 0 to 10, one integer per line.
+
+    **Output:** Model each move with an enum: move forward D (0), move back D (1), or return to the start (2, ignoring D). Apply the moves in order to a position stored in a struct. Start at 0 and allow negative positions. Print the final position and the highest position reached, including the starting position. Separate the numbers with one space. If there are no moves, print `0 0`.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    ```
+
+    Output:
+    ```
+    0 0
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Build the moves from the input codes
+      // 2. Apply them in order and track the highest position
+      // 3. Print the final and highest positions
+      // Write your code below
+  }
 pistas:
   es:
   - Distingue el movimiento recibido del estado que conserva la ruta.

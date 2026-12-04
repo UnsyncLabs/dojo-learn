@@ -1,0 +1,142 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-04-max-of-two
+titulo:
+  es: El mayor de dos
+  en: The larger of two
+tema:
+  es: Comparar números
+  en: Comparing numbers
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea dos números enteros e imprima el mayor.
+
+    **Entrada:** La primera línea es un número entero. La segunda línea es otro número entero. Pueden ser negativos.
+
+    **Salida:** Una sola línea con el mayor de los dos. Si son iguales, imprime ese número una sola vez.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    3
+    9
+    ```
+
+    El programa imprime:
+
+    ```
+    9
+    ```
+  en: |
+    **Goal:** Write a program that reads two whole numbers and prints the larger one.
+
+    **Input:** The first line is a whole number. The second line is another whole number. They may be negative.
+
+    **Output:** A single line with the larger of the two. If they are equal, print that number just once.
+
+    **Example:**
+
+    Input:
+
+    ```
+    3
+    9
+    ```
+
+    The program prints:
+
+    ```
+    9
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read the two numbers
+          // 2. Compare them and print the larger one
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - Usa `if` con `>` para saber si el primero es mayor.
+  - Con `if` y `else` siempre se imprime exactamente una línea.
+  - Prueba qué pasa con tu programa cuando los dos números son iguales.
+  en:
+  - Use `if` with `>` to find out whether the first one is larger.
+  - With `if` and `else` exactly one line is always printed.
+  - Try what your program does when both numbers are equal.
+casos:
+- entrada:
+  - '3'
+  - '9'
+  salida_esperada: |
+    9
+- entrada:
+  - '12'
+  - '5'
+  salida_esperada: |
+    12
+- entrada:
+  - '4'
+  - '4'
+  salida_esperada: |
+    4
+- entrada:
+  - '-7'
+  - '-2'
+  salida_esperada: |
+    -2
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int a = in.nextInt();
+          int b = in.nextInt();
+          if (a > b) {
+              System.out.println(a);
+          } else {
+              System.out.println(b);
+          }
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int a = in.nextInt();
+          int b = in.nextInt();
+          if (a > b) {
+              System.out.println(a);
+          }
+          if (b > a) {
+              System.out.println(b);
+          }
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int a = in.nextInt();
+          int b = in.nextInt();
+          if (a < b) {
+              System.out.println(a);
+          } else {
+              System.out.println(b);
+          }
+      }
+  }

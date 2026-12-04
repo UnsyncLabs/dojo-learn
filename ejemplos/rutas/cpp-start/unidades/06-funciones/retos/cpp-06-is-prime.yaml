@@ -1,0 +1,202 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-06-is-prime
+titulo:
+  es: ¿Es primo?
+  en: Is it prime?
+tema:
+  es: función que devuelve bool
+  en: function that returns bool
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa con una función `bool isPrime(int n)` y úsala para clasificar varios números.
+
+    **Entrada:** La primera línea es cuántos números vienen, de 1 a 20. Después llega un número entero de 0 a 10000 por línea.
+
+    **Salida:** Una línea por número, en el mismo orden: el número, un espacio y `prime` si es primo o `not prime` si no lo es. Un número es primo si es 2 o mayor y solo se puede dividir exactamente entre 1 y entre sí mismo. El 0 y el 1 son `not prime`; el 2 es `prime`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    3
+    7
+    9
+    2
+    ```
+
+    Salida:
+    ```
+    7 prime
+    9 not prime
+    2 prime
+    ```
+  en: |
+    **Goal:** Write a program with a function `bool isPrime(int n)` and use it to classify several numbers.
+
+    **Input:** The first line is how many numbers follow, from 1 to 20. Then one whole number from 0 to 10000 arrives per line.
+
+    **Output:** One line per number, in the same order: the number, a space and `prime` if it is prime or `not prime` if it is not. A number is prime if it is 2 or more and can only be divided exactly by 1 and by itself. 0 and 1 are `not prime`; 2 is `prime`.
+
+    **Example:**
+
+    Input:
+    ```
+    3
+    7
+    9
+    2
+    ```
+
+    Output:
+    ```
+    7 prime
+    9 not prime
+    2 prime
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  bool isPrime(int n) {
+      // 1. Numbers below 2 are not prime
+      // 2. Try every divisor from 2 up to n - 1; if one divides n exactly, it is not prime
+      // 3. If no divisor was found, it is prime
+      // Replace the line below
+      return false;
+  }
+
+  int main() {
+      int count;
+      std::cin >> count;
+      // 4. Repeat count times: read n and print n followed by prime or not prime
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - '"Dividir exactamente" significa que el resto es 0: `n % d == 0`.'
+  - En cuanto encuentres un divisor puedes hacer `return false;`. Si el bucle termina sin encontrar ninguno, devuelve `true`.
+  - El bucle de divisores va de 2 a `n - 1` (`d < n`); si llegara a `n`, todo número se dividiría entre sí mismo. Trata aparte el 0 y el 1.
+  en:
+  - '"Divide exactly" means the remainder is 0: `n % d == 0`.'
+  - As soon as you find a divisor you can `return false;`. If the loop ends without finding one, return `true`.
+  - The divisor loop goes from 2 to `n - 1` (`d < n`); if it reached `n`, every number would divide by itself. Handle 0 and 1 separately.
+casos:
+- entrada:
+  - '3'
+  - '7'
+  - '9'
+  - '2'
+  salida_esperada: |
+    7 prime
+    9 not prime
+    2 prime
+- entrada:
+  - '2'
+  - '0'
+  - '1'
+  salida_esperada: |
+    0 not prime
+    1 not prime
+- entrada:
+  - '3'
+  - '97'
+  - '100'
+  - '13'
+  salida_esperada: |
+    97 prime
+    100 not prime
+    13 prime
+- entrada:
+  - '1'
+  - '9973'
+  salida_esperada: |
+    9973 prime
+solucion: |
+  #include <iostream>
+
+  bool isPrime(int n) {
+      if (n < 2) {
+          return false;
+      }
+      for (int d = 2; d < n; d++) {
+          if (n % d == 0) {
+              return false;
+          }
+      }
+      return true;
+  }
+
+  int main() {
+      int count;
+      std::cin >> count;
+      for (int i = 0; i < count; i++) {
+          int n;
+          std::cin >> n;
+          if (isPrime(n)) {
+              std::cout << n << " prime" << '\n';
+          } else {
+              std::cout << n << " not prime" << '\n';
+          }
+      }
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  bool isPrime(int n) {
+      if (n < 2) {
+          return false;
+      }
+      for (int d = 2; d <= n; d++) {
+          if (n % d == 0) {
+              return false;
+          }
+      }
+      return true;
+  }
+
+  int main() {
+      int count;
+      std::cin >> count;
+      for (int i = 0; i < count; i++) {
+          int n;
+          std::cin >> n;
+          if (isPrime(n)) {
+              std::cout << n << " prime" << '\n';
+          } else {
+              std::cout << n << " not prime" << '\n';
+          }
+      }
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  bool isPrime(int n) {
+      for (int d = 2; d < n; d++) {
+          if (n % d == 0) {
+              return false;
+          }
+      }
+      return true;
+  }
+
+  int main() {
+      int count;
+      std::cin >> count;
+      for (int i = 0; i < count; i++) {
+          int n;
+          std::cin >> n;
+          if (isPrime(n)) {
+              std::cout << n << " prime" << '\n';
+          } else {
+              std::cout << n << " not prime" << '\n';
+          }
+      }
+      return 0;
+  }

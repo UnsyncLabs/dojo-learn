@@ -1,0 +1,130 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-03-sum-two
+titulo:
+  es: Suma de dos números
+  en: Sum of two numbers
+tema:
+  es: nextInt
+  en: nextInt
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea dos números enteros y imprima su suma.
+
+    **Entrada:** La primera línea es un número entero. La segunda línea es otro número entero. Pueden ser 0 o negativos.
+
+    **Salida:** Una sola línea con la suma de los dos números. Si la suma es 0, imprime 0.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    3
+    4
+    ```
+
+    El programa imprime:
+
+    ```
+    7
+    ```
+  en: |
+    **Goal:** Write a program that reads two whole numbers and prints their sum.
+
+    **Input:** The first line is a whole number. The second line is another whole number. They may be 0 or negative.
+
+    **Output:** A single line with the sum of the two numbers. If the sum is 0, print 0.
+
+    **Example:**
+
+    Input:
+
+    ```
+    3
+    4
+    ```
+
+    The program prints:
+
+    ```
+    7
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read the first number
+          // 2. Read the second number
+          // 3. Print their sum
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - Usa `in.nextInt()` una vez por cada número.
+  - Guarda cada número en una variable `int`.
+  - Si lees los números como texto, `+` los pega en vez de sumarlos.
+  en:
+  - Use `in.nextInt()` once for each number.
+  - Store each number in an `int` variable.
+  - If you read the numbers as text, `+` glues them together instead of adding them.
+casos:
+- entrada:
+  - '3'
+  - '4'
+  salida_esperada: |
+    7
+- entrada:
+  - '-5'
+  - '5'
+  salida_esperada: |
+    0
+- entrada:
+  - '0'
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '1000'
+  - '2345'
+  salida_esperada: |
+    3345
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int a = in.nextInt();
+          int b = in.nextInt();
+          System.out.println(a + b);
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          String a = in.nextLine();
+          String b = in.nextLine();
+          System.out.println(a + b);
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int a = in.nextInt();
+          int b = in.nextInt();
+          System.out.println(a - b);
+      }
+  }

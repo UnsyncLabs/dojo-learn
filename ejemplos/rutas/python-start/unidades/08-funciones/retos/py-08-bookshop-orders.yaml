@@ -11,13 +11,46 @@ tema:
 dificultad: dificil
 enunciado:
   es: |
-    1. Lee el número de pedidos, de 0 a 20. Para cada pedido lee precio unitario, cantidad y descuento fijo, tres enteros no negativos en tres líneas, en ese orden.
-    2. Usa una función que reciba esos tres datos. Multiplica precio por cantidad y resta el descuento. Si el subtotal baja de cero, usa cero. Sobre ese subtotal, añade 4 de envío si es menor que 20 y no añadas nada si es de 20 o más.
-    3. Imprime el coste de cada pedido en su propia línea y termina imprimiendo la suma de todos los costes en otra línea.
+    **Objetivo:** Escribe un programa que calcule los costos de varios pedidos y su total.
+
+    **Entrada:** Lee el número de pedidos, de 0 a 20. Para cada pedido lee precio unitario, cantidad y descuento fijo, tres enteros no negativos en tres líneas, en ese orden.
+
+    **Salida:** Usa una función que reciba esos tres datos. Multiplica precio por cantidad y resta el descuento. Si el subtotal baja de cero, usa cero. Sobre ese subtotal, añade 4 de envío si es menor que 20 y no añadas nada si es de 20 o más. Imprime el coste de cada pedido en su propia línea y termina imprimiendo la suma de todos los costes en otra línea. Si no hay pedidos, imprime solo `0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    ```
+
+    Salida:
+    ```
+    0
+    ```
   en: |
-    1. Read the order count, from 0 to 20. For each order, read the unit price, quantity, and flat discount as three nonnegative integers on separate lines, in that order.
-    2. Use a function that takes those three values. Multiply price by quantity and subtract the discount. If the subtotal goes below zero, use zero. Add 4 for shipping if that subtotal is under 20. Shipping costs nothing at 20 or above.
-    3. Print each order's cost on its own line, then print the sum of all costs on a final line.
+    **Goal:** Write a program that calculates individual order costs and their total.
+
+    **Input:** Read the order count, from 0 to 20. For each order, read the unit price, quantity, and flat discount as three nonnegative integers on separate lines, in that order.
+
+    **Output:** Use a function that takes those three values. Multiply price by quantity and subtract the discount. If the subtotal goes below zero, use zero. Add 4 for shipping if that subtotal is under 20. Shipping costs nothing at 20 or above. Print each order's cost on its own line, then print the sum of all costs on a final line. If there are no orders, print only `0`.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    ```
+
+    Output:
+    ```
+    0
+    ```
+codigo_inicial: |
+  # 1. Define a function for discount and shipping
+  # 2. Read and price each order
+  # 3. Print each cost and the total
+  # Write your code below
 pistas:
   es:
   - Una función calcula un pedido. El bucle reúne los resultados de todos.

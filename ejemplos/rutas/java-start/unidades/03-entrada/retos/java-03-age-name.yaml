@@ -1,0 +1,127 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-03-age-name
+titulo:
+  es: Edad y nombre
+  en: Age and name
+tema:
+  es: nextLine después de nextInt
+  en: nextLine after nextInt
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que lea una edad y después un nombre completo, y los muestre juntos.
+
+    **Entrada:** La primera línea es un número entero: la edad (0 o más). La segunda línea es un texto: el nombre completo, que puede tener espacios.
+
+    **Salida:** Una sola línea con el formato `<nombre> is <edad>`: el nombre completo, un espacio, la palabra `is`, un espacio y la edad. Otros ejemplos: con `0` y `Baby Sam` imprime `Baby Sam is 0`; con `35` y `Li` imprime `Li is 35`.
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    20
+    Ana Lopez
+    ```
+
+    El programa imprime:
+
+    ```
+    Ana Lopez is 20
+    ```
+  en: |
+    **Goal:** Write a program that reads an age and then a full name, and shows them together.
+
+    **Input:** The first line is a whole number: the age (0 or more). The second line is text: the full name, which may contain spaces.
+
+    **Output:** A single line in the format `<name> is <age>`: the full name, a space, the word `is`, a space and the age. Other examples: with `0` and `Baby Sam` it prints `Baby Sam is 0`; with `35` and `Li` it prints `Li is 35`.
+
+    **Example:**
+
+    Input:
+
+    ```
+    20
+    Ana Lopez
+    ```
+
+    The program prints:
+
+    ```
+    Ana Lopez is 20
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read the age
+          // 2. Finish the line of the age
+          // 3. Read the full name
+          // 4. Print the result
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - Lee la edad con `nextInt()` y el nombre con `nextLine()`.
+  - Si el nombre sale vacío, es que `nextLine()` leyó el final de la línea de la edad.
+  - Pon un `in.nextLine();` suelto entre las dos lecturas.
+  en:
+  - Read the age with `nextInt()` and the name with `nextLine()`.
+  - If the name comes out empty, `nextLine()` read the end of the age line.
+  - Put a lone `in.nextLine();` between the two reads.
+casos:
+- entrada:
+  - '20'
+  - Ana Lopez
+  salida_esperada: |
+    Ana Lopez is 20
+- entrada:
+  - '0'
+  - Baby Sam
+  salida_esperada: |
+    Baby Sam is 0
+- entrada:
+  - '35'
+  - Li
+  salida_esperada: |
+    Li is 35
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int age = in.nextInt();
+          in.nextLine();
+          String name = in.nextLine();
+          System.out.println(name + " is " + age);
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int age = in.nextInt();
+          String name = in.nextLine();
+          System.out.println(name + " is " + age);
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int age = in.nextInt();
+          String name = in.next();
+          System.out.println(name + " is " + age);
+      }
+  }

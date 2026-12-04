@@ -31,7 +31,7 @@ def post(url, headers, body, timeout_s, key, *, retry_error=None, retries=1):
                     if attempt < retries:
                         time.sleep(0.25)
                         continue
-                    raise ErrorIA("limite" if status == 429 else "proveedor")
+                    raise ErrorIA("limite" if status == 429 else "proveedor", status=status)
                 # Gemini answers a bad key with 400 and reason API_KEY_INVALID.
                 if status in (401, 403) or (status == 400 and "API_KEY_INVALID" in response.text):
                     raise ErrorIA("sin_clave")

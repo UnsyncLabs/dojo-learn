@@ -1,5 +1,5 @@
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Claude (Opus 5.5)
+// Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 // Mismos casos que tests/test_retos.py: la regla de comparación es igual en JS y Python.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -46,4 +46,12 @@ test("markdown: cursiva sin romper multiplicaciones", async () => {
 test("the lesson author header comment is not rendered", () => {
   const html = aHtml("<!-- Copyright X\nEscrito con Codex\nSPDX-License-Identifier: MIT -->\n\n# Title\n");
   assert.equal(html, "<h1>Title</h1>");
+});
+
+test("C++ and Java runnable fences match their lesson language", () => {
+  for (const language of ["cpp", "java"]) {
+    const markdown = "```" + language + " run\ncode\n```";
+    assert.match(aHtml(markdown, { runnable: language }), /data-run-example/);
+    assert.doesNotMatch(aHtml(markdown, { runnable: "rust" }), /data-run-example/);
+  }
 });

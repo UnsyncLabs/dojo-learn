@@ -45,6 +45,8 @@ interface ProviderCard {
 }
 const base = "/api/ia/conexion";
 const providers = ["claude_cli", "codex_cli", "antigravity_cli"];
+const freeCards = ["gemini", "groq"] as const;
+type FreeCard = typeof freeCards[number];
 
 function steps(container: HTMLElement, entries: [label: string, value: string, done: boolean | undefined][]) {
   // Text and color both convey the state of each step.
@@ -69,28 +71,31 @@ interface ModelPreferences {
 
 interface AISettings {
   por_proveedor: Record<string, ModelPreferences>;
+  respaldo_proveedor_gratis: boolean;
 }
 
 const modelsByTier = "@tiers";
 
 class ModelPicker {
   private select: HTMLSelectElement;
-  private input: HTMLInputElement;
-  private custom: HTMLElement;
-  private fallback: HTMLInputElement;
-  private fallbackLabel: HTMLElement;
+  private input?: HTMLInputElement;
+  private custom?: HTMLElement;
+  private fallback?: HTMLInputElement;
+  private fallbackLabel?: HTMLElement;
   private fallbackPreference: boolean | null = null;
   private savedModel = "";
   private provider = "";
 
-  constructor(private suffix: "" | "-gemini") {
+  constructor(private suffix: "" | "-gemini" | "-groq") {
     this.select = byId(`ia-modelo${suffix}`);
+    this.select.onchange = () => this.render();
+    if (suffix === "-groq") return;
     this.input = byId(`ia-modelo-id${suffix}`);
     this.custom = byId(`ia-modelo-otro${suffix}`);
     this.fallback = byId(`ia-respaldo${suffix}`);
     this.fallbackLabel = byId(`ia-respaldo-opcion${suffix}`);
-    this.select.onchange = this.input.oninput = () => this.render();
-    this.fallback.onchange = () => { this.fallbackPreference = this.fallback.checked; };
+    this.input.oninput = () => this.render();
+    this.fallback.onchange = () => { this.fallbackPreference = this.fallback!.checked; };
   }
 
   load(provider: string, preferences: ModelPreferences) {
@@ -102,14 +107,20 @@ class ModelPicker {
       && nivel_modelos.rapido !== nivel_modelos.listo);
     const options = opciones.map((model) => new Option(model, model));
     if (separateTiers) options.unshift(new Option("", modelsByTier));
-    this.select.replaceChildren(...options, new Option("", ""));
-    this.select.value = separateTiers ? modelsByTier : opciones.includes(this.savedModel) ? this.savedModel : "";
-    this.input.value = this.select.value ? "" : this.savedModel;
+    if (this.input) options.push(new Option("", ""));
+    this.select.replaceChildren(...options);
+    this.select.value = separateTiers ? modelsByTier : opciones.includes(this.savedModel) ? this.savedModel
+      : this.input ? "" : opciones[0];
+    if (this.input) {
+      this.input.value = this.select.value ? "" : this.savedModel;
+      this.input.pattern = provider === "openrouter_api" ? "[A-Za-z0-9._\\/\\-]+(?::[A-Za-z0-9_\\-]+)?"
+        : "[A-Za-z0-9._\\/\\-]{1,100}";
+    }
     this.render();
   }
 
   private get model() {
-    return this.select.value === modelsByTier ? this.savedModel : this.select.value || this.input.value;
+    return this.select.value === modelsByTier ? this.savedModel : this.select.value || this.input?.value || "";
   }
 
   render(disabled = this.select.disabled) {
@@ -120,18 +131,23 @@ class ModelPicker {
       const label = t(key);
       option.textContent = label === key ? option.value : label;
     }
-    this.custom.hidden = Boolean(this.select.value);
-    this.input.required = !this.custom.hidden;
-    this.input.disabled = disabled || this.custom.hidden;
-    this.fallbackLabel.hidden = this.provider !== "gemini_api";
-    this.fallback.disabled = disabled || this.fallbackLabel.hidden || this.model === "gemini-3.8-flash";
-    this.fallback.checked = this.model !== "gemini-3.8-flash"
-      && (this.fallbackPreference ?? this.model === "gemini-4-hydrogen");
-    if (!this.suffix) byId("ia-modelo-requerido").hidden = this.provider !== "openai_api";
+    if (this.custom && this.input && this.fallback && this.fallbackLabel) {
+      this.custom.hidden = Boolean(this.select.value);
+      this.input.required = !this.custom.hidden;
+      this.input.disabled = disabled || this.custom.hidden;
+      this.fallbackLabel.hidden = this.provider !== "gemini_api";
+      this.fallback.disabled = disabled || this.fallbackLabel.hidden || this.model === "gemini-3.8-flash";
+      this.fallback.checked = this.model !== "gemini-3.8-flash"
+        && (this.fallbackPreference ?? this.model === "gemini-4-hydrogen");
+    }
+    if (!this.suffix) {
+      byId("ia-modelo-requerido").hidden = this.provider !== "openai_api";
+      byId("ia-cupo-openrouter").hidden = this.provider !== "openrouter_api";
+    }
   }
 
   settings() {
-    if (!this.input.reportValidity()) return null;
+    if (this.input && !this.input.reportValidity()) return null;
     return {
       ...(this.select.value !== modelsByTier && { modelo: this.model }),
       ...(this.provider === "gemini_api" && this.fallbackPreference !== null
@@ -144,16 +160,15 @@ export class AIWizard {
   private dialog = byId("dialogo-ia");
   private provider = byId("ia-proveedor");
   private key = byId("ia-clave");
-  private geminiKey = byId("ia-clave-gemini");
+  private freeFallback = byId("ia-respaldo-gratis");
   private apiModel = new ModelPicker("");
-  private geminiModel = new ModelPicker("-gemini");
+  private freeModels = { gemini: new ModelPicker("-gemini"), groq: new ModelPicker("-groq") };
   private modelPreferences: AISettings["por_proveedor"] | null = null;
   private message = byId("ia-estado");
-  private geminiMessage = byId("ia-estado-gemini");
   private cards: Record<string, ProviderCard> = {};
   private details: Partial<Record<string, ConnectionDetails>> = {};
   private notice: { key?: string; error?: string } | null = null;
-  private geminiAction = false;
+  private actionCard?: FreeCard;
   private accepted = new Set<string>();
   private job: ConnectionJob | null = null;
   private tested: string | null = null;
@@ -186,13 +201,14 @@ export class AIWizard {
     byId("ia-cerrar").onclick = () => this.dialog.close();
     byId("ia-detectar").onclick = () => {
       this.notice = null;
-      this.geminiAction = false;
+      this.actionCard = undefined;
+      this.modelPreferences = null;
       this.load(true);
     };
     this.dialog.onclose = () => {
       clearTimeout(this.timer);
       this.key.value = "";
-      this.geminiKey.value = "";
+      for (const card of freeCards) byId(`ia-clave-${card}`).value = "";
     };
     this.provider.onchange = () => {
       this.key.value = "";
@@ -203,9 +219,22 @@ export class AIWizard {
       event.preventDefault();
       this.use(this.provider.value, false);
     };
-    byId("form-ia-gemini").onsubmit = (event) => {
-      event.preventDefault();
-      this.use("gemini_api", true, this.geminiKey);
+    for (const card of freeCards) {
+      byId(`form-ia-${card}`).onsubmit = (event) => {
+        event.preventDefault();
+        this.use(`${card}_api`, true, card);
+      };
+    }
+    this.freeFallback.onchange = () => {
+      const enabled = this.freeFallback.checked;
+      this.act(async () => {
+        try {
+          await this.api("/api/perfil", { metodo: "POST", cuerpo: { respaldo_proveedor_gratis: enabled } });
+        } catch (error) {
+          this.freeFallback.checked = !enabled;
+          throw error;
+        }
+      });
     };
     byId("ia-probar").onclick = () => this.use(this.provider.value, true);
     byId("ia-apagar").onclick = () => this.use(null, false);
@@ -214,10 +243,10 @@ export class AIWizard {
   open() {
     if (this.dialog.open) return;
     const active = this.current().proveedor;
-    if (active?.endsWith("_api")) this.provider.value = active;
+    if (active && [...this.provider.options].some(option => option.value === active)) this.provider.value = active;
     this.notice = null;
     this.modelPreferences = null;
-    if (!this.pending) this.geminiAction = false;
+    if (!this.pending) this.actionCard = undefined;
     this.dialog.showModal();
     this.load(true);
   }
@@ -240,8 +269,12 @@ export class AIWizard {
       if (!this.modelPreferences) {
         const settings = await this.api<AISettings>("/api/ia");
         this.modelPreferences = settings.por_proveedor;
+        this.freeFallback.checked = settings.respaldo_proveedor_gratis;
         this.loadApiModel();
-        this.geminiModel.load("gemini_api", this.modelPreferences.gemini_api);
+        for (const card of freeCards) {
+          const provider = `${card}_api`;
+          this.freeModels[card].load(provider, this.modelPreferences[provider]);
+        }
       }
       const completed = this.job?.state === "running" && job?.state !== "running";
       this.job = job;
@@ -317,13 +350,20 @@ export class AIWizard {
       card.help.hidden = !help;
     }
 
-    // The free Gemini card has no step list, so it shows its own connected state.
-    const geminiActive = current.proveedor === "gemini_api" && Boolean(current.disponible);
-    const geminiStatus = byId("ia-gemini-activo");
-    geminiStatus.hidden = !geminiActive;
-    geminiStatus.textContent = geminiActive ? t("aiGeminiConnected") : "";
-    this.geminiKey.required = !geminiActive;
-    this.geminiKey.placeholder = geminiActive ? t("aiGeminiKeySaved") : "";
+    const modelDisabled = busy || !this.modelPreferences;
+    for (const card of freeCards) {
+      const provider = `${card}_api`;
+      const active = current.proveedor === provider && Boolean(current.disponible);
+      const status = byId(`ia-${card}-activo`);
+      const key = byId(`ia-clave-${card}`);
+      status.hidden = !active;
+      status.textContent = active ? t("aiFreeConnected", { provider: card === "gemini" ? "Gemini" : "Groq" }) : "";
+      key.required = !active;
+      key.placeholder = active ? t("aiGeminiKeySaved") : "";
+      key.disabled = busy;
+      byId(`ia-guardar-${card}`).disabled = modelDisabled;
+      this.freeModels[card].render(modelDisabled);
+    }
 
     const apiActive = current.proveedor === this.provider.value;
     const apiTested = this.tested === this.provider.value;
@@ -333,29 +373,29 @@ export class AIWizard {
       ["aiStepTested", apiTested ? "aiYes" : "aiNo", apiTested],
     ]);
     for (const id of [
-      "ia-proveedor", "ia-clave", "ia-guardar", "ia-probar", "ia-apagar", "ia-clave-gemini", "ia-guardar-gemini",
+      "ia-proveedor", "ia-clave", "ia-guardar", "ia-probar", "ia-apagar",
     ] as const) {
       byId(id).disabled = busy;
     }
-    const modelDisabled = busy || !this.modelPreferences;
+    this.freeFallback.disabled = modelDisabled;
     this.apiModel.render(modelDisabled);
-    this.geminiModel.render(modelDisabled);
     byId("ia-guardar").disabled ||= modelDisabled;
-    byId("ia-guardar-gemini").disabled ||= modelDisabled;
     byId("ia-probar").disabled ||= modelDisabled;
     byId("ia-apagar").disabled ||= !current.proveedor;
     const message = this.notice?.error || t(this.notice?.key || current.motivo || "ai_ready");
-    const localNotice = this.geminiAction && this.notice;
-    const footerText = localNotice ? "" : message;
-    const geminiText = localNotice ? message : "";
+    const footerText = this.actionCard && this.notice ? "" : message;
     if (this.message.textContent !== footerText) this.message.textContent = footerText;
-    if (this.geminiMessage.textContent !== geminiText) this.geminiMessage.textContent = geminiText;
+    for (const card of freeCards) {
+      const status = byId(`ia-estado-${card}`);
+      const text = this.actionCard === card && this.notice ? message : "";
+      if (status.textContent !== text) status.textContent = text;
+    }
   }
 
-  async act(operation: () => Promise<unknown>, key?: string, geminiAction = false) {
+  async act(operation: () => Promise<unknown>, key?: string, card?: FreeCard) {
     if (this.pending) return;
     this.pending = true;
-    this.geminiAction = geminiAction;
+    this.actionCard = card;
     this.notice = key ? { key } : null;
     this.render();
     try {
@@ -397,11 +437,11 @@ export class AIWizard {
     return true;
   }
 
-  async use(provider: string | null, probe: boolean, input = this.key) {
+  async use(provider: string | null, probe: boolean, card?: FreeCard) {
     const subscription = provider !== null && providers.includes(provider);
     if (subscription && !this.agree(provider)) return;
     const isApi = provider !== null && !subscription;
-    const geminiCard = input === this.geminiKey;
+    const input = card ? byId(`ia-clave-${card}`) : this.key;
     // A quick click can arrive before the model list loads; wait for it instead of
     // ignoring the click.
     if (isApi && !this.modelPreferences) {
@@ -410,9 +450,9 @@ export class AIWizard {
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
     }
-    const model = isApi ? (geminiCard ? this.geminiModel : this.apiModel).settings() : null;
+    const model = isApi ? (card ? this.freeModels[card] : this.apiModel).settings() : null;
     if (isApi && (!this.modelPreferences || !model)) {
-      this.geminiAction = geminiCard;
+      this.actionCard = card;
       this.notice = { key: "aiModelsUnavailable" };
       this.render();
       return;
@@ -428,7 +468,9 @@ export class AIWizard {
         if (isApi && this.modelPreferences) {
           this.modelPreferences[provider] = saved;
           if (provider === this.provider.value) this.loadApiModel();
-          if (provider === "gemini_api") this.geminiModel.load(provider, saved);
+          for (const freeCard of freeCards) {
+            if (provider === `${freeCard}_api`) this.freeModels[freeCard].load(provider, saved);
+          }
         }
       }
       await this.refresh();
@@ -451,6 +493,6 @@ export class AIWizard {
       } else {
         this.notice = null;
       }
-    }, probe ? "aiTesting" : "aiSaving", input === this.geminiKey);
+    }, probe ? "aiTesting" : "aiSaving", card);
   }
 }

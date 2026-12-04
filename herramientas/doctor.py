@@ -11,12 +11,12 @@ from pathlib import Path
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from servidor import ejecutor, ia, i18n, runner_rust, rust_client, seccomp
+from servidor import compiled_client, ejecutor, ia, i18n, runner_rust, rust_client, seccomp
 from servidor.paths import WEB
 
 VENDOR_FILES = (
     "codemirror/codemirror.js", "codemirror/codemirror.css", "codemirror/python.js",
-    "codemirror/rust.js", "codemirror/simple.js", "codemirror/matchbrackets.js", "codemirror/show-hint.js",
+    "codemirror/rust.js", "codemirror/clike.js", "codemirror/simple.js", "codemirror/matchbrackets.js", "codemirror/show-hint.js",
     "codemirror/show-hint.css", "codemirror/material-darker.css",
     "pyodide/pyodide.mjs", "pyodide/pyodide.asm.mjs", "pyodide/pyodide.asm.wasm",
     "pyodide/pyodide-lock.json", "pyodide/python_stdlib.zip",
@@ -28,7 +28,7 @@ def install(arch, debian, fedora):
             "fedora": f"sudo dnf install {fedora}"}
 
 
-def report(language=None):
+def report(language=None, *, inspect_toolchains=False):
     checks = {}
 
     def add(name, state, detail, setup, required=False, **extra):
@@ -69,9 +69,28 @@ def report(language=None):
         codigo=rust.get("codigo"),
         version=rust.get("version"), seccomp=rust.get("seccomp"))
 
+    packages = {
+        "cpp": ("gcc", "g++", "gcc-c++"),
+        "java": ("jdk-openjdk", "openjdk-17-jdk", "java-17-openjdk-devel"),
+    }
+    for runner, tools in packages.items():
+        status = compiled_client.status(runner)
+        if inspect_toolchains and linux and status["codigo"] == "compiled_no_sandbox":
+            try:
+                status = {**status, **compiled_client.toolchain_info(runner)}
+            except OSError:
+                pass
+        detail = i18n.message(status["codigo"], language)
+        if status.get("detail"):
+            detail += "\n" + status["detail"]
+        add(runner, "ok" if status["ok"] else "aviso" if status.get("busy") else "falta",
+            detail, install(*tools) if linux else {}, codigo=status["codigo"],
+            version=status.get("version"), toolchain=status.get("toolchain"),
+            seccomp=status.get("seccomp"), cgroup=status.get("cgroup"))
+
     lib = linux and seccomp.libseccomp()
     add("libseccomp", "ok" if lib else "aviso",
-        "Filtro adicional disponible para Rust." if lib else "Falta el filtro adicional de Rust.",
+        "Filtro adicional disponible para Rust, C++ y Java." if lib else "Falta el filtro adicional para Rust, C++ y Java.",
         install("libseccomp", "libseccomp2", "libseccomp") if linux else {})
 
     for name, packages in (("qpdf", ("qpdf",) * 3),
@@ -85,7 +104,7 @@ def report(language=None):
         cgroup = bool(runner_rust.scope_prefix())
     add("systemd-run", "ok" if cgroup else "aviso",
         "Scope de usuario con MemoryMax y TasksMax disponible." if cgroup else
-        "Scope de usuario indisponible. Rust usa RLIMIT_NPROC=32 por UID y RLIMIT_AS por proceso.",
+        "Scope de usuario indisponible. Los runners compilados usan RLIMIT_NPROC=32 por UID y RLIMIT_AS por proceso.",
         install("systemd", "systemd", "systemd") if linux else {})
     if language == "en":
         available = {
@@ -93,11 +112,11 @@ def report(language=None):
             "bwrap": ("Bubblewrap is installed.", "Bubblewrap is missing."),
             "sandbox": ("Bubblewrap created an isolated environment.", "Bubblewrap could not create an isolated environment."),
             "rust": ("Rust compiled and ran in isolation.", "The Rust runner is busy." if rust.get("busy") else "The Rust runner is unavailable."),
-            "libseccomp": ("The additional Rust filter is available.", "The additional Rust filter is unavailable."),
+            "libseccomp": ("The additional filter for Rust, C++ and Java is available.", "The additional filter for Rust, C++ and Java is unavailable."),
             "qpdf": ("qpdf is installed.", "qpdf is required to import PDFs."),
             "pdftotext": ("pdftotext is installed.", "pdftotext is required to import PDFs."),
             "systemd-run": ("A systemd user scope with MemoryMax and TasksMax is available.",
-                            "Rust uses RLIMIT_NPROC=32 per UID and RLIMIT_AS per process."),
+                            "Compiled runners use RLIMIT_NPROC=32 per UID and RLIMIT_AS per process."),
         }
         for name, (ok, missing) in available.items():
             checks[name]["detalle"] = ok if checks[name]["estado"] == "ok" else missing
@@ -120,11 +139,13 @@ def report(language=None):
 def main():
     parser = argparse.ArgumentParser(description="Check the local Dojo installation.")
     parser.add_argument("--lang", choices=i18n.LANGUAGES, default="es")
-    result = report(parser.parse_args().lang)
+    result = report(parser.parse_args().lang, inspect_toolchains=True)
     for name, check in result["comprobaciones"].items():
         print(f"{check['estado']:5} {name}: {check['detalle']}")
         if check.get("version"):
             print(f"      {check['version']}")
+        if check.get("toolchain"):
+            print(f"      {check['toolchain']}")
         if check["estado"] != "ok":
             for distro, command in check["instalar"].items():
                 print(f"      {distro}: {command}")

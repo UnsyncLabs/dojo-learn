@@ -11,11 +11,46 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee un código de 0 a 8 dígitos decimales en una línea. Puede venir vacía.
-    2. Imprime sus dos últimos caracteres, o todos si tiene menos de dos. Conserva los ceros y, si el código está vacío, imprime una línea vacía.
+    **Objetivo:** Escribe un programa que extraiga el final de un código.
+
+    **Entrada:** Lee un código de 0 a 8 dígitos decimales en una línea. Puede venir vacía.
+
+    **Salida:** Imprime sus dos últimos caracteres, o todos si tiene menos de dos. Conserva los ceros y, si el código está vacío, imprime una línea vacía.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    9714
+    ```
+
+    Salida:
+    ```
+    14
+    ```
   en: |
-    1. Read one code of 0 to 8 decimal digits on a single line. The line may be empty.
-    2. Print its last two characters, or the entire code if it has fewer than two. Keep any zeros and print an empty line for an empty code.
+    **Goal:** Write a program that extracts the end of a code.
+
+    **Input:** Read one code of 0 to 8 decimal digits on a single line. The line may be empty.
+
+    **Output:** Print its last two characters, or the entire code if it has fewer than two. Keep any zeros and print an empty line for an empty code.
+
+    **Example:**
+
+    Input:
+    ```
+    9714
+    ```
+
+    Output:
+    ```
+    14
+    ```
+codigo_inicial: |
+  # 1. Read the code as text
+  # 2. Take up to two characters from the end
+  # 3. Print the result
+  # Write your code below
 pistas:
   es:
   - El código es texto aunque tenga solo dígitos.

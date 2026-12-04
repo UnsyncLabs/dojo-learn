@@ -11,11 +11,39 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    No leas entrada. Si la mesa contiene líneas, déjalas sin leer.
-    Imprime `OPEN!` en una sola línea.
+    **Objetivo:** Escribe un programa que muestre el estado de una puerta.
+
+    **Entrada:** No hay entrada. Ignora cualquier línea que llegue.
+
+    **Salida:** Imprime `OPEN!` en una sola línea.
+
+    **Ejemplo:**
+
+    Entrada: (sin líneas)
+
+    Salida:
+    ```
+    OPEN!
+    ```
   en: |
-    Read no input. If the practice desk contains any lines, leave them unread.
-    Print `OPEN!` on a single line.
+    **Goal:** Write a program that displays a door status.
+
+    **Input:** There is no input. Ignore any lines you receive.
+
+    **Output:** Print `OPEN!` on a single line.
+
+    **Example:**
+
+    Input: (no lines)
+
+    Output:
+    ```
+    OPEN!
+    ```
+codigo_inicial: |
+  # 1. Write one line of text
+  # 2. Check the uppercase letters and punctuation
+  # Write your code below
 pistas:
   es:
   - El aviso es una cadena.

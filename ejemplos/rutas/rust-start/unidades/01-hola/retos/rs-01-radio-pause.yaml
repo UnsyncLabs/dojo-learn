@@ -11,11 +11,46 @@ tema:
 dificultad: medio
 enunciado:
   es: |
-    Si la mesa contiene líneas de entrada, déjalas sin leer.
-    Sin leer entrada, imprime `A` en la primera línea, deja vacía la segunda e imprime `B` en la tercera. No pongas espacios en la línea vacía.
+    **Objetivo:** Escribe un programa que muestre dos señales de radio con una pausa.
+
+    **Entrada:** No hay entrada. Ignora cualquier línea que llegue.
+
+    **Salida:** Imprime `A` en la primera línea, deja vacía la segunda e imprime `B` en la tercera. No pongas espacios en la línea vacía.
+
+    **Ejemplo:**
+
+    Entrada: (sin líneas)
+
+    Salida:
+    ```
+    A
+
+    B
+    ```
   en: |
-    If the workbench contains input lines, leave them unread.
-    With no input, print `A` on line one, leave line two empty, and print `B` on line three. Put no spaces on the empty line.
+    **Goal:** Write a program that displays two radio signals with a pause.
+
+    **Input:** There is no input. Ignore any lines you receive.
+
+    **Output:** Print `A` on line one, leave line two empty, and print `B` on line three. Put no spaces on the empty line.
+
+    **Example:**
+
+    Input: (no lines)
+
+    Output:
+    ```
+    A
+
+    B
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Print the first signal
+      // 2. Print a blank line
+      // 3. Print the second signal
+      // Write your code below
+  }
 pistas:
   es:
   - Una línea puede estar vacía y aun así ocupar un lugar.

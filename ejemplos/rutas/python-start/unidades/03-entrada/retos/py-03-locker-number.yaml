@@ -11,11 +11,47 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee el código de fila (`A` o `B`) y el número entero no negativo de un casillero, uno por línea. El número puede tener ceros iniciales.
-    2. Imprime el código y el número unidos por `/`, sin espacios ni ceros iniciales en el número.
+    **Objetivo:** Escribe un programa que forme una etiqueta de casillero.
+
+    **Entrada:** Lee el código de fila (`A` o `B`) y el número entero no negativo de un casillero, uno por línea. El número puede tener ceros iniciales.
+
+    **Salida:** Imprime el código y el número unidos por `/`, sin espacios ni ceros iniciales en el número.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    A
+    007
+    ```
+
+    Salida:
+    ```
+    A/7
+    ```
   en: |
-    1. Read the row code (`A` or `B`) and a nonnegative integer locker number, one per line. The number may have leading zeros.
-    2. Print the code and the number joined by `/`, with no spaces or leading zeros in the number.
+    **Goal:** Write a program that builds a locker tag.
+
+    **Input:** Read the row code (`A` or `B`) and a nonnegative integer locker number, one per line. The number may have leading zeros.
+
+    **Output:** Print the code and the number joined by `/`, with no spaces or leading zeros in the number.
+
+    **Example:**
+
+    Input:
+    ```
+    A
+    007
+    ```
+
+    Output:
+    ```
+    A/7
+    ```
+codigo_inicial: |
+  # 1. Read the row and convert the locker number to an integer
+  # 2. Join them with a slash and print
+  # Write your code below
 pistas:
   es:
   - La fila es un dato textual.

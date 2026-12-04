@@ -3,9 +3,13 @@ Escrito con Codex (gpt-6.2-sol) -->
 
 # HashMap y conteo
 
+**Mapa**. Colección que asocia cada clave con su valor. Puedes asociar el puesto 3 con 12 unidades.
+
 Si llegan datos de varios puestos de un mercado en cualquier orden, puedes guardar un total por puesto. Un HashMap relaciona cada clave con su valor y permite actualizar un total sin buscar a mano entre todas las parejas.
 
 ## Busca por clave
+
+**Importar**. Traer un nombre para usarlo en el código. `use std::collections::HashMap;` trae el nombre `HashMap`.
 
 Importa `std::collections::HashMap`. En un mapa, cada clave es única y da acceso a un valor. Todas las claves tienen el mismo tipo y todos los valores tienen otro tipo común, que también puede coincidir con el de las claves. `insert` agrega una pareja o reemplaza el valor si la clave ya existe. `get` presta el valor mediante un `Option`. `len()` cuenta claves distintas, aunque una de ellas se haya actualizado muchas veces.
 
@@ -24,7 +28,17 @@ fn main() {
 
 Predice antes de ejecutar: ¿cuántas claves hay? ¿Qué valor conserva la clave 7?
 
+Comprueba la salida del ejemplo.
+
+```text
+5
+0
+1
+```
+
 ## Acumula con entry
+
+**Entrada del mapa**. Lugar asociado a una clave, que puede estar ocupado o vacío. `entry(3)` permite comprobarlo y actualizar el valor.
 
 Para contar, localiza la entrada con `entry(key)`. Al encadenar `or_insert(0)`, obtienes una referencia mutable al valor existente o al cero recién insertado. El asterisco de `*total` accede al entero detrás de esa referencia para actualizarlo en el mapa. Puedes usar la misma operación dentro de un bucle sin distinguir a mano entre la primera visita y las siguientes. Cambia el cero sólo si el valor inicial que exige tu problema es otro.
 
@@ -42,6 +56,12 @@ fn main() {
 ```
 
 Predice antes de ejecutar: ¿cuándo se inserta el cero para la clave 3? ¿Qué valor termina en el mapa?
+
+Comprueba la salida del ejemplo.
+
+```text
+3
+```
 
 ## Recorre las parejas y ordena
 
@@ -65,7 +85,20 @@ fn main() {
 
 Predice antes de ejecutar: ¿va primero 2 o 10? ¿Qué orden tendrías si trataras las claves como texto?
 
+Comprueba la salida del ejemplo.
+
+```text
+2 1
+10 2
+```
+
 ## Errores típicos
+
+Si el mapa contiene solo la clave `1`, acceder con `counts[&2]` detiene el programa. Usa `counts.get(&2)` y decide qué hacer con `None`. El mensaje se ve así.
+
+```text
+no entry found for key
+```
 
 - Llamar a `insert(key, 1)` en cada vuelta reemplaza el contador anterior. Busca la misma entrada y aumenta su valor.
 - Ordenar los números convertidos a texto pone `10` antes que `2`. Ordena las claves con el tipo que pide el formato.
@@ -75,3 +108,9 @@ Predice antes de ejecutar: ¿va primero 2 o 10? ¿Qué orden tendrías si tratar
 
 - Cuenta las apariciones de tres códigos de una plantilla y comprueba qué pasa con un código ausente.
 - Acumula ajustes positivos y negativos por número de caja y ordena las filas por caja.
+
+## Palabras nuevas
+
+- **Mapa**. Colección que asocia cada clave con su valor.
+- **Importar**. Traer un nombre para usarlo en el código.
+- **Entrada del mapa**. Lugar asociado a una clave, que puede estar ocupado o vacío.

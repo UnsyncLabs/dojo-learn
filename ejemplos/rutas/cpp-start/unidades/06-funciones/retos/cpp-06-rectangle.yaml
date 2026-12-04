@@ -1,0 +1,158 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-06-rectangle
+titulo:
+  es: Rectángulo de almohadillas
+  en: Rectangle of hashes
+tema:
+  es: función void con parámetro
+  en: void function with a parameter
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que dibuje un rectángulo de `#` usando una función `printRow` que imprime una fila.
+
+    **Entrada:** La primera línea es el ancho y la segunda el alto, dos enteros de 0 a 20.
+
+    **Salida:** `alto` líneas, cada una con `ancho` caracteres `#` seguidos, sin espacios. Si el alto es 0, no imprimas nada. Si el ancho es 0, imprime `alto` líneas vacías.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    4
+    2
+    ```
+
+    Salida:
+    ```
+    ####
+    ####
+    ```
+  en: |
+    **Goal:** Write a program that draws a rectangle of `#` using a function `printRow` that prints one row.
+
+    **Input:** The first line is the width and the second is the height, two whole numbers from 0 to 20.
+
+    **Output:** `height` lines, each with `width` `#` characters in a row, with no spaces. If the height is 0, print nothing. If the width is 0, print `height` empty lines.
+
+    **Example:**
+
+    Input:
+    ```
+    4
+    2
+    ```
+
+    Output:
+    ```
+    ####
+    ####
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  void printRow(int width) {
+      // 1. Print width # characters, then end the line
+  }
+
+  int main() {
+      int width;
+      int height;
+      std::cin >> width >> height;
+      // 2. Call printRow(width) once per row (height times)
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - '`printRow` necesita un bucle que repita `std::cout << "#"` tantas veces como diga `width`.'
+  - El salto de línea va después del bucle de `printRow`, no dentro.
+  - En `main`, otro bucle llama a `printRow(width)` una vez por fila. Prueba un caso con ancho y alto distintos.
+  en:
+  - '`printRow` needs a loop that repeats `std::cout << "#"` as many times as `width` says.'
+  - The newline goes after the loop in `printRow`, not inside it.
+  - In `main`, another loop calls `printRow(width)` once per row. Test a case with different width and height.
+casos:
+- entrada:
+  - '4'
+  - '2'
+  salida_esperada: |
+    ####
+    ####
+- entrada:
+  - '3'
+  - '0'
+  salida_esperada: ''
+- entrada:
+  - '1'
+  - '3'
+  salida_esperada: |
+    #
+    #
+    #
+- entrada:
+  - '5'
+  - '1'
+  salida_esperada: |
+    #####
+solucion: |
+  #include <iostream>
+
+  void printRow(int width) {
+      for (int i = 0; i < width; i++) {
+          std::cout << "#";
+      }
+      std::cout << '\n';
+  }
+
+  int main() {
+      int width;
+      int height;
+      std::cin >> width >> height;
+      for (int r = 0; r < height; r++) {
+          printRow(width);
+      }
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  void printRow(int width) {
+      for (int i = 0; i <= width; i++) {
+          std::cout << "#";
+      }
+      std::cout << '\n';
+  }
+
+  int main() {
+      int width;
+      int height;
+      std::cin >> width >> height;
+      for (int r = 0; r < height; r++) {
+          printRow(width);
+      }
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  void printRow(int width) {
+      for (int i = 0; i < width; i++) {
+          std::cout << "#";
+      }
+      std::cout << '\n';
+  }
+
+  int main() {
+      int width;
+      int height;
+      std::cin >> width >> height;
+      for (int r = 0; r < width; r++) {
+          printRow(height);
+      }
+      return 0;
+  }

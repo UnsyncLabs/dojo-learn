@@ -11,13 +11,52 @@ tema:
 dificultad: dificil
 enunciado:
   es: |
-    1. Lee N (de 0 a 8) y luego N tiempos enteros de vuelta entre 0 y 99, un entero por línea. Guárdalos en un vector.
-    2. Lee los índices de inicio y fin, uno por línea, con 0 ≤ inicio ≤ fin ≤ N. Pasa a una función el slice que incluye el inicio y excluye el fin.
-    3. Imprime la cantidad de tiempos estrictamente positivos del tramo y su suma, separados por un espacio, en una línea.
+    **Objetivo:** Escribe un programa que resuma los tiempos positivos de un tramo de vueltas.
+
+    **Entrada:** Lee N (de 0 a 8) y luego N tiempos enteros de vuelta entre 0 y 99, un entero por línea. Guárdalos en un vector. Lee los índices de inicio y fin, uno por línea, con 0 ≤ inicio ≤ fin ≤ N. Pasa a una función el slice que incluye el inicio y excluye el fin.
+
+    **Salida:** Imprime la cantidad de tiempos estrictamente positivos del tramo y su suma, separados por un espacio, en una línea. Si no hay tiempos positivos en el tramo, imprime `0 0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    0
+    0
+    ```
+
+    Salida:
+    ```
+    0 0
+    ```
   en: |
-    1. Read N (0 to 8) and then N integer lap times from 0 to 99, one integer per line. Store them in a vector.
-    2. Read a start and end index, one per line, with 0 ≤ start ≤ end ≤ N. Pass the slice that includes start and excludes end to a function.
-    3. Print the number of strictly positive times in the window and their sum, separated by one space on one line.
+    **Goal:** Write a program that summarizes positive times in a lap window.
+
+    **Input:** Read N (0 to 8) and then N integer lap times from 0 to 99, one integer per line. Store them in a vector. Read a start and end index, one per line, with 0 ≤ start ≤ end ≤ N. Pass the slice that includes start and excludes end to a function.
+
+    **Output:** Print the number of strictly positive times in the window and their sum, separated by one space on one line. If the window contains no positive times, print `0 0`.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    0
+    0
+    ```
+
+    Output:
+    ```
+    0 0
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the times into a vector and read the bounds
+      // 2. Pass the selected slice to a function
+      // 3. Print the positive count and sum
+      // Write your code below
+  }
 pistas:
   es:
   - Una función puede recibir una vista prestada del vector.

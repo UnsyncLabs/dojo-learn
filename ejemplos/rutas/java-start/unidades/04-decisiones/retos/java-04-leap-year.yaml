@@ -1,0 +1,142 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-04-leap-year
+titulo:
+  es: Año bisiesto
+  en: Leap year
+tema:
+  es: '&& y ||'
+  en: '&& and ||'
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que diga si un año es bisiesto.
+
+    **Entrada:** La primera línea es un número entero mayor que 0: el año.
+
+    **Salida:** Una sola línea: `leap` si el año es bisiesto y `common` si no lo es.
+
+    Un año es bisiesto si es divisible entre 4, **excepto** si también es divisible entre 100; pero los divisibles entre 400 **sí** son bisiestos. Por ejemplo: 2024 es `leap`, 2023 es `common`, 1900 es `common` (divisible entre 100) y 2000 es `leap` (divisible entre 400).
+
+    **Ejemplo:**
+
+    Entrada:
+
+    ```
+    2024
+    ```
+
+    El programa imprime:
+
+    ```
+    leap
+    ```
+  en: |
+    **Goal:** Write a program that says whether a year is a leap year.
+
+    **Input:** The first line is a whole number greater than 0: the year.
+
+    **Output:** A single line: `leap` if the year is a leap year and `common` if it is not.
+
+    A year is a leap year if it is divisible by 4, **except** when it is also divisible by 100; but years divisible by 400 **are** leap years. For example: 2024 is `leap`, 2023 is `common`, 1900 is `common` (divisible by 100) and 2000 is `leap` (divisible by 400).
+
+    **Example:**
+
+    Input:
+
+    ```
+    2024
+    ```
+
+    The program prints:
+
+    ```
+    leap
+    ```
+codigo_inicial: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          // 1. Read the year
+          // 2. Decide if it is a leap year (rules for 4, 100 and 400)
+          // 3. Print leap or common
+          // Write your code below
+      }
+  }
+pistas:
+  es:
+  - '"Divisible entre 4" se escribe `year % 4 == 0`.'
+  - 'Hay dos maneras de ser bisiesto: divisible entre 400, o divisible entre 4 y no entre 100.'
+  - Une esas dos maneras con `||` y la segunda por dentro con `&&`.
+  en:
+  - '"Divisible by 4" is written `year % 4 == 0`.'
+  - 'There are two ways to be a leap year: divisible by 400, or divisible by 4 and not by 100.'
+  - Join those two ways with `||`, and the inside of the second one with `&&`.
+casos:
+- entrada:
+  - '2024'
+  salida_esperada: |
+    leap
+- entrada:
+  - '2023'
+  salida_esperada: |
+    common
+- entrada:
+  - '1900'
+  salida_esperada: |
+    common
+- entrada:
+  - '2000'
+  salida_esperada: |
+    leap
+- entrada:
+  - '4'
+  salida_esperada: |
+    leap
+solucion: |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int year = in.nextInt();
+          boolean leap = year % 400 == 0 || (year % 4 == 0 && year % 100 != 0);
+          if (leap) {
+              System.out.println("leap");
+          } else {
+              System.out.println("common");
+          }
+      }
+  }
+trampas:
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int year = in.nextInt();
+          if (year % 4 == 0) {
+              System.out.println("leap");
+          } else {
+              System.out.println("common");
+          }
+      }
+  }
+- |
+  import java.util.Scanner;
+
+  public class Main {
+      public static void main(String[] args) {
+          Scanner in = new Scanner(System.in);
+          int year = in.nextInt();
+          if (year % 4 == 0 && year % 100 != 0) {
+              System.out.println("leap");
+          } else {
+              System.out.println("common");
+          }
+      }
+  }

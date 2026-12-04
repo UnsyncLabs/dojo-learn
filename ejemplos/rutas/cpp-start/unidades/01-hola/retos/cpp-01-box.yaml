@@ -1,0 +1,112 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-01-box
+titulo:
+  es: Una caja de texto
+  en: A text box
+tema:
+  es: espacios en la salida
+  en: spaces in the output
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que dibuje una caja con símbolos.
+
+    **Entrada:** No hay entrada. Si llega alguna línea, ignórala.
+
+    **Salida:** Tres líneas, exactamente así: `+----+` (un más, cuatro guiones, un más), luego `|    |` (una barra, cuatro espacios, una barra) y otra vez `+----+`.
+
+    **Ejemplo:**
+
+    Entrada: (vacía)
+
+    Salida:
+    ```
+    +----+
+    |    |
+    +----+
+    ```
+  en: |
+    **Goal:** Write a program that draws a box with symbols.
+
+    **Input:** There is no input. If any line arrives, ignore it.
+
+    **Output:** Three lines, exactly like this: `+----+` (a plus, four hyphens, a plus), then `|    |` (a bar, four spaces, a bar) and `+----+` again.
+
+    **Example:**
+
+    Input: (empty)
+
+    Output:
+    ```
+    +----+
+    |    |
+    +----+
+    ```
+codigo_inicial: |
+  #include <iostream>
+
+  int main() {
+      // 1. Print the top edge
+      // 2. Print the middle line, with four spaces inside
+      // 3. Print the bottom edge
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - Escribe la caja línea a línea, de arriba abajo.
+  - Los espacios dentro de las comillas se imprimen igual que cualquier otro carácter.
+  - 'Cuenta: cuatro guiones arriba y abajo, cuatro espacios en medio.'
+  en:
+  - Write the box line by line, from top to bottom.
+  - Spaces inside the quotes are printed like any other character.
+  - 'Count them: four hyphens at the top and bottom, four spaces in the middle.'
+casos:
+- entrada: []
+  salida_esperada: |
+    +----+
+    |    |
+    +----+
+- entrada:
+  - '5'
+  salida_esperada: |
+    +----+
+    |    |
+    +----+
+- entrada:
+  - ''
+  - Ana
+  salida_esperada: |
+    +----+
+    |    |
+    +----+
+solucion: |
+  #include <iostream>
+
+  int main() {
+      std::cout << "+----+" << '\n';
+      std::cout << "|    |" << '\n';
+      std::cout << "+----+" << '\n';
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+
+  int main() {
+      std::cout << "+----+" << '\n';
+      std::cout << "||" << '\n';
+      std::cout << "+----+" << '\n';
+      return 0;
+  }
+- |
+  #include <iostream>
+
+  int main() {
+      std::cout << "+----+" << '\n';
+      std::cout << "|    |" << '\n';
+      return 0;
+  }

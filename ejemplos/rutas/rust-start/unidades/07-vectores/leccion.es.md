@@ -3,6 +3,8 @@ Escrito con Codex (gpt-6.2-sol) -->
 
 # Vectores e iteradores
 
+**Vector**. Colección ordenada que puede crecer. `vec![3, 4]` empieza con dos enteros.
+
 Un arreglo tiene una longitud fija. Cuando la cantidad de datos depende de lo que leas, un vector te deja empezar con lo que tienes y añadir datos después.
 
 ## Construye una colección que crece
@@ -20,7 +22,17 @@ fn main() {
 
 Predice antes de ejecutar: ¿qué se añade al vector? ¿Qué elemento quedó primero en el slice?
 
+Comprueba la salida del ejemplo.
+
+```text
+3 9
+```
+
 ## Transforma y acumula
+
+**Iterador**. Valor que entrega elementos uno por uno. `scores.iter()` presta un elemento en cada paso.
+
+**Clausura**. Función corta escrita sin nombre. `|price| price * 2` recibe un precio y lo duplica.
 
 `iter()` recorre referencias a los elementos sin gastar el vector. Si cada dato es `Copy`, como un entero, puedes añadir `copied()` para obtener valores en ese recorrido. Una expresión como `|price| price * 2` es una clausura: los nombres entre barras son sus parámetros. `map` aplica la clausura a cada elemento y produce otro iterador. `sum` pide todos esos resultados y los acumula. Anota el tipo del total para decirle a Rust qué tipo debe devolver.
 
@@ -33,6 +45,12 @@ fn main() {
 ```
 
 Predice antes de ejecutar: ¿cuánto suma el iterador? ¿Cambió el primer precio guardado?
+
+Comprueba la salida del ejemplo.
+
+```text
+20 3
+```
 
 ## Filtra sin perder la posición
 
@@ -49,13 +67,31 @@ fn main() {
 
 Predice antes de ejecutar: ¿sale la posición del 5? ¿Qué índices esperarías si filtrases antes de numerar?
 
+Comprueba la salida del ejemplo.
+
+```text
+1 7
+2 5
+```
+
 ## Errores típicos
 
+`for score in scores` consume el vector. Después, `scores.len()` intenta prestarlo cuando ya se movió. Si necesitas usar el vector después del bucle, recórrelo con `scores.iter()`. El mensaje se ve así.
+
+```text
+error[E0382]: borrow of moved value: `scores`
+```
+
 - Un índice igual a la longitud queda fuera del vector. Si el índice llega de la entrada, verifica el límite antes de usarlo.
-- Si haces `for value in scores`, el bucle toma el vector. Un uso posterior puede dar E0382, `borrow of moved value`. Usa `scores.iter()` para recorrerlo prestado.
 - Con `>` en el filtro pierdes los elementos iguales al mínimo. Prueba el valor exacto del límite.
 
 ## Para practicar
 
 - Añade tres distancias a un vector y suma sólo las impares.
 - Numera un vector de puntuaciones y muestra las posiciones donde el valor es cero.
+
+## Palabras nuevas
+
+- **Vector**. Colección ordenada que puede crecer.
+- **Iterador**. Valor que entrega elementos uno por uno.
+- **Clausura**. Función corta escrita sin nombre.

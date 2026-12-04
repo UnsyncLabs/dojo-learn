@@ -11,11 +11,45 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee cuántos sellos hay, un entero de 0 a 30. Luego lee ese número de códigos de sello, un entero por línea.
-    2. Imprime cuántos códigos distintos hay. Cada código cuenta una sola vez.
+    **Objetivo:** Escribe un programa que cuente cuántos códigos de sello distintos hay.
+
+    **Entrada:** Lee cuántos sellos hay, un entero de 0 a 30. Luego lee ese número de códigos de sello, un entero por línea.
+
+    **Salida:** Imprime cuántos códigos distintos hay. Cada código cuenta una sola vez. Si no hay sellos, imprime `0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    ```
+
+    Salida:
+    ```
+    0
+    ```
   en: |
-    1. Read the stamp count, an integer from 0 to 30. Then read that many stamp codes, one integer per line.
-    2. Print how many distinct codes there are. Each code counts once.
+    **Goal:** Write a program that counts the distinct stamp codes.
+
+    **Input:** Read the stamp count, an integer from 0 to 30. Then read that many stamp codes, one integer per line.
+
+    **Output:** Print how many distinct codes there are. Each code counts once. If there are no stamps, print `0`.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    ```
+
+    Output:
+    ```
+    0
+    ```
+codigo_inicial: |
+  # 1. Read each code into a set
+  # 2. Print the size of the set
+  # Write your code below
 pistas:
   es:
   - Un conjunto guarda cada valor una sola vez.

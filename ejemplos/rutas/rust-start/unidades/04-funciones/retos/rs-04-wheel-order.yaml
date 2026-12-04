@@ -11,9 +11,50 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    Lee el número de bicicletas y el de triciclos, un entero de 0 a 100 por línea en ese orden. Escribe una función que reciba ambas cantidades y devuelva el total de ruedas. Una bicicleta tiene 2 y un triciclo, 3. Imprime una línea con el total.
+    **Objetivo:** Escribe un programa que cuente las ruedas de un pedido de bicicletas y triciclos.
+
+    **Entrada:** Lee el número de bicicletas y el de triciclos, un entero de 0 a 100 por línea en ese orden.
+
+    **Salida:** Escribe una función que reciba ambas cantidades y devuelva el total de ruedas. Una bicicleta tiene 2 y un triciclo, 3. Imprime una línea con el total.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    0
+    ```
+
+    Salida:
+    ```
+    0
+    ```
   en: |
-    Read the number of bicycles and the number of tricycles, one integer from 0 through 100 per line in that order. Write a function taking both counts and returning the wheel total. A bicycle has 2 wheels and a tricycle has 3. Print the total on one line.
+    **Goal:** Write a program that counts the wheels in an order for bicycles and tricycles.
+
+    **Input:** Read the number of bicycles and the number of tricycles, one integer from 0 through 100 per line in that order.
+
+    **Output:** Write a function taking both counts and returning the wheel total. A bicycle has 2 wheels and a tricycle has 3. Print the total on one line.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    0
+    ```
+
+    Output:
+    ```
+    0
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the two counts
+      // 2. Write a function to calculate their wheel total
+      // 3. Print the result
+      // Write your code below
+  }
 pistas:
   es:
   - Declara un parámetro para cada tipo de vehículo.

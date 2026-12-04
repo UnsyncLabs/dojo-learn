@@ -11,13 +11,48 @@ tema:
 dificultad: dificil
 enunciado:
   es: |
-    1. Lee un límite de registros (entero de 0 a 30). Después vienen exactamente tantas líneas con enteros: 0 representa una lectura descartada y cualquier negativo marca el fin del registro.
-    2. Procesa solo las lecturas anteriores al primer negativo. Ignora los ceros. Cuenta y suma las lecturas positivas.
-    3. Imprime el recuento en la primera línea y la suma en la segunda.
+    **Objetivo:** Escribe un programa que resuma un registro de cargas hasta la señal de fin.
+
+    **Entrada:** Lee un límite de registros (entero de 0 a 30). Después vienen exactamente tantas líneas con enteros: 0 representa una lectura descartada y cualquier negativo marca el fin del registro.
+
+    **Salida:** Procesa solo las lecturas anteriores al primer negativo. Ignora los ceros. Cuenta y suma las lecturas positivas. Imprime el recuento en la primera línea y la suma en la segunda. Si no hay lecturas positivas antes de la parada, ambas líneas son `0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    ```
+
+    Salida:
+    ```
+    0
+    0
+    ```
   en: |
-    1. Read a record limit (an integer from 0 to 30). That many lines of integers follow. Zero marks a discarded reading and any negative number marks the end of the log.
-    2. Process only the readings before the first negative number. Skip zeros. Count and sum the positive readings.
-    3. Print the count on the first line and the sum on the second.
+    **Goal:** Write a program that summarizes a battery log up to its stop signal.
+
+    **Input:** Read a record limit (an integer from 0 to 30). That many lines of integers follow. Zero marks a discarded reading and any negative number marks the end of the log.
+
+    **Output:** Process only the readings before the first negative number. Skip zeros. Count and sum the positive readings. Print the count on the first line and the sum on the second. If there are no positive readings before the stop, both lines are `0`.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    ```
+
+    Output:
+    ```
+    0
+    0
+    ```
+codigo_inicial: |
+  # 1. Read the record limit
+  # 2. Stop at a negative reading and skip zero
+  # 3. Print the count and sum
+  # Write your code below
 pistas:
   es:
   - Distingue un registro descartado del final del registro.

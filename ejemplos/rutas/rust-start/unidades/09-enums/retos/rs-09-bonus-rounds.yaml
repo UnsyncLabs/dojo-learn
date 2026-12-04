@@ -11,13 +11,48 @@ tema:
 dificultad: medio
 enunciado:
   es: |
-    1. Lee N, de 0 a 6. Lee después N códigos de ronda, enteros de 0 a 2. Cada entero está en su propia línea.
-    2. Guarda en un vector una variante vacía por cada código 0, una variante de bonificación de 5 puntos por cada 1 y una de 10 por cada 2. Las dos bonificaciones son datos de la misma variante.
-    3. Con if let, suma sólo las bonificaciones e imprime el total en una línea.
+    **Objetivo:** Escribe un programa que sume las bonificaciones de varias rondas.
+
+    **Entrada:** Lee N, de 0 a 6. Lee después N códigos de ronda, enteros de 0 a 2. Cada entero está en su propia línea.
+
+    **Salida:** Guarda en un vector una variante vacía por cada código 0, una variante de bonificación de 5 puntos por cada 1 y una de 10 por cada 2. Las dos bonificaciones son datos de la misma variante. Con if let, suma sólo las bonificaciones e imprime el total en una línea. Si ninguna ronda da puntos, imprime `0`.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    ```
+
+    Salida:
+    ```
+    0
+    ```
   en: |
-    1. Read N, from 0 to 6. Then read N integer round codes from 0 to 2. Each integer is on its own line.
-    2. Store an empty variant for each 0, a bonus with 5 points for each 1, and a bonus with 10 points for each 2 in a vector. Both bonus amounts use the same variant.
-    3. Use if let to add only the bonuses and print the total on one line.
+    **Goal:** Write a program that adds bonuses from several rounds.
+
+    **Input:** Read N, from 0 to 6. Then read N integer round codes from 0 to 2. Each integer is on its own line.
+
+    **Output:** Store an empty variant for each 0, a bonus with 5 points for each 1, and a bonus with 10 points for each 2 in a vector. Both bonus amounts use the same variant. Use if let to add only the bonuses and print the total on one line. If no rounds award points, print `0`.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    ```
+
+    Output:
+    ```
+    0
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read the codes and store the round variants
+      // 2. Use if let to extract bonus values
+      // 3. Print their sum
+      // Write your code below
+  }
 pistas:
   es:
   - Las dos bonificaciones se distinguen por el dato que guardan.

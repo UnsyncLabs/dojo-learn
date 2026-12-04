@@ -1,0 +1,202 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: cpp-12-group-scores
+titulo:
+  es: 'Paso 3: media por estudiante'
+  en: 'Step 3: average per student'
+tema:
+  es: mapa de structs
+  en: a map of structs
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que agrupe los exámenes por estudiante y calcule la media de cada uno.
+
+    **Entrada:** La primera línea es cuántos exámenes vienen, de 1 a 30. Después, una línea por examen con el nombre del estudiante (una palabra), un espacio y la nota, un entero de 0 a 100. El mismo nombre puede aparecer varias veces.
+
+    **Salida:** Una línea por estudiante, en orden alfabético, con el nombre, un espacio y su media: la suma de sus notas dividida entre su número de exámenes, sin decimales (división entera, por ejemplo 89.5 queda en 89). Cada estudiante sale una sola vez.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    5
+    luis 80
+    ana 95
+    luis 60
+    eva 40
+    ana 88
+    ```
+
+    Salida:
+    ```
+    ana 91
+    eva 40
+    luis 70
+    ```
+  en: |
+    **Goal:** Write a program that groups exams by student and computes each student's average.
+
+    **Input:** The first line is how many exams follow, from 1 to 30. Then one line per exam with the student's name (one word), a space and the score, a whole number from 0 to 100. The same name may appear several times.
+
+    **Output:** One line per student, in alphabetical order, with the name, a space and their average: the sum of their scores divided by their number of exams, without decimals (whole-number division, for example 89.5 becomes 89). Each student comes out only once.
+
+    **Example:**
+
+    Input:
+    ```
+    5
+    luis 80
+    ana 95
+    luis 60
+    eva 40
+    ana 88
+    ```
+
+    Output:
+    ```
+    ana 91
+    eva 40
+    luis 70
+    ```
+codigo_inicial: |
+  #include <iostream>
+  #include <map>
+  #include <string>
+
+  struct Totals {
+      int sum = 0;
+      int count = 0;
+  };
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::map<std::string, Totals> totals;
+      // 1. Read n exams; add each score to totals[name].sum and add 1 to totals[name].count
+      // 2. Loop over the map and print each name with sum / count
+      // Write your code below
+
+      return 0;
+  }
+pistas:
+  es:
+  - '`totals[name]` te da el `Totals` de ese estudiante, y lo crea con ceros si es nuevo.'
+  - Acumula con `+=` y cuenta con `++`. Si usas `=`, te quedas solo con la última nota.
+  - Divide entre el `count` de cada estudiante, no entre `n`, que es el número total de exámenes.
+  en:
+  - '`totals[name]` gives you that student''s `Totals`, and creates it with zeros if it is new.'
+  - Accumulate with `+=` and count with `++`. If you use `=`, you only keep the last score.
+  - Divide by each student's `count`, not by `n`, which is the total number of exams.
+casos:
+- entrada:
+  - '5'
+  - luis 80
+  - ana 95
+  - luis 60
+  - eva 40
+  - ana 88
+  salida_esperada: |
+    ana 91
+    eva 40
+    luis 70
+- entrada:
+  - '1'
+  - luis 77
+  salida_esperada: |
+    luis 77
+- entrada:
+  - '2'
+  - eva 90
+  - eva 89
+  salida_esperada: |
+    eva 89
+- entrada:
+  - '4'
+  - luis 100
+  - ana 0
+  - luis 50
+  - ana 100
+  salida_esperada: |
+    ana 50
+    luis 75
+solucion: |
+  #include <iostream>
+  #include <map>
+  #include <string>
+
+  struct Totals {
+      int sum = 0;
+      int count = 0;
+  };
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::map<std::string, Totals> totals;
+      for (int i = 0; i < n; i++) {
+          std::string name;
+          int score;
+          std::cin >> name >> score;
+          totals[name].sum += score;
+          totals[name].count++;
+      }
+      for (const auto& entry : totals) {
+          std::cout << entry.first << " " << entry.second.sum / entry.second.count << '\n';
+      }
+      return 0;
+  }
+trampas:
+- |
+  #include <iostream>
+  #include <map>
+  #include <string>
+
+  struct Totals {
+      int sum = 0;
+      int count = 0;
+  };
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::map<std::string, Totals> totals;
+      for (int i = 0; i < n; i++) {
+          std::string name;
+          int score;
+          std::cin >> name >> score;
+          totals[name].sum = score;
+          totals[name].count++;
+      }
+      for (const auto& entry : totals) {
+          std::cout << entry.first << " " << entry.second.sum / entry.second.count << '\n';
+      }
+      return 0;
+  }
+- |
+  #include <iostream>
+  #include <map>
+  #include <string>
+
+  struct Totals {
+      int sum = 0;
+      int count = 0;
+  };
+
+  int main() {
+      int n;
+      std::cin >> n;
+      std::map<std::string, Totals> totals;
+      for (int i = 0; i < n; i++) {
+          std::string name;
+          int score;
+          std::cin >> name >> score;
+          totals[name].sum += score;
+          totals[name].count++;
+      }
+      for (const auto& entry : totals) {
+          std::cout << entry.first << " " << entry.second.sum / n << '\n';
+      }
+      return 0;
+  }

@@ -11,13 +11,46 @@ tema:
 dificultad: dificil
 enunciado:
   es: |
-    1. Lee cuántas líneas de datos habrá, de 0 a 30. Cada línea válida tiene exactamente dos campos separados por una sola coma. Quita los espacios en blanco alrededor de ambos campos.
-    2. Acepta como códigos de estación solo `A`, `B` y `C` en mayúscula. La temperatura debe poder convertirse con `int()` y quedar entre -30 y 50, ambos incluidos. Ignora las líneas inválidas.
-    3. Imprime el número de líneas inválidas. Después, por cada estación con lecturas válidas, imprime `código=media` sin espacios y en orden de primera lectura válida. Para calcular la media, divide la suma de sus temperaturas entre la cantidad de lecturas de la estación con división entera hacia abajo (`//`).
+    **Objetivo:** Escribe un programa que resuma temperaturas válidas por estación.
+
+    **Entrada:** Lee cuántas líneas de datos habrá, de 0 a 30. Cada línea válida tiene exactamente dos campos separados por una sola coma. Quita los espacios en blanco alrededor de ambos campos.
+
+    **Salida:** Acepta como códigos de estación solo `A`, `B` y `C` en mayúscula. La temperatura debe poder convertirse con `int()` y quedar entre -30 y 50, ambos incluidos. Ignora las líneas inválidas. Imprime el número de líneas inválidas. Después, por cada estación con lecturas válidas, imprime `código=media` sin espacios y en orden de primera lectura válida. Para calcular la media, divide la suma de sus temperaturas entre la cantidad de lecturas de la estación con división entera hacia abajo (`//`).
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    ```
+
+    Salida:
+    ```
+    0
+    ```
   en: |
-    1. Read the number of data lines, from 0 to 30. Each valid line has exactly two fields separated by a single comma. Trim whitespace around both fields.
-    2. Accept only uppercase `A`, `B`, and `C` as station codes. The temperature must convert with `int()` and fall between -30 and 50, inclusive. Skip invalid lines.
-    3. Print the number of invalid lines. Then, for each station with valid readings, print `code=average` with no spaces, in order of first valid reading. For the average, divide that station's sum of temperatures by its reading count using floor division (`//`).
+    **Goal:** Write a program that summarizes valid temperatures by station.
+
+    **Input:** Read the number of data lines, from 0 to 30. Each valid line has exactly two fields separated by a single comma. Trim whitespace around both fields.
+
+    **Output:** Accept only uppercase `A`, `B`, and `C` as station codes. The temperature must convert with `int()` and fall between -30 and 50, inclusive. Skip invalid lines. Print the number of invalid lines. Then, for each station with valid readings, print `code=average` with no spaces, in order of first valid reading. For the average, divide that station's sum of temperatures by its reading count using floor division (`//`).
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    ```
+
+    Output:
+    ```
+    0
+    ```
+codigo_inicial: |
+  # 1. Check each line and count the invalid ones
+  # 2. Total valid readings by station
+  # 3. Print the invalid count and each rounded-down average
+  # Write your code below
 pistas:
   es:
   - Prueba cada campo antes de incluir el registro en las cifras de una estación.

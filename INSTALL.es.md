@@ -35,6 +35,16 @@ Para ejecutar los retos de Rust necesitas Linux, un compilador compatible con la
 
 Si Rust o el entorno aislado no está disponible, puedes seguir leyendo las lecciones de Rust, guardar el progreso y ejecutar retos de Python. En Windows o macOS, usa un sistema Linux con Bubblewrap operativo para ejecutar los retos de Rust.
 
+## Retos de C++ y Java
+
+Estos runners requieren Linux con Bubblewrap operativo y `prlimit` (util-linux). C++ usa g++ o clang++. Java requiere un JDK 17 o posterior y ejecuta una clase pública llamada `Main`.
+
+- En Arch, ejecuta `sudo pacman -S bubblewrap util-linux gcc jdk-openjdk`
+- En Debian/Ubuntu, ejecuta `sudo apt install bubblewrap util-linux g++ openjdk-17-jdk`
+- En Fedora, ejecuta `sudo dnf install bubblewrap util-linux gcc-c++ java-17-openjdk-devel`
+
+Dojo también busca Java a través de `JAVA_HOME`, el PATH, mise, SDKMAN y las rutas habituales de Temurin. Para ver qué JDK encontró, ejecuta `python herramientas/doctor.py --lang es` desde el repositorio.
+
 ## Importar EPUB, Markdown y HTML
 
 Dojo importa EPUB sin DRM, Markdown, HTML y ZIP de Markdown o HTML en Windows, macOS y Linux. Estas importaciones no requieren herramientas adicionales ni proveedor de IA.

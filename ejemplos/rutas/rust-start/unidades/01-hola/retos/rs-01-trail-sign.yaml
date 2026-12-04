@@ -11,11 +11,45 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    Si la mesa contiene líneas de entrada, déjalas sin leer.
-    Sin leer entrada, imprime tres líneas con los códigos `A`, `B` y `C`, en ese orden. Escribe un código por línea.
+    **Objetivo:** Escribe un programa que muestre tres códigos de un sendero.
+
+    **Entrada:** No hay entrada. Ignora cualquier línea que llegue.
+
+    **Salida:** Imprime tres líneas con los códigos `A`, `B` y `C`, en ese orden. Escribe un código por línea.
+
+    **Ejemplo:**
+
+    Entrada: (sin líneas)
+
+    Salida:
+    ```
+    A
+    B
+    C
+    ```
   en: |
-    If the workbench contains input lines, leave them unread.
-    With no input, print three lines with the codes `A`, `B`, and `C` in that order. Put one code on each line.
+    **Goal:** Write a program that displays three trail codes.
+
+    **Input:** There is no input. Ignore any lines you receive.
+
+    **Output:** Print three lines with the codes `A`, `B`, and `C` in that order. Put one code on each line.
+
+    **Example:**
+
+    Input: (no lines)
+
+    Output:
+    ```
+    A
+    B
+    C
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Write the codes in order
+      // 2. Check that each has a line of its own
+      // Write your code below
+  }
 pistas:
   es:
   - Piensa en lo que agrega la macro al final de su mensaje.

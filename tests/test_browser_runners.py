@@ -151,6 +151,11 @@ def test_draft_survives_reload_without_local_storage_and_can_be_reset(browser):
     navigate("/#mapa")
     evaluate(WAIT_FOR_VIEW + """
         await until(() => !document.getElementById("vista-mapa").hidden);
+        const response = await fetch("/api/rutas/activa", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ruta_id: "python-start" }),
+        });
+        if (!response.ok) throw new Error("Could not activate Python");
         localStorage.setItem("dojo:mesa:python-start:1", "print('old local draft')");
     """)
     navigate("/?draft=migrate#leer=1")
@@ -161,7 +166,7 @@ def test_draft_survives_reload_without_local_storage_and_can_be_reset(browser):
             throw new Error("Legacy draft was not migrated");
         }
         const route = await fetch("/api/rutas/python-start").then(response => response.json());
-        const key = "leccion:python-start/" + encodeURIComponent(route.unidades[0].id);
+        const key = "leccion:python-start/" + encodeURIComponent(route.unidades.find(unit => unit.numero === 1).id);
         const url = "/api/borradores/" + encodeURIComponent(key);
         editor().setValue("print(input())");
         input.value = "answer";
@@ -187,16 +192,21 @@ def test_draft_survives_reload_without_local_storage_and_can_be_reset(browser):
     assert actual == [["print(input())", "answer"], True, "", ""]
 
 
-def test_free_gemini_is_first_and_saves_before_testing(browser):
+@pytest.mark.parametrize("card,position,title,link,model", [
+    ("gemini", 0, "Gratis con tu cuenta de Google", "https://aistudio.google.com/apikey", "gemini-4-hydrogen"),
+    ("groq", 1, "Gratis y rápido: Groq", "https://console.groq.com/keys", "openai/gpt-oss-20b"),
+])
+def test_free_api_cards_are_ordered_and_save_before_testing(browser, card, position, title, link, model):
     _, navigate, evaluate = browser
     navigate("/")
     result = evaluate("""
+        const [name, position, model] = args;
         const wait = async (predicate) => {
             for (let i = 0; i < 200; i++) {
                 if (predicate()) return;
                 await new Promise(resolve => setTimeout(resolve, 25));
             }
-            throw new Error("Gemini wizard did not reach the expected state");
+            throw new Error("AI wizard did not reach the expected state");
         };
         await wait(() => document.getElementById("btn-bienvenida-ia").onclick);
         const fetchActual = window.fetch;
@@ -210,7 +220,7 @@ def test_free_gemini_is_first_and_saves_before_testing(browser):
             }
             if (path === "/api/estado" && posts.length) {
                 const state = await fetchActual(url, options).then(response => response.json());
-                return new Response(JSON.stringify({ ...state, ia: { proveedor: "gemini_api", disponible: true } }));
+                return new Response(JSON.stringify({ ...state, ia: { proveedor: name + "_api", disponible: true } }));
             }
             if (path === "/api/ia/probar" && options?.method === "POST") {
                 posts.push([path]);
@@ -219,25 +229,65 @@ def test_free_gemini_is_first_and_saves_before_testing(browser):
             return fetchActual(url, options);
         };
         document.getElementById("btn-bienvenida-ia").click();
-        const card = document.getElementById("ia-tarjetas").firstElementChild;
+        const card = document.getElementById("ia-tarjetas").children[position];
         const link = card.querySelector("a");
-        // The card also has a custom-model field since DOJO-009; use the key field.
-        const input = card.querySelector("#ia-clave-gemini");
-        input.value = "test-dojo-gemini-key";
+        const picker = card.querySelector("select");
+        const fallback = document.getElementById("ia-respaldo-gratis");
+        await wait(() => !fallback.disabled && picker.options.length);
+        const defaultModel = picker.value;
+        picker.value = model;
+        picker.dispatchEvent(new Event("change"));
+        const input = card.querySelector("#ia-clave-" + name);
+        input.value = "test-dojo-key";
         card.querySelector("form").requestSubmit();
-        await wait(() => document.getElementById("ia-estado-gemini").textContent === "El proveedor respondió OK.");
+        await wait(() => document.getElementById("ia-estado-" + name).textContent === "El proveedor respondió OK.");
         return {
             card: card.id, title: card.querySelector("h3").textContent,
-            link: link.href, target: link.target, input: input.value, posts,
+            link: link.href, target: link.target, input: input.value,
+            defaultModel, fallback: fallback.checked, posts,
         };
-    """)
+    """, card, position, model)
     assert result == {
-        "card": "ia-tarjeta-gemini", "title": "Gratis con tu cuenta de Google",
-        "link": "https://aistudio.google.com/apikey", "target": "_blank", "input": "",
-        "posts": [["/api/ia", {"proveedor": "gemini_api", "clave": "test-dojo-gemini-key",
-                               "modelo": "gemini-4-hydrogen"}],
+        "card": f"ia-tarjeta-{card}", "title": title, "link": link, "target": "_blank", "input": "",
+        "defaultModel": "openai/gpt-oss-120b" if card == "groq" else model, "fallback": True,
+        "posts": [["/api/ia", {"proveedor": card + "_api", "clave": "test-dojo-key", "modelo": model}],
                   ["/api/ia/probar"]],
     }
+
+
+def test_openrouter_custom_model_and_fallback_setting(browser):
+    _, navigate, evaluate = browser
+    navigate("/")
+    result = evaluate(WAIT_FOR_VIEW + """
+        const get = (id) => document.getElementById(id);
+        await until(() => get("btn-bienvenida-ia").onclick);
+        get("btn-bienvenida-ia").click();
+        await until(() => !get("ia-respaldo-gratis").disabled);
+        const provider = get("ia-proveedor");
+        provider.value = "openrouter_api";
+        provider.dispatchEvent(new Event("change"));
+        const picker = get("ia-modelo");
+        const before = [picker.value, get("ia-cupo-openrouter").textContent, get("ia-cupo-openrouter").hidden];
+        picker.value = "";
+        picker.dispatchEvent(new Event("change"));
+        get("ia-modelo-id").value = "vendor/custom-model:free";
+        get("ia-clave").value = "test-dojo-openrouter-key";
+        get("form-ia").requestSubmit();
+        await until(async () => {
+            const state = await fetch("/api/ia").then(response => response.json());
+            return state.proveedor === "openrouter_api" && !get("ia-respaldo-gratis").disabled;
+        });
+        get("ia-respaldo-gratis").click();
+        await until(async () => {
+            const state = await fetch("/api/ia").then(response => response.json());
+            return !state.respaldo_proveedor_gratis && !get("ia-respaldo-gratis").disabled;
+        });
+        get("ia-cerrar").click();
+        get("btn-bienvenida-ia").click();
+        await until(() => !get("ia-respaldo-gratis").disabled);
+        return [...before, get("ia-modelo-id").value, get("ia-respaldo-gratis").checked];
+    """)
+    assert result == ["openrouter/free", "50 peticiones gratis al día", False, "vendor/custom-model:free", False]
 
 
 def test_python_run_fetch_and_jedi_in_the_browser(browser):
@@ -314,7 +364,7 @@ def test_rust_challenge_passes_through_the_run_button(browser):
 
 
 @pytest.mark.parametrize("language, initial_output", [
-    ("python", "Escenario\n\nLuces listas"),
+    ("python", "Stage\n\nLights ready"),
     ("rust", "A\nB"),
 ])
 def test_lesson_run_and_language_switch_keep_the_draft(browser, language, initial_output):
@@ -340,7 +390,7 @@ def test_lesson_run_and_language_switch_keep_the_draft(browser, language, initia
         }
         await until(() => byId("mapa-titulo").textContent ===
             (args[0] === "rust" ? "Rust desde cero" : "Python desde cero"));
-        const read = [...byId("mapa-unidades").querySelectorAll("button")]
+        const read = [...byId("mapa-unidades").querySelectorAll('.unidad[data-numero="1"] button')]
             .find((button) => button.textContent.includes("Leer y practicar"));
         read.click();
         const lesson = byId("lector-leccion");
@@ -348,7 +398,9 @@ def test_lesson_run_and_language_switch_keep_the_draft(browser, language, initia
         await until(() => !byId("vista-lector").hidden && !run.disabled &&
             lesson.querySelector("[data-run-example]") &&
             byId("estado-mesa-run").textContent.startsWith(args[0] === "rust" ? "Rust " : "Python "));
-        const sectionCount = byId("lector-seccion").options.length;
+        const sections = byId("lector-seccion");
+        const sectionCount = sections.options.length;
+        const startsInSpanish = lesson.textContent.includes("Errores típicos");
         const example = lesson.querySelector("[data-run-example]");
         example.nextElementSibling.click();
         const editor = byId("vista-lector").querySelector(".CodeMirror").CodeMirror;
@@ -368,14 +420,14 @@ def test_lesson_run_and_language_switch_keep_the_draft(browser, language, initia
         await until(() => !picker.disabled && document.documentElement.lang === "en");
         const map = await (await fetch("/api/rutas/" + route)).json();
         return {
-            copied, sectionCount, output, progress: response.ok && map.unidades[0].estado,
-            translated: lesson.textContent.includes("Common mistakes"),
+            copied, sectionCount, output, progress: response.ok && map.unidades.find(unit => unit.numero === 1).estado,
+            translated: startsInSpanish && lesson.textContent.includes("Common errors"),
             draftKept: editor.getValue() === draft,
             hashKept: hash === location.hash && !byId("vista-lector").hidden,
         };
     """, language)
     assert actual == {
-        "copied": True, "sectionCount": 6, "output": initial_output, "progress": "hecha",
+        "copied": True, "sectionCount": 7, "output": initial_output, "progress": "hecha",
         "translated": True, "draftKept": True, "hashKept": True,
     }
 
@@ -402,10 +454,12 @@ def test_first_visit_welcome_and_continue_are_connected(browser):
         await until(() => !byId("vista-practica").hidden);
         const practice = byId("selector").value && byId("btn-practicar").getAttribute("aria-current");
         byId("btn-mapa").click();
-        const response = await fetch("/api/rutas/python-start/unidades/1", {
-            method: "POST", headers: { "Content-Type": "application/json" }, body: '{"estado":"hecha"}',
-        });
-        if (!response.ok) throw new Error("Could not record progress");
+        for (const number of [0, 1]) {
+            const response = await fetch(`/api/rutas/python-start/unidades/${number}`, {
+                method: "POST", headers: { "Content-Type": "application/json" }, body: '{"estado":"hecha"}',
+            });
+            if (!response.ok) throw new Error("Could not record progress for unit " + number);
+        }
         return { ai, shortcuts, practice };
     """)
     assert actual == {"ai": "Sin configurar", "shortcuts": True, "practice": "page"}

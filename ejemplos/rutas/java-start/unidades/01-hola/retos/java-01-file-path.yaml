@@ -1,0 +1,101 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+id: java-01-file-path
+titulo:
+  es: Comillas y barras
+  en: Quotes and backslashes
+tema:
+  es: Secuencias de escape
+  en: Escape sequences
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Escribe un programa que imprima un aviso con comillas y una ruta de archivo con barras invertidas.
+
+    **Entrada:** No hay entrada.
+
+    **Salida:** Dos líneas, exactamente así:
+    1. `File "notes.txt" saved`
+    2. `Path: C:\dojo\notes.txt`
+
+    Las comillas de la primera línea son comillas dobles y forman parte de la salida.
+
+    **Ejemplo:**
+
+    ```
+    File "notes.txt" saved
+    Path: C:\dojo\notes.txt
+    ```
+  en: |
+    **Goal:** Write a program that prints a notice with quotes and a file path with backslashes.
+
+    **Input:** There is no input.
+
+    **Output:** Two lines, exactly like this:
+    1. `File "notes.txt" saved`
+    2. `Path: C:\dojo\notes.txt`
+
+    The quotes on the first line are double quotes and they are part of the output.
+
+    **Example:**
+
+    ```
+    File "notes.txt" saved
+    Path: C:\dojo\notes.txt
+    ```
+codigo_inicial: |
+  public class Main {
+      public static void main(String[] args) {
+          // 1. Print the line with the quotes (use \" inside the string)
+          // 2. Print the path (use \\ for each backslash)
+          // Write your code below
+
+      }
+  }
+pistas:
+  es:
+  - Una comilla doble dentro de una cadena se escribe `\"`.
+  - Una barra invertida dentro de una cadena se escribe `\\`.
+  - Cuidado con `\n` dentro de `\notes`, porque Java lo lee como salto de línea si no duplicas la barra.
+  en:
+  - A double quote inside a string is written `\"`.
+  - A backslash inside a string is written `\\`.
+  - Watch out for `\n` inside `\notes`, because Java reads it as a line break if you don't double the backslash.
+casos:
+- entrada: []
+  salida_esperada: |
+    File "notes.txt" saved
+    Path: C:\dojo\notes.txt
+- entrada:
+  - notes.txt
+  salida_esperada: |
+    File "notes.txt" saved
+    Path: C:\dojo\notes.txt
+- entrada:
+  - ''
+  salida_esperada: |
+    File "notes.txt" saved
+    Path: C:\dojo\notes.txt
+solucion: |
+  public class Main {
+      public static void main(String[] args) {
+          System.out.println("File \"notes.txt\" saved");
+          System.out.println("Path: C:\\dojo\\notes.txt");
+      }
+  }
+trampas:
+- |
+  public class Main {
+      public static void main(String[] args) {
+          System.out.println("File \"notes.txt\" saved");
+          System.out.println("Path: C:\\dojo\notes.txt");
+      }
+  }
+- |
+  public class Main {
+      public static void main(String[] args) {
+          System.out.println("File 'notes.txt' saved");
+          System.out.println("Path: C:\\dojo\\notes.txt");
+      }
+  }

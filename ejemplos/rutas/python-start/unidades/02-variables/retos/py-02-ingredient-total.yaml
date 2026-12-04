@@ -11,11 +11,39 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    No leas entrada. Si la mesa contiene líneas, déjalas sin leer.
-    Guarda en dos variables `4` porciones y `1.25` tazas por porción. Imprime la cantidad total de tazas como un número con parte decimal.
+    **Objetivo:** Escribe un programa que calcule cuánta harina hace falta.
+
+    **Entrada:** No hay entrada. Ignora cualquier línea que llegue.
+
+    **Salida:** Guarda en dos variables `4` porciones y `1.25` tazas por porción. Imprime la cantidad total de tazas como un número con parte decimal.
+
+    **Ejemplo:**
+
+    Entrada: (sin líneas)
+
+    Salida:
+    ```
+    5.0
+    ```
   en: |
-    Read no input. If the practice desk contains any lines, leave them unread.
-    Store `4` portions and `1.25` cups per portion in two variables. Print the total number of cups as a number with a decimal part.
+    **Goal:** Write a program that calculates how much flour is needed.
+
+    **Input:** There is no input. Ignore any lines you receive.
+
+    **Output:** Store `4` portions and `1.25` cups per portion in two variables. Print the total number of cups as a number with a decimal part.
+
+    **Example:**
+
+    Input: (no lines)
+
+    Output:
+    ```
+    5.0
+    ```
+codigo_inicial: |
+  # 1. Store the two numbers
+  # 2. Multiply and print the total
+  # Write your code below
 pistas:
   es:
   - Distingue la cantidad de porciones de la medida individual.

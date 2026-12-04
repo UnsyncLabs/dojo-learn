@@ -11,11 +11,52 @@ tema:
 dificultad: facil
 enunciado:
   es: |
-    1. Lee ancho y largo, dos enteros de 0 a 20 en líneas separadas. Usa un constructor asociado para guardar las dimensiones en un struct.
-    2. Calcula el área y el perímetro con dos métodos. Imprime primero el área y después el perímetro, una cifra por línea. Usa las fórmulas de un rectángulo incluso si un lado mide 0.
+    **Objetivo:** Escribe un programa que calcule el área y el perímetro de un bancal.
+
+    **Entrada:** Lee ancho y largo, dos enteros de 0 a 20 en líneas separadas. Usa un constructor asociado para guardar las dimensiones en un struct.
+
+    **Salida:** Calcula el área y el perímetro con dos métodos. Imprime primero el área y después el perímetro, una cifra por línea. Usa las fórmulas de un rectángulo incluso si un lado mide 0.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```
+    0
+    4
+    ```
+
+    Salida:
+    ```
+    0
+    8
+    ```
   en: |
-    1. Read width and length, two integers from 0 to 20 on separate lines. Use an associated constructor to store the dimensions in a struct.
-    2. Calculate area and perimeter with two methods. Print the area first and the perimeter second, one number per line. Apply the rectangle formulas even if one side is 0.
+    **Goal:** Write a program that calculates the area and perimeter of a garden bed.
+
+    **Input:** Read width and length, two integers from 0 to 20 on separate lines. Use an associated constructor to store the dimensions in a struct.
+
+    **Output:** Calculate area and perimeter with two methods. Print the area first and the perimeter second, one number per line. Apply the rectangle formulas even if one side is 0.
+
+    **Example:**
+
+    Input:
+    ```
+    0
+    4
+    ```
+
+    Output:
+    ```
+    0
+    8
+    ```
+codigo_inicial: |
+  fn main() {
+      // 1. Read both dimensions
+      // 2. Construct a struct with the dimensions
+      // 3. Call the two methods and print both results
+      // Write your code below
+  }
 pistas:
   es:
   - El constructor crea el rectángulo a partir de dos datos.
