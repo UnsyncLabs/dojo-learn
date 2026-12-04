@@ -17,7 +17,7 @@ from fastapi import Request
 from fastapi.testclient import TestClient
 
 from servidor import app as modulo_app
-from servidor import actualizaciones, ia, ejecutor, generador, i18n, progreso, rutas, rust_client
+from servidor import actualizaciones, ia, ejecutor, generador, i18n, progreso, rutas, rust_client, rust_wasm
 from servidor.ia import conexion, rest
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -1297,6 +1297,7 @@ def test_rust_wasm_status_download_and_compile(cliente, monkeypatch):
 def test_rust_status_on_macos(cliente, monkeypatch):
     monkeypatch.setattr(modulo_app, "sys", SimpleNamespace(platform="darwin"))
     monkeypatch.setattr(rust_client, "sys", SimpleNamespace(platform="darwin", executable=sys.executable))
+    monkeypatch.setattr(rust_wasm, "supported", lambda: False)
     response = cliente.get("/api/rust-wasm?lang=en")
     assert response.status_code == 503
     assert response.json()["detail"] == "Not available on macOS yet"
