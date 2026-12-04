@@ -5,40 +5,43 @@
 import hashlib
 
 import httpx
+import pytest
 from fastapi.testclient import TestClient
 
-from servidor import app, cpp_wasm, lenguajes
+from servidor import app, cpp_wasm, java_wasm, lenguajes, wasm_assets
 
 
-def test_download_integrity_retry_and_origin(tmp_path, monkeypatch):
+@pytest.mark.parametrize("language, toolchain", [("cpp", cpp_wasm), ("java", java_wasm)])
+def test_download_integrity_retry_and_origin(tmp_path, monkeypatch, language, toolchain):
     monkeypatch.setenv("DOJO_DATOS", str(tmp_path))
     monkeypatch.setattr(lenguajes.shutil, "which", lambda *args, **kwargs: None)
-    manifest, binary = "assets/runtime-manifest.v1.json", "assets/bin/clang.wasm.gz"
+    monkeypatch.setattr(lenguajes.compiled_client, "status", lambda _: {"ok": False})
+    manifest, binary = "engine.mjs", "assets/toolchain.wasm"
     files = {manifest: b'{"manifestVersion": 1}', binary: b"compiler bytes"}
-    monkeypatch.setattr(cpp_wasm, "ASSETS", {
+    monkeypatch.setattr(toolchain, "ASSETS", {
         name: (len(body), hashlib.sha256(body).hexdigest()) for name, body in files.items()
     })
     requests = []
     corrupt = True
 
     def upstream(request):
-        assert str(request.url).startswith(cpp_wasm.BASE_URL)
-        name = str(request.url).removeprefix(cpp_wasm.BASE_URL)
+        assert str(request.url).startswith(toolchain.BASE_URL)
+        name = str(request.url).removeprefix(toolchain.BASE_URL)
         requests.append(name)
         body = files[name]
         return httpx.Response(200, content=b"x" * len(body) if corrupt and name == binary else body)
 
     client_type = httpx.Client
-    monkeypatch.setattr(cpp_wasm.httpx, "Client", lambda **kwargs: client_type(
+    monkeypatch.setattr(wasm_assets.httpx, "Client", lambda **kwargs: client_type(
         transport=httpx.MockTransport(upstream), **kwargs))
     editor = TestClient(app.app, base_url=app.APP_ORIGIN)
     runner = TestClient(app.app, base_url=app.RUNNER_ORIGIN)
-    api = "/api/cpp-wasm"
-    asset = cpp_wasm.RUNNER_PREFIX + binary
+    api = f"/api/{language}-wasm"
+    asset = toolchain.RUNNER_PREFIX + binary
     origin = {"Origin": app.APP_ORIGIN}
 
     assert editor.get(api).json()["estado"] == "downloadable"
-    metadata = next(item for item in editor.get("/api/lenguajes").json() if item["id"] == "cpp")
+    metadata = next(item for item in editor.get("/api/lenguajes").json() if item["id"] == language)
     assert metadata["runner_web"] == "local-wasm" and not metadata["disponible"]
     assert editor.post(api).status_code == 403
     assert runner.post(api, headers=origin).status_code == 403
@@ -47,33 +50,44 @@ def test_download_integrity_retry_and_origin(tmp_path, monkeypatch):
     assert requests == []
 
     response = editor.post(api, headers=origin)
-    assert response.status_code == 502 and response.json()["codigo"] == "cpp_wasm_download"
-    assert not (cpp_wasm.cache_dir() / manifest).exists()
-    assert not cpp_wasm.cached()
+    assert response.status_code == 502 and response.json()["codigo"] == f"{language}_wasm_download"
+    assert not (toolchain.cache_dir() / manifest).exists()
+    assert not toolchain.cached()
 
     corrupt = False
     assert editor.post(api, headers=origin).json() == {"ok": True}
     assert editor.get(api).json()["estado"] == "available"
     response = runner.get(asset)
     assert response.content == files[binary]
+    assert runner.get(toolchain.RUNNER_PREFIX + manifest).headers["Content-Type"].startswith("text/javascript")
     assert response.headers["Content-Security-Policy"] == app.RUNNER_CSP
-    assert runner.get(cpp_wasm.RUNNER_PREFIX + "unknown.js").status_code == 404
+    assert runner.get(toolchain.RUNNER_PREFIX + "unknown.js").status_code == 404
     assert editor.post(api, headers=origin).json() == {"ok": True}
     assert requests == [manifest, binary, manifest, binary]
 
-    (cpp_wasm.cache_dir() / binary).write_bytes(b"x" * len(files[binary]))
+    (toolchain.cache_dir() / binary).write_bytes(b"x" * len(files[binary]))
     assert runner.get(asset).status_code == 404
     assert editor.get(api).json()["estado"] == "downloadable"
     assert editor.post(api, headers=origin).json() == {"ok": True}
     assert requests[-2:] == [binary, binary]
 
 
-def test_native_cpp_is_preferred_even_with_cached_wasm(monkeypatch):
+@pytest.mark.parametrize("language, toolchain", [("cpp", cpp_wasm), ("java", java_wasm)])
+def test_native_is_preferred_even_with_cached_wasm(monkeypatch, language, toolchain):
     monkeypatch.setattr(lenguajes.shutil, "which", lambda *args, **kwargs: "/usr/bin/g++")
     monkeypatch.setattr(lenguajes.compiled_client, "status", lambda language: {"ok": True})
-    monkeypatch.setattr(cpp_wasm, "cached", lambda: True)
-    native = lenguajes.info("cpp")
-    assert native["runner_web"] == "cpp" and native["estado"] == "native" and native["disponible"]
+    monkeypatch.setattr(toolchain, "cached", lambda: True)
+    native = lenguajes.info(language)
+    assert native["runner_web"] == language and native["estado"] == "native" and native["disponible"]
     monkeypatch.setattr(lenguajes.compiled_client, "status", lambda language: {"ok": False})
-    wasm = lenguajes.info("cpp")
+    wasm = lenguajes.info(language)
     assert wasm["runner_web"] == "local-wasm" and wasm["estado"] == "available" and wasm["disponible"]
+
+
+def test_java_uses_eval_only_in_the_compiler_worker():
+    editor = TestClient(app.app, base_url=app.APP_ORIGIN)
+    runner = TestClient(app.app, base_url=app.RUNNER_ORIGIN)
+    compiler = "/dist/runner/java.compile.worker.js"
+    assert editor.get(compiler).status_code == 403
+    assert runner.get(compiler).headers["Content-Security-Policy"] == app.WORKER_CSP
+    assert runner.get("/dist/runner/java.execute.worker.js").headers["Content-Security-Policy"] == app.RUNNER_CSP

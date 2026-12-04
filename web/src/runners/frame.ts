@@ -30,15 +30,16 @@ export class WorkerFrame {
   private onMessage: (event: MessageEvent<WorkerMessage | null>) => void;
   closed?: Error;
 
-  constructor(private mode: "run" | "complete" | "cpp", onReady: () => void = () => {},
-    private onFailure: (error: Error) => void = () => {}, cppAssets?: string) {
+  constructor(private mode: "run" | "complete" | "cpp" | "java", onReady: () => void = () => {},
+    private onFailure: (error: Error) => void = () => {}, assets?: string) {
+    const compiled = mode === "cpp" || mode === "java";
     this.frame = document.createElement("iframe");
     this.frame.hidden = true;
-    this.frame.title = t(mode === "cpp" ? "cppFrame" : "pythonFrame");
+    this.frame.title = t(compiled ? mode + "Frame" : "pythonFrame");
     this.frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
     const url = new URL("/runner/runner.html", location.href);
     url.hostname = "localhost";
-    url.hash = cppAssets ? new URLSearchParams({ cpp: cppAssets }).toString() : mode;
+    url.hash = assets ? new URLSearchParams({ [mode]: assets }).toString() : mode;
     this.frame.src = url.href;
     this.origin = url.origin;
 
@@ -58,7 +59,7 @@ export class WorkerFrame {
         onReady();
       } else if (message?.tipo === "fallo_carga") {
         const detail = typeof message.mensaje === "string" ? message.mensaje : "";
-        this.close(localizedError(mode === "cpp" ? "cppWasmFailed" : "pythonLoadFailed", { detail }));
+        this.close(localizedError(compiled ? mode + "WasmFailed" : "pythonLoadFailed", { detail }));
       } else if (this.pending && message?.tipo === this.pending.type && message.id === this.pending.id) {
         const pending = this.pending;
         this.pending = null;
@@ -66,7 +67,7 @@ export class WorkerFrame {
         pending.resolve(message);
       }
     };
-    this.loadTimer = setTimeout(() => this.close(localizedError(mode === "cpp" ? "cppWasmLoadTimeout" : "pythonLoadTimeout")),
+    this.loadTimer = setTimeout(() => this.close(localizedError(compiled ? mode + "WasmLoadTimeout" : "pythonLoadTimeout")),
       LOAD_TIMEOUT_MS);
     addEventListener("message", this.onMessage);
     document.body.append(this.frame);
@@ -85,8 +86,8 @@ export class WorkerFrame {
     });
   }
 
-  cancel(error = localizedError("cppWasmCancelled")) {
-    if (this.pending && this.mode === "cpp") {
+  cancel(error = localizedError(this.mode + "WasmCancelled")) {
+    if (this.pending && (this.mode === "cpp" || this.mode === "java")) {
       this.frame.contentWindow?.postMessage({ tipo: "cancelar" }, this.origin);
     }
     this.cancelPending(error);

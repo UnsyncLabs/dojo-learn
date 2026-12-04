@@ -245,7 +245,9 @@ fn main() {
                         return url.path().starts_with("/book/")
                             || (url.path() == RUNNER_PATH
                                 && (!cfg!(windows)
-                                    || url.fragment().is_some_and(|hash| hash.starts_with("cpp="))));
+                                    || url.fragment().is_some_and(|hash| {
+                                        hash.starts_with("cpp=") || hash.starts_with("java=")
+                                    })));
                     }
                     open_external(url);
                     false

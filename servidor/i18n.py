@@ -6,6 +6,8 @@ LANGUAGES = {"es": "Spanish (español)", "en": "English (inglés)"}
 TEXT_FIELDS = {"titulo", "descripcion", "resumen", "temas", "tema", "enunciado",
                "pistas", "practica", "parte"}
 ERRORS = {
+    "java_wasm_download": {"es": "No se pudo descargar o verificar el compilador Java.",
+                          "en": "Could not download or verify the Java compiler."},
     "cpp_wasm_download": {"es": "No se pudo descargar o verificar el compilador C++.",
                           "en": "Could not download or verify the C++ compiler."},
     "rust_no_sandbox": {"es": "Rust no disponible en este sistema. Para ejecutar Rust, Dojo necesita un entorno aislado con Bubblewrap en Linux.", "en": "Rust is unavailable on this system. To run Rust, Dojo needs an isolated environment with Bubblewrap on Linux."},

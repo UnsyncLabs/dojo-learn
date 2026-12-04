@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild \"web/src/*.ts\" \"web/src/runner/frame.ts\" \"web/src/runner/python*.ts\" \"web/src/runner/cpp-frame.ts\" \"web/src/runners/*.ts\" --outbase=web/src --outdir=web/dist --format=esm --target=es2022 && node herramientas/build_cpp_wasm.mjs",
+    "build": "esbuild \"web/src/*.ts\" \"web/src/runner/frame.ts\" \"web/src/runner/python*.ts\" \"web/src/runner/wasm-frame.ts\" \"web/src/runner/java.*.worker.ts\" \"web/src/runners/*.ts\" --outbase=web/src --outdir=web/dist --format=esm --target=es2022 && node herramientas/build_cpp_wasm.mjs",
     "check": "tsc --noEmit -p web",
     "test": "npm run build && node --test \"tests/js/*.test.mjs\""
   },

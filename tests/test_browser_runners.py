@@ -17,7 +17,7 @@ from urllib.request import Request, urlopen
 import pytest
 
 from libros_fixture import epub
-from servidor import cpp_wasm, ejecutor
+from servidor import cpp_wasm, ejecutor, java_wasm
 from servidor.paths import EXAMPLES, ROOT
 from servidor.retos import cargar_retos
 
@@ -613,4 +613,88 @@ def test_cpp_wasm_challenges_pass_through_the_run_button(cpp_cached_data, browse
     first, timed_out, last = actual["cases"]
     assert first == last == {"salida": "", "stderr": "done\n", "error": "", "cortada": False}
     assert timed_out["agotado"] and "ejecución" in timed_out["error"], actual
+    assert "canceló" in actual["cancelled"]
+
+
+@pytest.fixture
+def java_cached_data(browser_data):
+    override = os.environ.get("DOJO_JAVA_WASM_TEST_CACHE")
+    source = Path(override) if override else java_wasm.cache_dir()
+    if not java_wasm.cached(source):
+        pytest.skip("requires verified Java WASM assets in the cache")
+    shutil.copytree(source, browser_data / "java-wasm" / java_wasm.VERSION)
+
+
+def test_java_wasm_challenges_pass_through_the_run_button(java_cached_data, browser):
+    _, navigate, evaluate = browser
+    ids = ("java-03-sum-two", "java-09-rectangle", "java-10-safe-divide")
+    challenges = cargar_retos(EXAMPLES / "retos", EXAMPLES / "rutas")
+    navigate("/")
+    actual = evaluate("""
+        const [assets, challenges] = args;
+        const realFetch = window.fetch.bind(window);
+        window.fetch = (input, options) => {
+            const path = new URL(input, location.href).pathname;
+            if (path === "/api/java-wasm" && !options?.method) {
+                return Promise.resolve(Response.json({ estado: "available", assets }));
+            }
+            if (path === "/api/java-wasm" || path === "/api/ejecutar") throw new Error("Expected cached WASM");
+            return realFetch(input, options);
+        };
+        const get = id => document.getElementById(id);
+        const button = get("btn-run");
+        const wait = async condition => {
+            const deadline = performance.now() + 35_000;
+            while (!condition()) {
+                if (performance.now() > deadline) throw new Error(get("estado-python").textContent);
+                await new Promise(resolve => setTimeout(resolve, 25));
+            }
+        };
+        await wait(() => !get("vista-vacia").hidden || !get("vista-mapa").hidden);
+        const statuses = [];
+        for (const [id, source] of challenges) {
+            location.hash = "reto=" + id;
+            await wait(() => get("selector").value === id && !button.disabled && !get("vista-practica").hidden);
+            document.querySelector("#vista-practica .CodeMirror").CodeMirror.setValue(source);
+            button.click();
+            await wait(() => !button.disabled);
+            statuses.push(get("estado-run").textContent + " " + get("error").textContent);
+        }
+        const { crearRunner } = await import("/dist/runners/index.js");
+        let ready;
+        const loaded = new Promise(resolve => { ready = resolve; });
+        const runner = await crearRunner("java", (_text, state) => {
+            if (state) ready(state);
+        }, () => "es", false);
+        try {
+            if (await loaded !== "ok") throw new Error("Could not start Java WASM");
+            const source = `public class Main {
+                record Line(String text) {}
+                public static void main(String[] args) {
+                    var in = new java.util.Scanner(System.in);
+                    if (!in.hasNextLine()) while (true) {}
+                    System.out.println(switch (new Line(in.nextLine())) {
+                        case Line(String text) -> text;
+                    });
+                    System.err.println("ok");
+                }
+            }`;
+            const cases = await runner.correrCasos(source, [{entrada:["ñ"]}, {entrada:[]}, {entrada:["é"]}]);
+            const compile = await runner.correr("public class Main { syntax error }", []);
+            const cancelled = runner.correr(source, []).then(() => null, error => error.message);
+            await new Promise(resolve => setTimeout(resolve, 100));
+            runner.cancelar();
+            return { statuses, cases, compile, cancelled: await cancelled };
+        } finally {
+            runner.detener();
+        }
+    """, java_wasm.RUNNER_PREFIX + "engine/dist/", [(key, challenges[key]["solucion"]) for key in ids])
+    for key, status in zip(ids, actual["statuses"], strict=True):
+        count = len(challenges[key]["casos"])
+        assert f"Correcto ({count}/{count} casos)" in status, (key, status)
+    first, timed_out, last = actual["cases"]
+    assert first == {"salida": "ñ\n", "stderr": "ok\n", "error": "", "cortada": False}
+    assert last == {**first, "salida": "é\n"}
+    assert timed_out["agotado"] and "ejecución" in timed_out["error"], actual
+    assert actual["compile"]["stderr"] and "compilación" in actual["compile"]["error"], actual
     assert "canceló" in actual["cancelled"]

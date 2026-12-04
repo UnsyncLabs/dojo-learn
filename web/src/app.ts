@@ -337,7 +337,7 @@ function updateRunControls() {
     const downloadable = runnerStatus[1] === "downloadable";
     $(id).hidden = !lenguajeRunner || (!downloadable && runnerStatus[1] !== "mal");
     $(id).disabled = corriendo;
-    $(id).querySelector("span")!.textContent = t(downloadable ? "cppWasmDownload" : "retry");
+    $(id).querySelector("span")!.textContent = t(downloadable ? lenguajeRunner + "WasmDownload" : "retry");
   }
   for (const id of ["btn-cancelar-run", "btn-mesa-cancelar-run"] as const) {
     $(id).hidden = !corriendo || !runner?.cancelar;

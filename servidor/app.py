@@ -56,7 +56,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from herramientas import doctor
 from servidor import ia, compiled_client, creador_rutas, generador, lenguajes, progreso, runner_rust, rust_client, tutor
-from servidor import actualizaciones, cpp_wasm, ejecutor, i18n, libros, perfil
+from servidor import actualizaciones, cpp_wasm, ejecutor, i18n, java_wasm, libros, perfil, wasm_assets
 from servidor.ia import cli, conexion
 from servidor import retos as modulo_retos
 from servidor.paths import ROOT, WEB, data_dir
@@ -160,8 +160,12 @@ async def proteger(request: Request, call_next):
         if not runner_asset and not path.startswith("/vendor/"):
             return error_response(request, 403, "runner_path")
         response = await call_next(request)
-        python_worker = path in ("/dist/runner/python.worker.js", "/dist/runner/python.completar.worker.js")
-        csp = WORKER_CSP if python_worker else RUNNER_CSP
+        eval_worker = path in (
+            "/dist/runner/python.worker.js", "/dist/runner/python.completar.worker.js",
+            # TeaVM generates JavaScript wrappers for its compiler imports.
+            "/dist/runner/java.compile.worker.js",
+        )
+        csp = WORKER_CSP if eval_worker else RUNNER_CSP
         response.headers["Content-Security-Policy"] = csp
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
@@ -343,18 +347,45 @@ def download_cpp_wasm(request: Request):
     exigir_origen(request)
     try:
         cpp_wasm.download()
-    except (httpx.HTTPError, OSError, cpp_wasm.InvalidAsset):
+    except (httpx.HTTPError, OSError, wasm_assets.InvalidAsset):
         raise HTTPException(502, "cpp_wasm_download") from None
     return {"ok": True}
 
 
 @app.get(cpp_wasm.RUNNER_PREFIX + "{name:path}")
 def cpp_wasm_asset(name: str):
-    receipt = cpp_wasm.ASSETS.get(name)
-    path = cpp_wasm.cache_dir() / name
-    if receipt is None or not cpp_wasm.verified(path, receipt):
+    return wasm_asset(cpp_wasm.cache_dir(), cpp_wasm.ASSETS, name)
+
+
+@app.get("/api/java-wasm")
+def java_wasm_status(reintentar: bool = False):
+    if reintentar:
+        compiled_client.invalidate_status()
+    return lenguajes.java_status()
+
+
+@app.post("/api/java-wasm")
+def download_java_wasm(request: Request):
+    exigir_origen(request)
+    try:
+        java_wasm.download()
+    except (httpx.HTTPError, OSError, wasm_assets.InvalidAsset):
+        raise HTTPException(502, "java_wasm_download") from None
+    return {"ok": True}
+
+
+@app.get(java_wasm.RUNNER_PREFIX + "{name:path}")
+def java_wasm_asset(name: str):
+    return wasm_asset(java_wasm.cache_dir(), java_wasm.ASSETS, name)
+
+
+def wasm_asset(root: Path, assets: dict[str, tuple[int, str]], name: str):
+    receipt = assets.get(name)
+    path = root / name
+    if receipt is None or not wasm_assets.verified(path, receipt):
         raise HTTPException(404, "not_found")
-    return FileResponse(path, headers={"Cache-Control": "no-store"})
+    media_type = "text/javascript" if path.suffix in (".mjs", ".js") else None
+    return FileResponse(path, media_type=media_type, headers={"Cache-Control": "no-store"})
 
 
 class AISettings(BaseModel):
