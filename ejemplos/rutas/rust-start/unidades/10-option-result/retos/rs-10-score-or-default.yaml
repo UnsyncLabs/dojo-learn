@@ -46,13 +46,21 @@ enunciado:
     ```
     10
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read and trim one line
-      // 2. Parse it as an i32
-      // 3. Print the result or default
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read and trim one line
+        // 2. Parse it as an i32
+        // 3. Print the result or default
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee una línea y quita los espacios de sus extremos
+        // 2. Convierte el valor en un i32
+        // 3. Imprime el resultado o el valor predeterminado
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - El salto de línea no forma parte del número.

@@ -89,6 +89,62 @@ def test_locked_lines_as_exact_ordered_subsequence():
         normalizar_reto({**locked, "solucion": "fixed\n\nextra"})
 
 
+@pytest.mark.parametrize("starter, message", [
+    ({"es": "# Explica\n"}, "mapa con en"),
+    ({"en": "# Explain\n", "es": ["# Explica"]}, "mapa con en"),
+    ({"en": "# Explain\nx = 1\n", "es": "# Explica\n\nx = 1\n"}, "mismas líneas"),
+    ({"en": "# Explain\nx = 1\n", "es": "# Explica\nx = 2\n"}, "texto de los comentarios"),
+    ({"en": 'text = """\n# literal\n"""\n', "es": 'text = """\n# cadena\n"""\n'},
+     "texto de los comentarios"),
+    ({"en": 'print("# literal")\n', "es": 'print("# cadena")\n'}, "texto de los comentarios"),
+])
+def test_invalid_localized_starter(starter, message):
+    challenge = cargar_retos(FIXTURES / "retos")["u04-convertir-entradas"]
+    with pytest.raises(ValueError, match=message):
+        normalizar_reto({**challenge, "codigo_inicial": starter})
+
+
+@pytest.mark.parametrize(("language", "literal"), [
+    ("cpp", 'R"delim( // /* " literal )delim"'),
+    ("java", '"""\n// /* " literal\n"""'),
+    ("rust", 'r#" // /* " literal "#'),
+])
+def test_compiled_localized_starter_preserves_literals(language, literal):
+    challenge = cargar_retos(FIXTURES / "retos")["u04-convertir-entradas"]
+    starter = {"en": f'{literal}; // Explain\n/* Another\n * comment */\n',
+               "es": f'{literal}; // Explica\n/* Otro\n * comentario */\n'}
+    assert normalizar_reto({**challenge, "codigo_inicial": starter},
+                           lenguaje=language)["codigo_inicial"] == starter
+    starter["es"] = starter["es"].replace("literal", "cadena")
+    with pytest.raises(ValueError, match="texto de los comentarios"):
+        normalizar_reto({**challenge, "codigo_inicial": starter}, lenguaje=language)
+
+
+def test_localized_cpp_starter_preserves_include_paths():
+    challenge = cargar_retos(FIXTURES / "retos")["u04-convertir-entradas"]
+    starter = {"en": "#include <lessons//english.h>\n", "es": "#include <lessons//spanish.h>\n"}
+    with pytest.raises(ValueError, match="texto de los comentarios"):
+        normalizar_reto({**challenge, "codigo_inicial": starter}, lenguaje="cpp")
+
+
+def test_localized_rust_starter_preserves_comment_kind():
+    challenge = cargar_retos(FIXTURES / "retos")["u04-convertir-entradas"]
+    starter = {"en": "// Explain\n", "es": "/// Explica\n"}
+    with pytest.raises(ValueError, match="texto de los comentarios"):
+        normalizar_reto({**challenge, "codigo_inicial": starter}, lenguaje="rust")
+
+
+def test_localized_starter_locks_keep_existing_draft_lines():
+    challenge = cargar_retos(FIXTURES / "retos")["u04-convertir-entradas"]
+    starter = {"en": "# Explain\nx = 1\n", "es": "# Explica\nx = 1\n"}
+    challenge = {**challenge, "codigo_inicial": starter, "solucion": "x = 1\nprint(x)\n"}
+    assert normalizar_reto({**challenge, "lineas_bloqueadas": [2]})["lineas_bloqueadas"] == [2]
+    with pytest.raises(ValueError, match="línea bloqueada 1 debe ser idéntica"):
+        normalizar_reto({**challenge, "lineas_bloqueadas": [1]})
+    with pytest.raises(ValueError, match="números de línea válidos"):
+        normalizar_reto({**challenge, "lineas_bloqueadas": [3]})
+
+
 def test_publica_quita_solucion_y_trampas():
     for reto in cargar_retos(FIXTURES / "retos").values():
         p = publica(reto)

@@ -48,11 +48,17 @@ enunciado:
     ```
     3.75
     ```
-codigo_inicial: |
-  # 1. Read the distance and the lap count
-  # 2. Multiply them
-  # 3. Print with two decimal places
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read the distance and the lap count
+    # 2. Multiply them
+    # 3. Print with two decimal places
+    # Write your code below
+  es: |
+    # 1. Lee la distancia y el número de vueltas
+    # 2. Multiplícalos
+    # 3. Imprime con dos decimales
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Cada vuelta aporta la misma distancia.

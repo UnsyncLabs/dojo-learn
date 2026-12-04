@@ -40,13 +40,21 @@ enunciado:
     ```
     0
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read the whole text
-      // 2. Split on whitespace and count the words
-      // 3. Print the count
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read the whole text
+        // 2. Split on whitespace and count the words
+        // 3. Print the count
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee el texto completo
+        // 2. Separa el texto por espacios en blanco y cuenta las palabras
+        // 3. Imprime el recuento
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Cada línea puede aportar varias palabras o ninguna.

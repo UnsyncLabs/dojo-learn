@@ -52,20 +52,35 @@ enunciado:
     ```
     17
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  int main() {
-      int value;
-      std::cin >> value;
-      // 1. If the first value is 0, print empty and stop
-      // 2. Keep the largest value seen so far, starting with the first one
-      // 3. While value is not 0: update the largest, then read the next value
-      // 4. Print the largest
-      // Write your code below
+    int main() {
+        int value;
+        std::cin >> value;
+        // 1. If the first value is 0, print empty and stop
+        // 2. Keep the largest value seen so far, starting with the first one
+        // 3. While value is not 0: update the largest, then read the next value
+        // 4. Print the largest
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    int main() {
+        int value;
+        std::cin >> value;
+        // 1. Si el primer valor es 0, imprime empty y termina
+        // 2. Guarda el mayor valor visto hasta ahora, empezando por el primero
+        // 3. Mientras value no sea 0, actualiza el máximo y lee el siguiente valor
+        // 4. Imprime el mayor
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - 'Es un bucle con centinela: lee antes del `while` y vuelve a leer al final de cada vuelta.'

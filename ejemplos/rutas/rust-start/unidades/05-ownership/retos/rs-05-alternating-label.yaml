@@ -48,13 +48,21 @@ enunciado:
     ```
     8|8
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read the label and the step count
-      // 2. Clone the label and pass the copy to a function
-      // 3. Append each mark and print both versions
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read the label and the step count
+        // 2. Clone the label and pass the copy to a function
+        // 3. Append each mark and print both versions
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee la etiqueta y el número de pasos
+        // 2. Clona la etiqueta y pasa la copia a una función
+        // 3. Añade cada marca al final e imprime las dos versiones
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Conserva fuera de la función el texto que saldrá primero.

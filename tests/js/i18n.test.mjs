@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { browserLanguage, setMessages, t } from "../../web/dist/i18n.js";
+import { browserLanguage, deskInputLabel, setMessages, t } from "../../web/dist/i18n.js";
 
 const root = new URL("../../web/", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), "utf8");
@@ -39,6 +39,19 @@ test("the HTML and app contain no hard-coded Spanish UI copy", () => {
 test("Spanish browser locales start in Spanish and other locales start in English", () => {
   for (const locale of ["es", "es-VE", "ES-MX"]) assert.equal(browserLanguage(locale), "es");
   for (const locale of ["en-US", "fr-FR", "", undefined]) assert.equal(browserLanguage(locale), "en");
+});
+
+test("the desk explains input() for Python and standard input for compiled languages", () => {
+  for (const [messages, stdinLabel] of [[es, "entrada estándar"], [en, "standard input"]]) {
+    setMessages(messages);
+    assert.match(t(deskInputLabel("python")), /input\(\)/);
+    for (const language of ["cpp", "java", "rust"]) {
+      const label = t(deskInputLabel(language));
+      assert.ok(label.includes(stdinLabel));
+      assert.doesNotMatch(label, /input\(\)/);
+    }
+    assert.match(t("deskInputHint"), /21.*Ana/);
+  }
 });
 
 test("subscription and PDF disclosures describe the data shared in both languages", () => {

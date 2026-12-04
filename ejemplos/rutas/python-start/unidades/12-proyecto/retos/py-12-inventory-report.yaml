@@ -44,11 +44,17 @@ enunciado:
     0
     0
     ```
-codigo_inicial: |
-  # 1. Read and validate each batch line
-  # 2. Track subtotals and invalid lines
-  # 3. Print the three summary lines and product subtotals
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read and validate each batch line
+    # 2. Track subtotals and invalid lines
+    # 3. Print the three summary lines and product subtotals
+    # Write your code below
+  es: |
+    # 1. Lee y valida cada línea de lote
+    # 2. Lleva la cuenta de los subtotales y de las líneas inválidas
+    # 3. Imprime las tres líneas de resumen y los subtotales por producto
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Divide el trabajo en validar una línea, actualizar las cifras y finalmente formatear el informe.

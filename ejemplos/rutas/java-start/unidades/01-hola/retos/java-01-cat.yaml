@@ -44,16 +44,27 @@ enunciado:
     ( o.o )
      > ^ <
     ```
-codigo_inicial: |
-  public class Main {
-      public static void main(String[] args) {
-          // 1. Print the ears: remember each \ must be written as \\
-          // 2. Print the eyes
-          // 3. Print the mouth
-          // Write your code below
+codigo_inicial:
+  en: |
+    public class Main {
+        public static void main(String[] args) {
+            // 1. Print the ears: remember each \ must be written as \\
+            // 2. Print the eyes
+            // 3. Print the mouth
+            // Write your code below
 
-      }
-  }
+        }
+    }
+  es: |
+    public class Main {
+        public static void main(String[] args) {
+            // 1. Imprime las orejas: recuerda que cada \ se escribe como \\
+            // 2. Imprime los ojos
+            // 3. Imprime la boca
+            // Escribe tu código aquí debajo
+
+        }
+    }
 pistas:
   es:
   - Las barras normales `/` se escriben tal cual; solo las invertidas `\` necesitan escape.

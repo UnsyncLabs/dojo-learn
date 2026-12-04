@@ -74,26 +74,47 @@ enunciado:
     best: Mia
     passed: 2
     ```
-codigo_inicial: |
-  import java.util.ArrayList;
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.ArrayList;
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          ArrayList<Student> students = new ArrayList<>();
-          // 4. Read N, then each name and grade, and add a new Student to the list
-          // 5. Walk the list: print pass or fail, count passes and keep the best student
-          // 6. Print the best line and the passed line
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            ArrayList<Student> students = new ArrayList<>();
+            // 4. Read N, then each name and grade, and add a new Student to the list
+            // 5. Walk the list: print pass or fail, count passes and keep the best student
+            // 6. Print the best line and the passed line
+            // Write your code below
+        }
+    }
 
-  class Student {
-      // 1. Fields: name and grade
-      // 2. Constructor that receives both
-      // 3. Method passed() that returns true if grade is 60 or more
-  }
+    class Student {
+        // 1. Fields: name and grade
+        // 2. Constructor that receives both
+        // 3. Method passed() that returns true if grade is 60 or more
+    }
+  es: |
+    import java.util.ArrayList;
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            ArrayList<Student> students = new ArrayList<>();
+            // 4. Lee N y luego cada nombre y nota. Añade un Student nuevo a la lista
+            // 5. Recorre la lista, imprime pass o fail, cuenta cuántos aprobaron y guarda al mejor estudiante
+            // 6. Imprime la línea de best y la de passed
+            // Escribe tu código aquí debajo
+        }
+    }
+
+    class Student {
+        // 1. Campos: name y grade
+        // 2. Constructor que recibe ambos valores
+        // 3. Método passed() que devuelve true si grade es 60 o más
+    }
 pistas:
   es:
   - 'Crea cada alumno con `new Student(name, grade)` y guárdalo con `students.add(...)`.'

@@ -60,19 +60,33 @@ enunciado:
     ana
     mail.com
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read the address
-          // 2. Find the position of '@' with indexOf
-          // 3. If there is no '@', or it is the first or the last character, print invalid
-          // 4. Otherwise print the part before it and the part after it
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read the address
+            // 2. Find the position of '@' with indexOf
+            // 3. If there is no '@', or it is the first or the last character, print invalid
+            // 4. Otherwise print the part before it and the part after it
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee la dirección
+            // 2. Busca la posición de '@' con indexOf
+            // 3. Si no hay '@' o aparece al principio o al final, imprime invalid
+            // 4. En los demás casos, imprime la parte de antes y la de después
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - '`indexOf(''@'')` devuelve `-1` si no hay `@`, `0` si está al principio y `length() - 1` si está al final. Esos tres casos son `invalid`.'

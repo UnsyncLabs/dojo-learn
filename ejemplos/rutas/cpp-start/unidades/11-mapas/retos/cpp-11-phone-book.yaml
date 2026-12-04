@@ -52,22 +52,39 @@ enunciado:
     ```
     555-9876
     ```
-codigo_inicial: |
-  #include <iostream>
-  #include <map>
-  #include <string>
+codigo_inicial:
+  en: |
+    #include <iostream>
+    #include <map>
+    #include <string>
 
-  int main() {
-      int n;
-      std::cin >> n;
-      std::map<std::string, std::string> phones;
-      // 1. Read n entries (name and number) and store each one in phones
-      // 2. Read the name to look up
-      // 3. If it is in the map, print its number; otherwise print unknown
-      // Write your code below
+    int main() {
+        int n;
+        std::cin >> n;
+        std::map<std::string, std::string> phones;
+        // 1. Read n entries (name and number) and store each one in phones
+        // 2. Read the name to look up
+        // 3. If it is in the map, print its number; otherwise print unknown
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+    #include <map>
+    #include <string>
+
+    int main() {
+        int n;
+        std::cin >> n;
+        std::map<std::string, std::string> phones;
+        // 1. Lee n entradas (nombre y número) y guarda cada una en phones
+        // 2. Lee el nombre que vas a buscar
+        // 3. Si está en el mapa, imprime su número. Si no, imprime unknown
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - '`phones[name] = number;` guarda la pareja. Si el nombre ya estaba, sustituye el número, que es justo lo que se pide.'

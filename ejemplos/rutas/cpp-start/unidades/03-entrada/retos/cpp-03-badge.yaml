@@ -50,21 +50,37 @@ enunciado:
     Ada Lovelace (36)
     37
     ```
-codigo_inicial: |
-  #include <iostream>
-  #include <string>
+codigo_inicial:
+  en: |
+    #include <iostream>
+    #include <string>
 
-  int main() {
-      int age;
-      std::string name;
-      // 1. Read the age with >>
-      // 2. Read the whole next line into name (careful with the leftover newline)
-      // 3. Print the badge line
-      // 4. Print next year's age
-      // Write your code below
+    int main() {
+        int age;
+        std::string name;
+        // 1. Read the age with >>
+        // 2. Read the whole next line into name (careful with the leftover newline)
+        // 3. Print the badge line
+        // 4. Print next year's age
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+    #include <string>
+
+    int main() {
+        int age;
+        std::string name;
+        // 1. Lee la edad con >>
+        // 2. Lee la siguiente línea completa en name (cuidado con el salto de línea pendiente)
+        // 3. Imprime la línea de la credencial
+        // 4. Imprime la edad del próximo año
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - La edad es un número suelto y el nombre es una línea entera. Cada uno se lee de una forma distinta.

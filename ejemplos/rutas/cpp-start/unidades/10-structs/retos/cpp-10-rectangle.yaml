@@ -50,34 +50,63 @@ enunciado:
     12
     14
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  struct Rectangle {
-      int width;
-      int height;
+    struct Rectangle {
+        int width;
+        int height;
 
-      int area() const {
-          // 1. Return width times height
-          // Replace the line below
-          return 0;
-      }
+        int area() const {
+            // 1. Return width times height
+            // Replace the line below
+            return 0;
+        }
 
-      int perimeter() const {
-          // 2. Return the sum of the four sides
-          // Replace the line below
-          return 0;
-      }
-  };
+        int perimeter() const {
+            // 2. Return the sum of the four sides
+            // Replace the line below
+            return 0;
+        }
+    };
 
-  int main() {
-      // 3. Already done: read the sides and print area and perimeter
-      Rectangle r;
-      std::cin >> r.width >> r.height;
-      std::cout << r.area() << '\n';
-      std::cout << r.perimeter() << '\n';
-      return 0;
-  }
+    int main() {
+        // 3. Already done: read the sides and print area and perimeter
+        Rectangle r;
+        std::cin >> r.width >> r.height;
+        std::cout << r.area() << '\n';
+        std::cout << r.perimeter() << '\n';
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    struct Rectangle {
+        int width;
+        int height;
+
+        int area() const {
+            // 1. Devuelve width multiplicado por height
+            // Sustituye la línea de abajo
+            return 0;
+        }
+
+        int perimeter() const {
+            // 2. Devuelve la suma de los cuatro lados
+            // Sustituye la línea de abajo
+            return 0;
+        }
+    };
+
+    int main() {
+        // 3. Ya está hecho: lee los lados e imprime el área y el perímetro
+        Rectangle r;
+        std::cin >> r.width >> r.height;
+        std::cout << r.area() << '\n';
+        std::cout << r.perimeter() << '\n';
+        return 0;
+    }
 pistas:
   es:
   - Dentro de una función miembro puedes usar `width` y `height` directamente, sin punto.

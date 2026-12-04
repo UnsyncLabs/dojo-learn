@@ -4,7 +4,7 @@
 
 LANGUAGES = {"es": "Spanish (español)", "en": "English (inglés)"}
 TEXT_FIELDS = {"titulo", "descripcion", "resumen", "temas", "tema", "enunciado",
-               "pistas", "practica", "parte"}
+               "pistas", "practica", "parte", "codigo_inicial"}
 ERRORS = {
     "python_wasm_download": {"es": "Falló la descarga o verificación de Python. Comprueba tu conexión y vuelve a intentarlo.",
                              "en": "Python could not be downloaded or verified. Check your connection and try again."},

@@ -52,20 +52,35 @@ enunciado:
     ```
     24
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read the input (already done for you)
-          int tickets = in.nextInt();
-          int price = in.nextInt();
-          // 2. Calculate the total price
-          // 3. Print it
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read the input (already done for you)
+            int tickets = in.nextInt();
+            int price = in.nextInt();
+            // 2. Calculate the total price
+            // 3. Print it
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee la entrada (este paso ya está hecho)
+            int tickets = in.nextInt();
+            int price = in.nextInt();
+            // 2. Calcula el precio total
+            // 3. Imprímelo
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - El total es el número de entradas por el precio de cada una.

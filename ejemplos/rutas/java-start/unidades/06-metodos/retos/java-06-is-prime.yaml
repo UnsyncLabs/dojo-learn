@@ -54,22 +54,39 @@ enunciado:
     ```
     prime
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      // 1. Return true only if n is prime
-      static boolean isPrime(int n) {
-          return false;
-      }
+    public class Main {
+        // 1. Return true only if n is prime
+        static boolean isPrime(int n) {
+            return false;
+        }
 
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 2. Read the number
-          // 3. Print prime or not prime depending on isPrime
-          // Write your code below
-      }
-  }
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 2. Read the number
+            // 3. Print prime or not prime depending on isPrime
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        // 1. Devuelve true solo si n es primo
+        static boolean isPrime(int n) {
+            return false;
+        }
+
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 2. Lee el número
+            // 3. Imprime prime o not prime según isPrime
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - Empieza el método descartando los números menores que 2.

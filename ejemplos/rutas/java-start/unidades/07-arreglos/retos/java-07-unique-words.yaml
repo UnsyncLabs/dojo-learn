@@ -74,21 +74,37 @@ enunciado:
     green
     total: 3
     ```
-codigo_inicial: |
-  import java.util.ArrayList;
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.ArrayList;
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          ArrayList<String> words = new ArrayList<>();
-          // 1. Read N
-          // 2. Read each word with in.next()
-          // 3. Add it to the list only if the list doesn't contain it yet
-          // 4. Print every word of the list, then the total line
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            ArrayList<String> words = new ArrayList<>();
+            // 1. Read N
+            // 2. Read each word with in.next()
+            // 3. Add it to the list only if the list doesn't contain it yet
+            // 4. Print every word of the list, then the total line
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.ArrayList;
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            ArrayList<String> words = new ArrayList<>();
+            // 1. Lee N
+            // 2. Lee cada palabra con in.next()
+            // 3. Añádelo a la lista solo si aún no está
+            // 4. Imprime cada palabra de la lista y luego la línea con el total
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - No sabes cuántas palabras distintas habrá, así que un `ArrayList` va mejor que un arreglo.

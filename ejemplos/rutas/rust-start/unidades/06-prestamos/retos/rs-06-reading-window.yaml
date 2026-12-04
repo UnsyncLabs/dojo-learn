@@ -56,13 +56,21 @@ enunciado:
     ```
     2|3
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read the array and window bounds
-      // 2. Pass the slice to a function that adds its readings
-      // 3. Print its length and sum
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read the array and window bounds
+        // 2. Pass the slice to a function that adds its readings
+        // 3. Print its length and sum
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee el arreglo y los límites del intervalo
+        // 2. Pasa el slice a una función que sume sus lecturas
+        // 3. Imprime su longitud y su suma
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - La ventana describe un tramo contiguo del arreglo.

@@ -46,13 +46,21 @@ enunciado:
     ```
     0
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read the codes and store the round variants
-      // 2. Use if let to extract bonus values
-      // 3. Print their sum
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read the codes and store the round variants
+        // 2. Use if let to extract bonus values
+        // 3. Print their sum
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee los códigos y guarda las variantes de cada ronda
+        // 2. Usa if let para extraer los valores de bonificación
+        // 3. Imprime su suma
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Las dos bonificaciones se distinguen por el dato que guardan.

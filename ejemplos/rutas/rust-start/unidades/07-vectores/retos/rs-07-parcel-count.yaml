@@ -46,13 +46,21 @@ enunciado:
     ```
     0
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read the weights into a vector
-      // 2. Print its length
-      // 3. Print each weight in order
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read the weights into a vector
+        // 2. Print its length
+        // 3. Print each weight in order
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee los pesos y guárdalos en un vector
+        // 2. Imprime su longitud
+        // 3. Imprime cada peso en orden
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - El vector puede empezar vacío.

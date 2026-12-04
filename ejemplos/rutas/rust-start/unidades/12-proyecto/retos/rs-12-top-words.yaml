@@ -40,13 +40,21 @@ enunciado:
     ```
 
     Output: (no output)
-codigo_inicial: |
-  fn main() {
-      // 1. Read the limit and count each word
-      // 2. Sort by descending count and break ties alphabetically
-      // 3. Print up to the requested number of entries
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read the limit and count each word
+        // 2. Sort by descending count and break ties alphabetically
+        // 3. Print up to the requested number of entries
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee el límite y cuenta las apariciones de cada palabra
+        // 2. Ordena de mayor a menor recuento y desempata por orden alfabético
+        // 3. Imprime hasta el número de entradas solicitado
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Reúne todas las frecuencias antes de decidir qué imprimir.

@@ -52,17 +52,29 @@ enunciado:
     ```
     9
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read the two numbers
-          // 2. Compare them and print the larger one
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read the two numbers
+            // 2. Compare them and print the larger one
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee los dos números
+            // 2. Compáralos e imprime el mayor
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - Usa `if` con `>` para saber si el primero es mayor.

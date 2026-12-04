@@ -48,11 +48,17 @@ enunciado:
     2
     1
     ```
-codigo_inicial: |
-  # 1. Read the line
-  # 2. Visit each character until the first hyphen
-  # 3. Print the two counts
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read the line
+    # 2. Visit each character until the first hyphen
+    # 3. Print the two counts
+    # Write your code below
+  es: |
+    # 1. Lee la línea
+    # 2. Recorre cada carácter hasta el primer guion
+    # 3. Imprime los dos recuentos
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Usa un contador por grupo de caracteres.

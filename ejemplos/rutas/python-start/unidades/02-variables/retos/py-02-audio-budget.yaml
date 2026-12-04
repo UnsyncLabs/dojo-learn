@@ -42,11 +42,17 @@ enunciado:
     7
     0
     ```
-codigo_inicial: |
-  # 1. Store the budget, reserve, and cost per take
-  # 2. Subtract the reserve and find the full takes
-  # 3. Print the count and leftover credits
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Store the budget, reserve, and cost per take
+    # 2. Subtract the reserve and find the full takes
+    # 3. Print the count and leftover credits
+    # Write your code below
+  es: |
+    # 1. Guarda el presupuesto, la reserva y el costo por toma
+    # 2. Resta la reserva y calcula cuántas tomas completas caben
+    # 3. Imprime el recuento y los créditos que sobran
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Identifica qué créditos puedes gastar en tomas.

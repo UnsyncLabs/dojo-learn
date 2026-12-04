@@ -48,11 +48,17 @@ enunciado:
     0
     0
     ```
-codigo_inicial: |
-  # 1. Read the number of legs
-  # 2. Count and add the qualifying durations
-  # 3. Print both results
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read the number of legs
+    # 2. Count and add the qualifying durations
+    # 3. Print both results
+    # Write your code below
+  es: |
+    # 1. Lee el número de tramos
+    # 2. Cuenta y suma las duraciones que cumplan la condición
+    # 3. Imprime los dos resultados
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Necesitas dos valores que sobrevivan de una vuelta a otra.

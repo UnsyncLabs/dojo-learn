@@ -46,13 +46,21 @@ enunciado:
     ```
     5
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read the signed reading
-      // 2. Subtract the offset
-      // 3. Print the corrected reading
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read the signed reading
+        // 2. Subtract the offset
+        // 3. Print the corrected reading
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee la lectura con signo
+        // 2. Resta el desplazamiento
+        // 3. Imprime la lectura corregida
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Una lectura puede quedar bajo cero.

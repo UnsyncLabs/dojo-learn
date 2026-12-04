@@ -40,13 +40,21 @@ enunciado:
     ```
     0
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read all stamp codes
-      // 2. Count each code in a HashMap
-      // 3. Print the number of keys
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read all stamp codes
+        // 2. Count each code in a HashMap
+        // 3. Print the number of keys
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee todos los códigos de los sellos
+        // 2. Cuenta cada código en un HashMap
+        // 3. Imprime el número de claves
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Cada código distinto ocupa una entrada.

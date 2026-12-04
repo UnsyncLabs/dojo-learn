@@ -46,13 +46,21 @@ enunciado:
     ```
     0
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read the durations into a vector
-      // 2. Convert each duration with an iterator
-      // 3. Sum and print the seconds
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read the durations into a vector
+        // 2. Convert each duration with an iterator
+        // 3. Sum and print the seconds
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee las duraciones y guárdalas en un vector
+        // 2. Convierte cada duración con un iterador
+        // 3. Suma e imprime los segundos
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Aplica una transformación a cada elemento.

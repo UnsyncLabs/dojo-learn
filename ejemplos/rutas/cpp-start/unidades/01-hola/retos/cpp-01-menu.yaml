@@ -46,17 +46,29 @@ enunciado:
     1. Start
     2. Exit
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  int main() {
-      // 1. Print the title
-      // 2. Print an empty line
-      // 3. Print the two options
-      // Write your code below
+    int main() {
+        // 1. Print the title
+        // 2. Print an empty line
+        // 3. Print the two options
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    int main() {
+        // 1. Imprime el título
+        // 2. Imprime una línea en blanco
+        // 3. Imprime las dos opciones
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - Una línea vacía es solo un salto de línea, sin texto delante.

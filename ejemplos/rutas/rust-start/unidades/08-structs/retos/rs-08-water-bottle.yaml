@@ -52,13 +52,21 @@ enunciado:
     0
     0
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read capacity and refill amounts
-      // 2. Construct the empty bottle
-      // 3. Apply each refill with a method and print the new contents
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read capacity and refill amounts
+        // 2. Construct the empty bottle
+        // 3. Apply each refill with a method and print the new contents
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee la capacidad y las cantidades de recarga
+        // 2. Crea la botella vacía
+        // 3. Aplica cada recarga con un método e imprime el contenido actualizado
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - La capacidad y el contenido son distintos.

@@ -46,18 +46,31 @@ enunciado:
     ```
     A
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  int main() {
-      int score;
-      std::cin >> score;
-      // 1. First catch scores outside 0..100
-      // 2. Then check the letters from the highest to the lowest
-      // Write your code below
+    int main() {
+        int score;
+        std::cin >> score;
+        // 1. First catch scores outside 0..100
+        // 2. Then check the letters from the highest to the lowest
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    int main() {
+        int score;
+        std::cin >> score;
+        // 1. Primero detecta las puntuaciones fuera de 0..100
+        // 2. Luego revisa las letras de la más alta a la más baja
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - Una puntuación no válida no debe recibir letra, así que compruébala la primera.

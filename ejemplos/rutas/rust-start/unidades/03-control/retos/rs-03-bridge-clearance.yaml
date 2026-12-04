@@ -46,13 +46,21 @@ enunciado:
     ```
     OK
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read the height
-      // 2. Compare it with the clearance
-      // 3. Print the decision
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read the height
+        // 2. Compare it with the clearance
+        // 3. Print the decision
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee la altura
+        // 2. Compáralo con la altura libre
+        // 3. Imprime la decisión
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Una comparación produce un valor que puede guiar la decisión.

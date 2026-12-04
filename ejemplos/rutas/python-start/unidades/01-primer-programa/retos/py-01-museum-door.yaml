@@ -40,10 +40,15 @@ enunciado:
     ```
     OPEN!
     ```
-codigo_inicial: |
-  # 1. Write one line of text
-  # 2. Check the uppercase letters and punctuation
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Write one line of text
+    # 2. Check the uppercase letters and punctuation
+    # Write your code below
+  es: |
+    # 1. Escribe una línea de texto
+    # 2. Revisa las mayúsculas y los signos de puntuación
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - El aviso es una cadena.

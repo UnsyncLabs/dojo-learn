@@ -46,13 +46,21 @@ enunciado:
     ```
     0
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read the guest count
-      // 2. Write a function that handles empty and nonempty orders
-      // 3. Print its result
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read the guest count
+        // 2. Write a function that handles empty and nonempty orders
+        // 3. Print its result
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee el número de invitados
+        // 2. Escribe una función que maneje pedidos vacíos y pedidos con datos
+        // 3. Imprime el resultado
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - El pedido vacío sigue una regla propia.

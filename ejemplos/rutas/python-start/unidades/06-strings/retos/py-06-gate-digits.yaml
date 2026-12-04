@@ -46,11 +46,17 @@ enunciado:
     ```
     14
     ```
-codigo_inicial: |
-  # 1. Read the code as text
-  # 2. Take up to two characters from the end
-  # 3. Print the result
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read the code as text
+    # 2. Take up to two characters from the end
+    # 3. Print the result
+    # Write your code below
+  es: |
+    # 1. Lee el código como texto
+    # 2. Toma hasta dos caracteres del final
+    # 3. Imprime el resultado
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - El código es texto aunque tenga solo dígitos.

@@ -60,19 +60,33 @@ enunciado:
     2
     15
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read the input (already done for you)
-          int minutes = in.nextInt();
-          // 2. Print the full hours
-          // 3. Print the leftover minutes
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read the input (already done for you)
+            int minutes = in.nextInt();
+            // 2. Print the full hours
+            // 3. Print the leftover minutes
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee la entrada (este paso ya está hecho)
+            int minutes = in.nextInt();
+            // 2. Imprime las horas completas
+            // 3. Imprime los minutos que sobran
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - Una hora tiene 60 minutos.

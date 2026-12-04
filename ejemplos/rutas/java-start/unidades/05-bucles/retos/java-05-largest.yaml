@@ -58,19 +58,33 @@ enunciado:
     ```
     17
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read N
-          // 2. If N is 0, print empty
-          // 3. Otherwise, read the numbers and keep the largest one seen so far
-          // 4. Print the largest
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read N
+            // 2. If N is 0, print empty
+            // 3. Otherwise, read the numbers and keep the largest one seen so far
+            // 4. Print the largest
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee N
+            // 2. Si N es 0, imprime empty
+            // 3. En los demás casos, lee los números y guarda el mayor visto hasta ahora
+            // 4. Imprime el mayor
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - Trata primero el caso de N igual a 0.

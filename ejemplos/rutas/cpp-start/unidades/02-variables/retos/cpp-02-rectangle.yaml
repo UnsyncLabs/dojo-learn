@@ -50,22 +50,39 @@ enunciado:
     12
     14
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  int main() {
-      int width;
-      int height;
-      // 1. Already done: read width and height
-      std::cin >> width;
-      std::cin >> height;
-      // 2. Calculate the area
-      // 3. Calculate the perimeter
-      // 4. Print area, then perimeter, one per line
-      // Write your code below
+    int main() {
+        int width;
+        int height;
+        // 1. Already done: read width and height
+        std::cin >> width;
+        std::cin >> height;
+        // 2. Calculate the area
+        // 3. Calculate the perimeter
+        // 4. Print area, then perimeter, one per line
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    int main() {
+        int width;
+        int height;
+        // 1. Ya está hecho: lee el ancho y el alto
+        std::cin >> width;
+        std::cin >> height;
+        // 2. Calcula el área
+        // 3. Calcula el perímetro
+        // 4. Imprime primero el área y luego el perímetro, uno por línea
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - Guarda cada resultado en su propia variable `int` antes de imprimirlo.

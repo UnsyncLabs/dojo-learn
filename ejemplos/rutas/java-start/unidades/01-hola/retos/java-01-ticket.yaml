@@ -44,16 +44,27 @@ enunciado:
     Row 5
     Seat 12
     ```
-codigo_inicial: |
-  public class Main {
-      public static void main(String[] args) {
-          // 1. Print Ticket
-          // 2. Print Row 5
-          // 3. Print Seat 12
-          // Write your code below
+codigo_inicial:
+  en: |
+    public class Main {
+        public static void main(String[] args) {
+            // 1. Print Ticket
+            // 2. Print Row 5
+            // 3. Print Seat 12
+            // Write your code below
 
-      }
-  }
+        }
+    }
+  es: |
+    public class Main {
+        public static void main(String[] args) {
+            // 1. Imprime Ticket
+            // 2. Imprime Row 5
+            // 3. Imprime Seat 12
+            // Escribe tu código aquí debajo
+
+        }
+    }
 pistas:
   es:
   - Cada línea de la salida puede ser un `System.out.println(...)` distinto.

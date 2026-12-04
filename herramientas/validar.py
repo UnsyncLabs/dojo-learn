@@ -72,6 +72,11 @@ def metadata_errors(routes, challenges, strict, lookup=None):
     for key, challenge in challenges.items():
         for issue in bilingual_fields(challenge, ("titulo", "tema", "enunciado", "pistas"), strict):
             yield f"{key}: {issue}"
+        if strict:
+            starter = challenge.get("codigo_inicial")
+            if (not isinstance(starter, dict) or starter.keys() != i18n.LANGUAGES.keys()
+                    or not all(isinstance(text, str) for text in starter.values())):
+                yield f"{key}: codigo_inicial requiere las versiones es y en"
         route = (routes if lookup is None else lookup).get(challenge["ruta"])
         if strict and (not route or not challenge_unit(route, challenge)):
             yield f"{key}: ruta o unidad desconocida"

@@ -46,18 +46,31 @@ enunciado:
     ```
     leap
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  int main() {
-      int year;
-      std::cin >> year;
-      // 1. Write the leap year rule as one condition
-      // 2. Print leap or common
-      // Write your code below
+    int main() {
+        int year;
+        std::cin >> year;
+        // 1. Write the leap year rule as one condition
+        // 2. Print leap or common
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    int main() {
+        int year;
+        std::cin >> year;
+        // 1. Escribe la regla del año bisiesto en una sola condición
+        // 2. Imprime leap o common
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - '"Divisible entre 4" significa `year % 4 == 0`. "No divisible entre 100" usa `!=`.'

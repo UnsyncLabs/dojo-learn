@@ -10,7 +10,7 @@
 
 import { comparar } from "./comparar.js";
 import { aHtml, enLinea } from "./markdown.js";
-import { browserLanguage, errorMessage, loadMessages, localizedError, setMessages, t, translatePage } from "./i18n.js";
+import { browserLanguage, deskInputLabel, errorMessage, loadMessages, localizedError, setMessages, t, translatePage } from "./i18n.js";
 import { isShortcutHelp, nextUnit, showWelcome } from "./navigation.js";
 import { AIWizard } from "./ai-wizard.js";
 import { Chat } from "./chat.js";
@@ -805,6 +805,10 @@ async function abrirLector(numero: number, indice: number | null = null) {
   const u = mapa.unidades.find((x) => x.numero === numero);
   if (!u) return irAlMapa();
   prepararRunner(mapa.con_retos ? mapa.lenguaje : null);
+  const inputLabel = $("mesa-entrada-etiqueta");
+  const labelKey = deskInputLabel(mapa.lenguaje);
+  inputLabel.dataset.i18n = labelKey;
+  inputLabel.textContent = t(labelKey);
   if (!lector || lector.unidad !== numero) {
     drafts.flushAll();
     const hasLesson = u.tiene_leccion && !(mapa.tiene_libro && (u.pagina || mapa.fuente.formato));

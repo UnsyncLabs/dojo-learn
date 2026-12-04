@@ -46,11 +46,17 @@ enunciado:
     ```
     0
     ```
-codigo_inicial: |
-  # 1. Read the final marker
-  # 2. Loop from zero through that marker
-  # 3. Print each number
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read the final marker
+    # 2. Loop from zero through that marker
+    # 3. Print each number
+    # Write your code below
+  es: |
+    # 1. Lee la marca final
+    # 2. Recorre los números desde cero hasta esa marca, incluida
+    # 3. Imprime cada número
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Un rango genera los números en orden.

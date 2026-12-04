@@ -50,17 +50,29 @@ enunciado:
     ```
     Hello, Ana Maria!
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read the whole line with the name
-          // 2. Print the greeting
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read the whole line with the name
+            // 2. Print the greeting
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee la línea completa que contiene el nombre
+            // 2. Imprime el saludo
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - El nombre puede tener espacios, así que necesitas leer la línea entera.

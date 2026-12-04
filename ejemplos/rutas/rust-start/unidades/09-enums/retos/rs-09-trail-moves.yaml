@@ -46,13 +46,21 @@ enunciado:
     ```
     0 0
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Build the moves from the input codes
-      // 2. Apply them in order and track the highest position
-      // 3. Print the final and highest positions
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Build the moves from the input codes
+        // 2. Apply them in order and track the highest position
+        // 3. Print the final and highest positions
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Crea los movimientos a partir de los códigos de entrada
+        // 2. Aplícalos en orden y guarda la posición más alta
+        // 3. Imprime la posición final y la más alta
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Distingue el movimiento recibido del estado que conserva la ruta.

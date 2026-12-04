@@ -56,20 +56,35 @@ enunciado:
     8
     4
     ```
-codigo_inicial: |
-  #include <iostream>
-  #include <vector>
+codigo_inicial:
+  en: |
+    #include <iostream>
+    #include <vector>
 
-  int main() {
-      int n;
-      std::cin >> n;
-      std::vector<int> values;
-      // 1. Read n numbers and add each one to values with push_back
-      // 2. Print values from the last index down to index 0
-      // Write your code below
+    int main() {
+        int n;
+        std::cin >> n;
+        std::vector<int> values;
+        // 1. Read n numbers and add each one to values with push_back
+        // 2. Print values from the last index down to index 0
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+    #include <vector>
+
+    int main() {
+        int n;
+        std::cin >> n;
+        std::vector<int> values;
+        // 1. Lee n números y añade cada uno a values con push_back
+        // 2. Imprime values desde el último índice hasta el índice 0
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - 'Primero guarda todos los números: no puedes imprimir el último hasta haberlo leído.'

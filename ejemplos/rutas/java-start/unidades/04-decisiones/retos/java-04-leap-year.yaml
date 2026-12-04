@@ -54,18 +54,31 @@ enunciado:
     ```
     leap
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read the year
-          // 2. Decide if it is a leap year (rules for 4, 100 and 400)
-          // 3. Print leap or common
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read the year
+            // 2. Decide if it is a leap year (rules for 4, 100 and 400)
+            // 3. Print leap or common
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee el año
+            // 2. Determina si es bisiesto (reglas del 4, 100 y 400)
+            // 3. Imprime leap o common
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - '"Divisible entre 4" se escribe `year % 4 == 0`.'

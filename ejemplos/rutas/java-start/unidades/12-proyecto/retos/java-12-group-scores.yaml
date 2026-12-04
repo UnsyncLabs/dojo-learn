@@ -60,18 +60,31 @@ enunciado:
     eva 40
     luis 70
     ```
-codigo_inicial: |
-  import java.util.Scanner;
-  import java.util.TreeMap;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
+    import java.util.TreeMap;
 
-  public class Main {
-      public static void main(String[] args) {
-          // 1. Make a class that holds a score sum and an exam count
-          // 2. Read the exams and update the totals by name
-          // 3. Print each name and average in order
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            // 1. Make a class that holds a score sum and an exam count
+            // 2. Read the exams and update the totals by name
+            // 3. Print each name and average in order
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+    import java.util.TreeMap;
+
+    public class Main {
+        public static void main(String[] args) {
+            // 1. Crea una clase que guarde la suma de las puntuaciones y el número de exámenes
+            // 2. Lee los exámenes y actualiza los totales por nombre
+            // 3. Imprime cada nombre y promedio en orden
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - Piensa en el nombre como clave y en los datos de sus exámenes como valor.

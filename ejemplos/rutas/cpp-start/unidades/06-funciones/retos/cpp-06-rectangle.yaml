@@ -50,22 +50,39 @@ enunciado:
     ####
     ####
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  void printRow(int width) {
-      // 1. Print width # characters, then end the line
-  }
+    void printRow(int width) {
+        // 1. Print width # characters, then end the line
+    }
 
-  int main() {
-      int width;
-      int height;
-      std::cin >> width >> height;
-      // 2. Call printRow(width) once per row (height times)
-      // Write your code below
+    int main() {
+        int width;
+        int height;
+        std::cin >> width >> height;
+        // 2. Call printRow(width) once per row (height times)
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    void printRow(int width) {
+        // 1. Imprime width caracteres # y termina la línea
+    }
+
+    int main() {
+        int width;
+        int height;
+        std::cin >> width >> height;
+        // 2. Llama a printRow(width) una vez por fila (height veces)
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - '`printRow` necesita un bucle que repita `std::cout << "#"` tantas veces como diga `width`.'

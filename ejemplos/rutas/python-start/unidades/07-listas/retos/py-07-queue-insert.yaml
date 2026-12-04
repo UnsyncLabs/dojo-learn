@@ -50,11 +50,17 @@ enunciado:
     ```
     8
     ```
-codigo_inicial: |
-  # 1. Read the queue, index, and new code
-  # 2. Insert the code at that position
-  # 3. Print the updated queue
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read the queue, index, and new code
+    # 2. Insert the code at that position
+    # 3. Print the updated queue
+    # Write your code below
+  es: |
+    # 1. Lee la cola, el índice y el nuevo código
+    # 2. Inserta el código en esa posición
+    # 3. Imprime la cola actualizada
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Añadir al final y elegir una posición son operaciones distintas.

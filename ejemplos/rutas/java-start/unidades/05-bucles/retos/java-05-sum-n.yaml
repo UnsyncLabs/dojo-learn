@@ -56,19 +56,33 @@ enunciado:
     ```
     15
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read N
-          // 2. Create the total before the loop
-          // 3. Read N numbers and add each one to the total
-          // 4. Print the total
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read N
+            // 2. Create the total before the loop
+            // 3. Read N numbers and add each one to the total
+            // 4. Print the total
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee N
+            // 2. Crea el total antes del bucle
+            // 3. Lee N números y añade cada uno al total
+            // 4. Imprime el total
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - Crea `int total = 0;` antes del bucle.

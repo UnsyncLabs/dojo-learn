@@ -50,11 +50,17 @@ enunciado:
     0
     0
     ```
-codigo_inicial: |
-  # 1. Read the registrations into two sets
-  # 2. Find the codes in either set and in both
-  # 3. Print the two counts
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read the registrations into two sets
+    # 2. Find the codes in either set and in both
+    # 3. Print the two counts
+    # Write your code below
+  es: |
+    # 1. Lee las inscripciones y guárdalas en dos conjuntos
+    # 2. Encuentra los códigos de cualquiera de los dos conjuntos y los que están en ambos
+    # 3. Imprime los dos recuentos
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Trabaja con un conjunto separado para cada taller.

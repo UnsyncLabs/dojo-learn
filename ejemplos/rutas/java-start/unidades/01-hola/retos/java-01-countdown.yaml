@@ -44,15 +44,25 @@ enunciado:
     3...2...1...
     Go!
     ```
-codigo_inicial: |
-  public class Main {
-      public static void main(String[] args) {
-          // 1. Print 3... then 2... then 1... on the same line
-          // 2. Print Go! on its own line
-          // Write your code below
+codigo_inicial:
+  en: |
+    public class Main {
+        public static void main(String[] args) {
+            // 1. Print 3... then 2... then 1... on the same line
+            // 2. Print Go! on its own line
+            // Write your code below
 
-      }
-  }
+        }
+    }
+  es: |
+    public class Main {
+        public static void main(String[] args) {
+            // 1. Imprime 3..., luego 2... y luego 1... en la misma línea
+            // 2. Imprime Go! en una línea aparte
+            // Escribe tu código aquí debajo
+
+        }
+    }
 pistas:
   es:
   - '`print` no salta de línea; `println` sí.'

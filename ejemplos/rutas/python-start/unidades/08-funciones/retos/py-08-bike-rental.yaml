@@ -48,11 +48,17 @@ enunciado:
     ```
     12
     ```
-codigo_inicial: |
-  # 1. Read the hours and rate
-  # 2. Write a function with the standard rate as a default
-  # 3. Choose the call and print the cost
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read the hours and rate
+    # 2. Write a function with the standard rate as a default
+    # 3. Choose the call and print the cost
+    # Write your code below
+  es: |
+    # 1. Lee las horas y la tarifa
+    # 2. Escribe una función con la tarifa estándar como valor predeterminado
+    # 3. Elige cómo llamar a la función e imprime el costo
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - El valor por defecto cubre la tarifa habitual.

@@ -40,15 +40,25 @@ enunciado:
     ```
     Hello, Dojo!
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  int main() {
-      // 1. Print the text Hello, Dojo! followed by '\n'
-      // Write your code below
+    int main() {
+        // 1. Print the text Hello, Dojo! followed by '\n'
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    int main() {
+        // 1. Imprime el texto Hello, Dojo! seguido de '\n'
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - Para escribir en la pantalla usas `std::cout` seguido de `<<` y lo que quieres mostrar.

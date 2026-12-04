@@ -46,13 +46,21 @@ enunciado:
     ```
     0
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read the locker to look up
-      // 2. Count the remaining codes in a HashMap
-      // 3. Print the count for the requested locker
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read the locker to look up
+        // 2. Count the remaining codes in a HashMap
+        // 3. Print the count for the requested locker
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee el casillero que vas a buscar
+        // 2. Cuenta los códigos restantes en un HashMap
+        // 3. Imprime el recuento del casillero solicitado
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Usa el número del casillero como clave.

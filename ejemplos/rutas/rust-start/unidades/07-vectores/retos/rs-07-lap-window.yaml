@@ -50,13 +50,21 @@ enunciado:
     ```
     0 0
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read the times into a vector and read the bounds
-      // 2. Pass the selected slice to a function
-      // 3. Print the positive count and sum
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read the times into a vector and read the bounds
+        // 2. Pass the selected slice to a function
+        // 3. Print the positive count and sum
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee los tiempos y guárdalos en un vector. Luego lee los límites
+        // 2. Pasa el slice seleccionado a una función
+        // 3. Imprime el recuento y la suma de los valores positivos
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Una función puede recibir una vista prestada del vector.

@@ -46,18 +46,31 @@ enunciado:
     ```
     even
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  int main() {
-      int n;
-      std::cin >> n;
-      // 1. Check whether n is even
-      // 2. Print even or odd
-      // Write your code below
+    int main() {
+        int n;
+        std::cin >> n;
+        // 1. Check whether n is even
+        // 2. Print even or odd
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    int main() {
+        int n;
+        std::cin >> n;
+        // 1. Comprueba si n es par
+        // 2. Imprime even u odd
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - Un número es par cuando al dividirlo entre 2 no sobra nada.

@@ -58,36 +58,67 @@ enunciado:
     120
     denied
     ```
-codigo_inicial: |
-  #include <iostream>
-  #include <string>
+codigo_inicial:
+  en: |
+    #include <iostream>
+    #include <string>
 
-  struct Account {
-      int balance;
+    struct Account {
+        int balance;
 
-      void deposit(int amount) {
-          // 1. Add amount to balance
-      }
+        void deposit(int amount) {
+            // 1. Add amount to balance
+        }
 
-      bool withdraw(int amount) {
-          // 2. If amount is greater than balance, return false and change nothing
-          // 3. Otherwise subtract amount and return true
-          // Replace the line below
-          return false;
-      }
-  };
+        bool withdraw(int amount) {
+            // 2. If amount is greater than balance, return false and change nothing
+            // 3. Otherwise subtract amount and return true
+            // Replace the line below
+            return false;
+        }
+    };
 
-  int main() {
-      Account acc;
-      std::cin >> acc.balance;
-      int n;
-      std::cin >> n;
-      // 4. Repeat n times: read the action and the amount, call deposit or withdraw,
-      //    and print the new balance or denied
-      // Write your code below
+    int main() {
+        Account acc;
+        std::cin >> acc.balance;
+        int n;
+        std::cin >> n;
+        // 4. Repeat n times: read the action and the amount, call deposit or withdraw,
+        //    and print the new balance or denied
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+    #include <string>
+
+    struct Account {
+        int balance;
+
+        void deposit(int amount) {
+            // 1. Suma amount a balance
+        }
+
+        bool withdraw(int amount) {
+            // 2. Si amount supera balance, devuelve false sin cambiar nada
+            // 3. En los demás casos, resta amount y devuelve true
+            // Sustituye la línea de abajo
+            return false;
+        }
+    };
+
+    int main() {
+        Account acc;
+        std::cin >> acc.balance;
+        int n;
+        std::cin >> n;
+        // 4. Repite n veces: lee la acción y el monto, llama a deposit o withdraw,
+        //    e imprime el saldo nuevo o denied
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - '`withdraw` devuelve `bool`: `true` si se pudo sacar el dinero, `false` si no. En `main` úsalo dentro de un `if`.'

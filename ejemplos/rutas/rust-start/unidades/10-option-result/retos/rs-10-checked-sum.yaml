@@ -48,13 +48,21 @@ enunciado:
     ```
     0
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read both lines
-      // 2. Parse them in a Result function using the question mark operator
-      // 3. Print the sum or the error
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read both lines
+        // 2. Parse them in a Result function using the question mark operator
+        // 3. Print the sum or the error
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee las dos líneas
+        // 2. Conviértelos en una función que devuelva Result con el operador ?
+        // 3. Imprime la suma o el error
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Separa la lectura, el cálculo y la impresión.

@@ -54,20 +54,35 @@ enunciado:
     o
     4
     ```
-codigo_inicial: |
-  #include <iostream>
-  #include <string>
+codigo_inicial:
+  en: |
+    #include <iostream>
+    #include <string>
 
-  int main() {
-      std::string word;
-      std::cin >> word;
-      // 1. Print the first character (index 0)
-      // 2. Print the last character
-      // 3. Print how many characters the word has
-      // Write your code below
+    int main() {
+        std::string word;
+        std::cin >> word;
+        // 1. Print the first character (index 0)
+        // 2. Print the last character
+        // 3. Print how many characters the word has
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+    #include <string>
+
+    int main() {
+        std::string word;
+        std::cin >> word;
+        // 1. Imprime el primer carácter (índice 0)
+        // 2. Imprime el último carácter
+        // 3. Imprime cuántos caracteres tiene la palabra
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - Los índices empiezan en 0, así que la primera letra es `word[0]`.

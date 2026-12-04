@@ -48,20 +48,35 @@ enunciado:
     2121
     2122
     ```
-codigo_inicial: |
-  #include <iostream>
-  #include <string>
+codigo_inicial:
+  en: |
+    #include <iostream>
+    #include <string>
 
-  int main() {
-      int number;
-      std::cin >> number;
-      // 1. Turn number into text with std::to_string
-      // 2. Join the text with itself and print it
-      // 3. Turn the joined text back into a number, add 1 and print it
-      // Write your code below
+    int main() {
+        int number;
+        std::cin >> number;
+        // 1. Turn number into text with std::to_string
+        // 2. Join the text with itself and print it
+        // 3. Turn the joined text back into a number, add 1 and print it
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+    #include <string>
+
+    int main() {
+        int number;
+        std::cin >> number;
+        // 1. Convierte number en texto con std::to_string
+        // 2. Une el texto consigo mismo e imprime el resultado
+        // 3. Convierte el texto unido de nuevo en número, súmale 1 e imprímelo
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - Con texto, `+` pega; con números, `+` suma. Necesitas las dos cosas en momentos distintos.

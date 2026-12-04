@@ -48,13 +48,21 @@ enunciado:
 
     +
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read and print the label
-      // 2. Pass it as a mutable reference to an editing function
-      // 3. Print the updated label
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read and print the label
+        // 2. Pass it as a mutable reference to an editing function
+        // 3. Print the updated label
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee e imprime la etiqueta
+        // 2. Pásalo como referencia mutable a una función que lo modifique
+        // 3. Imprime la etiqueta actualizada
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Quien llama conserva el texto después de prestarlo.

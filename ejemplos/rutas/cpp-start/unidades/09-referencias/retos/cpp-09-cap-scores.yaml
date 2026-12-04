@@ -64,37 +64,69 @@ enunciado:
     100
     100
     ```
-codigo_inicial: |
-  #include <iostream>
-  #include <vector>
+codigo_inicial:
+  en: |
+    #include <iostream>
+    #include <vector>
 
-  int capScores(std::vector<int>& values, int limit) {
-      // 1. Go through values so that you can change each element
-      // 2. If an element is greater than limit, set it to limit and count it
-      // 3. Return how many elements you changed
-      // Replace the line below
-      return 0;
-  }
+    int capScores(std::vector<int>& values, int limit) {
+        // 1. Go through values so that you can change each element
+        // 2. If an element is greater than limit, set it to limit and count it
+        // 3. Return how many elements you changed
+        // Replace the line below
+        return 0;
+    }
 
-  int main() {
-      // 4. Already done: read, call capScores and print
-      int n;
-      std::cin >> n;
-      std::vector<int> values;
-      for (int i = 0; i < n; i++) {
-          int value;
-          std::cin >> value;
-          values.push_back(value);
-      }
-      int limit;
-      std::cin >> limit;
-      int changed = capScores(values, limit);
-      std::cout << changed << '\n';
-      for (int value : values) {
-          std::cout << value << '\n';
-      }
-      return 0;
-  }
+    int main() {
+        // 4. Already done: read, call capScores and print
+        int n;
+        std::cin >> n;
+        std::vector<int> values;
+        for (int i = 0; i < n; i++) {
+            int value;
+            std::cin >> value;
+            values.push_back(value);
+        }
+        int limit;
+        std::cin >> limit;
+        int changed = capScores(values, limit);
+        std::cout << changed << '\n';
+        for (int value : values) {
+            std::cout << value << '\n';
+        }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+    #include <vector>
+
+    int capScores(std::vector<int>& values, int limit) {
+        // 1. Recorre values de forma que puedas modificar cada elemento
+        // 2. Si un elemento supera limit, cámbialo a limit y cuéntalo
+        // 3. Devuelve cuántos elementos cambiaste
+        // Sustituye la línea de abajo
+        return 0;
+    }
+
+    int main() {
+        // 4. Ya está hecho: lee, llama a capScores e imprime
+        int n;
+        std::cin >> n;
+        std::vector<int> values;
+        for (int i = 0; i < n; i++) {
+            int value;
+            std::cin >> value;
+            values.push_back(value);
+        }
+        int limit;
+        std::cin >> limit;
+        int changed = capScores(values, limit);
+        std::cout << changed << '\n';
+        for (int value : values) {
+            std::cout << value << '\n';
+        }
+        return 0;
+    }
 pistas:
   es:
   - El vector llega por `&` (sin `const`) porque la función tiene que cambiarlo.

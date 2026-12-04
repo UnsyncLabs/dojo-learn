@@ -60,26 +60,47 @@ enunciado:
     55 C
     10 F
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  char letterFor(int score) {
-      // 1. Return 'A' from 90, 'B' from 75, 'C' from 50, otherwise 'F'
-      // Replace the line below
-      return 'F';
-  }
+    char letterFor(int score) {
+        // 1. Return 'A' from 90, 'B' from 75, 'C' from 50, otherwise 'F'
+        // Replace the line below
+        return 'F';
+    }
 
-  int main() {
-      // 2. Already done: read the scores and print each one with its letter
-      int n;
-      std::cin >> n;
-      for (int i = 0; i < n; i++) {
-          int score;
-          std::cin >> score;
-          std::cout << score << " " << letterFor(score) << '\n';
-      }
-      return 0;
-  }
+    int main() {
+        // 2. Already done: read the scores and print each one with its letter
+        int n;
+        std::cin >> n;
+        for (int i = 0; i < n; i++) {
+            int score;
+            std::cin >> score;
+            std::cout << score << " " << letterFor(score) << '\n';
+        }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    char letterFor(int score) {
+        // 1. Devuelve 'A' a partir de 90, 'B' a partir de 75, 'C' a partir de 50 y 'F' en los demás casos
+        // Sustituye la línea de abajo
+        return 'F';
+    }
+
+    int main() {
+        // 2. Ya está hecho: lee las puntuaciones e imprime cada una con su letra
+        int n;
+        std::cin >> n;
+        for (int i = 0; i < n; i++) {
+            int score;
+            std::cin >> score;
+            std::cout << score << " " << letterFor(score) << '\n';
+        }
+        return 0;
+    }
 pistas:
   es:
   - Usa `if`, `else if` y `return` con el carácter entre comillas simples, por ejemplo `return 'A';`.

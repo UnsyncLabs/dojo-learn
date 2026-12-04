@@ -56,20 +56,35 @@ enunciado:
     2
     6
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  int main() {
-      int n;
-      std::cin >> n;
-      // 1. Create a counter and an accumulator, both at 0
-      // 2. Repeat n times: read a value
-      // 3. Count it if it is positive, and always add it to the total
-      // 4. Print the counter, then the total
-      // Write your code below
+    int main() {
+        int n;
+        std::cin >> n;
+        // 1. Create a counter and an accumulator, both at 0
+        // 2. Repeat n times: read a value
+        // 3. Count it if it is positive, and always add it to the total
+        // 4. Print the counter, then the total
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    int main() {
+        int n;
+        std::cin >> n;
+        // 1. Crea un contador y un acumulador, ambos en 0
+        // 2. Repite n veces: lee un valor
+        // 3. Cuéntalo si es positivo y súmalo siempre al total
+        // 4. Imprime el contador y luego el total
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - Usa `for (int i = 0; i < n; i++)` y lee un valor dentro de cada vuelta.

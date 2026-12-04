@@ -46,11 +46,17 @@ enunciado:
     ```
     7
     ```
-codigo_inicial: |
-  # 1. Read one line of input
-  # 2. Convert the line to a whole number
-  # 3. Display that number
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read one line of input
+    # 2. Convert the line to a whole number
+    # 3. Display that number
+    # Write your code below
+  es: |
+    # 1. Lee una línea de la entrada
+    # 2. Convierte la línea en un número entero
+    # 3. Muestra ese número
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - '`input()` lee una línea de texto.'

@@ -62,24 +62,43 @@ enunciado:
     12
     14
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 4. Read width and height
-          // 5. Create a Rectangle with new
-          // 6. Print r.area() and r.perimeter()
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 4. Read width and height
+            // 5. Create a Rectangle with new
+            // 6. Print r.area() and r.perimeter()
+            // Write your code below
+        }
+    }
 
-  class Rectangle {
-      // 1. Fields: width and height
-      // 2. Constructor that receives both and stores them with this
-      // 3. Methods area() and perimeter() that return an int
-  }
+    class Rectangle {
+        // 1. Fields: width and height
+        // 2. Constructor that receives both and stores them with this
+        // 3. Methods area() and perimeter() that return an int
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 4. Lee width y height
+            // 5. Crea un Rectangle con new
+            // 6. Imprime r.area() y r.perimeter()
+            // Escribe tu código aquí debajo
+        }
+    }
+
+    class Rectangle {
+        // 1. Campos: width y height
+        // 2. Constructor que recibe ambos valores y los guarda con this
+        // 3. Métodos area() y perimeter() que devuelven un int
+    }
 pistas:
   es:
   - 'La clase necesita dos campos `int`, un constructor `Rectangle(int width, int height)` y dos métodos sin `static`.'

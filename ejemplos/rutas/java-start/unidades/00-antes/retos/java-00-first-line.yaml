@@ -34,14 +34,23 @@ enunciado:
     ```
     Hello, Dojo!
     ```
-codigo_inicial: |
-  public class Main {
-      public static void main(String[] args) {
-          // 1. Print the text Hello, Dojo! inside System.out.println("...");
-          // Write your code below
+codigo_inicial:
+  en: |
+    public class Main {
+        public static void main(String[] args) {
+            // 1. Print the text Hello, Dojo! inside System.out.println("...");
+            // Write your code below
 
-      }
-  }
+        }
+    }
+  es: |
+    public class Main {
+        public static void main(String[] args) {
+            // 1. Escribe Hello, Dojo! dentro de System.out.println("...");
+            // Escribe tu código aquí debajo
+
+        }
+    }
 pistas:
   es:
   - La instrucción que escribe una línea es `System.out.println(...);`.

@@ -45,12 +45,19 @@ enunciado:
     Go
     ```
 lineas_bloqueadas: [3, 5]
-codigo_inicial: |
-  # 1. Run the program and read the first error
-  # 2. Add one missing character below and run again
-  print("Ready")
-  print("Set"
-  print("Go")
+codigo_inicial:
+  en: |
+    # 1. Run the program and read the first error
+    # 2. Add one missing character below and run again
+    print("Ready")
+    print("Set"
+    print("Go")
+  es: |
+    # 1. Ejecuta el programa y lee el primer error
+    # 2. Añade el carácter que falta abajo y vuelve a ejecutar
+    print("Ready")
+    print("Set"
+    print("Go")
 pistas:
   es:
   - Busca el número de línea en el primer mensaje del error.

@@ -48,13 +48,21 @@ enunciado:
     ```
     0|0
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read the round limit and goal
-      // 2. Update the score by round and check when to stop
-      // 3. Print rounds and score
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read the round limit and goal
+        // 2. Update the score by round and check when to stop
+        // 3. Print rounds and score
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee el límite de rondas y la meta
+        // 2. Actualiza la puntuación en cada ronda y comprueba cuándo detenerte
+        // 3. Imprime las rondas y la puntuación
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Hay dos condiciones de parada. Una puede comprobarse antes de jugar.

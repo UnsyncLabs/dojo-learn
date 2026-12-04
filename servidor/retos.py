@@ -11,12 +11,14 @@ devuelve input()) y `salida_esperada`. Los retos antiguos con `entrada` y
 `salida_esperada` sueltos se leen como un solo caso.
 """
 
+import io
 import re
+import tokenize
 from pathlib import Path
 
 import yaml
 
-from servidor import compiled_client, ejecutor, paths, rust_client
+from servidor import compiled_client, ejecutor, i18n, paths, rust_client
 from servidor.output import normalize as normalizar
 
 CAMPOS_OBLIGATORIOS = ("id", "titulo", "ruta", "unidad", "tema", "dificultad",
@@ -27,7 +29,7 @@ SECRETOS = ("solucion", "trampas")   # campos que nunca van al navegador
 
 # ---------- Carga ----------
 
-def normalizar_reto(datos: dict, nombre: str = "reto") -> dict:
+def normalizar_reto(datos: dict, nombre: str = "reto", *, lenguaje: str | None = "python") -> dict:
     """Comprueba campos y deja el reto en la forma estándar (con `casos`)."""
     faltan = [c for c in CAMPOS_OBLIGATORIOS if c not in datos]
     if faltan:
@@ -47,37 +49,139 @@ def normalizar_reto(datos: dict, nombre: str = "reto") -> dict:
         if isinstance(expected, (dict, list)):
             raise ValueError(f"{nombre}: salida_esperada must be a shared scalar")
         caso["salida_esperada"] = str(expected)
-    datos.setdefault("codigo_inicial", "")
-    datos["codigo_inicial"] = datos["codigo_inicial"] or ""
+    starter = datos.get("codigo_inicial")
+    if starter is None:
+        starter = datos["codigo_inicial"] = ""
+    versions = _starter_versions(starter, lenguaje, nombre)
     if "lineas_bloqueadas" in datos:
         locks = datos["lineas_bloqueadas"]
-        if not isinstance(datos["codigo_inicial"], str) or not isinstance(datos["solucion"], str):
-            raise ValueError(f"{nombre}: lineas_bloqueadas requiere código inicial y solución de texto")
-        starter = _code_lines(datos["codigo_inicial"])
+        if not isinstance(datos["solucion"], str):
+            raise ValueError(f"{nombre}: lineas_bloqueadas requiere una solución de texto")
         if (not isinstance(locks, list)
-                or any(type(n) is not int or not 1 <= n <= len(starter) for n in locks)
+                or any(type(n) is not int or any(not 1 <= n <= len(lines) for lines in versions)
+                       for n in locks)
                 or len(set(locks)) != len(locks)):
             raise ValueError(f"{nombre}: lineas_bloqueadas debe listar números de línea válidos y únicos")
         datos["lineas_bloqueadas"] = sorted(locks)
         solution = iter(_code_lines(datos["solucion"]))
         for n in datos["lineas_bloqueadas"]:
-            if not any(line == starter[n - 1] for line in solution):
+            fixed = versions[0][n - 1]
+            if any(lines[n - 1] != fixed for lines in versions):
+                raise ValueError(f"{nombre}: la línea bloqueada {n} debe ser idéntica en los dos idiomas")
+            if not any(line == fixed for line in solution):
                 raise ValueError(f"{nombre}: la solución no conserva la línea bloqueada {n} en orden")
     datos.setdefault("pistas", [])
     datos.setdefault("trampas", [])
     return datos
 
 
+def _starter_versions(starter, language: str | None, name: str) -> list[list[str]]:
+    if isinstance(starter, str):
+        return [_code_lines(starter)]
+    if (not isinstance(starter, dict) or "en" not in starter
+            or not starter.keys() <= i18n.LANGUAGES.keys()
+            or not all(isinstance(value, str) for value in starter.values())):
+        raise ValueError(f"{name}: codigo_inicial requiere texto o un mapa con en y un es opcional")
+    versions = [_code_lines(value) for value in starter.values()]
+    if "es" in starter and starter["en"] != starter["es"]:
+        en, es = (_lf(starter[locale]) for locale in ("en", "es"))
+        if len(versions[0]) != len(versions[1]) or en.count("\n") != es.count("\n"):
+            raise ValueError(f"{name}: codigo_inicial debe tener las mismas líneas en es y en")
+        if _without_comment_text(en, language) != _without_comment_text(es, language):
+            raise ValueError(f"{name}: codigo_inicial solo puede traducir el texto de los comentarios")
+    return versions
+
+
+def _lf(code: str) -> str:
+    return code.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def _without_comment_text(code: str, language: str | None) -> str:
+    if language in (None, "python"):
+        lines = code.split("\n")
+        tokens = tokenize.generate_tokens(io.StringIO(code).readline)
+        try:
+            for token in tokens:
+                if token.type == tokenize.COMMENT:
+                    row, column = token.start
+                    if row <= 2 and (token.string.startswith("#!")
+                                     or re.search(r"coding[:=]\s*[\w.-]+", token.string)):
+                        continue
+                    lines[row - 1] = lines[row - 1][:column + 1]
+        except (tokenize.TokenError, SyntaxError):
+            # Some starters intentionally contain a syntax error for the learner to fix.
+            # Keep any text the tokenizer could not classify.
+            pass
+        return "\n".join(lines)
+    return _without_c_comment_text(code, language)
+
+
+# Match literal openers before comment delimiters to preserve strings that contain them.
+_C_LEXEMES = {
+    "cpp": re.compile(r'(?m:^[ \t]*#[ \t]*include[ \t]*<[^>\n]*>)'
+                      r'|\b(?:u8|[uUL])?R"([^\s()\\]{0,16})\(|\b\d[\w\x27.]*|["\x27]|//|/\*'),
+    "java": re.compile(r'"""|["\x27]|//|/\*'),
+    "rust": re.compile(r'\b(?:b|c)?r(\#*)"|"|\x27(?:\\.|[^\x27\\\n])\x27'
+                       r'|///(?!/)|//!|//|/\*\*(?![*/])|/\*!|/\*'),
+}
+_BLOCK_DELIMITERS = re.compile(r"/\*|\*/")
+
+
+def _without_c_comment_text(code: str, language: str) -> str:
+    if language == "java" and re.search(r"\\u+[0-9a-fA-F]{4}", code):
+        return code  # Java expands Unicode escapes before recognizing comments.
+    if language == "cpp" and re.search(r"\\[ \t]*\n", code):
+        return code  # A line splice can move text into or out of a comment.
+
+    output = []
+    position = 0
+    while match := _C_LEXEMES[language].search(code, position):
+        opener = match[0]
+        output.append(code[position:match.end()])
+        position = match.end()
+        if opener.startswith("//"):
+            end = code.find("\n", position)
+            position = len(code) if end == -1 else end
+        elif opener.startswith("/*"):
+            depth = 1
+            for delimiter in _BLOCK_DELIMITERS.finditer(code, position):
+                if delimiter[0] == "/*":
+                    depth += language == "rust"
+                else:
+                    depth -= 1
+                    if depth == 0:
+                        output.append("\n" * code.count("\n", position, delimiter.start()))
+                        output.append("*/")
+                        position = delimiter.end()
+                        break
+            else:
+                break  # Preserve text after an unclosed comment.
+        elif match.lastindex:
+            closer = f'){match[1]}"' if language == "cpp" else '"' + match[1]
+            end = code.find(closer, position)
+            end = len(code) if end == -1 else end + len(closer)
+            output.append(code[position:end])
+            position = end
+        elif opener in ('"', "'", '"""'):
+            literal = re.compile(r"\\[\s\S]|" + re.escape(opener))
+            end = next((token.end() for token in literal.finditer(code, position)
+                        if token[0] == opener), len(code))
+            output.append(code[position:end])
+            position = end
+    output.append(code[position:])
+    return "".join(output)
+
+
 def _code_lines(code: str) -> list[str]:
     """Split editor lines without counting the empty row after a final newline."""
     if not code:
         return []
-    return code.replace("\r\n", "\n").replace("\r", "\n").removesuffix("\n").split("\n")
+    return _lf(code).removesuffix("\n").split("\n")
 
 
 def cargar_retos(carpeta: Path | None = None, routes_dir: Path | None = None) -> dict:
     """Read flat challenges and challenges bundled with routes in the same source."""
-    from servidor.rutas import load_folder_route, route_folders
+    from servidor.rutas import cargar_rutas
 
     if carpeta is None:
         return paths.merge_catalog(
@@ -86,9 +190,12 @@ def cargar_retos(carpeta: Path | None = None, routes_dir: Path | None = None) ->
             cargar_retos(paths.EXAMPLES / "retos", paths.EXAMPLES / "rutas"),
         )
     routes_dir = routes_dir if routes_dir is not None else carpeta.with_name("rutas")
+    routes = cargar_rutas(routes_dir)
+    example_routes = None
     retos = {}
 
     def add(archivo, item_id, defaults):
+        nonlocal example_routes
         datos = yaml.safe_load(archivo.read_text(encoding="utf-8"))
         if not isinstance(datos, dict) or datos.get("id") != item_id:
             raise ValueError(f"{archivo.name}: el id debe ser igual al nombre del archivo")
@@ -97,15 +204,20 @@ def cargar_retos(carpeta: Path | None = None, routes_dir: Path | None = None) ->
         for key, value in defaults.items():
             if datos.setdefault(key, value) != value:
                 raise ValueError(f"{archivo.name}: conflicting {key}")
-        retos[item_id] = normalizar_reto(datos, archivo.name)
+        route = routes.get(datos.get("ruta"))
+        if route is None and isinstance(datos.get("codigo_inicial"), dict):
+            if example_routes is None:
+                example_routes = cargar_rutas(paths.EXAMPLES / "rutas")
+            route = example_routes.get(datos.get("ruta"))
+        language = route["lenguaje"] if route else "python"
+        retos[item_id] = normalizar_reto(datos, archivo.name, lenguaje=language)
 
     for archivo in sorted(carpeta.glob("*.yaml")):
         add(archivo, archivo.stem, {})
-    for folder in route_folders(routes_dir):
-        route = load_folder_route(folder)
+    for route in routes.values():
         for unit in route["unidades"]:
             defaults = {"ruta": route["id"], "unidad_id": unit["id"], "unidad": unit["numero"]}
-            for item_id, filename in unit["_challenge_files"]:
+            for item_id, filename in unit.get("_challenge_files", ()):
                 add(filename, item_id, defaults)
     return retos
 
