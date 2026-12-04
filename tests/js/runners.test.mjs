@@ -158,6 +158,9 @@ for (const language of ["cpp", "java"]) {
   test(`${language} uses its own status and sends test cases in one request`, async (t) => {
     const requests = [];
     t.mock.method(globalThis, "fetch", async (url, options) => {
+      if (url === `/api/${language}-wasm`) return {
+        ok: true, json: async () => ({ estado: "native" }),
+      };
       if (url === "/api/estado") return {
         ok: true, json: async () => ({ comprobaciones: { [language]: { estado: "ok" } } }),
       };
@@ -179,5 +182,36 @@ for (const language of ["cpp", "java"]) {
     const results = await runner.correrCasos("source", casos);
     assert.deepEqual(requests, [{ lenguaje: language, codigo: "source", casos }]);
     assert.deepEqual(results.map((result) => result.stderr), Array(2).fill("compiler diagnostic"));
+  });
+}
+
+
+for (const language of ["cpp", "java"]) {
+  test(`${language} requests a download only after the learner gives permission`, async (t) => {
+    const { Runner } = await import(`../../web/dist/runners/${language}.js`);
+    const requests = [];
+    t.mock.method(globalThis, "fetch", async (url, options) => {
+      requests.push([url, options.method]);
+      return options.method === "POST" ? { ok: false } : {
+        ok: true, json: async () => ({ estado: "downloadable", assets: "/runner/example/" }),
+      };
+    });
+    let consent = false;
+    let prompts = 0;
+    const previousWindow = globalThis.window;
+    globalThis.window = { confirm: () => { prompts++; return consent; } };
+    t.after(() => { globalThis.window = previousWindow; });
+    for (const [retry, expected] of [[false, "downloadable"], [true, "downloadable"], [true, "mal"]]) {
+      if (expected === "mal") consent = true;
+      const runner = await new Promise((resolve) => {
+        const current = new Runner((_text, state) => {
+          if (state) resolve({ current, state });
+        }, () => "es", retry);
+      });
+      assert.equal(runner.state, expected);
+      runner.current.detener();
+    }
+    assert.equal(prompts, 2);
+    assert.deepEqual(requests.map(([, method]) => method), [undefined, undefined, undefined, "POST"]);
   });
 }

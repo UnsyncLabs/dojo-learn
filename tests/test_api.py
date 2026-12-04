@@ -664,6 +664,8 @@ def test_rust_run_validates_origin_and_limits(cliente, monkeypatch):
 def test_compiled_registry_and_run_api(cliente, monkeypatch, language):
     client = modulo_app.compiled_client
     monkeypatch.setattr(client, "status", lambda name: {"ok": True, "codigo": "compiled_ready"})
+    if language == "cpp":
+        monkeypatch.setattr(modulo_app.lenguajes.shutil, "which", lambda *args, **kwargs: "/usr/bin/g++")
     registry = {item["id"]: item for item in cliente.get("/api/lenguajes").json()}
     assert registry[language]["runner_web"] == language and registry[language]["disponible"]
 

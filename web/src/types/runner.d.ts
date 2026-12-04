@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
 // Escrito con Codex (gpt-6.2-sol)
 
-export type RunnerState = "" | "ok" | "mal";
+export type RunnerState = "" | "ok" | "mal" | "downloadable";
 export type RunnerStatus = (text: string, state: RunnerState, translate?: () => string) => void;
 export type RunnerLanguage = () => string | undefined;
 
@@ -22,6 +22,7 @@ export interface LanguageRunner {
   listo: boolean;
   correr(codigo: string, entrada: string[]): Promise<RunResult>;
   correrCasos?(codigo: string, casos: RunCase[]): Promise<RunResult[]>;
+  cancelar?: () => void;
   detener(): void;
 }
 

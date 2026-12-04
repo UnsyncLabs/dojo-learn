@@ -20,6 +20,38 @@ The [vendor downloader](herramientas/descargar_vendor.sh) prepares `web/vendor/`
 | Jedi | 0.19.2 | MIT | [Jedi](https://github.com/davidhalter/jedi) |
 | Parso | 0.8.6 | MIT | [Parso](https://github.com/davidhalter/parso) |
 
+## C++ WebAssembly pilot
+
+The on-demand [LiveCodes clang-wasm 0.3.0 package](https://www.npmjs.com/package/@live-codes/clang-wasm/v/0.3.0)
+provides the compiler binaries, in-memory filesystem, and WASI sysroot. Dojo saves the package's license
+and notices alongside the verified downloads. The bundled workers carry the upstream license files
+and notices supplied with their dependencies. Compiled programs use WASI preview 1.
+
+| Component | Version | License | Upstream |
+| --- | --- | --- | --- |
+| LiveCodes clang-wasm glue | 0.3.0 | MIT | [License and third-party notices](https://github.com/live-codes/clang-wasm/tree/main/packages/clang-wasm) |
+| LLVM Clang, LLD and compiler runtime | 22.1.8 | Apache-2.0 with LLVM exception | [LLVM license](https://github.com/llvm/llvm-project/blob/llvmorg-22.1.8/LICENSE.TXT) |
+| WASI sysroot, including libc++ and wasi-libc | libc++ 22.1.0, WASI SDK 33.0 | Apache-2.0 with LLVM exception, Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, CC0-1.0 | [Sysroot provenance and license notices](https://github.com/live-codes/clang-wasm/blob/main/packages/clang-wasm/THIRD-PARTY-NOTICES.md) |
+| LiveCodes' rebuilt memfs | 0.3.0 package build | Apache-2.0 with LLVM exception, Unlicense or MIT for stb | [Source changes and notices](https://github.com/live-codes/clang-wasm/blob/main/packages/clang-wasm/THIRD-PARTY-NOTICES.md#memfs-modification-notice-apache-20-section-4b) |
+| wasm-idle LLVM Core and Core (worker glue) | 1.4.0 | MIT and Apache-2.0 with LLVM exception for LLVM Core, MIT for Core | [LLVM Core package](https://www.npmjs.com/package/@wasm-idle/llvm-core/v/1.4.0), [Core package](https://www.npmjs.com/package/@wasm-idle/core/v/1.4.0) |
+| browser_wasi_shim | 0.4.2 | MIT or Apache-2.0 | [WASI shim](https://github.com/bjorn3/browser_wasi_shim) |
+| fflate | 0.8.3 | MIT | [fflate](https://github.com/101arrowz/fflate) |
+
+## Java WebAssembly pilot
+
+Dojo downloads the engine files from [Java Arena commit d3fbe3cc](https://github.com/AntonyPerez0/Java-Arena/tree/d3fbe3cc1dee8909456d31de492236755725015e/engine)
+and verifies their SHA-256 hashes. The cache includes the engine's license and the compiler and
+runner license directories. The JDK image contains the `java.base` module.
+
+| Component | Version | License | Corresponding source |
+| --- | --- | --- | --- |
+| Java Arena engine host and integration | `d3fbe3cc` | MIT, with Apache-2.0 files in the compiler wrapper | [Build scripts, patches and source manifest for this engine](https://github.com/AntonyPerez0/Java-Arena/blob/d3fbe3cc1dee8909456d31de492236755725015e/engine/SOURCES.md) |
+| OpenJDK javac | 21.0.10+7 | GPL-2.0-only with Classpath Exception 2.0 | [OpenJDK javac source](https://github.com/openjdk/jdk21u/tree/97a3d2372d457c5a72413df14bf08cf99545c695), [compiler patches and build scripts](https://github.com/AntonyPerez0/Java-Arena/tree/d3fbe3cc1dee8909456d31de492236755725015e/engine/compiler) |
+| OpenJDK `java.base` compiler SDK and runtime image | Eclipse Temurin 21.0.10+7 | GPL-2.0-only with Classpath Exception 2.0 | [Temurin JDK source](https://github.com/adoptium/jdk21u/tree/jdk-21.0.10%2B7), [SDK packaging tool](https://github.com/AntonyPerez0/Java-Arena/tree/d3fbe3cc1dee8909456d31de492236755725015e/engine/compiler/sdk-tool), [runtime image build](https://github.com/AntonyPerez0/Java-Arena/tree/d3fbe3cc1dee8909456d31de492236755725015e/engine/runner) |
+| TeaVM and teavm-javac | 0.13.1 and `2ddcf02e` | Apache-2.0 | [TeaVM](https://github.com/konsoletyper/teavm/tree/b3a245b7d9034ff35cdfab2def057a3d4f256efb), [teavm-javac](https://github.com/konsoletyper/teavm-javac/tree/2ddcf02e4983e5c74d45b945c2fd41a829358828) |
+| jzlib | 1.1.3 | BSD-3-Clause-style | [jzlib](https://github.com/ymnk/jzlib/tree/1.1.3) |
+| Ristretto JVM and dependencies | `8448588e` plus Java Arena patches | MIT or Apache-2.0 for Ristretto, dependency licenses in the engine notices | [Ristretto](https://github.com/theseus-rs/ristretto/tree/8448588ecfcedf79a59d697939493f289c1c6ad7), [runner patches and notices](https://github.com/AntonyPerez0/Java-Arena/tree/d3fbe3cc1dee8909456d31de492236755725015e/engine/runner) |
+
 ## Python packages
 
 These are the direct requirements in [pyproject.toml](pyproject.toml). The desktop build uses PyInstaller to package the server and a native Python interpreter.

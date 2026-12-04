@@ -10,13 +10,14 @@ import subprocess
 import sys
 import time
 from contextlib import ExitStack
+from pathlib import Path
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 import pytest
 
 from libros_fixture import epub
-from servidor import ejecutor
+from servidor import cpp_wasm, ejecutor, java_wasm
 from servidor.paths import EXAMPLES, ROOT
 from servidor.retos import cargar_retos
 
@@ -66,16 +67,34 @@ def stop(process):
 
 
 @pytest.fixture
-def browser(tmp_path):
+def browser_data(tmp_path):
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "perfil.yaml").write_text("buscar_actualizaciones: false\n", encoding="utf-8")
+    return data
+
+
+@pytest.fixture
+def cpp_cached_data(browser_data):
+    override = os.environ.get("DOJO_CPP_WASM_TEST_CACHE")
+    source = Path(override) if override else cpp_wasm.cache_dir()
+    if not cpp_wasm.cached(source):
+        pytest.skip("requiere activos verificados de C++ WASM en caché")
+    target = browser_data / "cpp-wasm" / cpp_wasm.VERSION
+    for name in cpp_wasm.ASSETS:
+        path = target / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source / name, path)
+
+
+@pytest.fixture
+def browser(browser_data):
     app_port, driver_port = free_port(), free_port()
     while driver_port == app_port:
         driver_port = free_port()
     origin = f"http://127.0.0.1:{app_port}"
     driver = f"http://127.0.0.1:{driver_port}"
-    data = tmp_path / "data"
-    data.mkdir()
-    (data / "perfil.yaml").write_text("buscar_actualizaciones: false\n", encoding="utf-8")
-    env = {**os.environ, "DOJO_DATOS": str(data), "DOJO_PUERTO": str(app_port)}
+    env = {**os.environ, "DOJO_DATOS": str(browser_data), "DOJO_PUERTO": str(app_port)}
     for key in ("DOJO_RETOS", "DOJO_RUTAS"):
         env.pop(key, None)
 
@@ -526,3 +545,156 @@ def test_reader_opens_epub_in_an_opaque_sandbox(browser):
                 document.documentElement.dataset.bookScript ?? null, document.scripts.length];
     """, frame="#lector-libro-html")
     assert actual == ["Numbers", 1, None, 0]
+
+
+def test_cpp_wasm_challenges_pass_through_the_run_button(cpp_cached_data, browser):
+    _, navigate, evaluate = browser
+    challenges = cargar_retos(EXAMPLES / "retos", EXAMPLES / "rutas")
+    navigate("/")
+    actual = evaluate(r"""
+        const realFetch = window.fetch.bind(window);
+        window.fetch = (input, options) => {
+            if (new URL(input, location.href).pathname === "/api/cpp-wasm") {
+                if (options?.method === "POST") throw new Error("Unexpected download");
+                return Promise.resolve(Response.json({ estado: "available", assets: args[0] }));
+            }
+            if (new URL(input, location.href).pathname === "/api/ejecutar") {
+                throw new Error("Unexpected native execution");
+            }
+            return realFetch(input, options);
+        };
+        const get = id => document.getElementById(id);
+        const run = get("btn-run");
+        const wait = async condition => {
+            const deadline = performance.now() + 35_000;
+            while (!condition()) {
+                if (performance.now() > deadline) throw new Error(get("estado-python").textContent);
+                await new Promise(resolve => setTimeout(resolve, 25));
+            }
+        };
+        await wait(() => !get("vista-vacia").hidden || !get("vista-mapa").hidden);
+        const statuses = [];
+        for (const [id, source] of args[1]) {
+            location.hash = "reto=" + id;
+            await wait(() => get("selector").value === id && !run.disabled && !get("vista-practica").hidden);
+            document.querySelector("#vista-practica .CodeMirror").CodeMirror.setValue(source);
+            run.click();
+            await wait(() => get("btn-cancelar-run").hidden);
+            statuses.push(get("estado-run").textContent + " " + get("error").textContent);
+        }
+        const { crearRunner } = await import("/dist/runners/index.js");
+        let ready;
+        const loaded = new Promise(resolve => { ready = resolve; });
+        const runner = await crearRunner("cpp", (_text, state) => {
+            if (state) ready(state);
+        }, () => "es", false);
+        try {
+            if (await loaded !== "ok") throw new Error("Could not start C++ WASM");
+            const source = [
+                "#include <iostream>",
+                "static_assert(__cplusplus == 201703L);",
+                "int main() { while (std::cin.get() != 'q') {} std::cerr << \"done\\n\"; }",
+            ].join("\n");
+            const cases = await runner.correrCasos(source, [{entrada:["q"]}, {entrada:[]}, {entrada:["q"]}]);
+            const cancelled = runner.correr(source, []).then(() => null, error => error.message);
+            await new Promise(resolve => setTimeout(resolve, 100));
+            runner.cancelar();
+            return { statuses, cases, cancelled: await cancelled };
+        } finally {
+            runner.detener();
+        }
+    """, cpp_wasm.RUNNER_PREFIX + "assets/", [
+        (key, challenges[key]["solucion"]) for key in
+        ("cpp-01-ticket", "cpp-08-email-parts", "cpp-12-class-stats")
+    ])
+    for key, status in zip(("cpp-01-ticket", "cpp-08-email-parts", "cpp-12-class-stats"), actual["statuses"], strict=True):
+        count = len(challenges[key]["casos"])
+        assert f"Correcto ({count}/{count} casos)" in status, (key, status)
+    first, timed_out, last = actual["cases"]
+    assert first == last == {"salida": "", "stderr": "done\n", "error": "", "cortada": False}
+    assert timed_out["agotado"] and "ejecución" in timed_out["error"], actual
+    assert "canceló" in actual["cancelled"]
+
+
+@pytest.fixture
+def java_cached_data(browser_data):
+    override = os.environ.get("DOJO_JAVA_WASM_TEST_CACHE")
+    source = Path(override) if override else java_wasm.cache_dir()
+    if not java_wasm.cached(source):
+        pytest.skip("requires verified Java WASM assets in the cache")
+    shutil.copytree(source, browser_data / "java-wasm" / java_wasm.VERSION)
+
+
+def test_java_wasm_challenges_pass_through_the_run_button(java_cached_data, browser):
+    _, navigate, evaluate = browser
+    ids = ("java-03-sum-two", "java-09-rectangle", "java-10-safe-divide")
+    challenges = cargar_retos(EXAMPLES / "retos", EXAMPLES / "rutas")
+    navigate("/")
+    actual = evaluate("""
+        const [assets, challenges] = args;
+        const realFetch = window.fetch.bind(window);
+        window.fetch = (input, options) => {
+            const path = new URL(input, location.href).pathname;
+            if (path === "/api/java-wasm" && !options?.method) {
+                return Promise.resolve(Response.json({ estado: "available", assets }));
+            }
+            if (path === "/api/java-wasm" || path === "/api/ejecutar") throw new Error("Expected cached WASM");
+            return realFetch(input, options);
+        };
+        const get = id => document.getElementById(id);
+        const button = get("btn-run");
+        const wait = async condition => {
+            const deadline = performance.now() + 35_000;
+            while (!condition()) {
+                if (performance.now() > deadline) throw new Error(get("estado-python").textContent);
+                await new Promise(resolve => setTimeout(resolve, 25));
+            }
+        };
+        await wait(() => !get("vista-vacia").hidden || !get("vista-mapa").hidden);
+        const statuses = [];
+        for (const [id, source] of challenges) {
+            location.hash = "reto=" + id;
+            await wait(() => get("selector").value === id && !button.disabled && !get("vista-practica").hidden);
+            document.querySelector("#vista-practica .CodeMirror").CodeMirror.setValue(source);
+            button.click();
+            await wait(() => !button.disabled);
+            statuses.push(get("estado-run").textContent + " " + get("error").textContent);
+        }
+        const { crearRunner } = await import("/dist/runners/index.js");
+        let ready;
+        const loaded = new Promise(resolve => { ready = resolve; });
+        const runner = await crearRunner("java", (_text, state) => {
+            if (state) ready(state);
+        }, () => "es", false);
+        try {
+            if (await loaded !== "ok") throw new Error("Could not start Java WASM");
+            const source = `public class Main {
+                record Line(String text) {}
+                public static void main(String[] args) {
+                    var in = new java.util.Scanner(System.in);
+                    if (!in.hasNextLine()) while (true) {}
+                    System.out.println(switch (new Line(in.nextLine())) {
+                        case Line(String text) -> text;
+                    });
+                    System.err.println("ok");
+                }
+            }`;
+            const cases = await runner.correrCasos(source, [{entrada:["ñ"]}, {entrada:[]}, {entrada:["é"]}]);
+            const compile = await runner.correr("public class Main { syntax error }", []);
+            const cancelled = runner.correr(source, []).then(() => null, error => error.message);
+            await new Promise(resolve => setTimeout(resolve, 100));
+            runner.cancelar();
+            return { statuses, cases, compile, cancelled: await cancelled };
+        } finally {
+            runner.detener();
+        }
+    """, java_wasm.RUNNER_PREFIX + "engine/dist/", [(key, challenges[key]["solucion"]) for key in ids])
+    for key, status in zip(ids, actual["statuses"], strict=True):
+        count = len(challenges[key]["casos"])
+        assert f"Correcto ({count}/{count} casos)" in status, (key, status)
+    first, timed_out, last = actual["cases"]
+    assert first == {"salida": "ñ\n", "stderr": "ok\n", "error": "", "cortada": False}
+    assert last == {**first, "salida": "é\n"}
+    assert timed_out["agotado"] and "ejecución" in timed_out["error"], actual
+    assert actual["compile"]["stderr"] and "compilación" in actual["compile"]["error"], actual
+    assert "canceló" in actual["cancelled"]

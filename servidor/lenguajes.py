@@ -8,7 +8,9 @@ sólo hay mapa y progreso.
 
 """
 
-from servidor import compiled_client, rust_client
+import shutil
+
+from servidor import compiled_client, cpp_wasm, java_wasm, runner_compiled, rust_client
 
 LENGUAJES = {
     "python": {
@@ -43,10 +45,35 @@ def info(lenguaje: str | None) -> dict | None:
     language = LENGUAJES.get(lenguaje)
     if lenguaje == "rust":
         return {**language, "disponible": rust_client.status()["ok"]}
-    if lenguaje in compiled_client.NAMES:
-        return {**language, "disponible": compiled_client.status(lenguaje)["ok"]}
+    if lenguaje == "cpp":
+        return cpp_status()
+    if lenguaje == "java":
+        return java_status()
     return language
 
 
 def publicos() -> list[dict]:
     return [{"id": key, **info(key)} for key in LENGUAJES]
+
+
+def cpp_status():
+    language = LENGUAJES["cpp"]
+    if shutil.which("g++", path=runner_compiled.SYSTEM_PATH):
+        native = compiled_client.status("cpp")
+        if native["ok"] or native.get("busy"):
+            return {**language, "disponible": native["ok"], "estado": "native"}
+    ready = cpp_wasm.cached()
+    return {**language, "runner_web": "local-wasm", "disponible": ready,
+            "estado": "available" if ready else "downloadable",
+            "assets": cpp_wasm.RUNNER_PREFIX + "assets/"}
+
+
+def java_status():
+    language = LENGUAJES["java"]
+    native = compiled_client.status("java")
+    if native["ok"] or native.get("busy"):
+        return {**language, "disponible": native["ok"], "estado": "native"}
+    ready = java_wasm.cached()
+    return {**language, "runner_web": "local-wasm", "disponible": ready,
+            "estado": "available" if ready else "downloadable",
+            "assets": java_wasm.RUNNER_PREFIX + "engine/dist/"}
