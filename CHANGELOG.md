@@ -10,8 +10,13 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0]
+
 ### Added
 
+- C++ from Zero and Java from Zero routes, 13 units each with lessons in Spanish and English.
+- Unit 0 "Before you code" in every route.
+- Challenge statements with goal, input, output and an example, and guided starter code for every challenge.
 - Run C++17 and Java 17+ exercises and runnable lesson examples on Linux with Bubblewrap.
 - Connect Groq from its free-tier setup card or add OpenRouter with the free model router or a custom model ID.
 - Retry an overloaded or rate-limited request once with another configured free-tier provider, and show which provider answered.
