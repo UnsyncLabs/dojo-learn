@@ -56,7 +56,8 @@ def free_fallback_enabled(profile: dict) -> bool:
 
 
 def save_preferences(language: str | None = None, updates: bool | None = None,
-                     *, free_fallback: bool | None = None) -> dict:
+                     *, free_fallback: bool | None = None, animations: bool | None = None,
+                     walkthrough: bool | None = None) -> dict:
     if language is not None and language not in LANGUAGES:
         raise ValueError("Invalid profile language")
     with _profile_lock:
@@ -67,6 +68,10 @@ def save_preferences(language: str | None = None, updates: bool | None = None,
             profile["buscar_actualizaciones"] = updates
         if free_fallback is not None:
             profile["respaldo_proveedor_gratis"] = free_fallback
+        if animations is not None:
+            profile["animaciones"] = animations
+        if walkthrough is not None:
+            profile["recorrido_visto"] = walkthrough
         _save_profile(profile)
         return profile
 

@@ -67,10 +67,13 @@ def stop(process):
 
 
 @pytest.fixture
-def browser_data(tmp_path):
+def browser_data(tmp_path, request):
     data = tmp_path / "data"
     data.mkdir()
-    (data / "perfil.yaml").write_text("buscar_actualizaciones: false\n", encoding="utf-8")
+    seen = "recorrido_visto: true\n" if getattr(request, "param", True) else ""
+    (data / "perfil.yaml").write_text(
+        f"buscar_actualizaciones: false\n{seen}", encoding="utf-8"
+    )
     return data
 
 
@@ -149,6 +152,10 @@ def browser(browser_data):
                 if frame:
                     command(session + "/frame", {"id": None})
 
+        def cdp(name, **params):
+            return command(session + "/goog/cdp/execute", {"cmd": name, "params": params})
+
+        evaluate.cdp = cdp
         yield origin, navigate, evaluate
 
 
@@ -497,6 +504,7 @@ def test_lesson_run_and_language_switch_keep_the_draft(browser, language, initia
         }
         await until(() => byId("mapa-titulo").textContent ===
             (args[0] === "rust" ? "Rust desde cero" : "Python desde cero"));
+        byId("mapa-unidades").querySelector('details[data-numero="1"] summary').click();
         const read = [...byId("mapa-unidades").querySelectorAll('.unidad[data-numero="1"] button')]
             .find((button) => button.textContent.includes("Leer y practicar"));
         read.click();
@@ -555,7 +563,7 @@ def test_first_visit_welcome_and_continue_are_connected(browser):
         const ai = byId("entorno-ia").textContent;
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "?", cancelable: true }));
         const shortcuts = byId("dialogo-atajos").open;
-        byId("dialogo-atajos").querySelector("button").click();
+        byId("dialogo-atajos").querySelector('button[data-i18n="aiClose"]').click();
         await until(() => !byId("dialogo-atajos").open);
         byId("btn-probar-reto").click();
         await until(() => !byId("vista-practica").hidden);
@@ -585,6 +593,183 @@ def test_first_visit_welcome_and_continue_are_connected(browser):
         await until(() => !document.getElementById("vista-lector").hidden);
         return location.hash;
     """) == "#leer=2"
+
+
+@pytest.mark.parametrize("browser_data", [False], indirect=True)
+def test_walkthrough_keyboard_skip_reopen_and_animation_persistence(browser):
+    _, navigate, evaluate = browser
+    navigate("/")
+    evaluate(WAIT_FOR_VIEW + """
+        const tour = document.getElementById("dialogo-recorrido");
+        await until(() => tour.open && tour.dataset.step === "1");
+        if (!tour.contains(document.activeElement)) throw new Error("Focus escaped tour");
+    """)
+
+    def key(name, code, modifiers=0):
+        for kind in ("rawKeyDown", "keyUp"):
+            evaluate.cdp("Input.dispatchKeyEvent", type=kind, key=name, code=name,
+                         windowsVirtualKeyCode=code, modifiers=modifiers)
+
+    key("ArrowRight", 39)
+    key("ArrowLeft", 37)
+    key("Enter", 13)
+    assert evaluate('return document.getElementById("dialogo-recorrido").dataset.step;') == "2"
+    key("Tab", 9, modifiers=8)
+    assert evaluate("return document.activeElement.id;") == "recorrido-siguiente"
+    key("Tab", 9)
+    assert evaluate("return document.activeElement.id;") == "recorrido-saltar"
+    key("Escape", 27)
+    evaluate(WAIT_FOR_VIEW + """
+        await until(() => !document.getElementById("dialogo-recorrido").open);
+        const profile = await fetch("/api/perfil").then(response => response.json());
+        if (!profile.recorrido_visto) throw new Error("Escape did not save progress");
+    """)
+
+    navigate("/?reloaded")
+    evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        const dialog = get("dialogo-recorrido");
+        await until(() => !get("vista-vacia").hidden);
+        if (dialog.open) throw new Error("Tour reopened after skipping");
+        get("btn-atajos").click();
+        get("btn-recorrido").click();
+        if (!dialog.open || dialog.dataset.step !== "1") throw new Error("Tour did not reopen");
+        for (let i = 0; i < 4; i++) get("recorrido-siguiente").click();
+        const toggle = get("animaciones-recorrido");
+        const canvas = get("ambiente");
+        if (!toggle.checked || canvas.hidden) throw new Error("Missing live preview");
+        const raf = window.requestAnimationFrame.bind(window);
+        const cancel = window.cancelAnimationFrame.bind(window);
+        const pending = new Set();
+        let requests = 0;
+        let scheduled;
+        const nextFrame = new Promise(resolve => { scheduled = resolve; });
+        window.requestAnimationFrame = callback => {
+            requests++;
+            const id = raf(time => {
+                pending.delete(id);
+                callback(time);
+            });
+            pending.add(id);
+            scheduled();
+            return id;
+        };
+        window.cancelAnimationFrame = id => {
+            pending.delete(id);
+            cancel(id);
+        };
+        await Promise.race([
+            nextFrame,
+            new Promise((_, reject) => setTimeout(() => reject(new Error("No ambient frame")), 4000)),
+        ]);
+        Object.defineProperty(document, "hidden", {value: true, configurable: true});
+        document.dispatchEvent(new Event("visibilitychange"));
+        if (!canvas.hidden || pending.size) throw new Error("Hidden tab left a frame scheduled");
+        delete document.hidden;
+        document.dispatchEvent(new Event("visibilitychange"));
+        if (pending.size !== 1) throw new Error("Visible tab did not restart effects");
+        toggle.click();
+        if (!canvas.hidden || pending.size) throw new Error("Disabled motion left a frame scheduled");
+        const afterDisable = requests;
+        await new Promise(resolve => setTimeout(resolve, 120));
+        if (requests !== afterDisable) throw new Error("A deferred frame restarted disabled motion");
+        await until(async () => !(await fetch("/api/perfil").then(r => r.json())).animaciones);
+        get("recorrido-siguiente").click();
+        await until(() => !dialog.open);
+    """)
+
+    navigate("/?animations=disabled")
+    evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        await until(() => !get("vista-vacia").hidden);
+        get("btn-atajos").click();
+        const toggle = get("animaciones-ayuda");
+        if (toggle.checked || !get("ambiente").hidden || get("dialogo-recorrido").open) {
+            throw new Error("Preferences did not persist");
+        }
+        toggle.click();
+        await until(async () => (await fetch("/api/perfil").then(r => r.json())).animaciones);
+    """)
+    evaluate.cdp("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
+    evaluate(WAIT_FOR_VIEW + """
+        const canvas = document.getElementById("ambiente");
+        const toggle = document.getElementById("animaciones-ayuda");
+        await until(() => toggle.disabled);
+        if (!canvas.hidden || toggle.checked) throw new Error("System motion preference did not win");
+        if (!(await fetch("/api/perfil").then(r => r.json())).animaciones) {
+            throw new Error("System preference overwrote the saved toggle");
+        }
+    """)
+    evaluate("""
+        const get = id => document.getElementById(id);
+        get("btn-recorrido").click();
+        get("recorrido-saltar").click();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        if (get("dialogo-recorrido").open) throw new Error("Skip button did not close tour");
+    """)
+
+
+@pytest.fixture
+def book_catalog(browser_data):
+    fixtures = Path(__file__).parent / "fixtures"
+    for kind in ("rutas", "retos"):
+        shutil.copytree(fixtures / kind, browser_data / kind)
+
+
+def test_sakura_map_keeps_unit_actions_and_stops_animations_in_work_views(book_catalog, browser):
+    _, navigate, evaluate = browser
+    navigate("/#mapa")
+    evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        const select = get("selector-ruta");
+        await until(() => !get("vista-mapa").hidden);
+        select.value = "python-start";
+        select.dispatchEvent(new Event("change"));
+        await until(() => get("mapa-titulo").textContent === "Python desde cero");
+        get("btn-nueva-ruta").click();
+        await until(() => !get("dialogo-ruta").hidden);
+        get("ruta-cancelar").click();
+        const unit = get("mapa-unidades").querySelector(".unidad.actual");
+        unit.querySelector("summary").click();
+        if (!unit.querySelector("details").open || !unit.querySelector(".reto-enlace")) {
+            throw new Error("Unit did not expand with its challenges");
+        }
+        const canvas = get("ambiente");
+        if (canvas.hidden) throw new Error("Map effects did not start");
+        const request = window.requestAnimationFrame.bind(window);
+        let frames = 0;
+        window.requestAnimationFrame = callback => request(time => { frames++; callback(time); });
+        const paused = async id => {
+            await until(() => !get(id).hidden);
+            await new Promise(resolve => setTimeout(resolve, 100));
+            const count = frames;
+            await new Promise(resolve => setTimeout(resolve, 100));
+            if (!canvas.hidden || frames !== count) throw new Error("Effects active in " + id);
+        };
+        get("btn-continuar").click();
+        await paused("vista-lector");
+        get("lector-mapa").click();
+        await until(() => !canvas.hidden);
+        get("mapa-retos-actuales").querySelector("button").click();
+        await paused("vista-practica");
+        const post = async (path, body) => {
+            const result = await fetch(path, {
+                method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body),
+            });
+            if (!result.ok) throw new Error("HTTP " + result.status);
+        };
+        await post("/api/intentos", {
+            reto_id: "u04-convertir-entradas", casos_ok: 0, casos_total: 1, error: "ValueError: fixture",
+        });
+        await post("/api/intentos", {reto_id: "u04-convertir-entradas", casos_ok: 1, casos_total: 1});
+        select.value = "cuaderno-python";
+        select.dispatchEvent(new Event("change"));
+        await until(() => get("mapa-titulo").textContent === "Cuaderno de práctica" && !canvas.hidden);
+        if (get("mapa-pdf-falta").hidden || !get("mapa-debiles").textContent.includes("ValueError") ||
+            !get("mapa-retos-actuales").querySelector(".mapa-chip.hecha")) {
+            throw new Error("Missing book warning, weak areas or completed challenge");
+        }
+    """)
 
 
 def test_reader_opens_epub_in_an_opaque_sandbox(browser):

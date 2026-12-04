@@ -24,7 +24,12 @@ export interface DojoElements {
   "btn-run": HTMLButtonElement;
   "chat-entrada": HTMLTextAreaElement;
   "dialogo-atajos": HTMLDialogElement;
+  "dialogo-recorrido": HTMLDialogElement;
   "dialogo-ia": HTMLDialogElement;
+  "ambiente": HTMLCanvasElement;
+  "animaciones-ayuda": HTMLInputElement;
+  "animaciones-recorrido": HTMLInputElement;
+  "mapa-progreso": HTMLProgressElement;
   "editor": HTMLTextAreaElement;
   "editor-mesa": HTMLTextAreaElement;
   "gen-cancelar": HTMLButtonElement;

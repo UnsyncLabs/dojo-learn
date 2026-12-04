@@ -85,3 +85,12 @@ Direct dependency versions come from [Cargo.lock](escritorio/src-tauri/Cargo.loc
 - Pyodide is distributed unmodified under MPL-2.0; its source code is available from the upstream link in the table above.
 - The vendor downloader copies selected runtime files. Check that distributed archives include the upstream copyright and license notices and satisfy any applicable source availability requirements.
 - AI command-line clients and the optional Linux practice and PDF tools are installed separately.
+
+## Shippori Mincho
+
+The welcome and map headings use Shippori Mincho SemiBold (600) and ExtraBold
+(800), copyright 2021 The Shippori Mincho Project Authors. The locally bundled
+WOFF2 subsets include Latin characters and 道場.
+
+- Upstream: <https://github.com/fontdasu/ShipporiMincho>
+- License: SIL Open Font License 1.1 ([full text](web/assets/fonts/OFL.txt)).

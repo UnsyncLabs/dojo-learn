@@ -36,5 +36,5 @@ include-package-data = false
 "servidor.examples" = "ejemplos"
 
 [tool.setuptools.package-data]
-"servidor.web_assets" = ["*.css", "*.html", "i18n/*.json", "runner/*.html", "dist/*.js", "dist/**/*.js", "vendor/**/*"]
+"servidor.web_assets" = ["*.css", "*.html", "i18n/*.json", "runner/*.html", "dist/*.js", "dist/**/*.js", "assets/*.svg", "assets/fonts/*", "vendor/**/*"]
 "servidor.examples" = ["**/*.yaml", "**/*.md"]

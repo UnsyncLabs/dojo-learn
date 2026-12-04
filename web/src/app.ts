@@ -16,6 +16,8 @@ import { AIWizard } from "./ai-wizard.js";
 import { Chat } from "./chat.js";
 import { Drafts } from "./borradores.js";
 import { LockedLines } from "./locked-lines.js";
+import { ambient } from "./ambiente.js";
+import { walkthrough } from "./recorrido.js";
 import { crearCompletador, crearRunner } from "./runners/index.js";
 
 import type {
@@ -218,6 +220,9 @@ let environment: Environment | "error" | undefined;
 let environmentRequest = 0;
 let corriendo = false;    // hay un Run en marcha
 let currentView: View | null = null;
+const renderAmbient = ambient($("ambiente"));
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let animations = true;
 let runnerStatus: Parameters<RunnerStatus> = ["", ""];
 let lector: Reading | null = null;        // { unidad, secciones, indice } del capítulo abierto en el lector
 
@@ -229,6 +234,7 @@ function mostrarVista(nombre: View) {
   $("vista-practica").hidden = nombre !== "practica";
   $("vista-vacia").hidden = nombre !== "vacia";
   $("vista-lector").hidden = nombre !== "lector";
+  syncAnimations();
 
   for (const [view, id] of Object.entries({ mapa: "btn-mapa", practica: "btn-practicar", lector: "btn-leer" })) {
     if (view === nombre) $(id).setAttribute("aria-current", "page");
@@ -465,8 +471,11 @@ function renderWelcome() {
   list.replaceChildren(...starters.map((route) => {
     const button = document.createElement("button");
     button.className = "btn";
-    button.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-map"/></svg>';
     button.append(Object.assign(document.createElement("span"), { textContent: route.titulo }));
+    button.append(Object.assign(document.createElement("small"), {
+      className: "nota",
+      textContent: `${route.hechas} / ${route.unidades}`,
+    }));
     button.onclick = () => cambiarRuta(route.id);
     return button;
   }));
@@ -559,12 +568,30 @@ function pintarMapa(mapa: RouteMap) {
   const hechas = mapa.unidades.filter((u) => u.estado === "hecha").length;
   const retosTotal = mapa.unidades.reduce((n, u) => n + u.retos.length, 0);
   const retosOk = mapa.unidades.reduce((n, u) => n + u.retos.filter((r) => r.aprobado).length, 0);
-  $("mapa-progreso").style.width = `${total ? (100 * hechas) / total : 0}%`;
+  $("mapa-progreso").max = total || 1;
+  $("mapa-progreso").value = hechas;
   $("mapa-cuenta").textContent = t("mapCount", { done: hechas, total, passed: retosOk, challenges: retosTotal });
-  const next = nextUnit(mapa.unidades);
+  const next = mapCurrentUnit(mapa);
+  const currentIndex = next ? mapa.unidades.indexOf(next) : -1;
+  const nextIndex = mapa.unidades.findIndex((unit, index) =>
+    currentIndex !== -1 && index > currentIndex && unit.estado !== "hecha");
   $("btn-continuar").hidden = !next;
+  $("mapa-seguir").textContent = t("followPath");
   $("mapa-pdf-falta").hidden = f.tipo !== "libro" || mapa.tiene_libro;
-  $("mapa-actual").textContent = next ? t("currentUnit", { number: next.numero, title: next.titulo }) : t("routeDone");
+  $("mapa-actual").textContent = next ? `${next.numero} · ${next.titulo}` : t("routeDone");
+  $("mapa-resumen-unidad").innerHTML = next?.resumen ? enLinea(next.resumen) : "";
+  const currentChallenge = next?.retos.find((challenge) => !challenge.aprobado);
+  $("mapa-retos-actuales").replaceChildren(...(next?.retos ?? []).map((challenge) => {
+    const state = challenge.aprobado ? "hecha" : challenge === currentChallenge ? "actual" : "";
+    const chip = boton(challenge.titulo, `mapa-chip ${state}`, () => abrirReto(challenge.id));
+    if (challenge.aprobado) {
+      chip.textContent = "✓ " + challenge.titulo;
+      chip.setAttribute("aria-label", t("completedChallenge", { title: challenge.titulo }));
+    }
+    if (state === "actual") chip.setAttribute("aria-current", "step");
+    return chip;
+  }));
+  $("mapa-retos-actuales").hidden = !next?.retos.length;
 
   const debiles = $("mapa-debiles");
   debiles.replaceChildren();
@@ -581,13 +608,20 @@ function pintarMapa(mapa: RouteMap) {
   const caja = $("mapa-unidades");
   caja.replaceChildren();
   let parte: string | null = null;
-  for (const u of mapa.unidades) {
+  mapa.unidades.forEach((u, index) => {
     if (u.parte && u.parte !== parte) {
       parte = u.parte;
       caja.append(Object.assign(document.createElement("div"), { className: "parte", textContent: parte }));
     }
-    caja.append(tarjetaUnidad(mapa, u, abiertas.get(String(u.numero)) ?? (u.numero === next?.numero)));
-  }
+    const state = u.estado === "hecha" ? "hecha" : u === next ? "actual"
+      : index === nextIndex ? "siguiente" : "pendiente";
+    caja.append(tarjetaUnidad(mapa, u, abiertas.get(String(u.numero)) ?? false, state));
+  });
+}
+
+function mapCurrentUnit(map: RouteMap) {
+  return map.unidades.find((unit) => unit.numero === map.actual && unit.estado !== "hecha")
+    ?? nextUnit(map.unidades);
 }
 
 function chipDebil(texto: string) {
@@ -600,17 +634,17 @@ function challengeLabel(challenge: UnitChallenge) {
     ${enLinea(challenge.titulo)} <span class="nota">· ${t(`difficulty.${challenge.dificultad}`)}${origin}</span>`;
 }
 
-function tarjetaUnidad(mapa: RouteMap, u: Unit, abierta: boolean) {
+function tarjetaUnidad(mapa: RouteMap, u: Unit, abierta: boolean, state: string) {
   const div = document.createElement("div");
-  div.className = `unidad ${u.estado}` + (u.numero === mapa.actual ? " actual" : "");
+  div.className = `unidad ${state}`;
   div.dataset.numero = String(u.numero);
   const ok = u.retos.filter((r) => r.aprobado).length;
   const retosTxt = mapa.con_retos ? t("challengeCount", { passed: ok, total: u.retos.length }) : "";
   div.innerHTML = `
-    <div class="unidad-num">${u.estado === "hecha" ? "✓" : u.numero}</div>
+    <div class="unidad-num" aria-hidden="true">${u.estado === "hecha" ? "✓" : u.numero}</div>
     <details class="unidad-caja" data-numero="${u.numero}">
       <summary class="unidad-cabeza">
-        <span class="unidad-titulo">${u.numero}. ${enLinea(u.titulo)}</span>
+        <span class="unidad-titulo">${enLinea(u.titulo)}</span>
         <span class="estado-chip ${u.estado}">${t(`status.${u.estado}`)}</span>
         <span class="nota">${retosTxt}</span>
       </summary>
@@ -618,6 +652,7 @@ function tarjetaUnidad(mapa: RouteMap, u: Unit, abierta: boolean) {
     </details>`;
   const cuerpo = div.querySelector(".unidad-cuerpo")!;
   div.querySelector("details")!.open = abierta;
+  if (state === "actual") div.querySelector("summary")!.setAttribute("aria-current", "step");
 
   if (u.resumen) cuerpo.append(Object.assign(document.createElement("p"), { innerHTML: enLinea(u.resumen) }));
   const temas = document.createElement("div");
@@ -718,7 +753,7 @@ function canRead(mapa: RouteMap, unit: Unit) {
 
 function continuePath() {
   if (!mapa) return;
-  const unit = nextUnit(mapa.unidades);
+  const unit = mapCurrentUnit(mapa);
   if (!unit) return;
   if (canRead(mapa, unit)) return abrirLector(unit.numero);
   const card = $("mapa-unidades").querySelector<HTMLDetailsElement>(`details[data-numero="${unit.numero}"]`);
@@ -1506,8 +1541,65 @@ for (const p of practiceTabs) p.onclick = () => mostrarPanel(p.dataset.panel);
 for (const p of routeTabs) p.onclick = () => cambiarModoRuta(p.dataset.modo);
 
 const shortcutDialog = $("dialogo-atajos");
+const tourDialog = $("dialogo-recorrido");
+const animationToggles = [$("animaciones-ayuda"), $("animaciones-recorrido")];
+let savingAnimations = false;
+const updateAnimationPreference = (enabled: boolean) => api("/api/perfil", {
+  metodo: "POST", cuerpo: { animaciones: enabled },
+});
+const startTour = walkthrough(tourDialog, async () => {
+  if (!profile.recorrido_visto) {
+    await api("/api/perfil", { metodo: "POST", cuerpo: { recorrido_visto: true } });
+    profile.recorrido_visto = true;
+  }
+});
+
+function syncAnimations() {
+  const reduced = reducedMotion.matches;
+  const enabled = animations && !reduced;
+  const ambientView = currentView === "vacia" || currentView === "mapa";
+  document.documentElement.dataset.animaciones = String(enabled);
+  $("movimiento-ayuda").hidden = $("movimiento-recorrido").hidden = !reduced;
+  $("recorrido-muestra").hidden = ambientView;
+  for (const input of animationToggles) {
+    input.checked = enabled;
+    input.disabled = reduced;
+    input.setAttribute("aria-disabled", String(reduced || savingAnimations));
+  }
+  renderAmbient(enabled && ambientView);
+}
+
+for (const input of animationToggles) {
+  input.onchange = async () => {
+    if (savingAnimations || reducedMotion.matches) {
+      syncAnimations();
+      return;
+    }
+    const statuses = [$("estado-animaciones-ayuda"), $("estado-animaciones-recorrido")];
+    for (const status of statuses) status.textContent = "";
+    const previous = animations;
+    animations = input.checked;
+    savingAnimations = true;
+    syncAnimations();
+    try {
+      await updateAnimationPreference(animations);
+    } catch (error) {
+      animations = previous;
+      for (const status of statuses) status.textContent = errorMessage(error);
+    } finally {
+      savingAnimations = false;
+      syncAnimations();
+    }
+  };
+}
+reducedMotion.addEventListener("change", syncAnimations);
+$("btn-recorrido").onclick = () => {
+  shortcutDialog.close();
+  startTour($("btn-atajos"));
+};
+
 function openShortcuts() {
-  if (shortcutDialog.open || document.querySelector(".dialogo-fondo:not([hidden])")) return;
+  if (document.querySelector("dialog[open], .dialogo-fondo:not([hidden])")) return;
   shortcutDialog.showModal();
 }
 $("btn-atajos").onclick = openShortcuts;
@@ -1670,6 +1762,8 @@ async function refreshLanguage() {
 
 const languagePicker = $("selector-idioma");
 const profile = await api<Profile>("/api/perfil?browser_lang=" + browserLanguage(navigator.language));
+animations = profile.animaciones;
+syncAnimations();
 const updateToggle = $("buscar-actualizaciones");
 let updateVersion: string | null = null;
 let updateRequest = 0;
@@ -1768,6 +1862,7 @@ try {
 } finally {
   restoringHash = false;
 }
+if (!profile.recorrido_visto) startTour($("vista-vacia").hidden ? undefined : $("bienvenida-titulo"));
 window.addEventListener("popstate", () => {
   restoringHash = true;
   void routeFromHash().finally(() => { restoringHash = false; });
