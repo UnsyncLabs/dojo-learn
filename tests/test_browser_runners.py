@@ -31,8 +31,8 @@ def can_bind_loopback():
     return True
 
 
-CHROMEDRIVER = shutil.which("chromedriver")
-CHROMIUM = shutil.which("chromium") or shutil.which("google-chrome")
+CHROMEDRIVER = os.environ.get("DOJO_TEST_CHROMEDRIVER") or shutil.which("chromedriver")
+CHROMIUM = os.environ.get("DOJO_TEST_CHROME") or shutil.which("chromium") or shutil.which("google-chrome")
 
 pytestmark = pytest.mark.skipif(
     not can_bind_loopback() or not CHROMIUM or not CHROMEDRIVER,
@@ -191,7 +191,7 @@ uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
                                             # GitHub runners block Chrome's sandbox.
                                             *(["--no-sandbox"] if os.environ.get("CI") else [])],
                                    "prefs": {"intl.accept_languages": "es"}},
-            "timeouts": {"script": 120_000, "pageLoad": 120_000},
+            "timeouts": {"script": 210_000, "pageLoad": 120_000},
         }}})
         session = "/session/" + session_info["sessionId"]
         resources.callback(command, session, method="DELETE")
@@ -1155,3 +1155,68 @@ def test_java_wasm_challenges_pass_through_the_run_button(java_cached_data, brow
     assert timed_out["agotado"] and "ejecución" in timed_out["error"], actual
     assert actual["compile"]["stderr"] and "compilación" in actual["compile"]["error"], actual
     assert "canceló" in actual["cancelled"]
+
+
+@pytest.mark.parametrize("real_compiler", [
+    pytest.param(False, id="fixture"),
+    pytest.param(True, id="windows", marks=pytest.mark.skipif(
+        sys.platform != "win32" or os.environ.get("DOJO_TEST_RUST_WASI") != "1",
+        reason="Requires Windows and DOJO_TEST_RUST_WASI=1",
+    )),
+])
+def test_rust_wasi_download_and_run_challenge(browser, real_compiler):
+    _, navigate, evaluate = browser
+    challenge = cargar_retos(EXAMPLES / "retos", EXAMPLES / "rutas")["rs-02-card-allocation"]
+    fixture = Path(__file__).parent / "fixtures" / "rust-card-allocation.wasm"
+    wasm = None if real_compiler else base64.b64encode(fixture.read_bytes()).decode("ascii")
+    navigate("/")
+    result = evaluate("""
+        const [id, source, wasm] = args;
+        const actualFetch = window.fetch.bind(window);
+        const download = "/api/rust-wasm";
+        let consent = false;
+        let downloads = 0;
+        let prompts = 0;
+        window.confirm = text => {
+            if (!text.includes("100 MB")) throw new Error("Missing download size");
+            prompts++;
+            return consent;
+        };
+        window.fetch = async (input, options) => {
+            const path = new URL(input, location.href).pathname;
+            if (path === download && options?.method === "POST") downloads++;
+            if (path === "/api/ejecutar") throw new Error("Unexpected native runner");
+            if (wasm && path === download) {
+                if (options?.method === "POST") return Response.json({ ok: true });
+                return Response.json({ estado: downloads ? "available" : "downloadable" });
+            }
+            if (wasm && path === download + "/compile") return Response.json({ wasm });
+            return actualFetch(input, options);
+        };
+        const get = id => document.getElementById(id);
+        const wait = async (condition, timeout = 15_000) => {
+            const end = performance.now() + timeout;
+            while (!condition()) {
+                if (performance.now() > end) throw new Error(get("estado-python").textContent);
+                await new Promise(resolve => setTimeout(resolve, 25));
+            }
+        };
+        location.hash = "reto=" + id;
+        const retry = get("btn-reintentar");
+        const run = get("btn-run");
+        await wait(() => !retry.hidden && retry.textContent.includes("Descargar compilador de Rust"));
+        retry.click();
+        await wait(() => prompts === 1 && !retry.hidden);
+        if (downloads) throw new Error("Started download without consent");
+        consent = true;
+        retry.click();
+        await wait(() => !run.disabled, 150_000);
+        const editor = document.querySelector("#vista-practica .CodeMirror").CodeMirror;
+        editor.setValue(source);
+        run.click();
+        await wait(() => !run.disabled);
+        return { status: get("estado-run").textContent, error: get("error").textContent, downloads };
+    """, challenge["id"], challenge["solucion"], wasm)
+    size = len(challenge["casos"])
+    assert f"Correcto ({size}/{size} casos)" in result["status"], result
+    assert not result["error"] and result["downloads"] == 1, result

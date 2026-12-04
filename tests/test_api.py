@@ -5,6 +5,7 @@ Ask AI, Revisar y Generar."""
 import json
 import os
 import shutil
+import sys
 from pathlib import Path
 from urllib.parse import unquote
 from types import SimpleNamespace
@@ -756,7 +757,8 @@ def test_rust_route_readable_even_when_rustc_is_missing(cliente, monkeypatch):
         "lenguaje": "rust", "codigo": "fn main() {}", "casos": [{"entrada": []}],
     }, headers=ORIGEN)
     assert response.status_code == 503
-    assert response.json()["codigo"] == "rust_no_sandbox"
+    expected = {"linux": "rust_no_sandbox", "darwin": "rust_macos_pending"}
+    assert response.json()["codigo"] == expected.get(sys.platform, "rust_unavailable")
 
 
 def test_generar_reto_de_rust_valida_cada_programa_y_conserva_la_ruta(
@@ -1173,17 +1175,20 @@ def test_optional_features_report_missing_sandbox(cliente, monkeypatch, user_dat
     query = f"?lang={language}"
     state = cliente.get("/api/estado" + query).json()["comprobaciones"]
     environment = cliente.get("/api/entorno" + query).json()
-    assert state["rust"]["codigo"] == "rust_no_sandbox"
+    rust_code = {"linux": "rust_no_sandbox", "win32": "rust_wasm_downloadable",
+                 "darwin": "rust_macos_pending"}[sys.platform]
+    assert state["rust"]["codigo"] == rust_code
     assert state["cpp"]["codigo"] == state["java"]["codigo"] == "compiled_no_sandbox"
-    assert environment["rust"] == "falta"
+    assert environment["rust"] == ("descargable" if sys.platform == "win32" else "falta")
     assert environment["cpp"] in ("ok", "descargable") and environment["java"] in ("ok", "descargable")
-    assert environment["rust_detalle"] == state["rust"]["detalle"] == i18n.message("rust_no_sandbox", language)
+    assert environment["rust_detalle"] == state["rust"]["detalle"] == i18n.message(rust_code, language)
     assert state["pdf"]["detalle"] == i18n.message("pdf_no_sandbox", language)
     assert state["generacion"]["detalle"] == i18n.message("generation_no_sandbox", language)
 
     job = {"lenguaje": "rust", "codigo": "fn main() {}", "casos": [{"entrada": []}]}
     response = cliente.post("/api/ejecutar" + query, json=job, headers=ORIGEN)
-    assert response.status_code == 503 and response.json()["codigo"] == "rust_no_sandbox"
+    assert response.status_code == 503
+    assert response.json()["codigo"] == ("rust_unavailable" if sys.platform == "win32" else rust_code)
     response = cliente.post("/api/rutas/libro" + query, content=b"%PDF-1.7 fixture", headers=ORIGEN)
     assert response.status_code == 503 and response.json()["codigo"] == "pdf_no_sandbox"
     assert not (user_data / "libros").exists()
@@ -1211,3 +1216,48 @@ def test_initial_language_uses_browser_until_preference_is_saved(cliente, user_d
     assert cliente.post("/api/perfil", json={"idioma": "es"}, headers=ORIGEN).is_success
     assert cliente.get("/api/perfil?browser_lang=en").json()["idioma"] == "es"
     assert cliente.get("/api/perfil?browser_lang=es&lang=en").json()["idioma"] == "en"
+
+
+def test_rust_wasm_status_download_and_compile(cliente, monkeypatch):
+    rust = modulo_app.rust_wasm
+    ready = False
+
+    def download():
+        nonlocal ready
+        ready = True
+
+    monkeypatch.setattr(modulo_app, "sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setattr(rust_client, "sys", SimpleNamespace(platform="win32", executable=sys.executable))
+    monkeypatch.setattr(rust, "supported", lambda: True)
+    monkeypatch.setattr(rust, "cached", lambda: ready)
+    monkeypatch.setattr(rust, "download", download)
+    monkeypatch.setattr(rust, "compile_code", lambda code, **kwargs: (b"\0asm\x01\0\0\0", None))
+    endpoint = "/api/rust-wasm"
+    assert cliente.get(endpoint).json()["estado"] == "downloadable"
+    assert cliente.get("/api/entorno?lang=en").json()["rust"] == "descargable"
+    assert cliente.post(endpoint).status_code == 403
+    assert not ready
+    assert cliente.post(endpoint, headers=ORIGEN).is_success
+    assert cliente.get(endpoint).json()["estado"] == "available"
+    assert cliente.get("/api/entorno").json()["rust"] == "ok"
+    endpoint += "/compile"
+    assert cliente.post(endpoint, json={"codigo": "fn main() {}"}).status_code == 403
+    assert cliente.post(endpoint, json={"codigo": "é" * 20_001}, headers=ORIGEN).status_code == 422
+    result = cliente.post(endpoint, json={"codigo": "fn main() {}"}, headers=ORIGEN)
+    assert result.json() == {"wasm": "AGFzbQEAAAA="}
+    assert result.headers["Cache-Control"] == "no-store"
+    monkeypatch.setattr(rust, "compile_code", lambda code, **kwargs: (
+        None, {"codigo": "rust_exit", "returncode": 1, "stderr": "error: mismatched types"},
+    ))
+    result = cliente.post(endpoint + "?lang=en", json={"codigo": "bad"}, headers=ORIGEN)
+    assert result.json()["compilacion"]["error"] == "The process exited with code 1."
+    assert result.json()["compilacion"]["stderr"] == "error: mismatched types"
+
+
+def test_rust_status_on_macos(cliente, monkeypatch):
+    monkeypatch.setattr(modulo_app, "sys", SimpleNamespace(platform="darwin"))
+    monkeypatch.setattr(rust_client, "sys", SimpleNamespace(platform="darwin", executable=sys.executable))
+    response = cliente.get("/api/rust-wasm?lang=en")
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Not available on macOS yet"
+    assert cliente.get("/api/entorno").json()["rust_detalle"] == "No disponible en macOS todavía"

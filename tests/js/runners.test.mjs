@@ -8,7 +8,7 @@ import { setMessages, t as message } from "../../web/dist/i18n.js";
 
 setMessages(JSON.parse(readFileSync(new URL("../../web/i18n/es.json", import.meta.url), "utf8")));
 import { Runner as Python } from "../../web/dist/runners/python.js";
-import { Runner as Rust } from "../../web/dist/runners/rust.js";
+import { Runner as Rust } from "../../web/dist/runners/compiled.js";
 
 test("Python only accepts messages from the runner iframe and rejects a load error", async (t) => {
   const events = new EventTarget();
@@ -154,7 +154,7 @@ test("Rust retries a busy probe and run silently, with three retries at most", a
   assert.equal(statuses.length, 2);
 });
 
-for (const language of ["cpp", "java"]) {
+for (const language of ["rust", "cpp", "java"]) {
   test(`${language} uses its own status and sends test cases in one request`, async (t) => {
     const requests = [];
     t.mock.method(globalThis, "fetch", async (url, options) => {
@@ -186,7 +186,7 @@ for (const language of ["cpp", "java"]) {
 }
 
 
-for (const language of ["cpp", "java"]) {
+for (const language of ["rust", "cpp", "java"]) {
   test(`${language} requests a download only after the learner gives permission`, async (t) => {
     const { Runner } = await import(`../../web/dist/runners/${language}.js`);
     const requests = [];

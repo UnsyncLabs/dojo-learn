@@ -63,6 +63,20 @@ jobs:
       - name: Python tests
         # Print a traceback if one test hangs longer than 5 minutes.
         run: python -m pytest -v -o faulthandler_timeout=300
+      - name: Compile and run Rust WASI on Windows
+        if: runner.os == 'Windows'
+        env:
+          DOJO_TEST_RUST_WASI: "1"
+        shell: pwsh
+        run: |
+          $env:DOJO_TEST_CHROME = (Get-Item 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe').GetValue('')
+          $env:DOJO_TEST_CHROMEDRIVER = Join-Path $env:CHROMEWEBDRIVER 'chromedriver.exe'
+          if (!(Test-Path $env:DOJO_TEST_CHROME) -or !(Test-Path $env:DOJO_TEST_CHROMEDRIVER)) {
+            throw 'Chrome and ChromeDriver are required for the Windows Rust test'
+          }
+          python -m pytest -v tests/test_appcontainer.py -k rust
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pytest -v 'tests/test_browser_runners.py::test_rust_wasi_download_and_run_challenge[windows]'
       - name: JavaScript tests
         shell: bash
         run: node --test tests/js/*.test.mjs

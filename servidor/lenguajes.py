@@ -45,7 +45,9 @@ def info(lenguaje: str | None) -> dict | None:
     if lenguaje == "python":
         return python_status()
     if lenguaje == "rust":
-        return {**language, "disponible": rust_client.status()["ok"]}
+        status = rust_client.status()
+        return {**language, "disponible": status["ok"],
+                **{key: status[key] for key in ("estado", "codigo") if key in status}}
     if lenguaje == "cpp":
         return cpp_status()
     if lenguaje == "java":

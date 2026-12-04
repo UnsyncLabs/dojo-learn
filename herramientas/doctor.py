@@ -55,7 +55,7 @@ def report(language=None, *, inspect_toolchains=False):
     rust = rust_client.status()
     add("rust", "ok" if rust["ok"] else "aviso" if rust.get("busy") else "falta", rust["detail"],
         install("rust gcc", "rustc build-essential", "rust gcc") if linux else {},
-        codigo=rust.get("codigo"),
+        codigo=rust.get("codigo"), toolchain_state=rust.get("estado"),
         version=rust.get("version"), seccomp=rust.get("seccomp"))
 
     packages = {

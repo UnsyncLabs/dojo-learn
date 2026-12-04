@@ -10,8 +10,9 @@ const scope = self as DedicatedWorkerGlobalScope;
 const OUTPUT_LIMIT = 64 * 1024;
 class OutputLimit extends Error {}
 
-scope.onmessage = async ({ data }: MessageEvent<{ bytes: Uint8Array<ArrayBuffer>; entrada: string[] }>) => {
+scope.onmessage = async ({ data }: MessageEvent<{ bytes: Uint8Array<ArrayBuffer>; entrada: string[]; tool?: "cpp" | "rust" }>) => {
   const result: RunResult = { salida: "", stderr: "", error: "", cortada: false };
+  const keys = (data.tool === "rust" ? "rust" : "cpp") + "Wasm";
   const encoder = new TextEncoder();
   let stdin = data.entrada.length ? encoder.encode(data.entrada.join("\n") + "\n") : null;
   let remaining = OUTPUT_LIMIT;
@@ -43,13 +44,13 @@ scope.onmessage = async ({ data }: MessageEvent<{ bytes: Uint8Array<ArrayBuffer>
       stdout: (chunk) => capture("salida", chunk),
       stderr: (chunk) => capture("stderr", chunk),
     });
-    if (exitCode) result.error = "cppWasmExit";
+    if (exitCode) result.error = keys + "Exit";
   } catch (error) {
     if (error instanceof OutputLimit) {
       result.cortada = true;
-      result.error = "cppWasmOutputLimit";
+      result.error = keys + "OutputLimit";
     } else {
-      result.error = "cppWasmExit";
+      result.error = keys + "Exit";
     }
   }
   scope.postMessage(result);
