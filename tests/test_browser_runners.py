@@ -115,12 +115,15 @@ def browser(browser_data):
         wait_http(driver + "/status")
         session_info = command("/session", {"capabilities": {"alwaysMatch": {
             "browserName": "chrome",
+            # The tests wait for their app state after navigation. Do not wait
+            # for every page resource to finish loading before checking it.
+            "pageLoadStrategy": "eager",
             "goog:chromeOptions": {"binary": CHROMIUM,
                                    "args": ["--headless", "--disable-dev-shm-usage", "--no-proxy-server", "--lang=es",
                                             # GitHub runners block Chrome's sandbox.
                                             *(["--no-sandbox"] if os.environ.get("CI") else [])],
                                    "prefs": {"intl.accept_languages": "es"}},
-            "timeouts": {"script": 120_000},
+            "timeouts": {"script": 120_000, "pageLoad": 120_000},
         }}})
         session = "/session/" + session_info["sessionId"]
         resources.callback(command, session, method="DELETE")
