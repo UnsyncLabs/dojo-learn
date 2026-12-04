@@ -6,6 +6,10 @@ LANGUAGES = {"es": "Spanish (español)", "en": "English (inglés)"}
 TEXT_FIELDS = {"titulo", "descripcion", "resumen", "temas", "tema", "enunciado",
                "pistas", "practica", "parte"}
 ERRORS = {
+    "python_wasm_download": {"es": "Falló la descarga o verificación de Python. Comprueba tu conexión y vuelve a intentarlo.",
+                             "en": "Python could not be downloaded or verified. Check your connection and try again."},
+    "language_remove": {"es": "No se pudo eliminar la caché del lenguaje.",
+                        "en": "The language cache could not be removed."},
     "java_wasm_download": {"es": "No se pudo descargar o verificar el compilador Java.",
                           "en": "Could not download or verify the Java compiler."},
     "cpp_wasm_download": {"es": "No se pudo descargar o verificar el compilador C++.",

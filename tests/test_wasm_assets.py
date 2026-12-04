@@ -11,14 +11,15 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from servidor import app, cpp_wasm, java_wasm, lenguajes, wasm_assets
+from servidor import app, cpp_wasm, java_wasm, lenguajes, python_wasm, wasm_assets
 
 
-@pytest.mark.parametrize("language, toolchain", [("cpp", cpp_wasm), ("java", java_wasm)])
+@pytest.mark.parametrize("language, toolchain", [("cpp", cpp_wasm), ("java", java_wasm), ("python", python_wasm)])
 def test_download_integrity_retry_and_origin(tmp_path, monkeypatch, language, toolchain):
     monkeypatch.setenv("DOJO_DATOS", str(tmp_path))
     monkeypatch.setattr(lenguajes.shutil, "which", lambda *args, **kwargs: None)
     monkeypatch.setattr(lenguajes.compiled_client, "status", lambda _: {"ok": False})
+    monkeypatch.setattr(python_wasm, "DEV_VENDOR", None)
     manifest, binary = "engine.mjs", "assets/toolchain.wasm"
     files = {manifest: b'{"manifestVersion": 1}', binary: b"compiler bytes"}
     monkeypatch.setattr(toolchain, "ASSETS", {
@@ -45,7 +46,9 @@ def test_download_integrity_retry_and_origin(tmp_path, monkeypatch, language, to
 
     assert editor.get(api).json()["estado"] == "downloadable"
     metadata = next(item for item in editor.get("/api/lenguajes").json() if item["id"] == language)
-    assert metadata["runner_web"] == "local-wasm" and not metadata["disponible"]
+    runner_web = "python" if language == "python" else "local-wasm"
+    assert metadata["runner_web"] == runner_web and not metadata["disponible"]
+    assert metadata["download_bytes"] == sum(map(len, files.values()))
     assert editor.post(api).status_code == 403
     assert runner.post(api, headers=origin).status_code == 403
     assert editor.get(asset).status_code == 403
@@ -55,7 +58,7 @@ def test_download_integrity_retry_and_origin(tmp_path, monkeypatch, language, to
     response = editor.post(api, headers=origin)
     assert response.status_code == 502 and response.json()["codigo"] == f"{language}_wasm_download"
     assert not (toolchain.cache_dir() / manifest).exists()
-    assert not toolchain.cached()
+    assert editor.get(api).json()["estado"] == "downloadable"
 
     corrupt = False
     assert editor.post(api, headers=origin).json() == {"ok": True}
@@ -73,6 +76,17 @@ def test_download_integrity_retry_and_origin(tmp_path, monkeypatch, language, to
     assert editor.get(api).json()["estado"] == "downloadable"
     assert editor.post(api, headers=origin).json() == {"ok": True}
     assert requests[-2:] == [binary, binary]
+
+    remove = f"/api/lenguajes/{language}/eliminar"
+    assert editor.get(api).json()["cached_bytes"] == sum(map(len, files.values()))
+    assert editor.post(remove).status_code == 403
+    assert editor.post(remove, headers={"Origin": "https://example.com"}).status_code == 403
+    assert runner.post(remove, headers=origin).status_code == 403
+    assert editor.post(remove, headers=origin).json() == {"ok": True}
+    assert editor.post(remove, headers=origin).json() == {"ok": True}
+    assert editor.get(api).json()["cached_bytes"] == 0
+    assert runner.get(asset).status_code == 404
+
 
 
 @pytest.mark.parametrize("language, toolchain", [("cpp", cpp_wasm), ("java", java_wasm)])

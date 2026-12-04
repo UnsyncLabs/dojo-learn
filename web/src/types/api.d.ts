@@ -49,6 +49,7 @@ export interface Profile {
 
 export interface RouteSummary {
   id: string;
+  lenguaje: string | null;
   titulo: string;
   hechas: number;
   unidades: number;

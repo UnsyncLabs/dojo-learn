@@ -1125,16 +1125,19 @@ def test_ai_invalid_structured_output(cliente, ia_falsa, monkeypatch, tmp_path):
     assert response.json() == {"codigo": "respuesta_invalida", "detail": "AI returned an invalid response."}
 
 
-@pytest.mark.parametrize("vendor, rust, ai, expected", [
+@pytest.mark.parametrize("python, rust, ai, expected", [
     ("ok", "ok", "ok", {"python": "ok", "rust": "ok", "ia": "ok", "cpp": "ok", "java": "descargable"}),
-    ("falta", "falta", "aviso", {"python": "falta", "rust": "falta", "ia": "falta", "cpp": "ok", "java": "descargable"}),
+    ("falta", "falta", "aviso", {"python": "descargable", "rust": "falta", "ia": "falta", "cpp": "ok", "java": "descargable"}),
     ("ok", "aviso", "aviso", {"python": "ok", "rust": "falta", "ia": "falta", "cpp": "ok", "java": "descargable"}),
 ])
-def test_welcome_environment_reports_only_available_components(monkeypatch, vendor, rust, ai, expected):
-    monkeypatch.setattr(modulo_app.lenguajes, "cpp_status", lambda: {"disponible": True, "estado": "native"})
+def test_welcome_environment_reports_only_available_components(monkeypatch, python, rust, ai, expected):
+    monkeypatch.setattr(modulo_app.lenguajes, "cpp_status", lambda exnref=False: {"disponible": True, "estado": "native"})
+    monkeypatch.setattr(modulo_app.lenguajes, "python_status", lambda: {
+        "disponible": python == "ok", "estado": "available" if python == "ok" else "downloadable",
+    })
     monkeypatch.setattr(modulo_app.lenguajes, "java_status", lambda: {"disponible": False, "estado": "downloadable"})
     checks = {name: {"estado": value, "detalle": "not for the welcome panel"} for name, value in (
-        ("python", "ok"), ("vendor", vendor), ("rust", rust), ("ia", ai), ("bwrap", "falta"),
+        ("python", "ok"), ("vendor", "ok"), ("rust", rust), ("ia", ai), ("bwrap", "falta"),
     )}
     monkeypatch.setattr(modulo_app.doctor, "report",
                         lambda language: {"comprobaciones": checks, "ia": {"proveedor": "falso"}})

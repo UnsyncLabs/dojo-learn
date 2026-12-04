@@ -61,3 +61,8 @@ def cached(root: Path | None = None) -> bool:
 
 def download():
     wasm_assets.download(cache_dir(), BASE_URL, ASSETS, _download_lock)
+
+
+def remove():
+    with _download_lock:
+        wasm_assets.remove_cache(cache_dir().parent)

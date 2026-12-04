@@ -5,6 +5,7 @@
 
 import hashlib
 import os
+import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic
@@ -25,6 +26,25 @@ def verified(path: Path, receipt: tuple[int, str]) -> bool:
             return hashlib.file_digest(source, "sha256").hexdigest() == digest
     except OSError:
         return False
+
+
+def cache_size(root):
+    total = 0
+    for path in root.rglob("*"):
+        try:
+            if path.is_file():
+                total += path.stat().st_size
+        except FileNotFoundError:
+            continue
+    return total
+
+
+def remove_cache(root):
+    try:
+        shutil.rmtree(root)
+    except FileNotFoundError:
+        if root.exists():
+            raise
 
 
 def download(root: Path, base_url: str, assets: dict[str, tuple[int, str]], lock, *, follow_redirects=False):

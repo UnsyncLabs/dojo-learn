@@ -361,6 +361,9 @@ button { font: inherit; }
 .entorno dl div, .atajos div { display: flex; gap: var(--espacio-base); }
 .entorno dl div { justify-content: space-between; padding: 3px 0; font-size: 14px; }
 .entorno dd { margin: 0; color: var(--color-muted); }
+.entorno dd .btn { margin-inline-start: 8px; }
+.entorno dd progress { display: block; margin: 4px 0 0 auto; max-width: 100%; }
+.language-status { display: block; }
 .entorno dd.ok { color: var(--color-green); }
 #entorno-estado:empty { display: none; }
 .atajos dd { margin: 0; }

@@ -10,7 +10,7 @@ Dojo's [MIT license](LICENSE) covers the project's own work. Dependencies retain
 
 ## Browser assets
 
-The [vendor downloader](herramientas/descargar_vendor.sh) prepares `web/vendor/`. Pyodide includes its WebAssembly runtime and Python standard library. The two wheels are listed in the local Pyodide lock file.
+The installer includes CodeMirror. After the learner consents, Dojo downloads Pyodide, its Python standard library, and the Jedi and Parso wheels from the official jsDelivr distribution. Each runtime file is pinned by size and SHA-256. The [vendor downloader](herramientas/descargar_vendor.sh) can also prepare an offline Pyodide copy for development.
 
 | Component | Version | License | Upstream |
 | --- | --- | --- | --- |
@@ -94,7 +94,7 @@ Direct dependency versions come from [Cargo.lock](escritorio/src-tauri/Cargo.loc
 ## Distribution
 
 - The desktop sidecar also bundles these transitive Python packages (versions as resolved on 2026-12-02): annotated-doc 0.0.7 (MIT), annotated-types 0.8.0 (MIT), anyio 4.16.0 (MIT), certifi 2026.11.20 (MPL-2.0), click 8.5.1 (BSD-3-Clause), h11 0.16.0 (MIT), httpcore 1.0.9 (BSD-3-Clause), idna 3.20 (BSD-3-Clause), opentelemetry-api 1.45.3 (Apache-2.0), pydantic 2.14.4 (MIT), pydantic-core 2.50.5 (MIT), starlette 1.10.0 (BSD-3-Clause), typing-inspection 0.4.5 (MIT), typing-extensions 4.16.0 (PSF-2.0).
-- Pyodide is distributed unmodified under MPL-2.0; its source code is available from the upstream link in the table above.
+- Pyodide is downloaded unmodified under MPL-2.0; its source code is available from the upstream link in the table above.
 - The vendor downloader copies selected runtime files. Check that distributed archives include the upstream copyright and license notices and satisfy any applicable source availability requirements.
 - AI command-line clients and the optional Linux practice and PDF tools are installed separately.
 

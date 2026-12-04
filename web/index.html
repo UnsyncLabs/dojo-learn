@@ -47,7 +47,7 @@
       <button id="btn-leer" class="btn" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-read"/></svg><span data-i18n="read"></span></button>
       <button id="btn-practicar" class="btn" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-practice"/></svg><span data-i18n="practice"></span></button>
       <button id="btn-config-ia" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-settings"/></svg><span data-i18n="settings"></span></button>
-      <button id="btn-atajos" class="btn" aria-haspopup="dialog" aria-keyshortcuts="?" data-i18n-aria-label="shortcuts"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-help"/></svg><span aria-hidden="true">?</span></button>
+      <button id="btn-atajos" class="btn" aria-haspopup="dialog" aria-keyshortcuts="?" data-i18n-aria-label="settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-help"/></svg><span aria-hidden="true">?</span></button>
     </nav>
     <div class="app-content">
       <canvas id="ambiente" aria-hidden="true" hidden></canvas>
@@ -289,8 +289,9 @@
     </div>
   </div>
 
-  <dialog id="dialogo-atajos" class="dialogo" aria-labelledby="atajos-titulo">
-    <h2 id="atajos-titulo" data-i18n="shortcuts"></h2>
+  <dialog id="dialogo-atajos" class="dialogo" aria-labelledby="ajustes-titulo">
+    <h2 id="ajustes-titulo" data-i18n="settings"></h2>
+    <h3 data-i18n="shortcuts"></h3>
     <dl class="atajos">
       <div><dt><kbd>?</kbd></dt><dd data-i18n="showShortcuts"></dd></div>
       <div><dt><kbd>Ctrl</kbd> + <kbd>Enter</kbd></dt><dd data-i18n="run"></dd></div>
@@ -303,9 +304,24 @@
     <label class="opcion-animaciones"><input id="animaciones-ayuda" type="checkbox" aria-describedby="movimiento-ayuda"> <span data-i18n="animations"></span></label>
     <p id="movimiento-ayuda" class="nota" data-i18n="animationsReduced" hidden></p>
     <p id="estado-animaciones-ayuda" class="nota" role="status"></p>
+    <section aria-labelledby="ajustes-lenguajes-titulo" class="entorno">
+      <h3 id="ajustes-lenguajes-titulo" data-i18n="languages"></h3>
+      <dl id="ajustes-lenguajes" class="language-list"></dl>
+    </section>
     <form method="dialog" class="dialogo-botones">
       <button class="btn" autofocus data-i18n="aiClose"></button>
       <button class="btn" type="button" id="btn-recorrido" data-i18n="openWalkthrough"></button>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-descarga-lenguaje" class="dialogo" aria-labelledby="descarga-lenguaje-titulo">
+    <h2 id="descarga-lenguaje-titulo"></h2>
+    <p class="nota" data-i18n="languageRouteBody"></p>
+    <p class="nota" role="status"></p>
+    <progress data-i18n-aria-label="languageDownloading" hidden></progress>
+    <form method="dialog" class="dialogo-botones">
+      <button class="btn" value="later" data-later data-i18n="languageLater" autofocus></button>
+      <button class="btn btn-run" type="button" data-download></button>
     </form>
   </dialog>
 

@@ -44,7 +44,7 @@ ASSETS = {
     "THIRD-PARTY-NOTICES.md": (6443, "3fcb0bb5521ed2a4e769794a2c27413b62f3f7a2decb11e395a7e484eadb6ae2"),
 }
 _download_lock = threading.Lock()
-_exnref_download_lock = threading.Lock()
+_cache_lock = threading.Lock()
 
 
 def cache_dir():
@@ -123,11 +123,11 @@ def _pack_exnref_sysroot(base: Path, runtime: Path, output: BinaryIO, notices: P
 
 
 def download(exnref: bool = False):
-    wasm_assets.download(cache_dir(), BASE_URL, ASSETS, _download_lock)
-    if not exnref:
-        return
-    target = exnref_cache_dir() / SYSROOT
-    with _exnref_download_lock:
+    with _cache_lock:
+        wasm_assets.download(cache_dir(), BASE_URL, ASSETS, _download_lock)
+        if not exnref:
+            return
+        target = exnref_cache_dir() / SYSROOT
         if verified_exnref_sysroot(target):
             return
         with TemporaryDirectory(dir=cache_dir().parent) as stage:
@@ -142,3 +142,8 @@ def download(exnref: bool = False):
             for notice in (stage / "notices").glob("*"):
                 os.replace(notice, target.parent.parent.parent / notice.name)
             os.replace(bundle, target)
+
+
+def remove():
+    with _cache_lock:
+        wasm_assets.remove_cache(cache_dir().parent)

@@ -50,7 +50,7 @@ Revisa lo que piensas compartir antes de pedir ayuda al tutor. Consulta [Privaci
 
 **Python desde cero**, **C++ desde cero**, **Java desde cero** y **Rust desde cero** tienen 14 unidades cada una, con lecciones en español e inglés. La unidad 0 te prepara y la última enseña a seguir programando en un editor como VS Code. Elige una ruta, abre **Mapa** y empieza donde dice **Continúa donde lo dejaste**. Puedes cambiar el idioma con **ES / EN** y conservar el progreso.
 
-Los retos de Python, C++ y Java se ejecutan en Windows, macOS y Linux. En Linux con Bubblewrap, C++ y Java usan los compiladores que tengas instalados. En los demás casos, Dojo ofrece descargar una vez un compilador WebAssembly (unos 30 MB para C++ y 25 MB para Java), comprueba cada archivo y después funciona sin conexión. Puedes leer las lecciones de Rust en los tres sistemas y [ejecutar los retos de Rust en Linux](INSTALL.es.md#retos-de-rust).
+Al elegir una ruta, Dojo ofrece descargar su lenguaje y muestra el tamaño antes de que aceptes. Python descarga unos 15 MB de jsDelivr, incluido el autocompletado. C++ descarga hasta 34 MB con el soporte de excepciones y Java, unos 25 MB. En Linux con Bubblewrap, C++ y Java usan tus compiladores instalados cuando están disponibles. Dojo verifica cada descarga y la guarda para practicar sin conexión. En **Ajustes → Lenguajes** puedes ver cuánto ocupan las cachés y eliminarlas. Puedes leer las lecciones de Rust en los tres sistemas y [ejecutar los retos de Rust en Linux](INSTALL.es.md#retos-de-rust).
 
 La primera vez que abres Dojo, un recorrido corto te enseña las partes principales. Puedes volver a abrirlo desde **?** y activar o desactivar ahí los pétalos y la niebla.
 ## Practicar en tu editor
