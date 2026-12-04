@@ -3,8 +3,13 @@
 // Escrito con Codex (gpt-6.2-sol)
 
 import { CLANG_DRIVER_DEFAULT_ARGS, compilerDiagnostics, createToolchain } from "@live-codes/clang-wasm/toolchain";
+import { supportsCppExceptions } from "../runners/cpp-exceptions.js";
 
 const scope = self as DedicatedWorkerGlobalScope;
+const EXCEPTION_ARGS = [
+  "-fcxx-exceptions", "-fexceptions", "-exception-model=wasm", "-target-feature", "+exception-handling",
+  "-mllvm", "-wasm-enable-eh", "-mllvm", "-wasm-use-legacy-eh=false",
+];
 
 // WebKitGTK can stall in compileStreaming under the runner CSP. Use buffered
 // compilation in this worker on every engine so both paths use the same assets.
@@ -12,16 +17,33 @@ WebAssembly.compileStreaming = async (response) => WebAssembly.compile(await (aw
 
 scope.onmessage = async ({ data }: MessageEvent<{ codigo: string; assets: string }>) => {
   try {
-    const { runtime, captureCompilerOutput } = await createToolchain({ baseUrl: new URL(data.assets, location.href) });
+    const hasExnref = supportsCppExceptions();
+    const baseUrl = new URL(data.assets, location.href);
+    const legacyPath = baseUrl.pathname.replace(/-eh\.\d+\/assets\/$/, "/assets/");
+    const exceptions = hasExnref && baseUrl.pathname !== legacyPath;
+    if (!exceptions) baseUrl.pathname = legacyPath;
+
+    const { runtime, captureCompilerOutput } = await createToolchain({ baseUrl });
+    if (exceptions) {
+      // LiveCodes 0.3.0 has no link-arguments option. Keep its pinned LLD
+      // invocation and add the unwinder to the C++ libraries for this worker.
+      const run = runtime.run.bind(runtime);
+      runtime.run = (module: WebAssembly.Module, output: boolean, ...args: string[]) => {
+        if (args[0] === "wasm-ld") args.splice(args.indexOf("-lc++abi") + 1, 0, "-lunwind");
+        return run(module, output, ...args);
+      };
+    }
     const { result, raw, error } = await captureCompilerOutput(() => runtime.compileArtifact(data.codigo, {
       language: "CPP",
       fileName: "main.cpp",
-      compileArgs: [...CLANG_DRIVER_DEFAULT_ARGS, "-std=c++17"],
+      compileArgs: [...CLANG_DRIVER_DEFAULT_ARGS, "-std=c++17", ...(exceptions ? EXCEPTION_ARGS : [])],
       maxWasmMemoryBytes: 64 * 1024 * 1024,
     }));
     if (error) {
       const diagnostics = compilerDiagnostics(raw).join("\n") || error.message;
-      scope.postMessage({ error: "cppWasmCompileFailed", stderr: diagnostics.slice(0, 64 * 1024) });
+      const key = !hasExnref && /cannot use '(?:try|throw)' with exceptions disabled/.test(diagnostics)
+        ? "cppWasmExceptionsUnsupported" : "cppWasmCompileFailed";
+      scope.postMessage({ error: key, stderr: diagnostics.slice(0, 64 * 1024) });
     } else {
       // Only send the WASI artifact, with no compiler filesystem or runtime.
       const bytes = result.bytes instanceof Uint8Array ? Uint8Array.from(result.bytes) : new Uint8Array(result.bytes);

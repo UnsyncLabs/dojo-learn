@@ -353,17 +353,17 @@ def lista_lenguajes():
 
 
 @app.get("/api/cpp-wasm")
-def cpp_wasm_status(reintentar: bool = False):
+def cpp_wasm_status(reintentar: bool = False, exnref: bool = False):
     if reintentar:
         compiled_client.invalidate_status()
-    return lenguajes.cpp_status()
+    return lenguajes.cpp_status(exnref)
 
 
 @app.post("/api/cpp-wasm")
-def download_cpp_wasm(request: Request):
+def download_cpp_wasm(request: Request, exnref: bool = False):
     exigir_origen(request)
     try:
-        cpp_wasm.download()
+        cpp_wasm.download(exnref)
     except (httpx.HTTPError, OSError, wasm_assets.InvalidAsset):
         raise HTTPException(502, "cpp_wasm_download") from None
     return {"ok": True}
@@ -372,6 +372,16 @@ def download_cpp_wasm(request: Request):
 @app.get(cpp_wasm.RUNNER_PREFIX + "{name:path}")
 def cpp_wasm_asset(name: str):
     return wasm_asset(cpp_wasm.cache_dir(), cpp_wasm.ASSETS, name)
+
+
+@app.get(cpp_wasm.EXNREF_RUNNER_PREFIX + "{name:path}")
+def cpp_wasm_exnref_asset(name: str):
+    if name != cpp_wasm.SYSROOT:
+        return cpp_wasm_asset(name)
+    path = cpp_wasm.exnref_cache_dir() / name
+    if not cpp_wasm.verified_exnref_sysroot(path):
+        raise HTTPException(404, "not_found")
+    return FileResponse(path, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/java-wasm")

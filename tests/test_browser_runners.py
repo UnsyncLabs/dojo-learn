@@ -88,7 +88,18 @@ def cpp_cached_data(browser_data):
 
 
 @pytest.fixture
-def browser(browser_data):
+def cpp_exnref_cached_data(cpp_cached_data, browser_data):
+    override = os.environ.get("DOJO_CPP_WASM_TEST_CACHE")
+    source = Path(override).with_name(cpp_wasm.EXNREF_VERSION) if override else cpp_wasm.exnref_cache_dir()
+    if not cpp_wasm.verified_exnref_sysroot(source / cpp_wasm.SYSROOT):
+        pytest.skip("requires the verified C++ WASM exception sysroot in the cache")
+    target = browser_data / "cpp-wasm" / cpp_wasm.EXNREF_VERSION / cpp_wasm.SYSROOT
+    target.parent.mkdir(parents=True)
+    shutil.copyfile(source / cpp_wasm.SYSROOT, target)
+
+
+@pytest.fixture
+def browser(browser_data, request):
     app_port, driver_port = free_port(), free_port()
     while driver_port == app_port:
         driver_port = free_port()
@@ -105,9 +116,34 @@ def browser(browser_data):
         with urlopen(request, timeout=150) as response:
             return json.load(response)["value"]
 
+    app_command = [sys.executable, "-m", "uvicorn", "servidor.app:app",
+                   "--host", "127.0.0.1", "--port", str(app_port)]
+    if getattr(request, "param", None) == "no-exnref":
+        # Current Chromium still enables exnref with the old V8 flag disabled.
+        # Override validation in both the editor and compile-worker realms.
+        app_command = [sys.executable, "-c", r"""
+import sys
+import uvicorn
+from fastapi.responses import Response
+from servidor.app import app
+
+@app.middleware("http")
+async def simulate_legacy_wasm(request, call_next):
+    response = await call_next(request)
+    if response.status_code != 200 or request.url.path not in (
+        "/dist/runners/cpp-exceptions.js", "/dist/runner/cpp.compile.worker.js",
+    ):
+        return response
+    body = b"".join([chunk async for chunk in response.body_iterator])
+    headers = dict(response.headers)
+    headers.pop("content-length", None)
+    return Response(b"WebAssembly.validate = () => false;\n" + body, headers=headers)
+
+uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
+""", str(app_port)]
+
     with ExitStack() as resources:
-        app = subprocess.Popen([sys.executable, "-m", "uvicorn", "servidor.app:app",
-                                "--host", "127.0.0.1", "--port", str(app_port)], cwd=ROOT, env=env)
+        app = subprocess.Popen(app_command, cwd=ROOT, env=env)
         resources.callback(stop, app)
         webdriver = subprocess.Popen([CHROMEDRIVER, f"--port={driver_port}"])
         resources.callback(stop, webdriver)
@@ -635,7 +671,10 @@ def test_reader_opens_epub_in_an_opaque_sandbox(browser):
     assert actual == ["Numbers", 1, None, 0]
 
 
-def test_cpp_wasm_challenges_pass_through_the_run_button(cpp_cached_data, browser):
+@pytest.mark.parametrize("exnref", [False, True], ids=["legacy", "exnref"])
+def test_cpp_wasm_challenges_pass_through_the_run_button(cpp_cached_data, browser, request, exnref):
+    if exnref:
+        request.getfixturevalue("cpp_exnref_cached_data")
     _, navigate, evaluate = browser
     challenges = cargar_retos(EXAMPLES / "retos", EXAMPLES / "rutas")
     navigate("/")
@@ -691,7 +730,7 @@ def test_cpp_wasm_challenges_pass_through_the_run_button(cpp_cached_data, browse
         } finally {
             runner.detener();
         }
-    """, cpp_wasm.RUNNER_PREFIX + "assets/", [
+    """, (cpp_wasm.EXNREF_RUNNER_PREFIX if exnref else cpp_wasm.RUNNER_PREFIX) + "assets/", [
         (key, challenges[key]["solucion"]) for key in
         ("cpp-01-ticket", "cpp-08-email-parts", "cpp-12-class-stats")
     ])
@@ -702,6 +741,81 @@ def test_cpp_wasm_challenges_pass_through_the_run_button(cpp_cached_data, browse
     assert first == last == {"salida": "", "stderr": "done\n", "error": "", "cortada": False}
     assert timed_out["agotado"] and "ejecución" in timed_out["error"], actual
     assert "canceló" in actual["cancelled"]
+
+
+CPP_EXCEPTION_PROGRAMS = [
+    (r"""
+        #include <iostream>
+        #include <stdexcept>
+        int main() {
+            try { throw std::runtime_error("dojo"); }
+            catch (const std::runtime_error& e) { std::cout << "caught: " << e.what() << '\n'; }
+        }
+    """, [], "caught: dojo\n"),
+    (r"""
+        #include <iostream>
+        #include <stdexcept>
+        #include <string>
+        int main() {
+            std::string input;
+            std::cin >> input;
+            try { std::cout << std::stoi(input) << '\n'; }
+            catch (const std::invalid_argument&) { std::cout << "caught: invalid_argument\n"; }
+        }
+    """, ["invalid"], "caught: invalid_argument\n"),
+]
+
+
+@pytest.mark.parametrize(("browser", "exnref"), [
+    (None, True),
+    ("no-exnref", False),
+], indirect=["browser"], ids=["exnref", "no-exnref"])
+def test_cpp_wasm_exceptions_select_profile_and_localize_errors(cpp_cached_data, browser, request, exnref):
+    if exnref:
+        request.getfixturevalue("cpp_exnref_cached_data")
+    _, navigate, evaluate = browser
+    navigate("/")
+    actual = evaluate("""
+        const [prefix, programs] = args;
+        const requests = [];
+        const realFetch = window.fetch.bind(window);
+        window.fetch = (input, options) => {
+            const url = new URL(input, location.href);
+            if (url.pathname === "/api/cpp-wasm") {
+                if (options?.method === "POST") throw new Error("Unexpected download");
+                requests.push(url.searchParams.get("exnref"));
+                return Promise.resolve(Response.json({ estado: "available", assets: prefix + "assets/" }));
+            }
+            return realFetch(input, options);
+        };
+        const { loadMessages, setMessages } = await import("/dist/i18n.js");
+        const { crearRunner } = await import("/dist/runners/index.js");
+        let ready;
+        const loaded = new Promise(resolve => { ready = resolve; });
+        const runner = await crearRunner("cpp", (_text, state) => {
+            if (state) ready(state);
+        }, () => "es", false);
+        try {
+            if (await loaded !== "ok") throw new Error("Could not start C++ WASM");
+            const results = [];
+            for (const [i, [source, input]] of programs.entries()) {
+                setMessages(await loadMessages(i === 0 ? "es" : "en"));
+                results.push(await runner.correr(source, input));
+            }
+            return { requests, results };
+        } finally {
+            runner.detener();
+        }
+    """, cpp_wasm.EXNREF_RUNNER_PREFIX, CPP_EXCEPTION_PROGRAMS)
+    assert actual["requests"] == (["true"] if exnref else [None])
+    if exnref:
+        assert actual["results"] == [{"salida": expected, "stderr": "", "error": "", "cortada": False}
+                                     for _, _, expected in CPP_EXCEPTION_PROGRAMS]
+    else:
+        assert [result["error"] for result in actual["results"]] == [
+            "Este motor no soporta excepciones de C++. Actualiza el sistema o usa Linux con g++.",
+            "This engine does not support C++ exceptions. Update your system or use Linux with g++.",
+        ]
 
 
 @pytest.fixture

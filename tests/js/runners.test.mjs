@@ -158,7 +158,7 @@ for (const language of ["cpp", "java"]) {
   test(`${language} uses its own status and sends test cases in one request`, async (t) => {
     const requests = [];
     t.mock.method(globalThis, "fetch", async (url, options) => {
-      if (url === `/api/${language}-wasm`) return {
+      if (url.split("?")[0] === `/api/${language}-wasm`) return {
         ok: true, json: async () => ({ estado: "native" }),
       };
       if (url === "/api/estado") return {
