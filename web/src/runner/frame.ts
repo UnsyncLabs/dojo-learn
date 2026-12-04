@@ -10,7 +10,10 @@ appOrigin.hostname = "127.0.0.1";
 const mode = location.hash.slice(1);
 const send = (payload: WorkerMessage) => parent.postMessage(payload, appOrigin.origin);
 
-if (parent !== window && (mode === "run" || mode === "complete")) {
+if (parent !== window && mode.startsWith("cpp=")) {
+  import("./cpp-frame.js").then(({ startCppFrame }) => startCppFrame(appOrigin.origin, send))
+    .catch(() => send({ tipo: "fallo_carga" }));
+} else if (parent !== window && (mode === "run" || mode === "complete")) {
   const script = mode === "run" ? "./python.worker.js" : "./python.completar.worker.js";
   try {
     const worker = new Worker(new URL(script, import.meta.url), { type: "module" });

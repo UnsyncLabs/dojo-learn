@@ -6,6 +6,8 @@ LANGUAGES = {"es": "Spanish (español)", "en": "English (inglés)"}
 TEXT_FIELDS = {"titulo", "descripcion", "resumen", "temas", "tema", "enunciado",
                "pistas", "practica", "parte"}
 ERRORS = {
+    "cpp_wasm_download": {"es": "No se pudo descargar o verificar el compilador C++.",
+                          "en": "Could not download or verify the C++ compiler."},
     "rust_no_sandbox": {"es": "Rust no disponible en este sistema. Para ejecutar Rust, Dojo necesita un entorno aislado con Bubblewrap en Linux.", "en": "Rust is unavailable on this system. To run Rust, Dojo needs an isolated environment with Bubblewrap on Linux."},
     "pdf_no_sandbox": {"es": "No se pueden procesar PDF en este sistema. Dojo necesita Bubblewrap en Linux para abrirlos de forma aislada. Si el libro no tiene DRM, puedes convertirlo a EPUB.", "en": "PDF processing is unavailable on this system. Dojo needs Bubblewrap on Linux to process PDFs in isolation. If the book is DRM-free, you can convert it to EPUB."},
     "pdf_missing_tools": {"es": "Instala qpdf y pdftotext para que Dojo pueda leer los PDF.", "en": "Install qpdf and pdftotext so Dojo can read PDFs."},

@@ -44,6 +44,8 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import quote
 
+import httpx
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -54,7 +56,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from herramientas import doctor
 from servidor import ia, compiled_client, creador_rutas, generador, lenguajes, progreso, runner_rust, rust_client, tutor
-from servidor import actualizaciones, ejecutor, i18n, libros, perfil
+from servidor import actualizaciones, cpp_wasm, ejecutor, i18n, libros, perfil
 from servidor.ia import cli, conexion
 from servidor import retos as modulo_retos
 from servidor.paths import ROOT, WEB, data_dir
@@ -158,7 +160,8 @@ async def proteger(request: Request, call_next):
         if not runner_asset and not path.startswith("/vendor/"):
             return error_response(request, 403, "runner_path")
         response = await call_next(request)
-        csp = WORKER_CSP if path.startswith("/dist/runner/") and path.endswith(".worker.js") else RUNNER_CSP
+        python_worker = path in ("/dist/runner/python.worker.js", "/dist/runner/python.completar.worker.js")
+        csp = WORKER_CSP if python_worker else RUNNER_CSP
         response.headers["Content-Security-Policy"] = csp
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
@@ -326,6 +329,32 @@ def delete_draft(clave: str, request: Request):
 @app.get("/api/lenguajes")
 def lista_lenguajes():
     return lenguajes.publicos()
+
+
+@app.get("/api/cpp-wasm")
+def cpp_wasm_status(reintentar: bool = False):
+    if reintentar:
+        compiled_client.invalidate_status()
+    return lenguajes.cpp_status()
+
+
+@app.post("/api/cpp-wasm")
+def download_cpp_wasm(request: Request):
+    exigir_origen(request)
+    try:
+        cpp_wasm.download()
+    except (httpx.HTTPError, OSError, cpp_wasm.InvalidAsset):
+        raise HTTPException(502, "cpp_wasm_download") from None
+    return {"ok": True}
+
+
+@app.get(cpp_wasm.RUNNER_PREFIX + "{name:path}")
+def cpp_wasm_asset(name: str):
+    receipt = cpp_wasm.ASSETS.get(name)
+    path = cpp_wasm.cache_dir() / name
+    if receipt is None or not cpp_wasm.verified(path, receipt):
+        raise HTTPException(404, "not_found")
+    return FileResponse(path, headers={"Cache-Control": "no-store"})
 
 
 class AISettings(BaseModel):

@@ -334,8 +334,13 @@ for (const button of autocompleteButtons) {
 function updateRunControls() {
   for (const id of ["btn-run", "btn-mesa-run"] as const) $(id).disabled = !runner?.listo || corriendo;
   for (const id of ["btn-reintentar", "btn-mesa-reintentar"] as const) {
-    $(id).hidden = !lenguajeRunner || runnerStatus[1] !== "mal";
+    const downloadable = runnerStatus[1] === "downloadable";
+    $(id).hidden = !lenguajeRunner || (!downloadable && runnerStatus[1] !== "mal");
     $(id).disabled = corriendo;
+    $(id).querySelector("span")!.textContent = t(downloadable ? "cppWasmDownload" : "retry");
+  }
+  for (const id of ["btn-cancelar-run", "btn-mesa-cancelar-run"] as const) {
+    $(id).hidden = !corriendo || !runner?.cancelar;
   }
 }
 
@@ -1470,6 +1475,9 @@ $("btn-bienvenida-rust").onclick = () => cambiarRuta("rust-start");
 $("btn-bienvenida-ia").onclick = openAISettings;
 $("btn-reintentar").onclick = retryRunner;
 $("btn-mesa-reintentar").onclick = retryRunner;
+for (const id of ["btn-cancelar-run", "btn-mesa-cancelar-run"] as const) {
+  $(id).onclick = () => runner?.cancelar?.();
+}
 $("btn-run").onclick = ejecutar;
 $("btn-mesa-run").onclick = ejecutarMesa;
 $("btn-mesa-chat-nuevo").onclick = () => chatMesa.vaciar();

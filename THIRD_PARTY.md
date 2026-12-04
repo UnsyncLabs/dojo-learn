@@ -20,6 +20,23 @@ The [vendor downloader](herramientas/descargar_vendor.sh) prepares `web/vendor/`
 | Jedi | 0.19.2 | MIT | [Jedi](https://github.com/davidhalter/jedi) |
 | Parso | 0.8.6 | MIT | [Parso](https://github.com/davidhalter/parso) |
 
+## C++ WebAssembly pilot
+
+The on-demand [LiveCodes clang-wasm 0.3.0 package](https://www.npmjs.com/package/@live-codes/clang-wasm/v/0.3.0)
+provides the compiler binaries, in-memory filesystem, and WASI sysroot. Dojo saves the package's license
+and notices alongside the verified downloads. The bundled workers carry the upstream license files
+and notices supplied with their dependencies. Compiled programs use WASI preview 1.
+
+| Component | Version | License | Upstream |
+| --- | --- | --- | --- |
+| LiveCodes clang-wasm glue | 0.3.0 | MIT | [License and third-party notices](https://github.com/live-codes/clang-wasm/tree/main/packages/clang-wasm) |
+| LLVM Clang, LLD and compiler runtime | 22.1.8 | Apache-2.0 with LLVM exception | [LLVM license](https://github.com/llvm/llvm-project/blob/llvmorg-22.1.8/LICENSE.TXT) |
+| WASI sysroot, including libc++ and wasi-libc | libc++ 22.1.0, WASI SDK 33.0 | Apache-2.0 with LLVM exception, Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, CC0-1.0 | [Sysroot provenance and license notices](https://github.com/live-codes/clang-wasm/blob/main/packages/clang-wasm/THIRD-PARTY-NOTICES.md) |
+| LiveCodes' rebuilt memfs | 0.3.0 package build | Apache-2.0 with LLVM exception, Unlicense or MIT for stb | [Source changes and notices](https://github.com/live-codes/clang-wasm/blob/main/packages/clang-wasm/THIRD-PARTY-NOTICES.md#memfs-modification-notice-apache-20-section-4b) |
+| wasm-idle LLVM Core and Core (worker glue) | 1.4.0 | MIT and Apache-2.0 with LLVM exception for LLVM Core, MIT for Core | [LLVM Core package](https://www.npmjs.com/package/@wasm-idle/llvm-core/v/1.4.0), [Core package](https://www.npmjs.com/package/@wasm-idle/core/v/1.4.0) |
+| browser_wasi_shim | 0.4.2 | MIT or Apache-2.0 | [WASI shim](https://github.com/bjorn3/browser_wasi_shim) |
+| fflate | 0.8.3 | MIT | [fflate](https://github.com/101arrowz/fflate) |
+
 ## Python packages
 
 These are the direct requirements in [pyproject.toml](pyproject.toml). The desktop build uses PyInstaller to package the server and a native Python interpreter.

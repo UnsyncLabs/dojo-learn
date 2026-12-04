@@ -12,7 +12,8 @@ const read = (path) => readFileSync(new URL(path, root), "utf8");
 const es = JSON.parse(read("i18n/es.json"));
 const en = JSON.parse(read("i18n/en.json"));
 const sources = ["index.html", "src/app.ts", "src/chat.ts", "src/runner/frame.ts",
-  "runner/runner.html", "src/runner/python.worker.ts", "src/runners/python.ts", "src/runners/rust.ts"];
+  "runner/runner.html", "src/runner/python.worker.ts", "src/runners/python.ts", "src/runners/rust.ts",
+  "src/runners/cpp.ts", "src/runners/frame.ts"];
 
 test("ES and EN have the same keys, placeholders, and all static translation references", () => {
   assert.deepEqual(Object.keys(es).sort(), Object.keys(en).sort());

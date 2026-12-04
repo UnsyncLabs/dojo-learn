@@ -11,7 +11,7 @@ import type { LanguageRunner, RunnerLanguage, RunnerStatus } from "../types/runn
 const RUNNERS: Partial<Record<string, () => Promise<RunnerModule>>> = {
   python: () => import("./python.js"),
   rust: () => import("./rust.js"),
-  cpp: () => import("./compiled.js"),
+  cpp: () => import("./cpp.js"),
   java: () => import("./compiled.js"),
 };
 
@@ -25,7 +25,7 @@ export async function crearRunner(lenguaje: string, alCambiarEstado: RunnerStatu
   const cargar = RUNNERS[lenguaje];
   if (!cargar) return null;
   const modulo = await cargar();
-  const compiled = lenguaje === "cpp" || lenguaje === "java" ? lenguaje : undefined;
+  const compiled = lenguaje === "java" ? lenguaje : undefined;
   return new modulo.Runner(alCambiarEstado, getLanguage, retry, compiled);
 }
 

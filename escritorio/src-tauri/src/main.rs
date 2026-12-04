@@ -243,7 +243,9 @@ fn main() {
                     // WebKit reports iframe requests through this URL-only hook too.
                     if same_origin(url, "localhost", port) {
                         return url.path().starts_with("/book/")
-                            || (!cfg!(windows) && url.path() == RUNNER_PATH);
+                            || (url.path() == RUNNER_PATH
+                                && (!cfg!(windows)
+                                    || url.fragment().is_some_and(|hash| hash.starts_with("cpp="))));
                     }
                     open_external(url);
                     false
