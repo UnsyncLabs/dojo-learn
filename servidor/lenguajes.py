@@ -10,7 +10,7 @@ sólo hay mapa y progreso.
 
 import shutil
 
-from servidor import compiled_client, cpp_wasm, java_wasm, python_wasm, runner_compiled, rust_client, wasm_assets
+from servidor import compiled_client, cpp_wasm, java_wasm, python_wasm, runner_compiled, rust_client, rust_wasm, wasm_assets
 
 LENGUAJES = {
     "python": {
@@ -46,7 +46,8 @@ def info(lenguaje: str | None) -> dict | None:
         return python_status()
     if lenguaje == "rust":
         status = rust_client.status()
-        return {**language, "disponible": status["ok"],
+        details = cache_details(rust_wasm) if rust_wasm.supported() else {}
+        return {**language, **details, "disponible": status["ok"],
                 **{key: status[key] for key in ("estado", "codigo") if key in status}}
     if lenguaje == "cpp":
         return cpp_status()
