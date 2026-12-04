@@ -132,6 +132,8 @@ button { font: inherit; }
 .editor-caja > .CodeMirror { height: clamp(120px, 23vh, 300px); }
 .CodeMirror-focused { outline: 2px solid var(--color-blue); outline-offset: -2px; }
 .CodeMirror { height: 100%; font-family: var(--mono); font-size: 15px; background: var(--color-bg) !important; }
+.locked-lines-gutter { width: 1.4em; }
+.locked-line-icon { display: inline-block; width: 1.75em; text-align: center; font-size: 0.8em; }
 .botones, .mesa-botones {
   display: flex; align-items: center; flex-wrap: wrap; gap: var(--espacio-base);
 }

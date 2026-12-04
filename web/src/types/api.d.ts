@@ -114,6 +114,7 @@ export interface Challenge {
   tema: string;
   enunciado: string;
   codigo_inicial: string;
+  lineas_bloqueadas?: number[];
   pistas: string[];
   casos: { entrada: string[]; salida_esperada: string }[];
 }

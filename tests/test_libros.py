@@ -254,6 +254,7 @@ def test_book_exercises_validate_traps_and_appear_in_map(client, tmp_path, monke
         return {
             "titulo": "Double the input" if is_first else "Add one",
             "tema": "Arithmetic", "enunciado": "Print the result.", "codigo_inicial": "",
+            "lineas_bloqueadas": [],
             "pistas": ["Read a line.", "Convert it to an integer."],
             "casos": [{"entrada": ["4"], "salida_esperada": "8" if is_first else "5"}],
             "solucion": double if is_first else increment,

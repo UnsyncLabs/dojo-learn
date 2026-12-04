@@ -192,6 +192,70 @@ def test_draft_survives_reload_without_local_storage_and_can_be_reset(browser):
     assert actual == [["print(input())", "answer"], True, "", ""]
 
 
+def test_locked_challenge_lines_survive_edits_draft_and_reset(browser):
+    _, navigate, evaluate = browser
+    path = "/#reto=py-00-fix-character"
+    navigate(path)
+    check = """
+        const button = document.getElementById("btn-explicar");
+        const cm = await until(() => {
+            const cm = document.querySelector("#vista-practica .CodeMirror")?.CodeMirror;
+            return cm?.getAllMarks().length === 2 && cm;
+        });
+        const locks = () => cm.getAllMarks().map(mark => mark.find().from.line);
+        const at = (line, ch) => ({ line, ch });
+    """
+    initial, edited = evaluate(WAIT_FOR_VIEW + check + r"""
+        const initial = cm.getValue();
+        if (button.textContent !== "Explicar reto") throw new Error("Wrong explain label");
+        button.click();
+        if (!document.getElementById("dialogo-ia").open) throw new Error("AI setup did not open");
+        document.getElementById("dialogo-ia").close();
+        if (document.querySelectorAll(".locked-line-icon").length !== 2) throw new Error("Missing locks");
+        cm.replaceRange("bad", at(2, 1));
+        cm.replaceRange("", at(2, 0), at(3, 0));
+        cm.replaceRange("", at(1, cm.getLine(1).length), at(2, 0));
+        cm.replaceRange("bad", at(2, cm.getLine(2).length));
+        cm.replaceRange("paste", at(0, 0), at(5, 0));
+        if (cm.getValue() !== initial) throw new Error("A locked line changed");
+        // Insert a duplicate ahead of the locked original, then undo and redo.
+        cm.replaceRange(cm.getLine(2) + "\n", at(2, 0));
+        cm.undo();
+        if (cm.getValue() !== initial || locks().join() !== "2,4") throw new Error("Undo moved the locks");
+        cm.redo();
+        if (locks().join() !== "3,5") throw new Error("Redo lost the locks");
+        cm.replaceRange(")", at(4, cm.getLine(4).length));
+        const edited = cm.getValue();
+        await until(async () => {
+            const draft = await fetch("/api/borradores/reto:py-00-fix-character").then(r => r.json());
+            return draft?.codigo === edited;
+        });
+        return [initial, edited];
+    """)
+    assert edited != initial
+    navigate("/?draft=restore#reto=py-00-fix-character")
+    assert evaluate(WAIT_FOR_VIEW + check + """
+        if (cm.getValue() !== args[0] || locks().join() !== "3,5") throw new Error("Draft restored the wrong locks");
+        document.getElementById("btn-reiniciar").click();
+        document.getElementById("dialogo-si").click();
+        await until(() => document.getElementById("dialogo").hidden);
+        return [cm.getValue(), locks(), document.querySelectorAll(".locked-line-icon").length];
+    """, edited) == [initial, [2, 4], 2]
+
+    # Drafts from before the challenge gained locks have no marker positions.
+    evaluate(r"""
+        const response = await fetch("/api/borradores/reto:py-00-fix-character", {
+            method: "PUT", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ codigo: 'print("my draft")\nprint("Go")\n' }),
+        });
+        if (!response.ok) throw new Error("Could not store the earlier draft");
+    """)
+    navigate("/?draft=legacy#reto=py-00-fix-character")
+    assert evaluate(WAIT_FOR_VIEW + check + """
+        return [cm.getValue(), locks()];
+    """) == ['print("my draft")\nprint("Ready")\nprint("Go")\n', [1, 2]]
+
+
 @pytest.mark.parametrize("card,position,title,link,model", [
     ("gemini", 0, "Gratis con tu cuenta de Google", "https://aistudio.google.com/apikey", "gemini-4-hydrogen"),
     ("groq", 1, "Gratis y rápido: Groq", "https://console.groq.com/keys", "openai/gpt-oss-20b"),

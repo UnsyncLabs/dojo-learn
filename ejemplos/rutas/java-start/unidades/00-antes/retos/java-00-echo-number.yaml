@@ -50,6 +50,7 @@ enunciado:
     ```
     7
     ```
+lineas_bloqueadas: [1, 5, 7]
 codigo_inicial: |
   import java.util.Scanner;
 

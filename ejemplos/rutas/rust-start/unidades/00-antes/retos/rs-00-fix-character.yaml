@@ -44,6 +44,7 @@ enunciado:
     Set
     Go
     ```
+lineas_bloqueadas: [4, 6]
 codigo_inicial: |
   fn main() {
       // 1. Run the program and read the first error

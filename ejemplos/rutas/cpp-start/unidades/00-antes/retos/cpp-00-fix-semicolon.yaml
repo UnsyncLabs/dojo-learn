@@ -44,6 +44,7 @@ enunciado:
     Set
     Go
     ```
+lineas_bloqueadas: [6, 8]
 codigo_inicial: |
   #include <iostream>
 
