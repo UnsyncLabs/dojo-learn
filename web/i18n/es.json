@@ -205,6 +205,7 @@
   "editorSuggestions": "Mostrar sugerencias en el editor",
   "enterTopic": "Escribe qué quieres aprender.",
   "environment": "Entorno local",
+  "environmentDownload": "Se descarga al usarlo",
   "environmentFailed": "No se pudo comprobar el entorno.",
   "environmentLoading": "Comprobando el entorno…",
   "environmentMissing": "Faltan requisitos",

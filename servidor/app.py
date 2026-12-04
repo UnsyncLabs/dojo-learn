@@ -529,6 +529,9 @@ def environment(request: Request):
         "python": "ok" if all(checks[name]["estado"] == "ok" for name in ("python", "vendor")) else "falta",
         "rust": "ok" if checks["rust"]["estado"] == "ok" else "falta",
         "ia": "ok" if checks["ia"]["estado"] == "ok" else "falta",
+        # C++ and Java run in WebAssembly when no isolated compiler is present.
+        **{key: "ok" if status["disponible"] else "descargable" if status.get("estado") == "downloadable" else "falta"
+           for key, status in (("cpp", lenguajes.cpp_status()), ("java", lenguajes.java_status()))},
         **({"rust_detalle": checks["rust"]["detalle"]}
            if checks["rust"].get("codigo") == "rust_no_sandbox" else {}),
     }

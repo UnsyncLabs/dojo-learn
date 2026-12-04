@@ -205,6 +205,7 @@
   "editorSuggestions": "Show editor suggestions",
   "enterTopic": "Enter what you want to learn.",
   "environment": "Local environment",
+  "environmentDownload": "Downloads on first use",
   "environmentFailed": "Could not check the environment.",
   "environmentLoading": "Checking the environment…",
   "environmentMissing": "Requirements missing",

@@ -31,7 +31,7 @@ test("ES and EN have the same keys, placeholders, and all static translation ref
 test("the HTML and app contain no hard-coded Spanish UI copy", () => {
   const html = read("index.html").replace(/<!--[\s\S]*?-->/g, "");
   const app = read("src/app.ts").replace(/^[ \t]*\/\/.*$/gm, "").replace(/\s\/\/.*$/gm, "");
-  assert.doesNotMatch(html, />\s*(?!Dojo\b|(?:ES|EN|Python|Rust|Ctrl|Enter|Esc)\s*<)[a-záéíóú¿¡]+[^<]*</iu);
+  assert.doesNotMatch(html, />\s*(?!Dojo\b|(?:ES|EN|Python|Rust|C\+\+|Java|Ctrl|Enter|Esc)\s*<)[a-záéíóú¿¡]+[^<]*</iu);
   assert.doesNotMatch(html + app, /(?:\b(?:Pulsa|Elige|Eligiendo|Ejecutando|Cargando|Creando|Todavía|Pendiente|Hecha|Revisar|Reiniciar|Pedir pista|Ir a practicar)\b|[¿¡])/u);
 });
 
