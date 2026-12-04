@@ -70,20 +70,35 @@ enunciado:
     sum: 15
     invalid: 2
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read N
-          // 2. For each of the N lines: read it as text
-          // 3. Inside try: add Integer.parseInt(line) to the sum
-          // 4. In catch: count one more invalid line
-          // 5. Print the two result lines
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read N
+            // 2. For each of the N lines: read it as text
+            // 3. Inside try: add Integer.parseInt(line) to the sum
+            // 4. In catch: count one more invalid line
+            // 5. Print the two result lines
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee N
+            // 2. Lee cada una de las N líneas como texto
+            // 3. Dentro de try: suma Integer.parseInt(line) al total
+            // 4. En catch, cuenta una línea inválida más
+            // 5. Imprime las dos líneas de resultados
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - 'Lee todo con `nextLine()`, también N: `Integer.parseInt(in.nextLine().trim())`. Así no te topas con la trampa de `nextLine` tras `nextInt`.'

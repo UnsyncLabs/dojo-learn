@@ -48,13 +48,21 @@ enunciado:
     ```
     0
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read the two counts
-      // 2. Write a function to calculate their wheel total
-      // 3. Print the result
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read the two counts
+        // 2. Write a function to calculate their wheel total
+        // 3. Print the result
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee los dos recuentos
+        // 2. Escribe una función para calcular el total de ruedas
+        // 3. Imprime el resultado
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Declara un parámetro para cada tipo de vehículo.

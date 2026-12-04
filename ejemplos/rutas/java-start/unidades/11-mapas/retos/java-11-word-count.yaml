@@ -68,20 +68,35 @@ enunciado:
     fig 1
     pear 3
     ```
-codigo_inicial: |
-  import java.util.Scanner;
-  import java.util.TreeMap;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
+    import java.util.TreeMap;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          TreeMap<String, Integer> counts = new TreeMap<>();
-          // 1. Read N
-          // 2. For each word, store one more than it had (0 if it is new)
-          // 3. Walk the keys and print each word with its count
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            TreeMap<String, Integer> counts = new TreeMap<>();
+            // 1. Read N
+            // 2. For each word, store one more than it had (0 if it is new)
+            // 3. Walk the keys and print each word with its count
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+    import java.util.TreeMap;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            TreeMap<String, Integer> counts = new TreeMap<>();
+            // 1. Lee N
+            // 2. Para cada palabra, suma 1 a su recuento (parte de 0 si es nueva)
+            // 3. Recorre las claves e imprime cada palabra con su recuento
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - 'Un `TreeMap` mantiene las claves en orden alfabético, así que no tienes que ordenar nada.'

@@ -56,18 +56,31 @@ enunciado:
     ```
     3
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read a and b
-          // 2. Inside try: print a / b
-          // 3. In catch (ArithmeticException e): print the message from the statement
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read a and b
+            // 2. Inside try: print a / b
+            // 3. In catch (ArithmeticException e): print the message from the statement
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee a y b
+            // 2. Dentro de try: imprime a / b
+            // 3. En catch (ArithmeticException e), imprime el mensaje del enunciado
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - 'Dividir un `int` entre 0 lanza `ArithmeticException`. Pon la división dentro de un `try`.'

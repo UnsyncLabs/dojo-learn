@@ -56,22 +56,39 @@ enunciado:
     ```
     pear 3
     ```
-codigo_inicial: |
-  #include <iostream>
-  #include <map>
-  #include <string>
+codigo_inicial:
+  en: |
+    #include <iostream>
+    #include <map>
+    #include <string>
 
-  int main() {
-      int n;
-      std::cin >> n;
-      std::map<std::string, int> counts;
-      // 1. Read n words and count them in the map
-      // 2. Loop over the map keeping the word with the highest count
-      // 3. Print that word and its count
-      // Write your code below
+    int main() {
+        int n;
+        std::cin >> n;
+        std::map<std::string, int> counts;
+        // 1. Read n words and count them in the map
+        // 2. Loop over the map keeping the word with the highest count
+        // 3. Print that word and its count
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+    #include <map>
+    #include <string>
+
+    int main() {
+        int n;
+        std::cin >> n;
+        std::map<std::string, int> counts;
+        // 1. Lee n palabras y cuéntalas en el mapa
+        // 2. Recorre el mapa y guarda la palabra con el mayor recuento
+        // 3. Imprime esa palabra y su recuento
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - Primero cuenta todas las palabras; luego, en otro bucle, busca la de más apariciones.

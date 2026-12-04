@@ -56,22 +56,39 @@ enunciado:
     30
     40
     ```
-codigo_inicial: |
-  #include <iostream>
-  #include <vector>
+codigo_inicial:
+  en: |
+    #include <iostream>
+    #include <vector>
 
-  int main() {
-      int n;
-      std::cin >> n;
-      std::vector<int> values;
-      // 1. Read n numbers into values
-      // 2. Add them up and compute the average as a double
-      // 3. Loop again and print each value greater than the average
-      // 4. If none was printed, print none
-      // Write your code below
+    int main() {
+        int n;
+        std::cin >> n;
+        std::vector<int> values;
+        // 1. Read n numbers into values
+        // 2. Add them up and compute the average as a double
+        // 3. Loop again and print each value greater than the average
+        // 4. If none was printed, print none
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+    #include <vector>
+
+    int main() {
+        int n;
+        std::cin >> n;
+        std::vector<int> values;
+        // 1. Lee n números y guárdalos en values
+        // 2. Súmalos y calcula el promedio como double
+        // 3. Vuelve a recorrer los valores e imprime los que superen el promedio
+        // 4. Si no imprimiste ninguno, imprime none
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - 'Necesitas dos recorridos: uno para sumar y calcular la media, y otro para comparar cada número con ella.'

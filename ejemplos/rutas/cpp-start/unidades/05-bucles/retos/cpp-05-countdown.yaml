@@ -52,18 +52,31 @@ enunciado:
     1
     liftoff
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  int main() {
-      int n;
-      std::cin >> n;
-      // 1. Loop from n down to 1, printing each number
-      // 2. After the loop, print liftoff
-      // Write your code below
+    int main() {
+        int n;
+        std::cin >> n;
+        // 1. Loop from n down to 1, printing each number
+        // 2. After the loop, print liftoff
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    int main() {
+        int n;
+        std::cin >> n;
+        // 1. Recorre los números de n a 1 e imprime cada uno
+        // 2. Después del bucle, imprime liftoff
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - Un `for` puede empezar en `n` y restar 1 en cada vuelta con `i--`.

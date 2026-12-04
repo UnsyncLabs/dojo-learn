@@ -46,20 +46,35 @@ enunciado:
     ```
     yes
     ```
-codigo_inicial: |
-  #include <iostream>
-  #include <string>
+codigo_inicial:
+  en: |
+    #include <iostream>
+    #include <string>
 
-  int main() {
-      std::string text;
-      std::getline(std::cin, text);
-      // 1. Build a new string clean with every character of text that is not a space
-      // 2. Compare clean[i] with the character at the same distance from the end
-      // 3. Print yes if all pairs match, otherwise no
-      // Write your code below
+    int main() {
+        std::string text;
+        std::getline(std::cin, text);
+        // 1. Build a new string clean with every character of text that is not a space
+        // 2. Compare clean[i] with the character at the same distance from the end
+        // 3. Print yes if all pairs match, otherwise no
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+    #include <string>
+
+    int main() {
+        std::string text;
+        std::getline(std::cin, text);
+        // 1. Crea una cadena clean con todos los caracteres de text que no sean espacios
+        // 2. Compara clean[i] con el carácter a la misma distancia del final
+        // 3. Imprime yes si coinciden todos los pares. Si no, imprime no
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - Construye un texto nuevo vacío y añádele con `+=` cada carácter que no sea `' '`.

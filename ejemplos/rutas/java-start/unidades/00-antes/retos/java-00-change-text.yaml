@@ -34,14 +34,23 @@ enunciado:
     ```
     Good night
     ```
-codigo_inicial: |
-  public class Main {
-      public static void main(String[] args) {
-          // 1. Run this program once and look at what it prints
-          // 2. Change the text between the quotes
-          System.out.println("Good morning");
-      }
-  }
+codigo_inicial:
+  en: |
+    public class Main {
+        public static void main(String[] args) {
+            // 1. Run this program once and look at what it prints
+            // 2. Change the text between the quotes
+            System.out.println("Good morning");
+        }
+    }
+  es: |
+    public class Main {
+        public static void main(String[] args) {
+            // 1. Ejecuta el programa una vez y fíjate en lo que imprime
+            // 2. Cambia el texto entre comillas
+            System.out.println("Good morning");
+        }
+    }
 pistas:
   es:
   - Solo cambia lo que hay entre las comillas; el resto se queda igual.

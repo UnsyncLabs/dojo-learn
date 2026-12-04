@@ -72,25 +72,45 @@ enunciado:
     2
     0
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          Counter c = new Counter();
-          // 3. Read N
-          // 4. For each command, call the right method of c
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            Counter c = new Counter();
+            // 3. Read N
+            // 4. For each command, call the right method of c
+            // Write your code below
+        }
+    }
 
-  class Counter {
-      private int count;
+    class Counter {
+        private int count;
 
-      // 1. Methods add() and reset() that change count
-      // 2. Method getCount() that returns count
-  }
+        // 1. Methods add() and reset() that change count
+        // 2. Method getCount() that returns count
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            Counter c = new Counter();
+            // 3. Lee N
+            // 4. Por cada orden, llama al método correspondiente de c
+            // Escribe tu código aquí debajo
+        }
+    }
+
+    class Counter {
+        private int count;
+
+        // 1. Métodos add() y reset() que modifican count
+        // 2. Método getCount() que devuelve count
+    }
 pistas:
   es:
   - '`count` empieza en 0 sin hacer nada, porque Java pone los campos `int` a 0.'

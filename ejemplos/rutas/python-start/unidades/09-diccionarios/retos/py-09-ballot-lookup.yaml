@@ -48,11 +48,17 @@ enunciado:
     ```
     0
     ```
-codigo_inicial: |
-  # 1. Read the ballots and count codes
-  # 2. Read the lookup code
-  # 3. Print its count or zero
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read the ballots and count codes
+    # 2. Read the lookup code
+    # 3. Print its count or zero
+    # Write your code below
+  es: |
+    # 1. Lee los votos y cuenta los códigos
+    # 2. Lee el código que hay que buscar
+    # 3. Imprime cuántas veces aparece, o cero
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Los códigos sirven como claves para llevar varios recuentos a la vez.

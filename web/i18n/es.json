@@ -194,6 +194,7 @@
   "creatingRoute": "Creando la ruta… {seconds} s",
   "currentUnit": "Vas por: {number}. {title}",
   "deskInput": "Lo que recibe input() (una línea por llamada)",
+  "deskStdin": "Lo que recibe la entrada estándar (una línea por lectura)",
   "deskQuestion": "¿Qué no entiendes? La IA ve la sección, tu código y tu salida. (Enter manda)",
   "deskShortcut": "prueba aquí los ejemplos y ejercicios del libro · Ctrl+Enter = Run",
   "difficulty": "Dificultad",

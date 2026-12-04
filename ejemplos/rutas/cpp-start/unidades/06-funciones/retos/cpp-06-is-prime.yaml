@@ -56,25 +56,45 @@ enunciado:
     9 not prime
     2 prime
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  bool isPrime(int n) {
-      // 1. Numbers below 2 are not prime
-      // 2. Try every divisor from 2 up to n - 1; if one divides n exactly, it is not prime
-      // 3. If no divisor was found, it is prime
-      // Replace the line below
-      return false;
-  }
+    bool isPrime(int n) {
+        // 1. Numbers below 2 are not prime
+        // 2. Try every divisor from 2 up to n - 1; if one divides n exactly, it is not prime
+        // 3. If no divisor was found, it is prime
+        // Replace the line below
+        return false;
+    }
 
-  int main() {
-      int count;
-      std::cin >> count;
-      // 4. Repeat count times: read n and print n followed by prime or not prime
-      // Write your code below
+    int main() {
+        int count;
+        std::cin >> count;
+        // 4. Repeat count times: read n and print n followed by prime or not prime
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    bool isPrime(int n) {
+        // 1. Los números menores que 2 no son primos
+        // 2. Prueba cada divisor del 2 al n - 1. Si alguno divide a n exactamente, n no es primo
+        // 3. Si no encontraste ningún divisor, es primo
+        // Sustituye la línea de abajo
+        return false;
+    }
+
+    int main() {
+        int count;
+        std::cin >> count;
+        // 4. Repite count veces: lee n e imprime n seguido de prime o not prime
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - '"Dividir exactamente" significa que el resto es 0: `n % d == 0`.'

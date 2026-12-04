@@ -76,26 +76,47 @@ enunciado:
     ok 130
     valid: 2
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      // 1. parseAge: convert the text with Integer.parseInt
-      //    - if it is not a number, throw new IllegalArgumentException("not a number")
-      //    - if it is below 0 or above 130, throw new IllegalArgumentException("out of range")
-      //    - otherwise return the age
-      static int parseAge(String text) {
-          return 0;
-      }
+    public class Main {
+        // 1. parseAge: convert the text with Integer.parseInt
+        //    - if it is not a number, throw new IllegalArgumentException("not a number")
+        //    - if it is below 0 or above 130, throw new IllegalArgumentException("out of range")
+        //    - otherwise return the age
+        static int parseAge(String text) {
+            return 0;
+        }
 
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 2. Read lines until the line is end (compare with equals)
-          // 3. For each line: try parseAge, print ok or the error message
-          // 4. Print the valid line
-          // Write your code below
-      }
-  }
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 2. Read lines until the line is end (compare with equals)
+            // 3. For each line: try parseAge, print ok or the error message
+            // 4. Print the valid line
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        // 1. parseAge: convierte el texto con Integer.parseInt
+        //    - si no es un número, lanza new IllegalArgumentException("not a number")
+        //    - si es menor que 0 o mayor que 130, lanza new IllegalArgumentException("out of range")
+        //    - en los demás casos, devuelve la edad
+        static int parseAge(String text) {
+            return 0;
+        }
+
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 2. Lee líneas hasta encontrar end (compara con equals)
+            // 3. Por cada línea, prueba parseAge e imprime ok o el mensaje de error
+            // 4. Imprime la línea válida
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - 'Dentro de `parseAge`, rodea `Integer.parseInt` con `try` y, en su `catch`, lanza tú la excepción con `throw new IllegalArgumentException("not a number");`.'

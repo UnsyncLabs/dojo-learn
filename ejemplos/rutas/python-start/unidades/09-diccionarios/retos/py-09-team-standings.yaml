@@ -48,11 +48,17 @@ enunciado:
     0
     0
     ```
-codigo_inicial: |
-  # 1. Read the records and total the adjustments by team
-  # 2. Find the winner using the tie rule
-  # 3. Print the winner and its total or the empty result
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read the records and total the adjustments by team
+    # 2. Find the winner using the tie rule
+    # 3. Print the winner and its total or the empty result
+    # Write your code below
+  es: |
+    # 1. Lee los registros y suma los ajustes por equipo
+    # 2. Determina quién gana con la regla de desempate
+    # 3. Imprime el ganador y su total, o el resultado previsto si no hay datos
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Guarda un subtotal por equipo y espera a leer toda la entrada antes de elegir.

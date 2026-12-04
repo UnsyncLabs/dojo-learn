@@ -46,22 +46,39 @@ enunciado:
     ```
     42
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  void doubleIt(int& n) {
-      // 1. Multiply n by 2 (n is a reference to the caller's variable)
-      // Write your code below
-  }
+    void doubleIt(int& n) {
+        // 1. Multiply n by 2 (n is a reference to the caller's variable)
+        // Write your code below
+    }
 
-  int main() {
-      // 2. Already done: read n, double it and print it
-      int n;
-      std::cin >> n;
-      doubleIt(n);
-      std::cout << n << '\n';
-      return 0;
-  }
+    int main() {
+        // 2. Already done: read n, double it and print it
+        int n;
+        std::cin >> n;
+        doubleIt(n);
+        std::cout << n << '\n';
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    void doubleIt(int& n) {
+        // 1. Multiplica n por 2 (n es una referencia a la variable de quien llama)
+        // Escribe tu código aquí debajo
+    }
+
+    int main() {
+        // 2. Ya está hecho: lee n, duplícalo e imprímelo
+        int n;
+        std::cin >> n;
+        doubleIt(n);
+        std::cout << n << '\n';
+        return 0;
+    }
 pistas:
   es:
   - 'La función no devuelve nada (`void`): tiene que cambiar `n` directamente.'

@@ -56,17 +56,29 @@ enunciado:
     3
     4
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read N
-          // 2. Loop from 1 to N and print each number
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read N
+            // 2. Loop from 1 to N and print each number
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee N
+            // 2. Recorre los números del 1 a N e imprime cada uno
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - Un `for` con un contador que empieza en 1 te sirve.

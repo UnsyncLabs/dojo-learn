@@ -41,13 +41,21 @@ enunciado:
     100
     ```
 lineas_bloqueadas: [1, 2]
-codigo_inicial: |
-  side = 6
-  extension = 2
+codigo_inicial:
+  en: |
+    side = 6
+    extension = 2
 
-  # 1. Work out the new side
-  # 2. Print its square
-  # Write your code below
+    # 1. Work out the new side
+    # 2. Print its square
+    # Write your code below
+  es: |
+    side = 6
+    extension = 2
+
+    # 1. Calcula el nuevo lado
+    # 2. Imprime su cuadrado
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Calcula primero la nueva longitud de un lado.

@@ -82,7 +82,9 @@ puede señalar la trampa típica del reto, sin resolverla.
 - `trampas`: 2 o 3 programas completos con errores típicos de principiante para ESTE reto \
 (índice equivocado por uno, olvidar un caso, confundir remove y pop, no validar la entrada...). \
 Cada trampa tiene que fallar al menos un caso: si no, añade un caso que la detecte.
-- `codigo_inicial`: normalmente "". Sólo pon código si el reto parte de datos ya dados.
+- `codigo_inicial`: normalmente "". Sólo pon código si el reto parte de datos ya dados. Si incluyes \
+comentarios en el código inicial, escríbelos en el mismo idioma que el enunciado. Conserva los \
+identificadores y el texto exacto que el programa debe imprimir.
 - `lineas_bloqueadas`: usa [] si no hay líneas fijas. Si las hay, indica sus números de línea \
 (desde 1) en el código inicial. La solución debe repetir esas líneas exactamente, \
 en el mismo orden, incluida su indentación."""

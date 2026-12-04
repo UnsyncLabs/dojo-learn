@@ -50,13 +50,21 @@ enunciado:
     2
     3
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read the number of laps
-      // 2. Visit the lap numbers in order
-      // 3. Print each one
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read the number of laps
+        // 2. Visit the lap numbers in order
+        // 3. Print each one
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee el número de vueltas
+        // 2. Recorre los números de vuelta en orden
+        // 3. Imprime cada uno
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - El rango te da un valor distinto en cada vuelta.

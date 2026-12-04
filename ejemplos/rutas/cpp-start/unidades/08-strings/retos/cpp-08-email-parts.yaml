@@ -52,20 +52,35 @@ enunciado:
     ana
     dojo.dev
     ```
-codigo_inicial: |
-  #include <iostream>
-  #include <string>
+codigo_inicial:
+  en: |
+    #include <iostream>
+    #include <string>
 
-  int main() {
-      std::string email;
-      std::cin >> email;
-      // 1. Find the position of '@'
-      // 2. If it is not there (npos), print invalid and stop
-      // 3. Print the part before '@', then the part after it
-      // Write your code below
+    int main() {
+        std::string email;
+        std::cin >> email;
+        // 1. Find the position of '@'
+        // 2. If it is not there (npos), print invalid and stop
+        // 3. Print the part before '@', then the part after it
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+    #include <string>
+
+    int main() {
+        std::string email;
+        std::cin >> email;
+        // 1. Busca la posición de '@'
+        // 2. Si no aparece (npos), imprime invalid y termina
+        // 3. Imprime la parte que va antes de '@' y luego la que va después
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - '`email.find(''@'')` te da la posición de la arroba, o `std::string::npos` si no está.'

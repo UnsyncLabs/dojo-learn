@@ -40,13 +40,21 @@ enunciado:
     ```
     Go
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Copy the example to a new line without the comment marker
-      // println!("Ready");
-      // 2. Change the word inside the quotes
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Copy the example to a new line without the comment marker
+        // println!("Ready");
+        // 2. Change the word inside the quotes
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Copia el ejemplo en una línea nueva sin el símbolo de comentario
+        // println!("Ready");
+        // 2. Cambia la palabra entre comillas
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Una línea que empieza con el símbolo de comentario solo es una nota.

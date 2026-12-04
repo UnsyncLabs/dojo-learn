@@ -46,17 +46,29 @@ enunciado:
     ```
     A
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          // 1. Read the score
-          // 2. Choose the letter for its range
-          // 3. Print the letter
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            // 1. Read the score
+            // 2. Choose the letter for its range
+            // 3. Print the letter
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            // 1. Lee la puntuación
+            // 2. Elige la letra que corresponda al rango
+            // 3. Imprime la letra
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - Busca primero los límites que separan las cuatro letras.

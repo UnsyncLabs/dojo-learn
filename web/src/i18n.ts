@@ -10,6 +10,10 @@ export function browserLanguage(language?: string | null) {
   return language?.toLowerCase().startsWith("es") ? "es" : "en";
 }
 
+export function deskInputLabel(language?: string | null) {
+  return language === "python" ? "deskInput" : "deskStdin";
+}
+
 export async function loadMessages(language: string): Promise<Messages> {
   const response = await fetch(new URL(`../i18n/${language}.json`, import.meta.url));
   if (!response.ok) throw new Error(`HTTP ${response.status}`);

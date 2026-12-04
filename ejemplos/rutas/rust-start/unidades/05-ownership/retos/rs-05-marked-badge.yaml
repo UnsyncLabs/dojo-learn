@@ -46,13 +46,21 @@ enunciado:
     ```
     .
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read the badge as text
-      // 2. Pass it to a function that takes ownership and returns the edited text
-      // 3. Print that text
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read the badge as text
+        // 2. Pass it to a function that takes ownership and returns the edited text
+        // 3. Print that text
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee la credencial como texto
+        // 2. Pásalo a una función que tome posesión del texto y lo devuelva modificado
+        // 3. Imprime ese texto
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Declara el parámetro de modo que la función reciba el String completo.

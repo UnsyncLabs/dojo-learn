@@ -46,11 +46,17 @@ enunciado:
     ```
     0
     ```
-codigo_inicial: |
-  # 1. Split and trim the fields
-  # 2. Check the product code and quantity
-  # 3. Print the validity result
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Split and trim the fields
+    # 2. Check the product code and quantity
+    # 3. Print the validity result
+    # Write your code below
+  es: |
+    # 1. Separa los campos y quita los espacios de sus extremos
+    # 2. Verifica el código del producto y la cantidad
+    # 3. Imprime si es válido
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Comprueba la forma de la línea antes de usar sus campos.

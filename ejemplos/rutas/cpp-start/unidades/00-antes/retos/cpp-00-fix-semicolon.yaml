@@ -45,17 +45,29 @@ enunciado:
     Go
     ```
 lineas_bloqueadas: [6, 8]
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  int main() {
-      // 1. Press Run and read the first error: which line does it point to?
-      // 2. Add the missing character, then run again
-      std::cout << "Ready" << '\n';
-      std::cout << "Set" << '\n'
-      std::cout << "Go" << '\n';
-      return 0;
-  }
+    int main() {
+        // 1. Press Run and read the first error: which line does it point to?
+        // 2. Add the missing character, then run again
+        std::cout << "Ready" << '\n';
+        std::cout << "Set" << '\n'
+        std::cout << "Go" << '\n';
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    int main() {
+        // 1. Pulsa Ejecutar y lee el primer error: ¿qué línea señala?
+        // 2. Añade el carácter que falta y vuelve a ejecutar
+        std::cout << "Ready" << '\n';
+        std::cout << "Set" << '\n'
+        std::cout << "Go" << '\n';
+        return 0;
+    }
 pistas:
   es:
   - El mensaje del compilador dice qué esperaba encontrar y en qué línea. Mira también la línea de justo antes.

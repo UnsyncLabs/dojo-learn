@@ -48,13 +48,21 @@ enunciado:
     ```
     7.5
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read both dimensions
-      // 2. Add all four sides
-      // 3. Print the value without decimal padding
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read both dimensions
+        // 2. Add all four sides
+        // 3. Print the value without decimal padding
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee las dos dimensiones
+        // 2. Suma los cuatro lados
+        // 3. Imprime el valor sin añadir ceros decimales
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Cada medida se repite en el borde.

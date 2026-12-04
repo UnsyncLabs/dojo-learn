@@ -42,16 +42,27 @@ enunciado:
     Goodbye
     world
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  int main() {
-      // 1. Change the text on the next line to Goodbye
-      std::cout << "Hello" << '\n';
-      // 2. Leave this line as it is
-      std::cout << "world" << '\n';
-      return 0;
-  }
+    int main() {
+        // 1. Change the text on the next line to Goodbye
+        std::cout << "Hello" << '\n';
+        // 2. Leave this line as it is
+        std::cout << "world" << '\n';
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    int main() {
+        // 1. Cambia el texto de la siguiente línea a Goodbye
+        std::cout << "Hello" << '\n';
+        // 2. Deja esta línea como está
+        std::cout << "world" << '\n';
+        return 0;
+    }
 pistas:
   es:
   - Solo tienes que tocar lo que está entre las comillas de la primera línea que escribe.

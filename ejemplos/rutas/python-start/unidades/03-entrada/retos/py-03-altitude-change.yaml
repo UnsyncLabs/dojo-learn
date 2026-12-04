@@ -48,11 +48,17 @@ enunciado:
     ```
     150
     ```
-codigo_inicial: |
-  # 1. Read both altitudes
-  # 2. Subtract the starting altitude from the final one
-  # 3. Print the difference
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read both altitudes
+    # 2. Subtract the starting altitude from the final one
+    # 3. Print the difference
+    # Write your code below
+  es: |
+    # 1. Lee las dos altitudes
+    # 2. Resta la altitud inicial de la final
+    # 3. Imprime la diferencia
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Las líneas llegan como texto.

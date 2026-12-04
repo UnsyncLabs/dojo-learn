@@ -48,13 +48,21 @@ enunciado:
     2
     1
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read the starting cups
-      // 2. Fill one pitcher per loop while enough cups remain
-      // 3. Print full pitchers and leftover cups
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read the starting cups
+        // 2. Fill one pitcher per loop while enough cups remain
+        // 3. Print full pitchers and leftover cups
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee la cantidad inicial de tazas
+        // 2. Llena una jarra por iteración mientras queden suficientes tazas
+        // 3. Imprime cuántas jarras llenaste y cuántas tazas sobraron
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Comprueba cuánto jugo queda antes de llenar cada jarra.

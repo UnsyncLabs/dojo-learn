@@ -64,18 +64,31 @@ enunciado:
     best ana
     passed 2 of 3
     ```
-codigo_inicial: |
-  import java.util.Scanner;
-  import java.util.TreeMap;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
+    import java.util.TreeMap;
 
-  public class Main {
-      public static void main(String[] args) {
-          // 1. Reuse the grading method and the totals by name
-          // 2. Print each row while tracking the top average and pass count
-          // 3. Print the two summary lines
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            // 1. Reuse the grading method and the totals by name
+            // 2. Print each row while tracking the top average and pass count
+            // 3. Print the two summary lines
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+    import java.util.TreeMap;
+
+    public class Main {
+        public static void main(String[] args) {
+            // 1. Reutiliza el método para calcular las notas y los totales por nombre
+            // 2. Imprime cada fila mientras registras el mejor promedio y cuántos aprobaron
+            // 3. Imprime las dos líneas de resumen
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - Une la conversión a letra del paso 1 con el mapa del paso 3.

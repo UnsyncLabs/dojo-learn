@@ -268,6 +268,42 @@ def test_locked_lines_are_public_without_the_solution(cliente):
     assert "solucion" not in challenge and "trampas" not in challenge
 
 
+@pytest.mark.parametrize(("challenge_id", "english", "spanish"), [
+    ("py-00-fix-character", "# 1. Run the program", "# 1. Ejecuta el programa"),
+    ("cpp-01-stairs", "// 1. Print the staircase", "// 1. Imprime la escalera"),
+    ("rs-00-fix-character", "// 1. Run the program", "// 1. Ejecuta el programa"),
+    ("java-00-fix-error", "// 1. Run it", "// 1. Ejecuta el programa"),
+])
+def test_challenge_starter_uses_the_requested_language(cliente, challenge_id, english, spanish):
+    url = f"/api/retos/{challenge_id}"
+    en = cliente.get(f"{url}?lang=en").json()
+    es = cliente.get(f"{url}?lang=es").json()
+    assert english in en["codigo_inicial"]
+    assert spanish in es["codigo_inicial"]
+    en_lines = en["codigo_inicial"].splitlines()
+    es_lines = es["codigo_inicial"].splitlines()
+    assert len(en_lines) == len(es_lines)
+    for n in en.get("lineas_bloqueadas", ()):
+        assert en_lines[n - 1] == es_lines[n - 1]
+
+
+def test_challenge_language_switch_preserves_saved_draft(cliente, monkeypatch):
+    challenge_id = "py-00-fix-character"
+    url = f"/api/retos/{challenge_id}"
+    draft_url = f"/api/borradores/reto:{challenge_id}"
+    english = cliente.get(f"{url}?lang=en").json()["codigo_inicial"]
+    draft = {"codigo": english.replace('print("Set"', 'print("Set")'), "entrada": "[2,4]"}
+    assert cliente.put(f"{draft_url}?lang=en", json=draft, headers=ORIGEN).is_success
+    assert cliente.get(f"{url}?lang=es").json()["codigo_inicial"] != english
+    spanish = cliente.get(f"{draft_url}?lang=es").json()
+    assert {key: spanish[key] for key in draft} == draft
+
+    legacy = {**modulo_app.RETOS[challenge_id], "codigo_inicial": {"en": english}}
+    monkeypatch.setitem(modulo_app.RETOS, challenge_id, legacy)
+    fallback = cliente.get(f"{url}?lang=es").json()
+    assert fallback["codigo_inicial"] == english and fallback["traduccion_faltante"]
+
+
 def test_explain_challenge_uses_hint_rules_and_sends_only_the_statement(cliente, ia_falsa):
     url = "/api/explicar?lang=en"
     body = {"reto_id": "py-00-fix-character", "codigo": "omit-this-learner-code"}
@@ -843,6 +879,7 @@ def test_requested_language_goes_to_provider(cliente, ia_falsa, user_data, monke
     monkeypatch.setattr(ejecutor, "require_isolation", lambda: None)
     (user_data / "perfil.yaml").write_text("idioma: es\nintereses: [jardinería]\nia: {proveedor: falso}\n", encoding="utf-8")
     fake = {**RETO_BUENO, "titulo": "Line counts", "tema": "arithmetic",
+            "codigo_inicial": "# Read the input\n",
             "enunciado": "Print the count.", "pistas": ["Use print().", "Use the test input."]}
     monkeypatch.setenv("DOJO_FALSO_RETO", _reto_en_archivo(tmp_path, "challenge.json", fake))
     monkeypatch.setattr(generador.modulo_retos, "validar", lambda *args: [])
@@ -853,6 +890,8 @@ def test_requested_language_goes_to_provider(cliente, ia_falsa, user_data, monke
                             headers=ORIGEN)
     assert response.status_code == 200, response.text
     assert modulo_app.RETOS[response.json()["id"]]["titulo"] == "Line counts"
+    generated_url = "/api/retos/" + response.json()["id"]
+    assert cliente.get(f"{generated_url}?lang=en").json()["codigo_inicial"] == "# Read the input\n"
 
     fake_route = {"titulo": "Gardening", "descripcion": "Practice with plants",
                   "unidades": [{"numero": 1, "titulo": "Seeds", "resumen": "Count seeds.", "temas": ["counting"], "parte": "", "practica": []}]}
@@ -867,6 +906,7 @@ def test_requested_language_goes_to_provider(cliente, ia_falsa, user_data, monke
     assert "Museum door" in hint["stdin"]
     assert "## Display text with print()" in free["stdin"]
     assert "Your first program" in generated["stdin"]
+    assert "escríbelos en el mismo idioma que el enunciado" in generated["system"]
 
 
 def test_ai_off_keeps_practice_available(cliente):

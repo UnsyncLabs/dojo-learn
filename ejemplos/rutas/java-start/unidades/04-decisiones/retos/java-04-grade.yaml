@@ -64,17 +64,29 @@ enunciado:
     ```
     B
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read the score
-          // 2. Check from the highest letter to the lowest with if / else if / else
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read the score
+            // 2. Check from the highest letter to the lowest with if / else if / else
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee la puntuación
+            // 2. Comprueba las letras de mayor a menor con if / else if / else
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - Encadena `if`, varios `else if` y un `else` final.

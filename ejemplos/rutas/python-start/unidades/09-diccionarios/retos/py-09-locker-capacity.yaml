@@ -46,11 +46,17 @@ enunciado:
     ```
     4
     ```
-codigo_inicial: |
-  # 1. Read the locker code
-  # 2. Store the three capacities in a dictionary
-  # 3. Print the capacity or the fallback
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read the locker code
+    # 2. Store the three capacities in a dictionary
+    # 3. Print the capacity or the fallback
+    # Write your code below
+  es: |
+    # 1. Lee el código del casillero
+    # 2. Guarda las tres capacidades en un diccionario
+    # 3. Imprime la capacidad o el resultado alternativo
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - La entrada identifica una clave, y la salida es su valor.

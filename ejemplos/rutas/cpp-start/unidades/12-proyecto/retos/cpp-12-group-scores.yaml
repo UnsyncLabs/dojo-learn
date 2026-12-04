@@ -60,26 +60,47 @@ enunciado:
     eva 40
     luis 70
     ```
-codigo_inicial: |
-  #include <iostream>
-  #include <map>
-  #include <string>
+codigo_inicial:
+  en: |
+    #include <iostream>
+    #include <map>
+    #include <string>
 
-  struct Totals {
-      int sum = 0;
-      int count = 0;
-  };
+    struct Totals {
+        int sum = 0;
+        int count = 0;
+    };
 
-  int main() {
-      int n;
-      std::cin >> n;
-      std::map<std::string, Totals> totals;
-      // 1. Read n exams; add each score to totals[name].sum and add 1 to totals[name].count
-      // 2. Loop over the map and print each name with sum / count
-      // Write your code below
+    int main() {
+        int n;
+        std::cin >> n;
+        std::map<std::string, Totals> totals;
+        // 1. Read n exams; add each score to totals[name].sum and add 1 to totals[name].count
+        // 2. Loop over the map and print each name with sum / count
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+    #include <map>
+    #include <string>
+
+    struct Totals {
+        int sum = 0;
+        int count = 0;
+    };
+
+    int main() {
+        int n;
+        std::cin >> n;
+        std::map<std::string, Totals> totals;
+        // 1. Lee n exámenes. Suma cada puntuación a totals[name].sum y añade 1 a totals[name].count
+        // 2. Recorre el mapa e imprime cada nombre con sum / count
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - '`totals[name]` te da el `Totals` de ese estudiante, y lo crea con ceros si es nuevo.'

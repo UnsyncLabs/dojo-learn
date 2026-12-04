@@ -40,12 +40,19 @@ enunciado:
     ```
     B:0
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Use the locker code and number in one message
-      // 2. Check the colon and spacing
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Use the locker code and number in one message
+        // 2. Check the colon and spacing
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Usa el código y el número del casillero en un solo mensaje
+        // 2. Revisa los dos puntos y los espacios
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Un mensaje puede combinar texto y números.

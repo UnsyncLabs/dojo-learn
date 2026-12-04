@@ -48,11 +48,17 @@ enunciado:
     0
     0
     ```
-codigo_inicial: |
-  # 1. Read the record limit
-  # 2. Stop at a negative reading and skip zero
-  # 3. Print the count and sum
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read the record limit
+    # 2. Stop at a negative reading and skip zero
+    # 3. Print the count and sum
+    # Write your code below
+  es: |
+    # 1. Lee el límite de registros
+    # 2. Detente con una lectura negativa y omite el cero
+    # 3. Imprime el recuento y la suma
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Distingue un registro descartado del final del registro.

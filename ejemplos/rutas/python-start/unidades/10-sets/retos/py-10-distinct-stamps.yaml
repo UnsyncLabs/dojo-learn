@@ -46,10 +46,15 @@ enunciado:
     ```
     0
     ```
-codigo_inicial: |
-  # 1. Read each code into a set
-  # 2. Print the size of the set
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read each code into a set
+    # 2. Print the size of the set
+    # Write your code below
+  es: |
+    # 1. Lee cada código y guárdalo en un conjunto
+    # 2. Imprime el tamaño del conjunto
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Un conjunto guarda cada valor una sola vez.

@@ -48,17 +48,29 @@ enunciado:
     ```
     10
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  int main() {
-      // 1. Declare a variable for the price and one for the quantity
-      // 2. Read both
-      // 3. Print price times quantity
-      // Write your code below
+    int main() {
+        // 1. Declare a variable for the price and one for the quantity
+        // 2. Read both
+        // 3. Print price times quantity
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    int main() {
+        // 1. Declara una variable para el precio y otra para la cantidad
+        // 2. Lee ambos valores
+        // 3. Imprime el precio multiplicado por la cantidad
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - 'Elige el tipo de cada variable según el dato: ¿lleva decimales o no?'

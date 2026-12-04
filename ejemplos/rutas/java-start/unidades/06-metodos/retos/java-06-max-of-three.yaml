@@ -54,22 +54,39 @@ enunciado:
     ```
     9
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      // 1. Make this method return the larger of a and b
-      static int max(int a, int b) {
-          return a;
-      }
+    public class Main {
+        // 1. Make this method return the larger of a and b
+        static int max(int a, int b) {
+            return a;
+        }
 
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 2. Read the three numbers
-          // 3. Use max twice to find the largest of the three, then print it
-          // Write your code below
-      }
-  }
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 2. Read the three numbers
+            // 3. Use max twice to find the largest of the three, then print it
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        // 1. Haz que este método devuelva el mayor de a y b
+        static int max(int a, int b) {
+            return a;
+        }
+
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 2. Lee los tres números
+            // 3. Usa max dos veces para hallar el mayor de los tres e imprímelo
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - 'Primero completa `max`: con un `if`, devuelve `a` si es mayor que `b`, y si no, `b`.'

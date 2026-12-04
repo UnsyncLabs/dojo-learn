@@ -48,13 +48,21 @@ enunciado:
     !
     1
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read the label as text
-      // 2. Append the exclamation mark
-      // 3. Print the label and its byte length
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read the label as text
+        // 2. Append the exclamation mark
+        // 3. Print the label and its byte length
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee la etiqueta como texto
+        // 2. Añade el signo de exclamación al final
+        // 3. Imprime la etiqueta y su longitud en bytes
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Conserva el texto de entrada como un String que pueda cambiar.

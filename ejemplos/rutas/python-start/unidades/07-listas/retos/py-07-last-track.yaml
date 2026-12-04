@@ -48,11 +48,17 @@ enunciado:
     0
     -1
     ```
-codigo_inicial: |
-  # 1. Read the track count and collect the codes
-  # 2. Find the last code or the empty-list result
-  # 3. Print both lines
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read the track count and collect the codes
+    # 2. Find the last code or the empty-list result
+    # 3. Print both lines
+    # Write your code below
+  es: |
+    # 1. Lee el número de pistas y reúne los códigos
+    # 2. Busca el último código o usa el resultado previsto para una lista vacía
+    # 3. Imprime las dos líneas
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Piensa en una colección que conserve el orden de lectura.

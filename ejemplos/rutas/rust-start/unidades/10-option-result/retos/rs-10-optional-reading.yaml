@@ -46,13 +46,21 @@ enunciado:
     ```
     12
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read the index
-      // 2. Look up the value using get
-      // 3. Print the result or fallback
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read the index
+        // 2. Look up the value using get
+        // 3. Print the result or fallback
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee el índice
+        // 2. Busca el valor con get
+        // 3. Imprime el resultado o el valor alternativo
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Buscar un índice puede devolver un valor ausente.

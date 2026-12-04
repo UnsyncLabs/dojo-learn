@@ -52,19 +52,33 @@ enunciado:
     ```
     Living room: 20
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read the width and the length (same line)
-          // 2. Finish that line
-          // 3. Read the room name
-          // 4. Print the name and the area
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read the width and the length (same line)
+            // 2. Finish that line
+            // 3. Read the room name
+            // 4. Print the name and the area
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee el ancho y el largo (en la misma línea)
+            // 2. Completa esa línea
+            // 3. Lee el nombre de la sala
+            // 4. Imprime el nombre y el área
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - '`nextInt()` se salta los espacios, así que dos llamadas seguidas leen los dos números de la misma línea.'

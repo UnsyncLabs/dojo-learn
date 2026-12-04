@@ -48,11 +48,17 @@ enunciado:
     ```
     22
     ```
-codigo_inicial: |
-  # 1. Read both dimensions
-  # 2. Write a function returning the sum of the sides
-  # 3. Print the result
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read both dimensions
+    # 2. Write a function returning the sum of the sides
+    # 3. Print the result
+    # Write your code below
+  es: |
+    # 1. Lee las dos dimensiones
+    # 2. Escribe una función que devuelva la suma de los lados
+    # 3. Imprime el resultado
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Distingue los datos que recibe la función del valor que entrega.

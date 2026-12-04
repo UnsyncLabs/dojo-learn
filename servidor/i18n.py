@@ -4,7 +4,7 @@
 
 LANGUAGES = {"es": "Spanish (español)", "en": "English (inglés)"}
 TEXT_FIELDS = {"titulo", "descripcion", "resumen", "temas", "tema", "enunciado",
-               "pistas", "practica", "parte"}
+               "pistas", "practica", "parte", "codigo_inicial"}
 ERRORS = {
     "java_wasm_download": {"es": "No se pudo descargar o verificar el compilador Java.",
                           "en": "Could not download or verify the Java compiler."},

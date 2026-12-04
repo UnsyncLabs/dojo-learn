@@ -64,21 +64,37 @@ enunciado:
     ```
     Leo 2
     ```
-codigo_inicial: |
-  import java.util.Scanner;
-  import java.util.TreeMap;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
+    import java.util.TreeMap;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          TreeMap<String, Integer> votes = new TreeMap<>();
-          // 1. Read names until end, counting one vote each time
-          // 2. If there are no votes, print no votes
-          // 3. Otherwise walk the keys in order and keep the name with the most votes
-          // 4. Print the winner and their votes
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            TreeMap<String, Integer> votes = new TreeMap<>();
+            // 1. Read names until end, counting one vote each time
+            // 2. If there are no votes, print no votes
+            // 3. Otherwise walk the keys in order and keep the name with the most votes
+            // 4. Print the winner and their votes
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+    import java.util.TreeMap;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            TreeMap<String, Integer> votes = new TreeMap<>();
+            // 1. Lee los nombres hasta encontrar end y cuenta un voto por cada nombre
+            // 2. Si no hay votos, imprime no votes
+            // 3. Si hay votos, recorre las claves en orden y guarda el nombre con más votos
+            // 4. Imprime el nombre de quien ganó y su número de votos
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - 'Lee con `in.next()` dentro de un `while (true)` y sal con `break` cuando el nombre sea igual a `end` (con `equals`).'
