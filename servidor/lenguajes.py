@@ -56,16 +56,17 @@ def publicos() -> list[dict]:
     return [{"id": key, **info(key)} for key in LENGUAJES]
 
 
-def cpp_status():
+def cpp_status(exnref: bool = False):
     language = LENGUAJES["cpp"]
     if shutil.which("g++", path=runner_compiled.SYSTEM_PATH):
         native = compiled_client.status("cpp")
         if native["ok"] or native.get("busy"):
             return {**language, "disponible": native["ok"], "estado": "native"}
-    ready = cpp_wasm.cached()
+    ready = cpp_wasm.exnref_cached() if exnref else cpp_wasm.cached()
+    prefix = cpp_wasm.EXNREF_RUNNER_PREFIX if exnref else cpp_wasm.RUNNER_PREFIX
     return {**language, "runner_web": "local-wasm", "disponible": ready,
             "estado": "available" if ready else "downloadable",
-            "assets": cpp_wasm.RUNNER_PREFIX + "assets/"}
+            "assets": prefix + "assets/"}
 
 
 def java_status():

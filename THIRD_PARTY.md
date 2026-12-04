@@ -27,11 +27,23 @@ provides the compiler binaries, in-memory filesystem, and WASI sysroot. Dojo sav
 and notices alongside the verified downloads. The bundled workers carry the upstream license files
 and notices supplied with their dependencies. Compiled programs use WASI preview 1.
 
+On engines with standard WebAssembly exception handling (exnref), Dojo also downloads, with
+consent, a small archive hosted in the
+[cpp-eh-runtime-1 release](https://github.com/UnsyncLabs/dojo-learn/releases/tag/cpp-eh-runtime-1).
+It holds the WASI Preview 1 exception variants of the C++ headers, libc++, libc++abi and
+libunwind, extracted unmodified from the
+[WASI SDK 33 sysroot release](https://github.com/WebAssembly/wasi-sdk/releases/tag/wasi-sdk-33)
+and only renamed, with the LLVM and WASI SDK license texts and a README giving their origin.
+Dojo saves those notices next to the local exception profile, which replaces the C++ headers
+and libraries of the LiveCodes sysroot and adds libunwind. Both profiles share the LiveCodes
+compiler binaries and notice files.
+
 | Component | Version | License | Upstream |
 | --- | --- | --- | --- |
 | LiveCodes clang-wasm glue | 0.3.0 | MIT | [License and third-party notices](https://github.com/live-codes/clang-wasm/tree/main/packages/clang-wasm) |
 | LLVM Clang, LLD and compiler runtime | 22.1.8 | Apache-2.0 with LLVM exception | [LLVM license](https://github.com/llvm/llvm-project/blob/llvmorg-22.1.8/LICENSE.TXT) |
 | WASI sysroot, including libc++ and wasi-libc | libc++ 22.1.0, WASI SDK 33.0 | Apache-2.0 with LLVM exception, Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, CC0-1.0 | [Sysroot provenance and license notices](https://github.com/live-codes/clang-wasm/blob/main/packages/clang-wasm/THIRD-PARTY-NOTICES.md) |
+| libc++, libc++abi and libunwind with WebAssembly exceptions | WASI SDK 33.0+m | Apache-2.0 with LLVM exception | [WASI SDK exception support](https://github.com/WebAssembly/wasi-sdk/blob/wasi-sdk-33/CppExceptions.md), [LLVM license](https://github.com/llvm/llvm-project/blob/llvmorg-22.1.8/LICENSE.TXT) |
 | LiveCodes' rebuilt memfs | 0.3.0 package build | Apache-2.0 with LLVM exception, Unlicense or MIT for stb | [Source changes and notices](https://github.com/live-codes/clang-wasm/blob/main/packages/clang-wasm/THIRD-PARTY-NOTICES.md#memfs-modification-notice-apache-20-section-4b) |
 | wasm-idle LLVM Core and Core (worker glue) | 1.4.0 | MIT and Apache-2.0 with LLVM exception for LLVM Core, MIT for Core | [LLVM Core package](https://www.npmjs.com/package/@wasm-idle/llvm-core/v/1.4.0), [Core package](https://www.npmjs.com/package/@wasm-idle/core/v/1.4.0) |
 | browser_wasi_shim | 0.4.2 | MIT or Apache-2.0 | [WASI shim](https://github.com/bjorn3/browser_wasi_shim) |

@@ -27,7 +27,7 @@ def verified(path: Path, receipt: tuple[int, str]) -> bool:
         return False
 
 
-def download(root: Path, base_url: str, assets: dict[str, tuple[int, str]], lock):
+def download(root: Path, base_url: str, assets: dict[str, tuple[int, str]], lock, *, follow_redirects=False):
     with lock:
         missing = [name for name, receipt in assets.items() if not verified(root / name, receipt)]
         if not missing:
@@ -41,7 +41,8 @@ def download(root: Path, base_url: str, assets: dict[str, tuple[int, str]], lock
                 target.parent.mkdir(parents=True, exist_ok=True)
                 received = 0
                 hasher = hashlib.sha256()
-                with client.stream("GET", base_url + name, headers={"Accept-Encoding": "identity"}) as response:
+                with client.stream("GET", base_url + name, headers={"Accept-Encoding": "identity"},
+                                   follow_redirects=follow_redirects) as response:
                     response.raise_for_status()
                     with target.open("wb") as output:
                         for chunk in response.iter_bytes(chunk_size=64 * 1024):

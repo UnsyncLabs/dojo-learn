@@ -2,7 +2,10 @@
 # Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
 # Escrito con Codex (gpt-6.2-sol)
 
+import gzip
 import hashlib
+import io
+import tarfile
 
 import httpx
 import pytest
@@ -82,6 +85,96 @@ def test_native_is_preferred_even_with_cached_wasm(monkeypatch, language, toolch
     monkeypatch.setattr(lenguajes.compiled_client, "status", lambda language: {"ok": False})
     wasm = lenguajes.info(language)
     assert wasm["runner_web"] == "local-wasm" and wasm["estado"] == "available" and wasm["disponible"]
+
+
+def test_cpp_exception_profile_reuses_cache_and_verifies_both_archives(tmp_path, monkeypatch):
+    def archive(files):
+        buffer = io.BytesIO()
+        with tarfile.open(fileobj=buffer, mode="w:gz") as target:
+            for name, content in files.items():
+                entry = tarfile.TarInfo(name)
+                entry.size = len(content)
+                target.addfile(entry, io.BytesIO(content))
+        return buffer.getvalue()
+
+    def receipt(content):
+        return len(content), hashlib.sha256(content).hexdigest()
+
+    monkeypatch.setenv("DOJO_DATOS", str(tmp_path))
+    monkeypatch.setattr(lenguajes.shutil, "which", lambda *args, **kwargs: None)
+    header = "include/c++/v1/iostream"
+    compiler = "assets/bin/clang.wasm.gz"
+    base = archive({header: b"no EH", "lib/wasm32-wasi/libc.a": b"C runtime"})
+    sdk = archive({
+        "README.txt": b"provenance",
+        "licenses/LLVM-LICENSE.TXT": b"Apache-2.0 WITH LLVM-exception",
+        header: b"EH headers",
+        **{f"lib/wasm32-wasi/{name}": name.encode() for name in ("libc++.a", "libc++abi.a", "libunwind.a")},
+    })
+    files = {cpp_wasm.SYSROOT: base, compiler: b"shared compiler"}
+    monkeypatch.setattr(cpp_wasm, "ASSETS", {name: receipt(body) for name, body in files.items()})
+    monkeypatch.setattr(cpp_wasm, "SDK_RECEIPT", receipt(sdk))
+    for name, body in files.items():
+        asset = cpp_wasm.cache_dir() / name
+        asset.parent.mkdir(parents=True, exist_ok=True)
+        asset.write_bytes(body)
+    sdk_path = tmp_path / "sdk.tar.gz"
+    sdk_path.write_bytes(sdk)
+    repacked = io.BytesIO()
+    cpp_wasm._pack_exnref_sysroot(cpp_wasm.cache_dir() / cpp_wasm.SYSROOT, sdk_path, repacked)
+    monkeypatch.setattr(cpp_wasm, "EXNREF_SYSROOT_RECEIPT", receipt(gzip.decompress(repacked.getvalue())))
+
+    requests = []
+    corrupt = True
+
+    def upstream(request):
+        requests.append(str(request.url))
+        assert str(request.url) == cpp_wasm.SDK_URL + cpp_wasm.SDK_ARCHIVE
+        return httpx.Response(200, content=b"x" * len(sdk) if corrupt else sdk)
+
+    client_type = httpx.Client
+    monkeypatch.setattr(wasm_assets.httpx, "Client", lambda **kwargs: client_type(
+        transport=httpx.MockTransport(upstream), **kwargs))
+    editor = TestClient(app.app, base_url=app.APP_ORIGIN)
+    runner = TestClient(app.app, base_url=app.RUNNER_ORIGIN)
+    api = "/api/cpp-wasm"
+    exnref = api + "?exnref=true"
+    origins = {"Origin": app.APP_ORIGIN}
+    sysroot_url = cpp_wasm.EXNREF_RUNNER_PREFIX + cpp_wasm.SYSROOT
+    assert editor.get(api).json()["estado"] == "available"
+    assert editor.get(exnref).json()["estado"] == "downloadable"
+    assert editor.post(exnref).status_code == 403
+    assert runner.post(exnref, headers=origins).status_code == 403
+    assert requests == []
+    assert editor.post(exnref, headers=origins).status_code == 502
+    assert runner.get(sysroot_url).status_code == 404
+    assert runner.get(cpp_wasm.RUNNER_PREFIX + cpp_wasm.SYSROOT).content == base
+
+    corrupt = False
+    assert editor.post(exnref, headers=origins).status_code == 200
+    status = editor.get(exnref).json()
+    assert status["estado"] == "available" and status["assets"] == cpp_wasm.EXNREF_RUNNER_PREFIX + "assets/"
+    assert runner.get(cpp_wasm.EXNREF_RUNNER_PREFIX + compiler).content == files[compiler]
+    assert editor.get(sysroot_url).status_code == 403
+    with tarfile.open(fileobj=io.BytesIO(runner.get(sysroot_url).content), mode="r:gz") as bundle:
+        assert bundle.getnames() == [
+            "lib/wasm32-wasi/libc.a", header, "lib/wasm32-wasi/libc++.a",
+            "lib/wasm32-wasi/libc++abi.a", "lib/wasm32-wasi/libunwind.a",
+        ]
+        assert bundle.extractfile(header).read() == b"EH headers"
+    notices = cpp_wasm.exnref_cache_dir()
+    assert (notices / "README.txt").read_bytes() == b"provenance"
+    assert (notices / "LLVM-LICENSE.TXT").read_bytes() == b"Apache-2.0 WITH LLVM-exception"
+    assert editor.post(exnref, headers=origins).status_code == 200
+    assert len(requests) == 2
+
+    expanded = gzip.decompress(repacked.getvalue()).replace(b"EH headers", b"-- headers")
+    (cpp_wasm.exnref_cache_dir() / cpp_wasm.SYSROOT).write_bytes(gzip.compress(expanded))
+    assert runner.get(sysroot_url).status_code == 404
+    assert editor.get(exnref).json()["estado"] == "downloadable"
+    assert editor.get(api).json()["estado"] == "available"
+    assert editor.post(exnref, headers=origins).status_code == 200
+    assert len(requests) == 3
 
 
 def test_java_uses_eval_only_in_the_compiler_worker():

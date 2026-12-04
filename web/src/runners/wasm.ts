@@ -4,6 +4,7 @@
 
 import { localizedError, t } from "../i18n.js";
 import { Runner as NativeRunner } from "./compiled.js";
+import { supportsCppExceptions } from "./cpp-exceptions.js";
 import { WorkerFrame } from "./frame.js";
 
 import type { LanguageRunner, RunCase, RunResult, RunnerLanguage, RunnerState, RunnerStatus } from "../types/runner.js";
@@ -41,6 +42,8 @@ export class WasmRunner implements LanguageRunner {
     const params = new URLSearchParams();
     if (lang) params.set("lang", lang);
     if (retry) params.set("reintentar", "true");
+    const exnref = this.tool === "cpp" && supportsCppExceptions();
+    if (exnref) params.set("exnref", "true");
     const query = params.size ? "?" + params.toString() : "";
     const endpoint = `/api/${this.tool}-wasm${query}`;
     const keys = this.tool + "Wasm";
@@ -56,7 +59,7 @@ export class WasmRunner implements LanguageRunner {
         return;
       }
       if (status.estado === "downloadable") {
-        if (!retry || !window.confirm(t(keys + "Consent"))) {
+        if (!retry || !window.confirm(t(exnref ? "cppWasmExnrefConsent" : keys + "Consent"))) {
           this.show(keys + "Downloadable", "downloadable");
           return;
         }

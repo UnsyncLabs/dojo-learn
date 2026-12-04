@@ -85,7 +85,7 @@ function supportsJava() {
 }
 
 const ASSET_PATH = {
-  cpp: /^\/runner\/cpp-wasm\/[\d.]+\/assets\/$/,
+  cpp: /^\/runner\/cpp-wasm\/[\d.]+(?:-eh\.\d+)?\/assets\/$/,
   java: /^\/runner\/java-wasm\/[a-f0-9]{40}\/engine\/dist\/$/,
 };
 
