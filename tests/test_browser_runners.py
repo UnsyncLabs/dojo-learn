@@ -165,6 +165,27 @@ WAIT_FOR_VIEW = """
 """
 
 
+@pytest.mark.skipif(os.name != "posix", reason="requires a POSIX mode-600 pairing file")
+def test_settings_reveals_terminal_pairing_and_clears_it_on_close(browser, tmp_path):
+    _, navigate, evaluate = browser
+    navigate("/")
+    evaluate(WAIT_FOR_VIEW + """
+        const get = (id) => document.getElementById(id);
+        const settings = get("btn-config-ia");
+        await until(() => settings.onclick);
+        settings.click();
+        const pairing = get("terminal-pairing");
+        const token = get("terminal-token");
+        if (!pairing.hidden || token.value) throw new Error("Token was already visible");
+        get("terminal-connect").click();
+        await until(() => !pairing.hidden);
+        if (!/^[A-Za-z0-9_-]{43}$/.test(token.value)) throw new Error("Invalid pairing token");
+        get("ia-cerrar").click();
+        await until(() => pairing.hidden && !token.value);
+    """)
+    assert (tmp_path / "data" / "terminal.json").stat().st_mode & 0o777 == 0o600
+
+
 def test_draft_survives_reload_without_local_storage_and_can_be_reset(browser):
     _, navigate, evaluate = browser
     navigate("/#mapa")

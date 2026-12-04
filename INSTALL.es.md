@@ -29,6 +29,14 @@ Los borradores sin enviar y el chat pueden perderse al cerrar la app de escritor
 2. En el gestor de archivos, haz clic derecho sobre la descarga y abre **Propiedades → Permisos**. Activa **Permitir ejecutar el archivo como programa** o la opción equivalente.
 3. Haz doble clic en el AppImage. Si el sistema muestra un error de FUSE, instala el paquete de compatibilidad con FUSE que recomiende tu distribución o usa el [modo navegador](README.es.md#para-desarrolladores).
 
+## Comando de terminal
+
+Desde una copia del código fuente, sigue la [instalación en modo navegador](README.es.md#para-desarrolladores) para instalar el comando `dojo` en un entorno virtual. `dojo probar` requiere Linux con Bubblewrap y `prlimit` operativos. Para Rust, C++ o Java, instala el compilador correspondiente como se indica abajo.
+
+Abre **Ajustes → Conectar terminal** en la app una vez. Tanto la app de escritorio como el paquete de Python instalado usan `~/.local/share/dojo-learn` por defecto. Si arrancas el servidor directamente desde el código fuente con `./dojo.sh`, ajusta `DOJO_DATOS` en la terminal del cliente a la carpeta `datos` de la copia, o configura ambos con la misma carpeta de datos. El emparejamiento se guarda allí en `terminal.json` con permisos `600`. Mantén ese archivo en privado.
+
+Ejecuta `dojo bajar <id-reto>` (el ID aparece en la URL del reto después de `#reto=`) y luego `dojo probar <id-reto>` desde la misma carpeta padre. Para guardar un intento que pasó con la app cerrada, abre Dojo y vuelve a ejecutar las pruebas.
+
 ## Retos de Rust
 
 Para ejecutar los retos de Rust necesitas Linux, un compilador compatible con la edición 2024 (Rust 1.85 o posterior), un enlazador del sistema, Bubblewrap y `prlimit` (de util-linux). Dojo muestra qué falta en la bienvenida. En Linux, instala las herramientas que falten con el gestor de paquetes de tu distribución. Si el compilador de tu distribución es demasiado antiguo, usa el [instalador oficial de Rust](https://www.rust-lang.org/tools/install). Vuelve a abrir Dojo después de instalarlas y pulsa **Reintentar** en el reto de Rust.
