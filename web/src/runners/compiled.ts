@@ -19,7 +19,7 @@ interface CompiledReply {
 const BUSY_RETRIES = 3;
 const BUSY_DELAY_MS = 250;
 
-async function retryBusy<T>(request: () => Promise<T>, isBusy: (result: T) => boolean, signal: AbortSignal) {
+export async function retryBusy<T>(request: () => Promise<T>, isBusy: (result: T) => boolean, signal: AbortSignal) {
   signal.throwIfAborted();
   let result = await request();
   for (let retry = 0; retry < BUSY_RETRIES && isBusy(result); retry++) {

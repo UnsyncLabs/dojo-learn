@@ -29,6 +29,7 @@ and checks Host and Origin to protect the local API.
 """
 
 import asyncio
+import base64
 import hashlib
 import hmac
 import json
@@ -37,11 +38,14 @@ import os
 import re
 import secrets
 import shutil
+import sys
+import tarfile
 import tempfile
 from collections import defaultdict
 from contextlib import asynccontextmanager, closing
 from html import escape
 from pathlib import Path
+from threading import Event
 from typing import Literal
 from urllib.parse import quote
 
@@ -57,7 +61,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from herramientas import doctor
 from servidor import ia, compiled_client, creador_rutas, generador, lenguajes, progreso, runner_rust, rust_client, tutor
-from servidor import actualizaciones, cpp_wasm, ejecutor, i18n, java_wasm, libros, perfil, terminal, wasm_assets
+from servidor import actualizaciones, cpp_wasm, ejecutor, i18n, java_wasm, libros, perfil, rust_wasm, terminal, wasm_assets
 from servidor.ia import cli, conexion
 from servidor import retos as modulo_retos
 from servidor.paths import ROOT, WEB, data_dir
@@ -361,6 +365,28 @@ def lista_lenguajes():
     return lenguajes.publicos()
 
 
+@app.get("/api/rust-wasm")
+def rust_wasm_status():
+    if sys.platform == "linux":
+        return {"estado": "native"}
+    status = lenguajes.info("rust")
+    if status["estado"] == "unavailable":
+        raise HTTPException(503, status["codigo"])
+    return status
+
+
+@app.post("/api/rust-wasm")
+def download_rust_wasm(request: Request):
+    exigir_origen(request)
+    if not rust_wasm.supported():
+        raise HTTPException(503, "rust_platform_unavailable")
+    try:
+        rust_wasm.download()
+    except (httpx.HTTPError, OSError, tarfile.TarError, wasm_assets.InvalidAsset):
+        raise HTTPException(502, "rust_wasm_download") from None
+    return {"ok": True}
+
+
 @app.get("/api/cpp-wasm")
 def cpp_wasm_status(reintentar: bool = False, exnref: bool = False):
     if reintentar:
@@ -525,15 +551,18 @@ def state(request: Request, reintentar: bool = False):
 @app.get("/api/entorno")
 def environment(request: Request):
     checks = doctor.report(request.state.language)["comprobaciones"]
+    rust = checks["rust"]
     return {
         "python": "ok" if all(checks[name]["estado"] == "ok" for name in ("python", "vendor")) else "falta",
-        "rust": "ok" if checks["rust"]["estado"] == "ok" else "falta",
+        "rust": "ok" if rust["estado"] == "ok" else
+                "descargable" if rust.get("toolchain_state") == "downloadable" else "falta",
         "ia": "ok" if checks["ia"]["estado"] == "ok" else "falta",
         # C++ and Java run in WebAssembly when no isolated compiler is present.
         **{key: "ok" if status["disponible"] else "descargable" if status.get("estado") == "downloadable" else "falta"
            for key, status in (("cpp", lenguajes.cpp_status()), ("java", lenguajes.java_status()))},
-        **({"rust_detalle": checks["rust"]["detalle"]}
-           if checks["rust"].get("codigo") == "rust_no_sandbox" else {}),
+        **({"rust_detalle": rust["detalle"]} if rust.get("codigo") in (
+            "rust_no_sandbox", "rust_macos_pending", "rust_platform_unavailable", "rust_wasm_downloadable",
+        ) else {}),
     }
 
 
@@ -547,14 +576,61 @@ class RunRequest(BaseModel):
     casos: list[RunCase] = Field(min_length=1, max_length=runner_rust.MAX_CASES)
 
 
-@app.post("/api/ejecutar")
-async def run_code(request: Request):
+async def runner_body(request: Request):
     exigir_origen(request)
     body = bytearray()
     async for chunk in request.stream():
         if len(body) + len(chunk) > MAX_CUERPO:
             raise HTTPException(413, "too_large")
         body.extend(chunk)
+    return body
+
+
+def localize_outcome(outcome, language):
+    if code := outcome.get("codigo"):
+        outcome["error"] = i18n.message(code, language, exit_code=outcome.pop("returncode", None))
+
+
+class RustSource(BaseModel):
+    codigo: str = Field(max_length=runner_rust.MAX_CODE)
+
+
+@app.post("/api/rust-wasm/compile")
+async def compile_rust_wasm(request: Request):
+    body = await runner_body(request)
+    try:
+        source = RustSource.model_validate_json(body).codigo
+        if len(source.encode()) > runner_rust.MAX_CODE:
+            raise ValueError
+    except (ValidationError, ValueError):
+        raise HTTPException(422, "rust_input") from None
+
+    cancelled = Event()
+    task = asyncio.create_task(run_in_threadpool(rust_wasm.compile_code, source, cancelled=cancelled))
+    try:
+        while not task.done():
+            if await request.is_disconnected():
+                cancelled.set()
+                break
+            await asyncio.wait((task,), timeout=0.05)
+        module, failure = await asyncio.shield(task)
+    except runner_rust.Busy:
+        raise HTTPException(429, "rust_busy") from None
+    except InterruptedError:
+        return Response(status_code=204)
+    except (OSError, runner_rust.Unavailable):
+        raise HTTPException(503, "rust_wasm_unavailable") from None
+    finally:
+        cancelled.set()
+    if failure:
+        localize_outcome(failure, request.state.language)
+        return {"compilacion": failure}
+    return JSONResponse({"wasm": base64.b64encode(module).decode("ascii")}, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/ejecutar")
+async def run_code(request: Request):
+    body = await runner_body(request)
     error_prefix = "compiled"
     try:
         job = RunRequest.model_validate_json(body)
@@ -571,14 +647,16 @@ async def run_code(request: Request):
         else:
             result = await run_in_threadpool(compiled_client.execute, job.lenguaje, job.codigo, cases)
     except ejecutor.SinAislamiento:
+        if error_prefix == "rust" and sys.platform != "linux":
+            code = "rust_macos_pending" if sys.platform == "darwin" else "rust_unavailable"
+            raise HTTPException(503, code) from None
         raise HTTPException(503, f"{error_prefix}_no_sandbox")
     except runner_rust.Unavailable:
         raise HTTPException(503, f"{error_prefix}_unavailable")
     except runner_rust.Busy:
         raise HTTPException(429, f"{error_prefix}_busy")
     for outcome in result["casos"] + ([result["compilacion"]] if result["compilacion"] else []):
-        if code := outcome.get("codigo"):
-            outcome["error"] = i18n.message(code, request.state.language, exit_code=outcome.pop("returncode", None))
+        localize_outcome(outcome, request.state.language)
     return {"casos": result["casos"], "compilacion": result["compilacion"]}
 
 

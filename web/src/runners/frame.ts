@@ -30,9 +30,9 @@ export class WorkerFrame {
   private onMessage: (event: MessageEvent<WorkerMessage | null>) => void;
   closed?: Error;
 
-  constructor(private mode: "run" | "complete" | "cpp" | "java", onReady: () => void = () => {},
+  constructor(private mode: "run" | "complete" | "cpp" | "java" | "rust", onReady: () => void = () => {},
     private onFailure: (error: Error) => void = () => {}, assets?: string) {
-    const compiled = mode === "cpp" || mode === "java";
+    const compiled = mode !== "run" && mode !== "complete";
     this.frame = document.createElement("iframe");
     this.frame.hidden = true;
     this.frame.title = t(compiled ? mode + "Frame" : "pythonFrame");
@@ -87,7 +87,7 @@ export class WorkerFrame {
   }
 
   cancel(error = localizedError(this.mode + "WasmCancelled")) {
-    if (this.pending && (this.mode === "cpp" || this.mode === "java")) {
+    if (this.pending && this.mode !== "run" && this.mode !== "complete") {
       this.frame.contentWindow?.postMessage({ tipo: "cancelar" }, this.origin);
     }
     this.cancelPending(error);
@@ -105,7 +105,7 @@ export class WorkerFrame {
     this.closed = error;
     clearTimeout(this.loadTimer);
     this.rejectReady(error);
-    if (this.mode === "cpp") this.cancel(error);
+    if (this.mode === "cpp" || this.mode === "rust") this.cancel(error);
     else this.cancelPending(error);
     removeEventListener("message", this.onMessage);
     this.frame.remove();

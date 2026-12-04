@@ -3,22 +3,25 @@
 // Escrito con Codex (gpt-6.2-sol)
 
 import { localizedError, t } from "../i18n.js";
-import { Runner as NativeRunner } from "./compiled.js";
+import { Runner as NativeRunner, retryBusy, type CompiledLanguage } from "./compiled.js";
 import { supportsCppExceptions } from "./cpp-exceptions.js";
 import { WorkerFrame } from "./frame.js";
 
 import type { LanguageRunner, RunCase, RunResult, RunnerLanguage, RunnerState, RunnerStatus } from "../types/runner.js";
 
-type WasmStatus = { estado: "native" } | { estado: "available" | "downloadable"; assets: string };
+type WasmStatus = { estado: "native" } | { estado: "available" | "downloadable"; assets?: string };
+type RustReply = { wasm?: string; compilacion?: Omit<RunResult, "salida">; detail?: string };
+const names = { cpp: "C++", java: "Java", rust: "Rust" };
 
 export class WasmRunner implements LanguageRunner {
   private controller = new AbortController();
   private native?: NativeRunner;
   private frame?: WorkerFrame;
   private ready = false;
+  private compileJob?: AbortController;
 
   constructor(private onStatus: RunnerStatus, private language: RunnerLanguage,
-    retry: boolean, private tool: "cpp" | "java") {
+    retry: boolean, private tool: CompiledLanguage) {
     void this.load(retry);
   }
 
@@ -28,7 +31,10 @@ export class WasmRunner implements LanguageRunner {
 
   get cancelar() {
     const frame = this.frame;
-    return frame ? () => frame.cancel() : undefined;
+    return frame ? () => {
+      this.compileJob?.abort(localizedError("rustWasmCancelled"));
+      frame.cancel();
+    } : undefined;
   }
 
   private show(key: string, state: RunnerState = "") {
@@ -47,15 +53,22 @@ export class WasmRunner implements LanguageRunner {
     const query = params.size ? "?" + params.toString() : "";
     const endpoint = `/api/${this.tool}-wasm${query}`;
     const keys = this.tool + "Wasm";
-    const checking = () => t("compiledChecking", { language: this.tool === "cpp" ? "C++" : "Java" });
+    const checking = () => t("compiledChecking", { language: names[this.tool] });
     this.onStatus(checking(), "", checking);
     try {
       const response = await fetch(endpoint, { cache: "no-store", signal });
-      if (!response.ok) throw new Error();
+      if (!response.ok) {
+        if (this.tool === "rust" && response.status === 503) {
+          const { codigo } = await response.json();
+          if (!signal.aborted) this.show(codigo === "rust_macos_pending" ? "rustMacosPending" : keys + "Failed", "mal");
+          return;
+        }
+        throw new Error();
+      }
       const status: WasmStatus = await response.json();
       signal.throwIfAborted();
       if (status.estado === "native") {
-        this.native = new NativeRunner(this.onStatus, this.language, false, this.tool);
+        this.native = new NativeRunner(this.onStatus, this.language, this.tool === "rust" && retry, this.tool);
         return;
       }
       if (status.estado === "downloadable") {
@@ -83,6 +96,24 @@ export class WasmRunner implements LanguageRunner {
     }
   }
 
+  private async compileRust(codigo: string, signal: AbortSignal): Promise<Uint8Array | RunResult> {
+    const url = new URL("/api/rust-wasm/compile", location.href);
+    const lang = this.language();
+    if (lang) url.searchParams.set("lang", lang);
+    const reply = await retryBusy(() => fetch(url, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ codigo }), signal,
+    }), (response) => response.status === 429, signal);
+    const data: RustReply = await reply.json();
+    signal.throwIfAborted();
+    if (data.compilacion) return { salida: "", ...data.compilacion };
+    if (!reply.ok) return { salida: "", stderr: "", cortada: false, error: data.detail || t("rustWasmFailed") };
+    if (!data.wasm) throw localizedError("rustWasmFailed");
+    const binary = atob(data.wasm);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  }
+
   async correr(codigo: string, entrada: string[]): Promise<RunResult> {
     return (await this.correrCasos(codigo, [{ entrada }]))[0];
   }
@@ -91,9 +122,26 @@ export class WasmRunner implements LanguageRunner {
     if (this.native) return this.native.correrCasos(codigo, casos);
     const keys = this.tool + "Wasm";
     if (!this.frame) throw localizedError(keys + "Failed");
+    let wasm: Uint8Array | undefined;
+    if (this.tool === "rust") {
+      this.compileJob?.abort(localizedError("requestReplaced"));
+      this.frame.cancel(localizedError("requestReplaced"));
+      const job = new AbortController();
+      this.compileJob = job;
+      try {
+        const compiled = await this.compileRust(codigo, job.signal);
+        if (!(compiled instanceof Uint8Array)) return casos.map(() => ({ ...compiled }));
+        wasm = compiled;
+      } catch (error) {
+        if (job.signal.aborted) throw job.signal.reason;
+        throw error;
+      } finally {
+        if (this.compileJob === job) this.compileJob = undefined;
+      }
+    }
     // The frame applies separate compile and case deadlines and terminates each worker.
-    const { resultados } = await this.frame.request({ codigo, casos, inputExhausted: "" }, "resultado",
-      this.tool === "cpp" ? 80_000 : 110_000);
+    const { resultados } = await this.frame.request({ codigo: wasm ? "" : codigo, casos, inputExhausted: "", wasm },
+      "resultado", this.tool === "java" ? 110_000 : 80_000);
     if (resultados.some(({ error }) => error === keys + "Failed")) {
       this.ready = false;
       this.show(keys + "Failed", "mal");
@@ -103,6 +151,7 @@ export class WasmRunner implements LanguageRunner {
 
   detener() {
     this.controller.abort();
+    this.compileJob?.abort(localizedError("rustWasmCancelled"));
     this.native?.detener();
     this.ready = false;
     this.frame?.close(undefined, false);

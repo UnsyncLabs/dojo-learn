@@ -64,6 +64,18 @@ runner license directories. The JDK image contains the `java.base` module.
 | jzlib | 1.1.3 | BSD-3-Clause-style | [jzlib](https://github.com/ymnk/jzlib/tree/1.1.3) |
 | Ristretto JVM and dependencies | `8448588e` plus Java Arena patches | MIT or Apache-2.0 for Ristretto, dependency licenses in the engine notices | [Ristretto](https://github.com/theseus-rs/ristretto/tree/8448588ecfcedf79a59d697939493f289c1c6ad7), [runner patches and notices](https://github.com/AntonyPerez0/Java-Arena/tree/d3fbe3cc1dee8909456d31de492236755725015e/engine/runner) |
 
+## Windows Rust toolchain
+
+Dojo downloads the official Rust 1.100.1 x86-64 Windows MSVC compiler and the
+`wasm32-wasip1` standard library on demand from the [Rust distribution server](https://static.rust-lang.org/dist/2026-11-27/channel-rust-stable.toml).
+Rust is licensed under MIT or Apache-2.0. The compiler includes LLVM and LLD
+under Apache-2.0 with the LLVM exception. The cache retains the components'
+copyright and license files, including the LLVM notices, under `licenses/`.
+
+The pinned compiler and WASI linker have no direct `vcruntime140.dll` import.
+Windows compiler startup and linking are tested in CI. If Windows cannot load
+a required system DLL, Dojo reports that the isolated compiler could not start.
+
 ## Python packages
 
 These are the direct requirements in [pyproject.toml](pyproject.toml). The desktop build uses PyInstaller to package the server and a native Python interpreter.

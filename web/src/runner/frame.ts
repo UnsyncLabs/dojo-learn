@@ -11,7 +11,7 @@ const mode = location.hash.slice(1);
 const send = (payload: WorkerMessage) => parent.postMessage(payload, appOrigin.origin);
 
 const tool = new URLSearchParams(mode).keys().next().value;
-if (parent !== window && (tool === "cpp" || tool === "java")) {
+if (parent !== window && (tool === "cpp" || tool === "java" || tool === "rust")) {
   import("./wasm-frame.js").then(({ startWasmFrame }) => startWasmFrame(tool, appOrigin.origin, send))
     .catch(() => send({ tipo: "fallo_carga" }));
 } else if (parent !== window && (mode === "run" || mode === "complete")) {

@@ -6,6 +6,16 @@ LANGUAGES = {"es": "Spanish (español)", "en": "English (inglés)"}
 TEXT_FIELDS = {"titulo", "descripcion", "resumen", "temas", "tema", "enunciado",
                "pistas", "practica", "parte"}
 ERRORS = {
+    "rust_wasm_download": {"es": "No se pudo descargar o verificar el compilador Rust.",
+                           "en": "Could not download or verify the Rust compiler."},
+    "rust_wasm_downloadable": {"es": "Se descarga al usarlo (≈100 MB)",
+                                "en": "Downloads on first use (≈100 MB)"},
+    "rust_wasm_ready": {"es": "Listo", "en": "Ready"},
+    "rust_macos_pending": {"es": "No disponible en macOS todavía", "en": "Not available on macOS yet"},
+    "rust_platform_unavailable": {"es": "Rust no está disponible en esta plataforma.",
+                                   "en": "Rust is unavailable on this platform."},
+    "rust_wasm_unavailable": {"es": "No se pudo iniciar el compilador Rust aislado en Windows.",
+                              "en": "Could not start the isolated Rust compiler on Windows."},
     "java_wasm_download": {"es": "No se pudo descargar o verificar el compilador Java.",
                           "en": "Could not download or verify the Java compiler."},
     "cpp_wasm_download": {"es": "No se pudo descargar o verificar el compilador C++.",

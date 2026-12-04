@@ -37,6 +37,7 @@ export interface RunRequest {
   codigo: string;
   casos: RunCase[];
   inputExhausted: string;
+  wasm?: Uint8Array;
 }
 
 export interface CompletionRequest {
