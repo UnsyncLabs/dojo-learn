@@ -78,9 +78,9 @@ if "$with_pyodide"; then
   # Pyodide y se comprueba el sha256 que trae pyodide-lock.json.
   for paquete in jedi parso; do
     read -r archivo suma < <("$vendor_python" -c '
-  import json, sys
-  p = json.load(open(sys.argv[1]))["packages"][sys.argv[2]]
-  print(p["file_name"], p["sha256"])' "$VENDOR/pyodide/pyodide-lock.json" "$paquete")
+import json, sys
+p = json.load(open(sys.argv[1]))["packages"][sys.argv[2]]
+print(p["file_name"], p["sha256"])' "$VENDOR/pyodide/pyodide-lock.json" "$paquete")
     # Python on Windows prints CRLF; drop the carriage return before comparing.
     suma="${suma%$'\r'}"
     echo "Descargando $archivo..."
