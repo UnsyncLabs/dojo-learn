@@ -6,6 +6,7 @@ from functools import lru_cache
 import json
 import os
 from pathlib import Path
+import platform
 import shutil
 import stat
 import subprocess
@@ -116,6 +117,30 @@ def native(path):
         return False
 
 
+def npm_codex_binary(launcher):
+    package = launcher.parent.parent
+    if (launcher.name != "codex.js" or launcher.parent.name != "bin"
+            or package.parts[-3:] != ("node_modules", "@openai", "codex")):
+        return None
+    platform_paths = {
+        "x86_64": ("x64", "x86_64-unknown-linux-musl"),
+        "aarch64": ("arm64", "aarch64-unknown-linux-musl"),
+    }
+    machine = platform.machine()
+    if machine not in platform_paths:
+        return None
+    arch, target = platform_paths[machine]
+    dependency = "@openai/codex-linux-" + arch
+    # npm can install the platform dependency inside the package or hoist it.
+    for root in (package / "node_modules" / dependency,
+                 package.parent.parent / dependency, package):
+        vendor = root / "vendor" / target
+        for binary in (vendor / "bin/codex", vendor / "codex/codex"):
+            if binary.is_file() and os.access(binary, os.X_OK) and native(binary):
+                return str(binary)
+    return None
+
+
 def executable(provider):
     name = BINARIES[provider]
     windows = sys.platform == "win32"
@@ -130,9 +155,15 @@ def executable(provider):
         paths += [Path("/opt/homebrew/bin"), Path("/usr/local/bin")]
     for directory in (None, *paths):
         found = shutil.which(name, path=str(directory) if directory else None)
-        if (found and Path(found).resolve().name != "mise"
-                and (provider not in ISOLATED_CLIS or sys.platform != "linux" or native(found))):
+        if not found:
+            continue
+        resolved = Path(found).resolve()
+        if resolved.name == "mise":
+            continue
+        if provider not in ISOLATED_CLIS or sys.platform != "linux" or native(found):
             return str(Path(found).absolute())
+        if provider == "codex_cli" and (binary := npm_codex_binary(resolved)):
+            return binary
     if not windows:
         # A shim by itself may try to download a missing tool. Use an installed binary.
         mise = Path(os.environ.get("MISE_DATA_DIR") or home / ".local/share/mise")

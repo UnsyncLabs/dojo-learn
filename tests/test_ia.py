@@ -475,3 +475,35 @@ def test_sandboxed_cli_skips_wrapper_scripts(tmp_path, monkeypatch):
         path.write_bytes(content)
         path.chmod(0o755)
     assert cli.executable("codex_cli") == str(real)
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="The Linux sandbox mounts a single binary")
+@pytest.mark.parametrize("vendor_path,machine", [
+    ("codex/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex", "x86_64"),
+    ("codex-linux-arm64/vendor/aarch64-unknown-linux-musl/bin/codex", "aarch64"),
+    ("codex/vendor/x86_64-unknown-linux-musl/codex/codex", "x86_64"),
+])
+def test_sandboxed_codex_finds_the_native_npm_binary(tmp_path, monkeypatch, vendor_path, machine):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("PATH", str(tmp_path / "bin"))
+    monkeypatch.setenv("MISE_DATA_DIR", str(tmp_path / "mise"))
+    monkeypatch.setattr(cli.platform, "machine", lambda: machine)
+    scope = tmp_path / "lib/node_modules/@openai"
+    launcher = scope / "codex/bin/codex.js"
+    launcher.parent.mkdir(parents=True)
+    launcher.write_bytes(b"#!/usr/bin/env node\n")
+    launcher.chmod(0o755)
+    link = tmp_path / "bin/codex"
+    link.parent.mkdir()
+    link.symlink_to("../lib/node_modules/@openai/codex/bin/codex.js")
+    assert cli.executable("codex_cli") is None
+
+    binary = scope / vendor_path
+    binary.parent.mkdir(parents=True)
+    binary.write_bytes(b"\x7fELF fake binary")
+    assert cli.executable("codex_cli") is None
+    binary.chmod(0o755)
+    assert cli.executable("codex_cli") == str(binary)
+
+    binary.write_bytes(b"#!/bin/sh\n")
+    assert cli.executable("codex_cli") is None
