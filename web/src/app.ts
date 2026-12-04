@@ -15,6 +15,7 @@ import { isShortcutHelp, nextUnit, showWelcome } from "./navigation.js";
 import { AIWizard } from "./ai-wizard.js";
 import { Chat } from "./chat.js";
 import { Drafts } from "./borradores.js";
+import { LockedLines } from "./locked-lines.js";
 import { crearCompletador, crearRunner } from "./runners/index.js";
 
 import type {
@@ -65,7 +66,7 @@ const guardado = {
 
 // ---------- Llamadas a la API ----------
 const aiActions = new Set([
-  "/api/ayuda", "/api/ayuda-libre", "/api/revisar", "/api/generar",
+  "/api/ayuda", "/api/ayuda-libre", "/api/explicar", "/api/revisar", "/api/generar",
   "/api/rutas/ia", "/api/rutas/libro", "/api/ia/probar",
 ]);
 
@@ -124,7 +125,7 @@ window.addEventListener("dojo-flush-drafts", () => {
 // ---------- Optional AI ----------
 let ai: AIStatus = { proveedor: null, disponible: false, motivo: "sin_proveedor" };
 const aiButtons = ["btn-reto-seccion", "btn-mesa-ayuda", "btn-revisar",
-                   "btn-ayuda", "btn-pista", "btn-chat-enviar"];
+                   "btn-ayuda", "btn-pista", "btn-explicar", "btn-chat-enviar"];
 const aiLabel = (key: string) => t(ai.disponible ? key : "aiSetup");
 
 function renderAIButtons() {
@@ -223,8 +224,9 @@ const editor = CodeMirror.fromTextArea($("editor"), {
     "Ctrl-Space": (cm) => sugerir(cm),
   },
 });
+const lockedLines = new LockedLines(editor);
 editor.on("change", () => {
-  if (challengeDraft) drafts.queue(challengeDraft, { codigo: editor.getValue(), entrada: "" });
+  if (challengeDraft) drafts.queue(challengeDraft, { codigo: editor.getValue(), entrada: lockedLines.draftMetadata() });
   // Revisar sólo vale para el código exacto que pasó los casos.
   $("btn-revisar").disabled = ai.disponible && editor.getValue() !== codigoAprobado;
 });
@@ -1046,9 +1048,8 @@ async function abrirReto(id: string) {
   $("btn-volver-libro").hidden = !(lector && lector.unidad === reto.unidad && reto.ruta === rutaId);
   mostrarVista("practica");
   challengeDraft = null;
-  editor.setValue(saved?.codigo ?? reto.codigo_inicial);
+  lockedLines.setCode(reto.codigo_inicial, reto.lineas_bloqueadas ?? [], saved);
   challengeDraft = key;
-  editor.clearHistory();
   editor.focus();
 
   $("nivel").value = guardado.leer("nivel:" + reto.id) || "1";
@@ -1308,6 +1309,17 @@ async function pedirPista() {
   $("chat-entrada").focus();
 }
 
+async function explainChallenge() {
+  if (!requireAI() || !reto) return;
+  const challenge = reto;
+  mostrarPanel("panel-ayuda");
+  await chatReto.mandar(t("explainRequest"), {
+    etiqueta: { key: "explainChallenge" },
+    enviar: async () => (await api<{ explicacion: string }>("/api/explicar", { metodo: "POST",
+      cuerpo: { reto_id: challenge.id } })).explicacion,
+  });
+}
+
 // Revisar entra en el mismo chat: después puedes preguntar sobre la revisión.
 async function pedirRevision() {
   if (!requireAI() || !reto || editor.getValue() !== codigoAprobado) return;
@@ -1513,6 +1525,7 @@ $("lector-practicar").onclick = () => editorMesa.focus();
 $("btn-volver-libro").onclick = () => { if (lector) abrirLector(lector.unidad); };
 $("btn-ayuda").onclick = abrirChat;
 $("btn-pista").onclick = pedirPista;
+$("btn-explicar").onclick = explainChallenge;
 $("btn-chat-nuevo").onclick = () => {
   chatReto.vaciar();
   if (reto) { $("nivel").value = "1"; guardado.borrar("nivel:" + reto.id); }
@@ -1530,7 +1543,6 @@ $("dialogo-si").onclick = async () => {
   if (!key || !target) return;
   const oldKey = "oldKey" in target ? target.oldKey : "codigo:" + target.id;
   const cm = isDesk ? editorMesa : editor;
-  const initial = "codigo_inicial" in target ? target.codigo_inicial : "";
   const input = $("mesa-entrada");
   $("dialogo-si").disabled = true;
   cm.setOption("readOnly", true);
@@ -1538,12 +1550,15 @@ $("dialogo-si").onclick = async () => {
   if (await drafts.reset(key, oldKey) && key === (isDesk ? deskDraft : challengeDraft)) {
     if (isDesk) deskDraft = null;
     else challengeDraft = null;
-    cm.setValue(initial);
-    cm.clearHistory();
-    if (isDesk) {
+    if ("codigo_inicial" in target) {
+      lockedLines.setCode(target.codigo_inicial, target.lineas_bloqueadas ?? []);
+      challengeDraft = key;
+    } else {
+      cm.setValue("");
+      cm.clearHistory();
       input.value = "";
       deskDraft = key;
-    } else challengeDraft = key;
+    }
   }
   cm.setOption("readOnly", false);
   if (isDesk) input.readOnly = false;

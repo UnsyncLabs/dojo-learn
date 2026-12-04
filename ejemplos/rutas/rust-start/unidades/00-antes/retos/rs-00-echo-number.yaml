@@ -46,12 +46,15 @@ enunciado:
     ```
     7
     ```
+lineas_bloqueadas: [7]
 codigo_inicial: |
   fn main() {
       // 1. Read one line of input
       // 2. Convert the line to a whole number
-      // 3. Display that number
       // Write your code below
+
+      // 3. Display that number
+      println!("{number}");
   }
 pistas:
   es:

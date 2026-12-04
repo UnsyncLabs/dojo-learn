@@ -40,10 +40,13 @@ enunciado:
     ```
     100
     ```
+lineas_bloqueadas: [1, 2]
 codigo_inicial: |
-  # 1. Store the original side and the extension
-  # 2. Work out the new side
-  # 3. Print its square
+  side = 6
+  extension = 2
+
+  # 1. Work out the new side
+  # 2. Print its square
   # Write your code below
 pistas:
   es:

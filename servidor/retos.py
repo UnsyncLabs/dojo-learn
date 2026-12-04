@@ -49,9 +49,30 @@ def normalizar_reto(datos: dict, nombre: str = "reto") -> dict:
         caso["salida_esperada"] = str(expected)
     datos.setdefault("codigo_inicial", "")
     datos["codigo_inicial"] = datos["codigo_inicial"] or ""
+    if "lineas_bloqueadas" in datos:
+        locks = datos["lineas_bloqueadas"]
+        if not isinstance(datos["codigo_inicial"], str) or not isinstance(datos["solucion"], str):
+            raise ValueError(f"{nombre}: lineas_bloqueadas requiere código inicial y solución de texto")
+        starter = _code_lines(datos["codigo_inicial"])
+        if (not isinstance(locks, list)
+                or any(type(n) is not int or not 1 <= n <= len(starter) for n in locks)
+                or len(set(locks)) != len(locks)):
+            raise ValueError(f"{nombre}: lineas_bloqueadas debe listar números de línea válidos y únicos")
+        datos["lineas_bloqueadas"] = sorted(locks)
+        solution = iter(_code_lines(datos["solucion"]))
+        for n in datos["lineas_bloqueadas"]:
+            if not any(line == starter[n - 1] for line in solution):
+                raise ValueError(f"{nombre}: la solución no conserva la línea bloqueada {n} en orden")
     datos.setdefault("pistas", [])
     datos.setdefault("trampas", [])
     return datos
+
+
+def _code_lines(code: str) -> list[str]:
+    """Split editor lines without counting the empty row after a final newline."""
+    if not code:
+        return []
+    return code.replace("\r\n", "\n").replace("\r", "\n").removesuffix("\n").split("\n")
 
 
 def cargar_retos(carpeta: Path | None = None, routes_dir: Path | None = None) -> dict:

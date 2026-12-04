@@ -61,6 +61,34 @@ def test_formato_viejo_se_lee_como_un_caso():
     assert reto["casos"] == [{"entrada": ["3"], "salida_esperada": "1\n"}]
 
 
+@pytest.mark.parametrize(("locks", "solution"), [
+    ([0], "  fixed\nlast"),
+    ([3], "  fixed\nlast"),
+    ([True], "  fixed\nlast"),
+    ([1, 1], "  fixed\nlast"),
+    (None, "  fixed\nlast"),
+    ("1", "  fixed\nlast"),
+    ([1], "fixed\nlast"),
+    ([1], "  fixed \nlast"),
+    ([1, 2], "last\n  fixed"),
+])
+def test_invalid_locked_lines(locks, solution):
+    challenge = cargar_retos(FIXTURES / "retos")["u04-convertir-entradas"]
+    with pytest.raises(ValueError, match="lineas_bloqueadas|línea bloqueada"):
+        normalizar_reto({**challenge, "codigo_inicial": "  fixed\nlast\n",
+                         "lineas_bloqueadas": locks, "solucion": solution})
+
+
+def test_locked_lines_as_exact_ordered_subsequence():
+    challenge = cargar_retos(FIXTURES / "retos")["u04-convertir-entradas"]
+    locked = normalizar_reto({**challenge, "codigo_inicial": "fixed\r\n\r\nfixed\r\n",
+                             "lineas_bloqueadas": [3, 1, 2],
+                             "solucion": "fixed\n\nextra\nfixed"})
+    assert locked["lineas_bloqueadas"] == [1, 2, 3]
+    with pytest.raises(ValueError, match="línea bloqueada 3"):
+        normalizar_reto({**locked, "solucion": "fixed\n\nextra"})
+
+
 def test_publica_quita_solucion_y_trampas():
     for reto in cargar_retos(FIXTURES / "retos").values():
         p = publica(reto)

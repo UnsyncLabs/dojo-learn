@@ -44,6 +44,7 @@ enunciado:
     Set
     Go
     ```
+lineas_bloqueadas: [3, 5]
 codigo_inicial: |
   # 1. Run the program and read the first error
   # 2. Add one missing character below and run again

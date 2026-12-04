@@ -20,7 +20,7 @@ Rutas de la API:
 - GET  /api/retos?ruta=ID               retos de una ruta (sin enunciado ni solución)
 - GET  /api/retos/{id}                  un reto completo, SIN solución ni trampas
 - POST /api/intentos                    guarda el resultado de un Run
-- POST /api/ayuda | /api/revisar        Ask AI y Revisar con IA
+- POST /api/ayuda | /api/explicar | /api/revisar    Tutor del reto
 - POST /api/generar                     La IA crea un reto de una unidad; se valida y se guarda
 
 Python runs in the browser on the dedicated localhost origin. Rust jobs go to
@@ -985,8 +985,23 @@ async def ayuda(peticion: PeticionAyuda, request: Request):
     return {"pista": pista, "nivel": peticion.nivel}
 
 
-class PeticionRevisar(BaseModel):
+class PeticionReto(BaseModel):
     reto_id: str
+
+
+@app.post("/api/explicar")
+async def explicar(peticion: PeticionReto, request: Request):
+    exigir_origen(request)
+    reto = buscar_reto(peticion.reto_id)
+    prompt = tutor.prompt_explicar(reto, request.state.language)
+    try:
+        texto = await run_in_threadpool(tutor.pedir_pista, prompt, request.state.language)
+    except ia.ErrorIA as e:
+        return error_ai(request, e)
+    return {"explicacion": texto}
+
+
+class PeticionRevisar(PeticionReto):
     codigo: str
 
 

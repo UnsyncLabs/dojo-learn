@@ -88,6 +88,7 @@ RETO_BUENO = {
     "tema": "listas: append y pop",
     "enunciado": "1. **Crea** la lista `cola`.\n2. Imprime su largo.\n",
     "codigo_inicial": "",
+    "lineas_bloqueadas": [],
     "pistas": ["Piensa en len()", "append añade al final"],
     "solucion": "cola = []\ncola.append(int(input()))\nprint(len(cola))\nprint(cola[0] * 2)\n",
     "casos": [{"entrada": ["3"], "salida_esperada": "1\n6\n"},
@@ -259,6 +260,39 @@ def test_ayuda_nivel_invalido(cliente, ia_falsa):
     assert cliente.post("/api/ayuda", json=cuerpo, headers=ORIGEN).status_code == 422
 
 
+def test_locked_lines_are_public_without_the_solution(cliente):
+    response = cliente.get("/api/retos/py-00-fix-character")
+    assert response.is_success
+    challenge = response.json()
+    assert challenge["lineas_bloqueadas"] == [3, 5]
+    assert "solucion" not in challenge and "trampas" not in challenge
+
+
+def test_explain_challenge_uses_hint_rules_and_sends_only_the_statement(cliente, ia_falsa):
+    url = "/api/explicar?lang=en"
+    body = {"reto_id": "py-00-fix-character", "codigo": "omit-this-learner-code"}
+    assert cliente.post(url, json=body).status_code == 403
+    assert cliente.post(url, json={"reto_id": "unknown"}, headers=ORIGEN).status_code == 404
+    assert not ia_falsa.exists()
+    response = cliente.post(url, json=body, headers=ORIGEN)
+    assert response.json() == {"explicacion": "Which list method removes an item by value?"}
+    [call] = llamadas(ia_falsa)
+    assert call["model"] == "fast-test"
+    assert "NUNCA des la solución" in call["system"]
+    assert "Write all prose in English" in call["system"]
+    assert "sin código" in call["stdin"]
+    challenge = cliente.get("/api/retos/py-00-fix-character?lang=en").json()
+    assert json.loads(call["stdin"].split("Enunciado JSON: ", 1)[1]) == challenge["enunciado"]
+    assert "omit-this-learner-code" not in call["stdin"]
+    assert "Solución de referencia" not in call["stdin"]
+
+
+def test_explain_challenge_without_provider(cliente):
+    response = cliente.post("/api/explicar?lang=en", json={"reto_id": "py-00-fix-character"}, headers=ORIGEN)
+    assert response.status_code == 502
+    assert response.json()["detail"] == "Set up AI or install the selected CLI."
+
+
 def test_ayuda_timeout(cliente, ia_falsa, monkeypatch):
     monkeypatch.setenv("DOJO_FALSO_MODO", "lento")
     monkeypatch.setattr("servidor.tutor.TIMEOUT_AYUDA_S", 1)
@@ -325,15 +359,21 @@ def test_generar_reto_valido(cliente, ia_falsa, user_data, monkeypatch, tmp_path
 
 
 @requires_bwrap
-def test_generar_reintenta_y_corrige(cliente, ia_falsa, monkeypatch, tmp_path):
-    malo = dict(RETO_BUENO, casos=[{"entrada": ["3"], "salida_esperada": "1\n7\n"}])
+@pytest.mark.parametrize(("invalid", "message"), [
+    ({"casos": [{"entrada": ["3"], "salida_esperada": "1\n7\n"}]}, "se esperaba '7'"),
+    ({"codigo_inicial": "wrong\n", "lineas_bloqueadas": [1]}, "no conserva la línea bloqueada 1"),
+])
+def test_generar_reintenta_y_corrige(cliente, ia_falsa, monkeypatch, tmp_path, invalid, message):
+    bueno = dict(RETO_BUENO, codigo_inicial="cola = []\n", lineas_bloqueadas=[1])
+    malo = {**bueno, **invalid}
     monkeypatch.setenv("DOJO_FALSO_RETO", _reto_en_archivo(tmp_path, "malo.json", malo))
-    monkeypatch.setenv("DOJO_FALSO_RETO2", _reto_en_archivo(tmp_path, "bueno.json", RETO_BUENO))
+    monkeypatch.setenv("DOJO_FALSO_RETO2", _reto_en_archivo(tmp_path, "bueno.json", bueno))
     r = cliente.post("/api/generar", json={"ruta_id": "cuaderno-python", "unidad": 6}, headers=ORIGEN)
     assert r.status_code == 200, r.text
     assert "intento 1" in r.json()["intentos_fallidos"][0]
     segunda = llamadas(ia_falsa)[1]
-    assert "NO pasó la validación" in segunda["stdin"] and "se esperaba '7'" in segunda["stdin"]
+    assert "NO pasó la validación" in segunda["stdin"] and message in segunda["stdin"]
+    assert cliente.get("/api/retos/u06-lista-de-precios").json()["lineas_bloqueadas"] == [1]
 
 
 @requires_bwrap
@@ -784,9 +824,8 @@ def test_missing_lesson_and_metadata_fall_back_to_spanish(user_data):
 def test_requested_language_goes_to_provider(cliente, ia_falsa, user_data, monkeypatch, tmp_path):
     monkeypatch.setattr(ejecutor, "require_isolation", lambda: None)
     (user_data / "perfil.yaml").write_text("idioma: es\nintereses: [jardinería]\nia: {proveedor: falso}\n", encoding="utf-8")
-    fake = {"titulo": "Line counts", "tema": "arithmetic", "enunciado": "Print the count.",
-            "pistas": ["Use print().", "Use the test input."], **{key: RETO_BUENO[key]
-                                         for key in ("codigo_inicial", "solucion", "casos", "trampas")}}
+    fake = {**RETO_BUENO, "titulo": "Line counts", "tema": "arithmetic",
+            "enunciado": "Print the count.", "pistas": ["Use print().", "Use the test input."]}
     monkeypatch.setenv("DOJO_FALSO_RETO", _reto_en_archivo(tmp_path, "challenge.json", fake))
     monkeypatch.setattr(generador.modulo_retos, "validar", lambda *args: [])
     assert cliente.post("/api/ayuda?lang=en", json={"reto_id": "py-01-museum-door"}, headers=ORIGEN).status_code == 200
