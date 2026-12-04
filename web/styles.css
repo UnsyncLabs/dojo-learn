@@ -338,7 +338,7 @@ button { font: inherit; }
   gap: 10px; padding: 12px 20px; border-radius: 10px; font-size: 15px; font-weight: 600;
 }
 .bienvenida-acciones small { font-size: 12px; font-weight: 400; }
-.bienvenida-rutas { padding-top: 120px; }
+.bienvenida-rutas { padding-top: 190px; }
 .bienvenida-rutas h2 { font: 600 20px var(--title); margin: 0 0 14px; }
 .bienvenida-rutas .btn, .entorno {
   background: color-mix(in srgb, var(--color-card) 80%, transparent);

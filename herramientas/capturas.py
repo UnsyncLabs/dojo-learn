@@ -16,7 +16,7 @@ from servidor.retos import cargar_retos
 OUT = Path("docs/capturas")
 FRAMES = Path(tempfile.gettempdir()) / "dojo-capturas-gif"
 RETOS = cargar_retos(paths.EXAMPLES / "rutas")
-PORT, DPORT = 8815, 9735
+PORT, DPORT = int(os.environ.get("DOJO_CAPTURE_PORT", 8825)), 9735
 W, H = 1440, 1043  # headless keeps ~143 px for browser chrome: viewport 1440x900
 
 
@@ -81,7 +81,7 @@ def main():
             try:
                 base = f"http://127.0.0.1:{PORT}/"
                 call(f"/session/{s}/url", {"url": base})
-                js(s, f"await fetch('/api/perfil?lang={lang}', {{method: 'POST', headers: {{'Content-Type': 'application/json'}}, body: JSON.stringify({{idioma: '{lang}'}})}});")
+                js(s, f"await fetch('/api/perfil?lang={lang}', {{method: 'POST', headers: {{'Content-Type': 'application/json'}}, body: JSON.stringify({{idioma: '{lang}', recorrido_visto: true}})}});")
                 call(f"/session/{s}/url", {"url": base}); time.sleep(3)
                 shot(s, f"{lang}-01-welcome.png")
                 run_challenge(s, "py-01-scoreboard", hint=False)   # some progress for the map
