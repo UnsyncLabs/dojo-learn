@@ -125,6 +125,11 @@ def download():
                     raise
 
 
+def remove():
+    with _install_lock:
+        wasm_assets.remove_cache(cache_dir().parent)
+
+
 def compile_code(code, *, cancelled=None, timeout=runner_rust.COMPILE_TIME):
     if not supported() or not cached():
         raise runner_rust.Unavailable("Rust WASI toolchain is unavailable")

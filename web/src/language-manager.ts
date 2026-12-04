@@ -18,7 +18,7 @@ export interface LanguageStatus {
 type Action = "download" | "remove";
 type Activity = { action: Action; failed: boolean };
 
-const managed = new Set(["python", "cpp", "java"]);
+const managed = new Set(["python", "cpp", "java", "rust"]);
 const size = (bytes: number) => new Intl.NumberFormat(document.documentElement.lang,
   { maximumFractionDigits: 1 }).format(bytes / 1_000_000);
 

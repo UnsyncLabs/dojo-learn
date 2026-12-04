@@ -22,13 +22,14 @@ function element(tag = "div") {
   };
 }
 
-test("download endpoints preserve the browser's C++ profile and leave Rust read-only", () => {
+test("download endpoints preserve the browser's C++ profile and include Rust", () => {
   assert.equal(downloadEndpoint("python", true), "/api/python-wasm");
   assert.equal(downloadEndpoint("cpp", false), "/api/cpp-wasm");
   assert.equal(downloadEndpoint("cpp", true), "/api/cpp-wasm?exnref=true");
   assert.equal(downloadEndpoint("java", true), "/api/java-wasm");
-  assert.equal(downloadEndpoint("rust", false), undefined);
-  assert.equal(downloadAction({ ...python, id: "rust" }), false);
+  assert.equal(downloadEndpoint("rust", false), "/api/rust-wasm");
+  assert.equal(downloadAction({ ...python, id: "rust" }), true);
+  assert.equal(downloadAction({ ...python, id: "rust", download_bytes: undefined }), false);
   assert.equal(downloadAction({ ...python, estado: "available" }), false);
 });
 

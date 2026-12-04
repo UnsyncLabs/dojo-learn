@@ -381,9 +381,9 @@ def download_python_wasm(request: Request):
 
 
 @app.post("/api/lenguajes/{language}/eliminar")
-def remove_language_cache(request: Request, language: Literal["python", "cpp", "java"]):
+def remove_language_cache(request: Request, language: Literal["python", "cpp", "java", "rust"]):
     exigir_origen(request)
-    toolchain = {"python": python_wasm, "cpp": cpp_wasm, "java": java_wasm}[language]
+    toolchain = {"python": python_wasm, "cpp": cpp_wasm, "java": java_wasm, "rust": rust_wasm}[language]
     try:
         toolchain.remove()
     except OSError:

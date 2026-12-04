@@ -97,3 +97,16 @@ def test_download_reuses_the_complete_cache(rust_assets):
     assert [str(request.url) for request in requests] == [
         rust_wasm.BASE_URL + name for name in rust_wasm.ASSETS
     ]
+
+
+def test_rust_cache_can_be_removed_from_settings(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from servidor import app
+    monkeypatch.setenv("DOJO_DATOS", str(tmp_path))
+    cache = rust_wasm.cache_dir() / "bin"
+    cache.mkdir(parents=True)
+    (cache / "rustc.exe").write_bytes(b"MZ")
+    client = TestClient(app.app, base_url=app.APP_ORIGIN)
+    assert client.post("/api/lenguajes/rust/eliminar").status_code == 403
+    assert client.post("/api/lenguajes/rust/eliminar", headers={"Origin": app.APP_ORIGIN}).json() == {"ok": True}
+    assert not rust_wasm.cache_dir().parent.exists()
