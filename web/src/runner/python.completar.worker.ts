@@ -4,10 +4,9 @@
 // Worker de autocompletado: Jedi (el analizador de Python que usan muchos
 // editores) corriendo en Pyodide. Va en un worker propio, no en el de Run:
 // si un Run se cuelga y se mata su worker, Jedi no tiene que volver a cargar.
-// Jedi y parso vienen en web/vendor/pyodide/ (herramientas/descargar_vendor.sh),
-// así no hace falta internet.
+// Jedi y parso se sirven desde la caché local de Python.
 
-import { loadPyodide } from "../../vendor/pyodide/pyodide.mjs";
+import { loadPython } from "./python-loader.js";
 import type { Completion, CompletionRequest } from "../types/runner.js";
 
 // jedi.Interpreter no lanza subprocesos (Script sí intentaría buscar otro
@@ -44,7 +43,7 @@ def _dojo_completar(codigo, linea, columna):
 
 let completar: ((code: string, line: number, column: number) => string) | undefined;
 
-const carga = loadPyodide({ indexURL: new URL("../../vendor/pyodide/", import.meta.url).href })
+const carga = loadPython()
   .then(async (p) => {
     await p.loadPackage("jedi", { messageCallback: () => {} });
     p.runPython(PREPARACION);

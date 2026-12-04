@@ -10,7 +10,7 @@ sólo hay mapa y progreso.
 
 import shutil
 
-from servidor import compiled_client, cpp_wasm, java_wasm, runner_compiled, rust_client
+from servidor import compiled_client, cpp_wasm, java_wasm, python_wasm, runner_compiled, rust_client, wasm_assets
 
 LENGUAJES = {
     "python": {
@@ -18,7 +18,6 @@ LENGUAJES = {
         "extension": "py",
         "modo_editor": "python",       # modo de CodeMirror
         "runner_web": "python",        # web/src/runners/python.ts (Pyodide)
-        "disponible": True,
     },
     "rust": {
         "nombre": "Rust",
@@ -43,6 +42,8 @@ LENGUAJES = {
 
 def info(lenguaje: str | None) -> dict | None:
     language = LENGUAJES.get(lenguaje)
+    if lenguaje == "python":
+        return python_status()
     if lenguaje == "rust":
         return {**language, "disponible": rust_client.status()["ok"]}
     if lenguaje == "cpp":
@@ -52,12 +53,24 @@ def info(lenguaje: str | None) -> dict | None:
     return language
 
 
-def publicos() -> list[dict]:
-    return [{"id": key, **info(key)} for key in LENGUAJES]
+def publicos(exnref: bool = False) -> list[dict]:
+    return [{"id": key, **(cpp_status(exnref) if key == "cpp" else info(key))}
+            for key in LENGUAJES]
+
+
+def cache_details(toolchain, extra_download=0):
+    return {"download_bytes": sum(size for size, _ in toolchain.ASSETS.values()) + extra_download,
+            "cached_bytes": wasm_assets.cache_size(toolchain.cache_dir().parent)}
+
+
+def python_status():
+    ready = python_wasm.available()
+    return {**LENGUAJES["python"], **cache_details(python_wasm), "disponible": ready,
+            "estado": "available" if ready else "downloadable"}
 
 
 def cpp_status(exnref: bool = False):
-    language = LENGUAJES["cpp"]
+    language = {**LENGUAJES["cpp"], **cache_details(cpp_wasm, cpp_wasm.SDK_RECEIPT[0] if exnref else 0)}
     if shutil.which("g++", path=runner_compiled.SYSTEM_PATH):
         native = compiled_client.status("cpp")
         if native["ok"] or native.get("busy"):
@@ -70,7 +83,7 @@ def cpp_status(exnref: bool = False):
 
 
 def java_status():
-    language = LENGUAJES["java"]
+    language = {**LENGUAJES["java"], **cache_details(java_wasm)}
     native = compiled_client.status("java")
     if native["ok"] or native.get("busy"):
         return {**language, "disponible": native["ok"], "estado": "native"}

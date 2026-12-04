@@ -17,6 +17,7 @@ import { Chat } from "./chat.js";
 import { Drafts } from "./borradores.js";
 import { LockedLines } from "./locked-lines.js";
 import { ambient } from "./ambiente.js";
+import { LanguageManager, type LanguageStatus } from "./language-manager.js";
 import { walkthrough } from "./recorrido.js";
 import { crearCompletador, crearRunner } from "./runners/index.js";
 
@@ -394,8 +395,8 @@ function setRunnerStatus(...[text, state, translate]: Parameters<RunnerStatus>) 
   updateRunControls();
 }
 
-function prepararRunner(lenguaje: string | null, retry = false) {
-  if (!retry && lenguaje === lenguajeRunner) return runnerPending;
+function prepararRunner(lenguaje: string | null, retry = false, reload = retry) {
+  if (!reload && lenguaje === lenguajeRunner) return runnerPending;
   const version = ++runnerVersion;
   runner?.detener();
   completador?.detener();
@@ -417,6 +418,14 @@ async function loadRunner(lenguaje: string, version: number, retry: boolean) {
     if (version === runnerVersion) setRunnerStatus(...args);
   };
   try {
+    if (lenguaje === "python") {
+      const status = await api<LanguageStatus>("/api/python-wasm");
+      if (version !== runnerVersion) return;
+      if (!status.disponible) {
+        onStatus("", "downloadable", () => t("pythonWasmDownloadable"));
+        return;
+      }
+    }
     const created = await crearRunner(lenguaje, onStatus, () => language, retry);
     if (version !== runnerVersion) { created?.detener(); return; }
     runner = created;
@@ -434,10 +443,26 @@ async function retryRunner(event: MouseEvent) {
   const control = event.currentTarget;
   const status = (control as HTMLButtonElement).id === "btn-reintentar" ? $("estado-python") : $("estado-mesa-run");
   status.focus();
+  if (runnerStatus[1] === "downloadable" && lenguajeRunner !== "rust") {
+    const language = lenguajeRunner;
+    if (await languageManager.offer(language) && language === lenguajeRunner && runnerStatus[1] === "downloadable") {
+      await prepararRunner(language, false, true);
+    }
+    return;
+  }
   await prepararRunner(lenguajeRunner, true);
 }
 
 // ---------- Bienvenida ----------
+const languageManager = new LanguageManager(api, $("ajustes-lenguajes"),
+  $("dialogo-descarga-lenguaje") as HTMLDialogElement, (changed) => {
+    renderEnvironment();
+    if (changed) {
+      void refreshEnvironment();
+      if (changed === lenguajeRunner) void prepararRunner(changed, false, true);
+    }
+  });
+
 function renderEnvironment() {
   const statusReport = environment;
   const available = statusReport !== undefined && statusReport !== "error";
@@ -453,12 +478,13 @@ function renderEnvironment() {
       : t(ok ? "environmentReady" : key === "ia" ? "aiNotConfigured"
         : statusReport[key] === "descargable" ? "environmentDownload" : "environmentMissing");
     status.classList.toggle("ok", ok);
+    if (key !== "ia") languageManager.renderWelcome(key, status);
   }
 }
 
 async function refreshEnvironment() {
   const request = ++environmentRequest;
-  const status = await api<Environment>("/api/entorno").catch(() => "error" as const);
+  const status = await api<Environment>("/api/entorno" + languageManager.query).catch(() => "error" as const);
   if (request !== environmentRequest) return;
   environment = status;
   renderEnvironment();
@@ -477,7 +503,7 @@ function renderWelcome() {
       className: "nota",
       textContent: `${route.hechas} / ${route.unidades}`,
     }));
-    button.onclick = () => cambiarRuta(route.id);
+    button.onclick = () => elegirRuta(route.id);
     return button;
   }));
   $("bienvenida-rutas").hidden = !starters.length;
@@ -504,6 +530,15 @@ async function cargarRutas() {
   selector.hidden = !rutas.length;
   if (rutaId) selector.value = rutaId;
   return datos.activa;
+}
+
+async function elegirRuta(id: string) {
+  const request = ++viewRequest;
+  $("selector-ruta").value = rutaId ?? "";
+  const route = rutas.find((item) => item.id === id);
+  if (await languageManager.offer(route?.lenguaje ?? null, () => request === viewRequest) && request === viewRequest) {
+    await cambiarRuta(id);
+  }
 }
 
 async function cambiarRuta(id: string, { vista = "mapa" }: { vista?: "mapa" | "ninguna" } = {}) {
@@ -1081,6 +1116,8 @@ async function irAPractica() {
 }
 
 async function tryChallenge() {
+  const request = ++viewRequest;
+  if (!await languageManager.offer("python", () => request === viewRequest) || request !== viewRequest) return;
   if (rutaId !== "python-start") await cambiarRuta("python-start", { vista: "ninguna" });
   const first = mapa?.unidades.flatMap((unit) => unit.retos).find((challenge) => !challenge.aprobado) || retos[0];
   if (first) await abrirReto(first.id);
@@ -1455,12 +1492,13 @@ async function generarReto(evento: SubmitEvent) {
 let modoRuta = "libro";
 
 async function abrirNuevaRuta() {
-  const lenguajes = await api<{ id: string; nombre: string; disponible: boolean }[]>("/api/lenguajes");
+  const lenguajes = await languageManager.refresh();
   const select = $("ruta-lenguaje");
   select.replaceChildren(new Option(t("noLanguage"), ""));
   for (const l of lenguajes) {
-    const o = new Option(l.nombre + (l.disponible ? "" : t("runnerUnavailable")), l.id, false, l.id === "python");
-    o.disabled = !l.disponible;
+    const enabled = l.disponible || l.estado === "downloadable";
+    const o = new Option(l.nombre + (enabled ? "" : t("runnerUnavailable")), l.id, false, l.id === "python");
+    o.disabled = !enabled;
     o.dataset.languageName = l.nombre;
     select.append(o);
   }
@@ -1516,7 +1554,7 @@ async function crearRuta(evento: SubmitEvent) {
     const nueva = await peticion();
     $("dialogo-ruta").hidden = true;
     await cargarRutas();
-    await cambiarRuta(nueva.id);
+    await elegirRuta(nueva.id);
   } catch (e) {
     $("ruta-estado").textContent = errorMessage(e);
   } finally {
@@ -1602,6 +1640,7 @@ $("btn-recorrido").onclick = () => {
 function openShortcuts() {
   if (document.querySelector("dialog[open], .dialogo-fondo:not([hidden])")) return;
   shortcutDialog.showModal();
+  void languageManager.refresh();
 }
 $("btn-atajos").onclick = openShortcuts;
 document.addEventListener("keydown", (event) => {
@@ -1703,7 +1742,7 @@ $("selector").onchange = () => {
   const { value } = $("selector");
   if (value) abrirReto(value);
 };
-$("selector-ruta").onchange = () => cambiarRuta($("selector-ruta").value);
+$("selector-ruta").onchange = () => elegirRuta($("selector-ruta").value);
 
 async function refreshLanguage() {
   renderAIButtons();
@@ -1711,6 +1750,7 @@ async function refreshLanguage() {
   pintarBotonAutocompletar();
   setRunnerStatus(...runnerStatus);
   renderWelcome();
+  languageManager.renderSettings();
   paintDraftStatus();
   paintUpdate();
   editor.getInputField().setAttribute("aria-label", t("codeEditor"));
@@ -1853,7 +1893,8 @@ async function routeFromHash() {
   } else {
     renderWelcome();
     mostrarVista("vacia");
-    refreshEnvironment();
+    void refreshEnvironment();
+    void languageManager.refresh();
   }
 }
 

@@ -84,11 +84,9 @@ jobs:
         run: |
           npm ci
           npm run build
-      - name: Prepare local browser libraries
+      - name: Prepare bundled CodeMirror assets
         shell: bash
-        env:
-          DOJO_VENDOR_PYTHON: python
-        run: bash herramientas/descargar_vendor.sh
+        run: bash herramientas/descargar_vendor.sh --codemirror-only
       - name: Build the native sidecar
         shell: bash
         run: |

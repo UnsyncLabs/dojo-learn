@@ -50,7 +50,7 @@ Review what you plan to share before asking the tutor for help. See [Privacy and
 
 **Python from Zero**, **C++ from Zero**, **Java from Zero** and **Rust from Zero** each have 14 units with lessons in English and Spanish. Unit 0 gets you ready, and the last unit shows how to keep coding in an editor such as VS Code. Choose a course, open **Map** and start where it says **Pick up where you left off**. You can change the language with **ES / EN** and keep your progress.
 
-Python, C++ and Java exercises run on Windows, macOS and Linux. On Linux with Bubblewrap, C++ and Java use your installed compilers. Elsewhere, Dojo offers a one-time download of a WebAssembly compiler (about 30 MB for C++, 25 MB for Java), checks every file and then works offline. You can read the Rust lessons on all three systems and [run the Rust exercises on Linux](INSTALL.md#rust-exercises).
+When you choose a path, Dojo offers to download its language and shows the size before you agree. Python takes about 15 MB from jsDelivr, including autocomplete. C++ takes up to 34 MB including exception support, and Java takes about 25 MB. On Linux with Bubblewrap, C++ and Java use your installed compilers when available. Dojo verifies each download and saves it for offline practice. Open **Settings → Languages** to see how much space the caches use and remove them. You can read the Rust lessons on all three systems and [run the Rust exercises on Linux](INSTALL.md#rust-exercises).
 
 The first time you open Dojo, a short walkthrough shows the main parts. You can open it again from **?**, and switch the falling petals and mist on or off there.
 

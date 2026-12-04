@@ -17,7 +17,7 @@ from urllib.request import Request, urlopen
 import pytest
 
 from libros_fixture import epub
-from servidor import cpp_wasm, ejecutor, java_wasm
+from servidor import cpp_wasm, ejecutor, java_wasm, python_wasm
 from servidor.paths import EXAMPLES, ROOT
 from servidor.retos import cargar_retos
 
@@ -144,6 +144,35 @@ async def simulate_legacy_wasm(request, call_next):
 
 uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
 """, str(app_port)]
+
+    if getattr(request, "param", None) == "python-download":
+        source = ROOT / "web/vendor/pyodide"
+        if not all(python_wasm.wasm_assets.verified(source / name, receipt)
+                   for name, receipt in python_wasm.ASSETS.items()):
+            pytest.skip("requires the pinned Pyodide files in web/vendor/pyodide")
+        app_command = [sys.executable, "-c", r"""
+import sys
+from pathlib import Path
+
+import httpx
+import uvicorn
+
+from servidor.app import app
+from servidor import python_wasm, wasm_assets
+
+# Seed an offline upstream for the real POST and disable development fallback.
+python_wasm.DEV_VENDOR = None
+source = Path(sys.argv[2])
+client = httpx.Client
+
+def upstream(request):
+    name = str(request.url).removeprefix(python_wasm.BASE_URL)
+    assert name in python_wasm.ASSETS
+    return httpx.Response(200, content=(source / name).read_bytes())
+
+wasm_assets.httpx.Client = lambda **kwargs: client(transport=httpx.MockTransport(upstream), **kwargs)
+uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
+""", str(app_port), str(source)]
 
     with ExitStack() as resources:
         app = subprocess.Popen(app_command, cwd=ROOT, env=env)
@@ -438,6 +467,47 @@ def test_openrouter_custom_model_and_fallback_setting(browser):
         return [...before, get("ia-modelo-id").value, get("ia-respaldo-gratis").checked];
     """)
     assert result == ["openrouter/free", "50 peticiones gratis al día", False, "vendor/custom-model:free", False]
+
+
+@pytest.mark.parametrize("browser", ["python-download"], indirect=True)
+def test_python_route_download_runs_a_challenge_and_can_remove_cache(browser, browser_data):
+    _, navigate, evaluate = browser
+    navigate("/")
+    challenge_id, output = evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        const language = get("entorno-python");
+        const offer = get("dialogo-descarga-lenguaje");
+        const status = () => fetch("/api/python-wasm").then(response => response.json());
+        await until(() => language.querySelector("button")?.textContent.includes("15,2 MB"));
+        if ((await status()).estado !== "downloadable") throw new Error("Python is already installed");
+        get("btn-probar-reto").click();
+        await until(() => offer.open);
+        if (!get("vista-practica").hidden) throw new Error("Challenge opened before consent");
+        offer.querySelector("[data-download]").click();
+        await until(() => !offer.open && !get("vista-practica").hidden && !get("btn-run").disabled);
+        if ((await status()).estado !== "available") throw new Error("Python cache missing");
+        const id = decodeURIComponent(location.hash.slice("#reto=".length));
+        get("vista-practica").querySelector(".CodeMirror").CodeMirror.setValue("print('offline')");
+        get("btn-run").click();
+        await until(() => !get("btn-run").disabled);
+        const output = get("salida-tuya").textContent;
+
+        get("btn-atajos").click();
+        const settings = get("ajustes-lenguajes");
+        const row = () => [...settings.children].find(item => item.querySelector("dt")?.textContent === "Python");
+        await until(() => row()?.textContent.includes("15,2 MB en caché"));
+        let confirm = false;
+        window.confirm = () => confirm;
+        row().querySelector("button").click();
+        if ((await status()).estado !== "available") throw new Error("Cache removed without consent");
+        confirm = true;
+        row().querySelector("button").click();
+        await until(async () => (await status()).estado === "downloadable" && get("btn-run").disabled);
+        return [id, output];
+    """)
+    assert challenge_id in cargar_retos(EXAMPLES / "retos")
+    assert "offline" in output
+    assert not (browser_data / "python-wasm").exists()
 
 
 def test_python_run_fetch_and_jedi_in_the_browser(browser):

@@ -3,7 +3,6 @@
 """Check local dependencies for `python herramientas/doctor.py` and /api/estado."""
 
 import argparse
-import json
 import shutil
 import sys
 from pathlib import Path
@@ -18,8 +17,6 @@ VENDOR_FILES = (
     "codemirror/codemirror.js", "codemirror/codemirror.css", "codemirror/python.js",
     "codemirror/rust.js", "codemirror/clike.js", "codemirror/simple.js", "codemirror/matchbrackets.js", "codemirror/show-hint.js",
     "codemirror/show-hint.css", "codemirror/material-darker.css",
-    "pyodide/pyodide.mjs", "pyodide/pyodide.asm.mjs", "pyodide/pyodide.asm.wasm",
-    "pyodide/pyodide-lock.json", "pyodide/python_stdlib.zip",
 )
 
 
@@ -43,14 +40,6 @@ def report(language=None, *, inspect_toolchains=False):
 
     vendor = WEB / "vendor"
     missing = [file for file in VENDOR_FILES if not (vendor / file).is_file()]
-    try:
-        packages = json.loads((vendor / "pyodide/pyodide-lock.json").read_text())["packages"]
-        for package in ("jedi", "parso"):
-            wheel = "pyodide/" + packages[package]["file_name"]
-            if not (vendor / wheel).is_file():
-                missing.append(wheel)
-    except (OSError, ValueError, KeyError):
-        missing.append("índice de paquetes de Pyodide")
     add("vendor", "falta" if missing else "ok",
         "Faltan: " + ", ".join(missing) if missing else "Librerías web locales disponibles.",
         dict.fromkeys(("arch", "debian_ubuntu", "fedora"), "bash herramientas/descargar_vendor.sh"), True)

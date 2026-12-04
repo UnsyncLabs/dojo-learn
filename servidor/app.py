@@ -57,7 +57,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from herramientas import doctor
 from servidor import ia, compiled_client, creador_rutas, generador, lenguajes, progreso, runner_rust, rust_client, tutor
-from servidor import actualizaciones, cpp_wasm, ejecutor, i18n, java_wasm, libros, perfil, terminal, wasm_assets
+from servidor import actualizaciones, cpp_wasm, ejecutor, i18n, java_wasm, libros, perfil, python_wasm, terminal, wasm_assets
 from servidor.ia import cli, conexion
 from servidor import retos as modulo_retos
 from servidor.paths import ROOT, WEB, data_dir
@@ -79,7 +79,7 @@ RUNNER_CSP = (
     "worker-src 'self'; object-src 'none'; base-uri 'none'; "
     f"frame-ancestors {APP_ORIGIN}; form-action 'none'"
 )
-# The vendored Pyodide builds JavaScript helpers with eval inside its own worker.
+# Pyodide builds JavaScript helpers with eval inside its own worker.
 # worker-src stays 'self': WebKit (the Tauri app on Linux and macOS) checks a
 # module worker's own imports against worker-src, so 'none' breaks Pyodide there
 # with "Importing a module script failed" while Chromium allows it.
@@ -357,8 +357,45 @@ def delete_draft(clave: str, request: Request):
 # ---------- Lenguajes y rutas ----------
 
 @app.get("/api/lenguajes")
-def lista_lenguajes():
-    return lenguajes.publicos()
+def lista_lenguajes(exnref: bool = False):
+    return lenguajes.publicos(exnref)
+
+
+@app.get("/api/python-wasm")
+def python_wasm_status():
+    return lenguajes.python_status()
+
+
+@app.post("/api/python-wasm")
+def download_python_wasm(request: Request):
+    exigir_origen(request)
+    try:
+        python_wasm.download()
+    except (httpx.HTTPError, OSError, wasm_assets.InvalidAsset):
+        raise HTTPException(502, "python_wasm_download") from None
+    return {"ok": True}
+
+
+@app.post("/api/lenguajes/{language}/eliminar")
+def remove_language_cache(request: Request, language: Literal["python", "cpp", "java"]):
+    exigir_origen(request)
+    toolchain = {"python": python_wasm, "cpp": cpp_wasm, "java": java_wasm}[language]
+    try:
+        toolchain.remove()
+    except OSError:
+        raise HTTPException(500, "language_remove") from None
+    return {"ok": True}
+
+
+@app.get(python_wasm.RUNNER_PREFIX + "{name:path}")
+def python_wasm_asset(name: str):
+    receipt = python_wasm.ASSETS.get(name)
+    if receipt is None:
+        raise HTTPException(404, "not_found")
+    root = python_wasm.cache_dir()
+    if python_wasm.DEV_VENDOR and not wasm_assets.verified(root / name, receipt):
+        root = python_wasm.DEV_VENDOR
+    return wasm_asset(root, python_wasm.ASSETS, name)
 
 
 @app.get("/api/cpp-wasm")
@@ -523,15 +560,15 @@ def state(request: Request, reintentar: bool = False):
 
 
 @app.get("/api/entorno")
-def environment(request: Request):
+def environment(request: Request, exnref: bool = False):
     checks = doctor.report(request.state.language)["comprobaciones"]
     return {
-        "python": "ok" if all(checks[name]["estado"] == "ok" for name in ("python", "vendor")) else "falta",
         "rust": "ok" if checks["rust"]["estado"] == "ok" else "falta",
         "ia": "ok" if checks["ia"]["estado"] == "ok" else "falta",
         # C++ and Java run in WebAssembly when no isolated compiler is present.
         **{key: "ok" if status["disponible"] else "descargable" if status.get("estado") == "downloadable" else "falta"
-           for key, status in (("cpp", lenguajes.cpp_status()), ("java", lenguajes.java_status()))},
+           for key, status in (("python", lenguajes.python_status()), ("cpp", lenguajes.cpp_status(exnref)),
+                               ("java", lenguajes.java_status()))},
         **({"rust_detalle": checks["rust"]["detalle"]}
            if checks["rust"].get("codigo") == "rust_no_sandbox" else {}),
     }
