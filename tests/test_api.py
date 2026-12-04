@@ -678,7 +678,7 @@ def test_runner_host_can_only_serve_its_static_assets():
         assert worker.status_code == 200
         assert worker.headers["Content-Type"].startswith("text/javascript")
         worker_csp = worker.headers["Content-Security-Policy"]
-        # WebKit checks module worker imports against worker-src (DOJO-005h3).
+        # WebKit checks module worker imports against worker-src.
         assert "worker-src 'self'" in worker_csp
         assert "'unsafe-eval' 'wasm-unsafe-eval'" in worker_csp
 
