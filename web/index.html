@@ -50,27 +50,38 @@
       <button id="btn-atajos" class="btn" aria-haspopup="dialog" aria-keyshortcuts="?" data-i18n-aria-label="shortcuts"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-help"/></svg><span aria-hidden="true">?</span></button>
     </nav>
     <div class="app-content">
+      <canvas id="ambiente" aria-hidden="true" hidden></canvas>
       <!-- ============ Vista: mapa de la ruta ============ -->
       <main id="vista-mapa" class="mapa" hidden>
-        <section class="mapa-cabecera">
-          <div>
-            <h1 id="mapa-titulo" tabindex="-1">…</h1>
-            <p id="mapa-descripcion" class="nota"></p>
-            <p id="mapa-fuente" class="nota"></p>
-          </div>
-          <div class="mapa-resumen">
-            <div class="barra-progreso"><div id="mapa-progreso"></div></div>
-            <div id="mapa-cuenta" class="nota"></div>
-            <div id="mapa-actual" class="mapa-actual"></div>
-            <div id="mapa-debiles" class="debiles"></div>
-          </div>
-        </section>
-        <div class="mapa-acciones">
-          <button id="btn-continuar" class="btn btn-run" aria-describedby="mapa-actual"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow"/></svg><span data-i18n="continue"></span></button>
-          <button id="btn-nueva-ruta" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-plus"/></svg><span data-i18n="newRoute"></span></button>
-        </div>
+        <header class="mapa-cabecera">
+          <h1 id="mapa-titulo" tabindex="-1"></h1>
+          <p id="mapa-descripcion" class="nota"></p>
+          <p id="mapa-fuente" class="nota"></p>
+        </header>
         <p id="mapa-pdf-falta" class="aviso aviso-en-linea" data-i18n="missingBook" hidden></p>
-        <section id="mapa-unidades" class="unidades"></section>
+        <div class="mapa-columnas">
+          <div>
+            <section class="mapa-resumen" aria-labelledby="mapa-actual">
+              <p class="mapa-etiqueta" data-i18n="continueWhereLeftOff"></p>
+              <h2 id="mapa-actual"></h2>
+              <p id="mapa-resumen-unidad"></p>
+              <div id="mapa-retos-actuales" class="mapa-chips"></div>
+              <button id="btn-continuar" class="btn btn-run" aria-describedby="mapa-actual"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow"/></svg><span id="mapa-seguir"></span></button>
+            </section>
+            <div class="mapa-acciones">
+              <button id="btn-nueva-ruta" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-plus"/></svg><span data-i18n="newRoute"></span></button>
+              <div id="mapa-debiles" class="debiles"></div>
+            </div>
+          </div>
+          <div>
+            <div class="mapa-progreso-etiqueta">
+              <span id="mapa-progreso-titulo" data-i18n="pathProgress"></span>
+              <span id="mapa-cuenta"></span>
+            </div>
+            <progress id="mapa-progreso" class="barra-progreso" aria-labelledby="mapa-progreso-titulo" aria-describedby="mapa-cuenta" value="0" max="1"></progress>
+            <section id="mapa-unidades" class="unidades"></section>
+          </div>
+        </div>
       </main>
 
       <!-- ============ Vista: lector (libro + mesa de práctica) ============ -->
@@ -244,28 +255,34 @@
       </main>
 
       <main id="vista-vacia" class="vacia" hidden>
-        <div>
-          <h1 data-i18n="welcome"></h1>
-          <div class="bienvenida-acciones">
-            <button id="btn-probar-reto" class="btn btn-run"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow"/></svg><span data-i18n="tryChallenge"></span></button>
-            <small id="bienvenida-sin-ia" class="nota" data-i18n="noAiNeeded"></small>
-            <button id="btn-vacia-nueva" class="btn" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-plus"/></svg><span data-i18n="newRoute"></span></button>
+        <img class="rama-sakura" src="assets/sakura.svg" alt="" aria-hidden="true">
+        <div class="bienvenida-contenido">
+          <div>
+            <p class="bienvenida-kicker"><span lang="ja">道場</span> · DOJO</p>
+            <h1 id="bienvenida-titulo" tabindex="-1"><span data-i18n="welcomeTitle"></span> <em data-i18n="welcomeTitleAccent"></em></h1>
+            <p class="bienvenida-lead" data-i18n="welcomeLead"></p>
+            <div class="bienvenida-acciones">
+              <button id="btn-probar-reto" class="btn btn-run"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow"/></svg><span data-i18n="tryChallenge"></span><small id="bienvenida-sin-ia" data-i18n="noAiNeeded"></small></button>
+              <button id="btn-vacia-nueva" class="btn" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-plus"/></svg><span data-i18n="newRoute"></span></button>
+            </div>
+            <section class="entorno" aria-labelledby="entorno-titulo">
+              <div class="entorno-cabecera">
+                <h2 id="entorno-titulo" data-i18n="environment"></h2>
+                <button id="btn-bienvenida-ia" class="btn btn-pequeno"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-settings"/></svg><span data-i18n="aiConnect"></span></button>
+              </div>
+              <p id="entorno-estado" class="nota" role="status"></p>
+              <dl id="entorno-componentes" hidden>
+                <div><dt>Python</dt><dd id="entorno-python"></dd></div>
+                <div><dt>Rust</dt><dd id="entorno-rust"></dd></div>
+                <div><dt data-i18n="aiTab"></dt><dd id="entorno-ia"></dd></div>
+              </dl>
+            </section>
           </div>
-          <section class="entorno" aria-labelledby="entorno-titulo">
-            <h2 id="entorno-titulo" data-i18n="environment"></h2>
-            <p id="entorno-estado" class="nota" role="status"></p>
-            <dl id="entorno-componentes" hidden>
-              <div><dt>Python</dt><dd id="entorno-python"></dd></div>
-              <div><dt>Rust</dt><dd id="entorno-rust"></dd></div>
-              <div><dt data-i18n="aiTab"></dt><dd id="entorno-ia"></dd></div>
-            </dl>
-            <button id="btn-bienvenida-ia" class="btn btn-pequeno"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-settings"/></svg><span data-i18n="aiConnect"></span></button>
+          <section id="bienvenida-rutas" class="bienvenida-rutas" aria-labelledby="bienvenida-rutas-titulo">
+            <h2 id="bienvenida-rutas-titulo" data-i18n="choosePath"></h2>
+            <div id="bienvenida-lista-rutas" class="bienvenida-lista-rutas"></div>
           </section>
         </div>
-        <section id="bienvenida-rutas" class="bienvenida-rutas" aria-labelledby="bienvenida-rutas-titulo">
-          <h2 id="bienvenida-rutas-titulo" data-i18n="choosePath"></h2>
-          <div id="bienvenida-lista-rutas" class="bienvenida-lista-rutas"></div>
-        </section>
       </main>
     </div>
   </div>
@@ -281,9 +298,36 @@
     <p id="version-dojo" class="nota"></p>
     <label><input id="buscar-actualizaciones" type="checkbox"> <span data-i18n="checkUpdates"></span></label>
     <p id="estado-actualizaciones" class="nota" role="status"></p>
+    <label class="opcion-animaciones"><input id="animaciones-ayuda" type="checkbox" aria-describedby="movimiento-ayuda"> <span data-i18n="animations"></span></label>
+    <p id="movimiento-ayuda" class="nota" data-i18n="animationsReduced" hidden></p>
+    <p id="estado-animaciones-ayuda" class="nota" role="status"></p>
     <form method="dialog" class="dialogo-botones">
       <button class="btn" autofocus data-i18n="aiClose"></button>
+      <button class="btn" type="button" id="btn-recorrido" data-i18n="openWalkthrough"></button>
     </form>
+  </dialog>
+
+  <dialog id="dialogo-recorrido" aria-labelledby="recorrido-titulo" aria-describedby="recorrido-paso recorrido-texto">
+    <div id="recorrido-destacado" aria-hidden="true" hidden></div>
+    <div class="recorrido-panel">
+      <div id="recorrido-lectura" aria-live="polite" aria-atomic="true">
+        <p id="recorrido-paso" class="mapa-etiqueta"></p>
+        <h2 id="recorrido-titulo" tabindex="-1"></h2>
+        <p id="recorrido-texto" class="nota"></p>
+      </div>
+      <div id="recorrido-animaciones" hidden>
+        <label class="opcion-animaciones"><input id="animaciones-recorrido" type="checkbox" aria-describedby="movimiento-recorrido"> <span data-i18n="animations"></span></label>
+        <p id="movimiento-recorrido" class="nota" data-i18n="animationsReduced" hidden></p>
+        <p id="estado-animaciones-recorrido" class="nota" role="status"></p>
+        <div id="recorrido-muestra" class="recorrido-muestra" aria-hidden="true" hidden><i></i></div>
+      </div>
+      <p id="estado-recorrido" class="nota" role="status"></p>
+      <div class="dialogo-botones">
+        <button class="btn" type="button" id="recorrido-saltar" data-i18n="skipWalkthrough"></button>
+        <button class="btn" type="button" id="recorrido-atras" data-i18n="walkthroughBack"></button>
+        <button class="btn btn-run" type="button" id="recorrido-siguiente"></button>
+      </div>
+    </div>
   </dialog>
 
   <!-- Confirmación dentro de la página (no se usa confirm() del navegador). -->

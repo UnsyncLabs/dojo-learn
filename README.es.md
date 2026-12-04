@@ -48,8 +48,11 @@ Revisa lo que piensas compartir antes de pedir ayuda al tutor. Consulta [Privaci
 
 ## Rutas incluidas
 
-**Python desde cero** y **Rust desde cero** tienen 12 unidades y 48 retos cada una, con lecciones en español e inglés. Elige una ruta, abre **Mapa** y empieza por la primera unidad. Puedes cambiar el idioma con **ES / EN** y conservar el progreso. Los retos de Python se ejecutan en Windows, macOS y Linux. Puedes leer las lecciones de Rust en los tres sistemas y [ejecutar los retos de Rust en Linux](INSTALL.es.md#retos-de-rust).
+**Python desde cero**, **C++ desde cero**, **Java desde cero** y **Rust desde cero** tienen 14 unidades cada una, con lecciones en español e inglés. La unidad 0 te prepara y la última enseña a seguir programando en un editor como VS Code. Elige una ruta, abre **Mapa** y empieza donde dice **Continúa donde lo dejaste**. Puedes cambiar el idioma con **ES / EN** y conservar el progreso.
 
+Los retos de Python, C++ y Java se ejecutan en Windows, macOS y Linux. En Linux con Bubblewrap, C++ y Java usan los compiladores que tengas instalados. En los demás casos, Dojo ofrece descargar una vez un compilador WebAssembly (unos 30 MB para C++ y 25 MB para Java), comprueba cada archivo y después funciona sin conexión. Puedes leer las lecciones de Rust en los tres sistemas y [ejecutar los retos de Rust en Linux](INSTALL.es.md#retos-de-rust).
+
+La primera vez que abres Dojo, un recorrido corto te enseña las partes principales. Puedes volver a abrirlo desde **?** y activar o desactivar ahí los pétalos y la niebla.
 ## Practicar en tu editor
 
 En Linux, abre **Ajustes → Conectar terminal** en Dojo y ejecuta `dojo bajar <id-reto> [carpeta-padre]`. Abre la carpeta del reto en tu editor y ejecuta `dojo probar` desde allí, o pásale la carpeta como argumento. Dojo muestra qué casos pasan y guarda el intento si pasan todos y la app está abierta. Las mismas pruebas funcionan sin abrir la app y el comando avisa si el progreso no se pudo guardar. [Instalar el comando](INSTALL.es.md#comando-de-terminal).
@@ -63,8 +66,6 @@ Si eliges un lenguaje de programación, **Crear retos de los ejercicios del libr
 En Linux, importar PDF usa [herramientas PDF aisladas](INSTALL.es.md#importar-pdf-y-generar-retos) y un proveedor de IA configurado para armar la ruta a partir del índice y extractos. Los marcadores del PDF permiten saltar a los capítulos desde el mapa. Si tienes un DOCX, MOBI, AZW3 o Kindle sin DRM, conviértelo a EPUB con Calibre.
 
 ## Privacidad y seguridad
-
-Dojo también ejecuta [retos de C++17 y Java 17+](INSTALL.es.md#retos-de-c-y-java) en Linux con Bubblewrap.
 
 Tu progreso, los borradores de código, tu perfil y los libros que importes se guardan en tu equipo. Con la IA apagada, las lecciones y la práctica funcionan en local. Python se ejecuta en un entorno aislado del navegador. Rust, C++, Java y la validación del código generado usan Bubblewrap en Linux. La API de Dojo sólo escucha en tu equipo.
 

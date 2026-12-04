@@ -65,6 +65,7 @@ def main():
                 "--add-data", f"{web / 'index.html'}:servidor/web_assets",
                 "--add-data", f"{web / 'styles.css'}:servidor/web_assets",
                 "--add-data", f"{web / 'i18n'}:servidor/web_assets/i18n",
+                "--add-data", f"{web / 'assets'}:servidor/web_assets/assets",
                 "--add-data", f"{web / 'runner' / 'runner.html'}:servidor/web_assets/runner",
                 "--add-data", f"{web / 'dist'}:servidor/web_assets/dist",
                 "--add-data", f"{web / 'vendor'}:servidor/web_assets/vendor",

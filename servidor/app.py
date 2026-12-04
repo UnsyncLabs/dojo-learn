@@ -264,32 +264,41 @@ def get_profile(request: Request):
         saved = perfil.load_profile()
     except (OSError, ValueError):
         saved = {"buscar_actualizaciones": False}
-    return {"idioma": request.state.language, "buscar_actualizaciones": perfil.check_updates(saved),
-            "respaldo_proveedor_gratis": perfil.free_fallback_enabled(saved),
+    return {**profile_preferences(saved, request.state.language),
             "version": actualizaciones.VERSION, "escritorio": actualizaciones.desktop()}
+
+
+def profile_preferences(saved: dict, language: str) -> dict:
+    return {"idioma": language, "buscar_actualizaciones": perfil.check_updates(saved),
+            "respaldo_proveedor_gratis": perfil.free_fallback_enabled(saved),
+            "animaciones": saved.get("animaciones") is not False,
+            "recorrido_visto": saved.get("recorrido_visto") is True}
 
 
 class ProfilePreference(BaseModel):
     idioma: Literal["es", "en"] | None = None
     buscar_actualizaciones: bool | None = Field(default=None, strict=True)
     respaldo_proveedor_gratis: bool | None = Field(default=None, strict=True)
+    animaciones: bool | None = Field(default=None, strict=True)
+    recorrido_visto: bool | None = Field(default=None, strict=True)
 
 
 @app.post("/api/perfil")
 def put_profile(preference: ProfilePreference, request: Request):
     exigir_origen(request)
     if all(value is None for value in (
-        preference.idioma, preference.buscar_actualizaciones, preference.respaldo_proveedor_gratis
+        preference.idioma, preference.buscar_actualizaciones, preference.respaldo_proveedor_gratis,
+        preference.animaciones, preference.recorrido_visto,
     )):
         raise HTTPException(422, "invalid_request")
     try:
         saved = perfil.save_preferences(preference.idioma, preference.buscar_actualizaciones,
-                                        free_fallback=preference.respaldo_proveedor_gratis)
+                                        free_fallback=preference.respaldo_proveedor_gratis,
+                                        animations=preference.animaciones,
+                                        walkthrough=preference.recorrido_visto)
     except (OSError, ValueError):
         raise HTTPException(500, "profile_save")
-    return {"idioma": saved.get("idioma", request.state.language),
-            "buscar_actualizaciones": perfil.check_updates(saved),
-            "respaldo_proveedor_gratis": perfil.free_fallback_enabled(saved)}
+    return profile_preferences(saved, saved.get("idioma", request.state.language))
 
 
 @app.post("/api/actualizaciones")
@@ -1177,3 +1186,4 @@ app.mount("/dist/runners", StaticFiles(directory=CARPETA_WEB / "dist/runners", c
 app.mount("/runner", StaticFiles(directory=CARPETA_WEB / "runner", html=True), name="runner")
 app.mount("/vendor", StaticFiles(directory=CARPETA_WEB / "vendor", check_dir=False), name="vendor")
 app.mount("/i18n", StaticFiles(directory=CARPETA_WEB / "i18n"), name="i18n")
+app.mount("/assets", StaticFiles(directory=CARPETA_WEB / "assets"), name="assets")

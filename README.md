@@ -48,7 +48,11 @@ Review what you plan to share before asking the tutor for help. See [Privacy and
 
 ## Included courses
 
-**Python from Zero** and **Rust from Zero** each have 12 units and 48 challenges with lessons in English and Spanish. Choose a course, open **Map** and start the first unit. You can change the language with **ES / EN** and keep your progress. Python exercises run on Windows, macOS and Linux. You can read the Rust lessons on all three systems and [run the Rust exercises on Linux](INSTALL.md#rust-exercises).
+**Python from Zero**, **C++ from Zero**, **Java from Zero** and **Rust from Zero** each have 14 units with lessons in English and Spanish. Unit 0 gets you ready, and the last unit shows how to keep coding in an editor such as VS Code. Choose a course, open **Map** and start where it says **Pick up where you left off**. You can change the language with **ES / EN** and keep your progress.
+
+Python, C++ and Java exercises run on Windows, macOS and Linux. On Linux with Bubblewrap, C++ and Java use your installed compilers. Elsewhere, Dojo offers a one-time download of a WebAssembly compiler (about 30 MB for C++, 25 MB for Java), checks every file and then works offline. You can read the Rust lessons on all three systems and [run the Rust exercises on Linux](INSTALL.md#rust-exercises).
+
+The first time you open Dojo, a short walkthrough shows the main parts. You can open it again from **?**, and switch the falling petals and mist on or off there.
 
 ## Practice in your editor
 
@@ -63,8 +67,6 @@ If you choose a programming language, **Create challenges from book exercises** 
 On Linux, PDF import uses [isolated PDF tools](INSTALL.md#pdf-import-and-generated-challenges) and a configured AI provider to build the path from the book's index and excerpts. PDFs with bookmarks let you jump to chapters from the map. For DRM-free DOCX, MOBI, AZW3, or Kindle files, convert to EPUB with Calibre.
 
 ## Privacy and security
-
-Dojo also runs [C++17 and Java 17+ exercises](INSTALL.md#c-and-java-exercises) on Linux with Bubblewrap.
 
 Your progress, code drafts, profile and imported books are stored on your computer. With AI off, lessons and practice run locally. Python executes in a browser sandbox, and Rust, C++, Java and generated-code validation use Bubblewrap on Linux. Dojo's API listens only on your computer.
 

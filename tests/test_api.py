@@ -459,6 +459,24 @@ def test_intentos_aprobado_y_puntos_debiles(cliente):
     assert m["debiles"]["temas"][0]["fallos"] == 2
 
 
+def test_profile_animation_and_walkthrough_preferences(cliente, user_data):
+    profile_file = user_data / "perfil.yaml"
+    profile_file.write_text("idioma: en\nintereses: [jardinería]\n", encoding="utf-8")
+    defaults = cliente.get("/api/perfil").json()
+    assert defaults["animaciones"] is True
+    assert defaults["recorrido_visto"] is False
+    for field in ("animaciones", "recorrido_visto"):
+        assert cliente.post("/api/perfil", headers=ORIGEN, json={field: "false"}).status_code == 422
+        assert cliente.post("/api/perfil", json={field: False}).status_code == 403
+    assert cliente.post("/api/perfil", headers=ORIGEN, json={"animaciones": False}).is_success
+    response = cliente.post("/api/perfil", headers=ORIGEN, json={"recorrido_visto": True})
+    assert response.json()["animaciones"] is False
+    assert response.json()["recorrido_visto"] is True
+    assert modulo_app.perfil.load_profile() == {
+        "idioma": "en", "intereses": ["jardinería"], "animaciones": False, "recorrido_visto": True,
+    }
+
+
 @pytest.fixture
 def sample_book(user_data):
     book = user_data / "libros" / "cuaderno.pdf"

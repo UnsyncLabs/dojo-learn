@@ -39,6 +39,8 @@ export interface Environment {
 export interface Profile {
   idioma: string;
   buscar_actualizaciones: boolean;
+  animaciones: boolean;
+  recorrido_visto: boolean;
   version: string;
   escritorio: boolean;
 }
