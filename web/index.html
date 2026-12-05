@@ -413,139 +413,175 @@
         <button type="button" id="ia-cerrar" class="btn" data-i18n="aiClose" autofocus></button>
       </div>
     </header>
-    <label class="opcion-en-linea"><input id="animaciones-ajustes" type="checkbox" aria-describedby="movimiento-ajustes"> <span data-i18n="animations"></span></label>
-    <p id="movimiento-ajustes" class="nota" data-i18n="animationsReduced" hidden></p>
-    <p id="estado-animaciones-ajustes" class="nota" role="status"></p>
-    <label class="opcion-en-linea"><input id="animaciones-completas" type="checkbox"> <span data-i18n="animationsFull"></span></label>
-    <section class="ai-card" aria-labelledby="terminal-connect">
-      <div><button type="button" class="btn" id="terminal-connect" data-i18n="terminalConnect"></button></div>
-      <div id="terminal-pairing" hidden>
-        <label>
-          <span data-i18n="terminalToken"></span>
-          <input id="terminal-token" type="text" readonly spellcheck="false">
-        </label>
-        <p class="nota" data-i18n="terminalHelp"></p>
-        <button type="button" class="btn" id="terminal-install" data-i18n="terminalInstall" hidden></button>
-        <button type="button" class="btn" id="terminal-remove" data-i18n="terminalRemove" hidden></button>
-        <label hidden>
-          <span data-i18n="terminalExactCommand"></span>
-          <input id="terminal-command" type="text" readonly spellcheck="false">
-        </label>
+    <div class="settings-body">
+      <div class="settings-tabs" role="tablist" aria-orientation="vertical" data-i18n-aria-label="settings">
+        <button type="button" id="settings-tab-general" role="tab" aria-controls="settings-panel-general"
+                aria-selected="true" tabindex="0">
+          <span data-i18n="settingsGeneral"></span><small data-i18n="settingsGeneralHint"></small>
+        </button>
+        <button type="button" id="settings-tab-components" role="tab" aria-controls="settings-panel-components"
+                aria-selected="false" tabindex="-1">
+          <span data-i18n="settingsComponents"></span><small data-i18n="settingsComponentsHint"></small>
+        </button>
+        <button type="button" id="settings-tab-ai" role="tab" aria-controls="settings-panel-ai"
+                aria-selected="false" tabindex="-1">
+          <span data-i18n="aiTab"></span><small data-i18n="settingsAIHint"></small>
+        </button>
+        <button type="button" id="settings-tab-terminal" role="tab" aria-controls="settings-panel-terminal"
+                aria-selected="false" tabindex="-1">
+          <span data-i18n="settingsTerminal"></span><small data-i18n="settingsTerminalHint"></small>
+        </button>
       </div>
-      <p id="terminal-status" class="nota" role="status" hidden></p>
-    </section>
-    <label class="opcion-en-linea"><input id="buscar-actualizaciones" type="checkbox"> <span data-i18n="checkUpdates"></span></label>
-    <p id="estado-actualizaciones" class="nota" role="status"></p>
-    <section aria-labelledby="ajustes-lenguajes-titulo" class="ai-card">
-      <h3 id="ajustes-lenguajes-titulo" data-i18n="downloadableComponents"></h3>
-      <dl id="ajustes-lenguajes" class="language-list"></dl>
-    </section>
-    <h3 data-i18n="aiSettings"></h3>
-    <div id="ia-tarjetas" class="ai-cards">
-      <section class="ai-card" id="ia-tarjeta-gemini" aria-labelledby="ia-gemini-titulo">
-        <h3 id="ia-gemini-titulo" data-i18n="aiGeminiFree"></h3>
-        <p class="ai-card-account" data-i18n="aiGeminiAge"></p>
-        <ol class="ai-gemini-steps">
-          <li>
-            <p data-i18n="aiGeminiCreateKey"></p>
-            <a class="btn" href="https://aistudio.google.com/apikey" target="_blank"
-               rel="noopener noreferrer" data-i18n="aiGeminiOpenStudio"></a>
-          </li>
-          <li>
-            <form id="form-ia-gemini">
-              <label><span data-i18n="aiGeminiPasteKey"></span>
-                <input id="ia-clave-gemini" type="password" autocomplete="off" maxlength="4096" pattern=".*\S.*" required>
+      <section id="settings-panel-general" class="settings-panel" role="tabpanel"
+               aria-labelledby="settings-tab-general" tabindex="0">
+        <h3 data-i18n="settingsAppearance"></h3>
+        <label class="settings-toggle"><input id="animaciones-ajustes" type="checkbox" aria-describedby="movimiento-ajustes"> <span data-i18n="animations"></span></label>
+        <p id="movimiento-ajustes" class="nota" data-i18n="animationsReduced" hidden></p>
+        <p id="estado-animaciones-ajustes" class="nota" role="status"></p>
+        <label class="settings-toggle"><input id="animaciones-completas" type="checkbox"> <span data-i18n="animationsFull"></span></label>
+        <h3 data-i18n="settingsUpdates"></h3>
+        <label class="settings-toggle"><input id="buscar-actualizaciones" type="checkbox">
+          <span><span data-i18n="checkUpdates"></span><small id="settings-version"></small></span>
+        </label>
+        <p id="estado-actualizaciones" class="nota" role="status"></p>
+      </section>
+      <section id="settings-panel-components" class="settings-panel" role="tabpanel"
+               aria-labelledby="settings-tab-components" tabindex="0" hidden>
+        <section aria-labelledby="ajustes-lenguajes-titulo" class="ai-card">
+          <h3 id="ajustes-lenguajes-titulo" data-i18n="downloadableComponents"></h3>
+          <dl id="ajustes-lenguajes" class="language-list"></dl>
+        </section>
+      </section>
+      <section id="settings-panel-ai" class="settings-panel" role="tabpanel"
+               aria-labelledby="settings-tab-ai" tabindex="0" hidden>
+        <section class="ai-priority" aria-labelledby="ia-prioridad-titulo">
+          <div class="ai-priority-header">
+            <h3 id="ia-prioridad-titulo" data-i18n="aiPriorityTitle"></h3>
+            <button type="button" id="ia-apagar" class="btn" data-i18n="aiNone"></button>
+          </div>
+          <p id="ia-destinatarios" role="status"></p>
+          <ol id="ia-prioridad"></ol>
+        </section>
+        <h3 data-i18n="aiSettings"></h3>
+        <div id="ia-tarjetas" class="ai-cards">
+          <section class="ai-card" id="ia-tarjeta-gemini" aria-labelledby="ia-gemini-titulo">
+            <h3 id="ia-gemini-titulo" data-i18n="aiGeminiFree"></h3>
+            <p class="ai-card-account" data-i18n="aiGeminiAge"></p>
+            <ol class="ai-gemini-steps">
+              <li>
+                <p data-i18n="aiGeminiCreateKey"></p>
+                <a class="btn" href="https://aistudio.google.com/apikey" target="_blank"
+                   rel="noopener noreferrer" data-i18n="aiGeminiOpenStudio"></a>
+              </li>
+              <li>
+                <form id="form-ia-gemini">
+                  <label><span data-i18n="aiGeminiPasteKey"></span>
+                    <input id="ia-clave-gemini" type="password" autocomplete="off" maxlength="4096" pattern=".*\S.*" required>
+                  </label>
+                  <label><span data-i18n="aiModel"></span>
+                    <select id="ia-modelo-gemini"></select>
+                  </label>
+                  <label id="ia-modelo-otro-gemini" hidden><span data-i18n="aiModelId"></span>
+                    <input id="ia-modelo-id-gemini" type="text" autocomplete="off" spellcheck="false"
+                           maxlength="100" pattern="[A-Za-z0-9._\/\-]{1,100}">
+                  </label>
+                  <label class="opcion-en-linea" id="ia-respaldo-opcion-gemini" hidden>
+                    <input id="ia-respaldo-gemini" type="checkbox"> <span data-i18n="aiFlashFallback"></span>
+                  </label>
+                  <p class="ai-card-help" data-i18n="aiGeminiData"></p>
+                  <div class="ai-card-actions">
+                    <button id="ia-guardar-gemini" type="submit" class="btn btn-run" data-i18n="aiGeminiSaveTest"></button>
+                  </div>
+                  <p id="ia-gemini-activo" class="ai-card-help ai-card-ok" hidden></p>
+                  <p id="ia-estado-gemini" class="ai-card-help" role="status"></p>
+                </form>
+              </li>
+            </ol>
+          </section>
+          <section class="ai-card" id="ia-tarjeta-groq" aria-labelledby="ia-groq-titulo">
+            <h3 id="ia-groq-titulo" data-i18n="aiGroqFree"></h3>
+            <ol class="ai-gemini-steps">
+              <li>
+                <p data-i18n="aiGroqCreateKey"></p>
+                <a class="btn" href="https://console.groq.com/keys" target="_blank"
+                   rel="noopener noreferrer" data-i18n="aiGroqOpenConsole"></a>
+              </li>
+              <li>
+                <form id="form-ia-groq">
+                  <label><span data-i18n="aiGeminiPasteKey"></span>
+                    <input id="ia-clave-groq" type="password" autocomplete="off" maxlength="4096" pattern=".*\S.*" required>
+                  </label>
+                  <label><span data-i18n="aiModel"></span>
+                    <select id="ia-modelo-groq"></select>
+                  </label>
+                  <p class="ai-card-help" data-i18n="aiGroqData"></p>
+                  <div class="ai-card-actions">
+                    <button id="ia-guardar-groq" type="submit" class="btn btn-run" data-i18n="aiGeminiSaveTest"></button>
+                  </div>
+                  <p id="ia-groq-activo" class="ai-card-help ai-card-ok" hidden></p>
+                  <p id="ia-estado-groq" class="ai-card-help" role="status"></p>
+                </form>
+              </li>
+            </ol>
+          </section>
+          <section class="ai-card" id="ia-tarjeta-api" aria-labelledby="ia-api-titulo">
+            <h3 id="ia-api-titulo" data-i18n="aiHaveKey"></h3>
+            <ol id="ia-api-pasos" class="ai-steps"></ol>
+            <form id="form-ia">
+              <label><span data-i18n="aiProvider"></span>
+                <select id="ia-proveedor">
+                  <option value="anthropic_api" data-i18n="aiProvider.anthropic_api"></option>
+                  <option value="openai_api" data-i18n="aiProvider.openai_api"></option>
+                  <option value="gemini_api" data-i18n="aiProvider.gemini_api"></option>
+                  <option value="openrouter_api" data-i18n="aiProvider.openrouter_api"></option>
+                </select>
+              </label>
+              <label><span data-i18n="aiKey"></span>
+                <input id="ia-clave" type="password" autocomplete="off" maxlength="4096">
               </label>
               <label><span data-i18n="aiModel"></span>
-                <select id="ia-modelo-gemini"></select>
+                <select id="ia-modelo"></select>
               </label>
-              <label id="ia-modelo-otro-gemini" hidden><span data-i18n="aiModelId"></span>
-                <input id="ia-modelo-id-gemini" type="text" autocomplete="off" spellcheck="false"
+              <label id="ia-modelo-otro" hidden><span data-i18n="aiModelId"></span>
+                <input id="ia-modelo-id" type="text" autocomplete="off" spellcheck="false"
                        maxlength="100" pattern="[A-Za-z0-9._\/\-]{1,100}">
               </label>
-              <label class="opcion-en-linea" id="ia-respaldo-opcion-gemini" hidden>
-                <input id="ia-respaldo-gemini" type="checkbox"> <span data-i18n="aiFlashFallback"></span>
+              <p id="ia-modelo-requerido" class="ai-card-help" data-i18n="aiOpenAIModelRequired" hidden></p>
+              <p id="ia-cupo-openrouter" class="ai-card-help" data-i18n="aiOpenRouterQuota" hidden></p>
+              <label class="opcion-en-linea" id="ia-respaldo-opcion" hidden>
+                <input id="ia-respaldo" type="checkbox"> <span data-i18n="aiFlashFallback"></span>
               </label>
-              <p class="ai-card-help" data-i18n="aiGeminiData"></p>
+              <p class="ai-card-help" data-i18n="aiDisclosure"></p>
               <div class="ai-card-actions">
-                <button id="ia-guardar-gemini" type="submit" class="btn btn-run" data-i18n="aiGeminiSaveTest"></button>
+                <button type="submit" id="ia-guardar" class="btn" data-i18n="aiSave"></button>
+                <button type="button" id="ia-probar" class="btn btn-run" data-i18n="aiTest"></button>
               </div>
-              <p id="ia-gemini-activo" class="ai-card-help ai-card-ok" hidden></p>
-              <p id="ia-estado-gemini" class="ai-card-help" role="status"></p>
             </form>
-          </li>
-        </ol>
+          </section>
+        </div>
+        <p id="ia-estado" class="nota" role="status"></p>
       </section>
-      <section class="ai-card" id="ia-tarjeta-groq" aria-labelledby="ia-groq-titulo">
-        <h3 id="ia-groq-titulo" data-i18n="aiGroqFree"></h3>
-        <ol class="ai-gemini-steps">
-          <li>
-            <p data-i18n="aiGroqCreateKey"></p>
-            <a class="btn" href="https://console.groq.com/keys" target="_blank"
-               rel="noopener noreferrer" data-i18n="aiGroqOpenConsole"></a>
-          </li>
-          <li>
-            <form id="form-ia-groq">
-              <label><span data-i18n="aiGeminiPasteKey"></span>
-                <input id="ia-clave-groq" type="password" autocomplete="off" maxlength="4096" pattern=".*\S.*" required>
-              </label>
-              <label><span data-i18n="aiModel"></span>
-                <select id="ia-modelo-groq"></select>
-              </label>
-              <p class="ai-card-help" data-i18n="aiGroqData"></p>
-              <div class="ai-card-actions">
-                <button id="ia-guardar-groq" type="submit" class="btn btn-run" data-i18n="aiGeminiSaveTest"></button>
-              </div>
-              <p id="ia-groq-activo" class="ai-card-help ai-card-ok" hidden></p>
-              <p id="ia-estado-groq" class="ai-card-help" role="status"></p>
-            </form>
-          </li>
-        </ol>
-      </section>
-      <section class="ai-card" id="ia-tarjeta-api" aria-labelledby="ia-api-titulo">
-        <h3 id="ia-api-titulo" data-i18n="aiHaveKey"></h3>
-        <ol id="ia-api-pasos" class="ai-steps"></ol>
-        <form id="form-ia">
-          <label><span data-i18n="aiProvider"></span>
-            <select id="ia-proveedor">
-              <option value="anthropic_api" data-i18n="aiProvider.anthropic_api"></option>
-              <option value="openai_api" data-i18n="aiProvider.openai_api"></option>
-              <option value="gemini_api" data-i18n="aiProvider.gemini_api"></option>
-              <option value="openrouter_api" data-i18n="aiProvider.openrouter_api"></option>
-            </select>
-          </label>
-          <label><span data-i18n="aiKey"></span>
-            <input id="ia-clave" type="password" autocomplete="off" maxlength="4096">
-          </label>
-          <label><span data-i18n="aiModel"></span>
-            <select id="ia-modelo"></select>
-          </label>
-          <label id="ia-modelo-otro" hidden><span data-i18n="aiModelId"></span>
-            <input id="ia-modelo-id" type="text" autocomplete="off" spellcheck="false"
-                   maxlength="100" pattern="[A-Za-z0-9._\/\-]{1,100}">
-          </label>
-          <p id="ia-modelo-requerido" class="ai-card-help" data-i18n="aiOpenAIModelRequired" hidden></p>
-          <p id="ia-cupo-openrouter" class="ai-card-help" data-i18n="aiOpenRouterQuota" hidden></p>
-          <label class="opcion-en-linea" id="ia-respaldo-opcion" hidden>
-            <input id="ia-respaldo" type="checkbox"> <span data-i18n="aiFlashFallback"></span>
-          </label>
-          <p class="ai-card-help" data-i18n="aiDisclosure"></p>
-          <div class="ai-card-actions">
-            <button type="submit" id="ia-guardar" class="btn" data-i18n="aiSave"></button>
-            <button type="button" id="ia-probar" class="btn btn-run" data-i18n="aiTest"></button>
+      <section id="settings-panel-terminal" class="settings-panel" role="tabpanel"
+               aria-labelledby="settings-tab-terminal" tabindex="0" hidden>
+        <section class="ai-card" aria-labelledby="terminal-connect">
+          <div><button type="button" class="btn" id="terminal-connect" data-i18n="terminalConnect"></button></div>
+          <div id="terminal-pairing" hidden>
+            <label>
+              <span data-i18n="terminalToken"></span>
+              <input id="terminal-token" type="text" readonly spellcheck="false">
+            </label>
+            <p class="nota" data-i18n="terminalHelp"></p>
+            <button type="button" class="btn" id="terminal-install" data-i18n="terminalInstall" hidden></button>
+            <button type="button" class="btn" id="terminal-remove" data-i18n="terminalRemove" hidden></button>
+            <label hidden>
+              <span data-i18n="terminalExactCommand"></span>
+              <input id="terminal-command" type="text" readonly spellcheck="false">
+            </label>
           </div>
-        </form>
+          <p id="terminal-status" class="nota" role="status" hidden></p>
+        </section>
       </section>
     </div>
-    <section class="ai-priority" aria-labelledby="ia-prioridad-titulo">
-      <h3 id="ia-prioridad-titulo" data-i18n="aiPriorityTitle"></h3>
-      <p id="ia-destinatarios" role="status"></p>
-      <ol id="ia-prioridad"></ol>
-    </section>
-    <footer class="ai-wizard-footer">
-      <p id="ia-estado" role="status"></p>
-      <button type="button" id="ia-apagar" class="btn" data-i18n="aiNone"></button>
-    </footer>
   </dialog>
 
   <template id="ia-tarjeta">

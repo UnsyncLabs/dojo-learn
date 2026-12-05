@@ -358,6 +358,7 @@ def test_settings_reveals_terminal_pairing_and_clears_it_on_close(browser, tmp_p
         const settings = get("btn-config-ia");
         await until(() => settings.onclick);
         settings.click();
+        get("settings-tab-terminal").click();
         const pairing = get("terminal-pairing");
         const token = get("terminal-token");
         if (!pairing.hidden || token.value) throw new Error("Token was already visible");
@@ -368,6 +369,73 @@ def test_settings_reveals_terminal_pairing_and_clears_it_on_close(browser, tmp_p
         await until(() => pairing.hidden && !token.value);
     """)
     assert (tmp_path / "data" / "terminal.json").stat().st_mode & 0o777 == 0o600
+
+
+def test_settings_tabs_remember_the_selection_and_ai_shortcut_opens_ai(browser):
+    _, navigate, evaluate = browser
+    evaluate.resize(1000, 800)
+    navigate("/#inicio")
+    evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        await until(() => !get("vista-vacia").hidden && get("btn-config-ia").onclick);
+        get("btn-config-ia").click();
+        const dialog = get("dialogo-ia");
+        const tabs = dialog.querySelector('[role="tablist"]');
+        if (!dialog.open || tabs.getAttribute("aria-orientation") !== "vertical"
+            || getComputedStyle(tabs).flexDirection !== "column") {
+            throw new Error("Settings did not open with a sidebar");
+        }
+        if (get("settings-tab-general").getAttribute("aria-selected") !== "true") {
+            throw new Error("Settings did not start in General");
+        }
+        const components = get("settings-tab-components");
+        components.click();
+        components.focus();
+        if (!get("ajustes-lenguajes").getClientRects().length
+            || get("animaciones-ajustes").getClientRects().length) {
+            throw new Error("Click did not show only Components");
+        }
+    """)
+    evaluate.press_key("\ue015")  # ArrowDown
+    evaluate("""
+        const dialog = document.getElementById("dialogo-ia");
+        const ai = document.getElementById("settings-tab-ai");
+        const visible = [...dialog.querySelectorAll('[role="tabpanel"]')].filter(panel => !panel.hidden);
+        const selected = [...dialog.querySelectorAll('[role="tab"]')].filter(tab => tab.tabIndex === 0);
+        if (ai.getAttribute("aria-selected") !== "true" || document.activeElement !== ai
+            || selected.length !== 1 || selected[0] !== ai
+            || visible.length !== 1 || visible[0].id !== ai.getAttribute("aria-controls")) {
+            throw new Error("ArrowDown did not activate and focus AI");
+        }
+        if (!(document.getElementById("ia-prioridad").compareDocumentPosition(
+            document.getElementById("ia-tarjetas")) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+            throw new Error("Provider cards precede the priority list");
+        }
+    """)
+    evaluate.press_key("\ue013")  # ArrowUp
+    evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        const components = get("settings-tab-components");
+        if (document.activeElement !== components || get("settings-panel-components").hidden) {
+            throw new Error("ArrowUp did not return to Components");
+        }
+        get("ia-cerrar").click();
+        await pause();
+        get("btn-config-ia").click();
+        if (get("settings-panel-components").hidden) throw new Error("Settings forgot the selected tab");
+        get("ia-cerrar").click();
+        await pause();
+        get("btn-bienvenida-ia").click();
+        if (!get("dialogo-ia").open || get("settings-panel-ai").hidden) {
+            throw new Error("The welcome AI shortcut did not open the AI panel");
+        }
+    """)
+    evaluate.resize(650, 800)
+    evaluate(WAIT_FOR_VIEW + """
+        const tabs = document.querySelector('#dialogo-ia [role="tablist"]');
+        await until(() => tabs.getAttribute("aria-orientation") === "horizontal");
+        if (getComputedStyle(tabs).flexDirection !== "row") throw new Error("Expected a row of tabs");
+    """)
 
 
 def test_draft_survives_reload_without_local_storage_and_can_be_reset(browser):
@@ -433,7 +501,9 @@ def test_locked_challenge_lines_survive_edits_draft_and_reset(browser):
         const initial = cm.getValue();
         if (button.textContent !== "Explicar reto") throw new Error("Wrong explain label");
         button.click();
-        if (!document.getElementById("dialogo-ia").open) throw new Error("AI setup did not open");
+        if (!document.getElementById("dialogo-ia").open || document.getElementById("settings-panel-ai").hidden) {
+            throw new Error("The challenge AI shortcut did not open the AI panel");
+        }
         document.getElementById("dialogo-ia").close();
         if (document.querySelectorAll(".locked-line-icon").length !== 2) throw new Error("Missing locks");
         cm.replaceRange("bad", at(2, 1));
@@ -622,6 +692,7 @@ def test_python_route_download_runs_a_challenge_and_can_remove_cache(browser, br
         const output = get("salida-tuya").textContent;
 
         get("btn-config-ia").click();
+        get("settings-tab-components").click();
         const settings = get("ajustes-lenguajes");
         const row = () => [...settings.children].find(item => item.querySelector("dt")?.textContent === "Python");
         await until(() => row()?.textContent.includes("15,2 MB en caché"));
@@ -903,6 +974,7 @@ def test_walkthrough_keyboard_skip_reopen_and_animation_persistence(browser):
         get("recorrido-siguiente").click();
         await until(() => !dialog.open);
         get("btn-config-ia").click();
+        get("settings-tab-general").click();
         get("animaciones-ajustes").click();
         if (!canvas.hidden || pending.size) throw new Error("Disabled motion left a frame scheduled");
         const afterDisable = requests;
@@ -916,6 +988,7 @@ def test_walkthrough_keyboard_skip_reopen_and_animation_persistence(browser):
         const get = id => document.getElementById(id);
         await until(() => !get("vista-vacia").hidden);
         get("btn-config-ia").click();
+        get("settings-tab-general").click();
         const toggle = get("animaciones-ajustes");
         if (toggle.checked || !get("ambiente").hidden || get("dialogo-recorrido").open) {
             throw new Error("Preferences did not persist");
@@ -987,11 +1060,13 @@ def test_help_and_settings_have_distinct_controls(browser):
         }
         help.close();
         get("btn-config-ia").click();
+        get("settings-tab-general").click();
         const dialog = get("dialogo-ia");
         const settings = get("animaciones-ajustes");
-        if (dialog.querySelector("h2").textContent !== "Ajustes" || !dialog.contains(get("ajustes-lenguajes"))
-            || !dialog.contains(get("buscar-actualizaciones"))) {
-            throw new Error("Settings is missing the components or updates controls");
+        if (dialog.querySelector("h2").textContent !== "Ajustes" || get("ajustes-lenguajes").getClientRects().length
+            || !get("buscar-actualizaciones").getClientRects().length
+            || get("settings-version").textContent !== get("version-dojo").textContent) {
+            throw new Error("General should show updates and the version while hiding Components");
         }
         const full = get("animaciones-completas");
         const canvas = get("ambiente");
