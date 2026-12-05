@@ -46,7 +46,6 @@ export interface DojoElements {
   "ia-modelo-id-gemini": HTMLInputElement;
   "ia-respaldo": HTMLInputElement;
   "ia-respaldo-gemini": HTMLInputElement;
-  "ia-respaldo-gratis": HTMLInputElement;
   "ia-apagar": HTMLButtonElement;
   "ia-clave": HTMLInputElement;
   "ia-clave-gemini": HTMLInputElement;

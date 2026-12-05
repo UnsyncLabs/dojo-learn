@@ -70,8 +70,10 @@ test("subscription and PDF disclosures describe the data shared in both language
     assert.match(t("ai_cli_needs_appcontainer"), appContainerRequired);
     assert.equal(t("fromBook"), fromBook);
     assert.match(t("aiSubscriptionDisclosure"), subscription);
-    const disclosure = t("pdfProviderDisclosure", { provider: t("aiProvider.gemini_api") });
-    assert.match(disclosure, /^Gemini API /);
+    const providers = `${t("aiProvider.gemini_api")} → ${t("aiProvider.claude_cli")}`;
+    const disclosure = t("pdfProviderDisclosure", { providers });
+    assert.ok(disclosure.includes(providers));
+    assert.ok(t("bookExercisesDisclosure", { providers }).includes(providers));
     assert.match(disclosure, book);
   }
 });

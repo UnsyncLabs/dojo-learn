@@ -532,10 +532,11 @@
         </form>
       </section>
     </div>
-    <label class="ai-free-fallback">
-      <input id="ia-respaldo-gratis" type="checkbox" checked disabled>
-      <span data-i18n="aiFreeProviderFallback"></span>
-    </label>
+    <section class="ai-priority" aria-labelledby="ia-prioridad-titulo">
+      <h3 id="ia-prioridad-titulo" data-i18n="aiPriorityTitle"></h3>
+      <p id="ia-destinatarios" role="status"></p>
+      <ol id="ia-prioridad"></ol>
+    </section>
     <footer class="ai-wizard-footer">
       <p id="ia-estado" role="status"></p>
       <button type="button" id="ia-apagar" class="btn" data-i18n="aiNone"></button>
@@ -552,7 +553,6 @@
         <button type="button" class="btn ai-install"></button>
         <a class="btn ai-download" target="_blank" rel="noopener noreferrer" hidden></a>
         <button type="button" class="btn ai-login"></button>
-        <a class="btn ai-login-link" target="_blank" rel="noopener noreferrer" hidden></a>
         <button type="button" class="btn btn-run ai-test"></button>
         <button type="button" class="btn ai-cancel"></button>
       </div>

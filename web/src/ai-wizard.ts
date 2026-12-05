@@ -15,6 +15,8 @@ interface ConnectionJob {
   provider: string;
   action: "install" | "login";
   state: string;
+  detail?: string;
+  exit_code?: number;
 }
 
 interface ConnectionStatus {
@@ -27,7 +29,7 @@ interface ConnectionDetails {
   session: "signed_in" | "signed_out" | "unknown";
   installer: string | null;
   download_page: string | null;
-  login_page: string | null;
+  login_command: string | null;
   unavailable?: string;
 }
 
@@ -39,7 +41,6 @@ interface ProviderCard {
   install: HTMLButtonElement;
   download: HTMLAnchorElement;
   login: HTMLButtonElement;
-  loginLink: HTMLAnchorElement;
   test: HTMLButtonElement;
   cancel: HTMLButtonElement;
 }
@@ -71,7 +72,50 @@ interface ModelPreferences {
 
 interface AISettings {
   por_proveedor: Record<string, ModelPreferences>;
-  respaldo_proveedor_gratis: boolean;
+  prioridad: PriorityEntry[];
+  claves_configuradas: string[];
+}
+
+interface PriorityEntry {
+  proveedor: string;
+  activo: boolean;
+  gratis?: boolean;
+}
+
+export function providerNames(providers: string[]) {
+  return providers.map(provider => t(`aiProvider.${provider}`)).join(" → ");
+}
+
+export function aiRecipients(status: AIStatus) {
+  return providerNames(status.proveedores ?? (status.proveedor ? [status.proveedor] : []));
+}
+
+export function priorityRows(entries: PriorityEntry[], busy: boolean, change: (index: number, action: string) => void) {
+  return entries.map((entry, index) => {
+    const row = document.createElement("li");
+    const name = t(`aiProvider.${entry.proveedor}`);
+    const label = document.createElement("label");
+    const enabled = document.createElement("input");
+    enabled.type = "checkbox";
+    enabled.id = `ai-priority-${entry.proveedor}-toggle`;
+    enabled.checked = entry.activo;
+    enabled.disabled = busy;
+    enabled.onchange = () => change(index, "toggle");
+    label.append(enabled, entry.gratis ? t("aiPriorityFree", { name }) : name);
+    row.append(label);
+    for (const [action, offset, arrow] of [["up", -1, "↑"], ["down", 1, "↓"]] as const) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn";
+      button.id = `ai-priority-${entry.proveedor}-${action}`;
+      button.textContent = arrow;
+      button.setAttribute("aria-label", t(action === "up" ? "aiPriorityUp" : "aiPriorityDown", { name }));
+      button.disabled = busy || !entries[index + offset];
+      button.onclick = () => change(index, action);
+      row.append(button);
+    }
+    return row;
+  });
 }
 
 const modelsByTier = "@tiers";
@@ -160,7 +204,9 @@ export class AIWizard {
   private dialog = byId("dialogo-ia");
   private provider = byId("ia-proveedor");
   private key = byId("ia-clave");
-  private freeFallback = byId("ia-respaldo-gratis");
+  private order = byId("ia-prioridad");
+  private recipients = byId("ia-destinatarios");
+  private settings: AISettings | null = null;
   private apiModel = new ModelPicker("");
   private freeModels = { gemini: new ModelPicker("-gemini"), groq: new ModelPicker("-groq") };
   private modelPreferences: AISettings["por_proveedor"] | null = null;
@@ -189,7 +235,7 @@ export class AIWizard {
       this.cards[provider] = {
         title, account: get("card-account"), steps: get("steps"), help: get("card-help"),
         install: get("install"), download: get("download"), login: get("login"),
-        loginLink: get("login-link"), test: get("test"), cancel: get("cancel"),
+        test: get("test"), cancel: get("cancel"),
       };
       this.cards[provider].install.onclick = () => this.install(provider);
       this.cards[provider].login.onclick = () => this.start(provider, "login");
@@ -202,6 +248,7 @@ export class AIWizard {
     byId("ia-detectar").onclick = () => {
       this.notice = null;
       this.actionCard = undefined;
+      this.settings = null;
       this.modelPreferences = null;
       this.load(true);
     };
@@ -225,18 +272,6 @@ export class AIWizard {
         this.use(`${card}_api`, true, card);
       };
     }
-    this.freeFallback.onchange = () => {
-      const enabled = this.freeFallback.checked;
-      this.act(async () => {
-        try {
-          await this.api("/api/perfil", { metodo: "POST", cuerpo: { respaldo_proveedor_gratis: enabled } });
-        } catch (error) {
-          this.freeFallback.checked = !enabled;
-          throw error;
-        }
-      });
-    };
-    byId("ia-probar").onclick = () => this.use(this.provider.value, true);
     byId("ia-apagar").onclick = () => this.use(null, false);
   }
 
@@ -245,6 +280,7 @@ export class AIWizard {
     const active = this.current().proveedor;
     if (active && [...this.provider.options].some(option => option.value === active)) this.provider.value = active;
     this.notice = null;
+    this.settings = null;
     this.modelPreferences = null;
     if (!this.pending) this.actionCard = undefined;
     this.dialog.showModal();
@@ -266,10 +302,9 @@ export class AIWizard {
     this.render();
     try {
       const { job, tested } = await this.api<ConnectionStatus>(base);
+      if (!this.settings) this.settings = await this.api<AISettings>("/api/ia");
       if (!this.modelPreferences) {
-        const settings = await this.api<AISettings>("/api/ia");
-        this.modelPreferences = settings.por_proveedor;
-        this.freeFallback.checked = settings.respaldo_proveedor_gratis;
+        this.modelPreferences = this.settings.por_proveedor;
         this.loadApiModel();
         for (const card of freeCards) {
           const provider = `${card}_api`;
@@ -328,12 +363,9 @@ export class AIWizard {
       card.download.hidden = !info?.download_page || installed || (Boolean(info?.installer) && !installFailed);
       card.download.textContent = t("aiDownload");
       if (info?.download_page) card.download.href = info.download_page;
-      card.login.hidden = !installed || Boolean(info?.login_page) || signed;
+      card.login.hidden = !installed || signed;
       card.login.disabled = busy;
       card.login.textContent = t("aiSignIn");
-      card.loginLink.hidden = !installed || !info?.login_page || signed;
-      card.loginLink.textContent = t("aiSignIn");
-      if (info?.login_page) card.loginLink.href = info.login_page;
       card.test.hidden = !installed;
       card.test.disabled = busy || info?.session === "signed_out";
       card.test.textContent = t("aiTest");
@@ -341,19 +373,22 @@ export class AIWizard {
       card.cancel.disabled = this.pending;
       card.cancel.textContent = t("cancel");
       const help = info?.unavailable ?? (ownJob && ["running", "failed", "cancelled", "timeout"].includes(ownJob.state)
-        ? `aiJob.${ownJob.action}.${ownJob.state}`
-        : installed && info?.login_page && !signed ? "aiAgyLogin"
-          : info && !installed && !info.installer ? "aiManualInstall"
-            : current.proveedor === provider ? "aiActive" : null);
-      const helpText = help ? t(help) : "";
+        ? ownJob.detail ? `aiJob.install.${ownJob.detail}` : `aiJob.${ownJob.action}.${ownJob.state}`
+        : info && !installed && !info.installer ? "aiManualInstall"
+          : current.proveedor === provider ? "aiActive" : null);
+      const messages = help ? [t(help, { code: ownJob?.exit_code ?? "" })] : [];
+      if (installed && info?.login_command && !signed && !running) {
+        messages.push(t("aiAgyLogin", { command: info.login_command }));
+      }
+      const helpText = messages.join(" ");
       if (card.help.textContent !== helpText) card.help.textContent = helpText;
-      card.help.hidden = !help;
+      card.help.hidden = !helpText;
     }
 
     const modelDisabled = busy || !this.modelPreferences;
     for (const card of freeCards) {
       const provider = `${card}_api`;
-      const active = current.proveedor === provider && Boolean(current.disponible);
+      const active = Boolean(this.settings?.claves_configuradas.includes(provider));
       const status = byId(`ia-${card}-activo`);
       const key = byId(`ia-clave-${card}`);
       status.hidden = !active;
@@ -365,11 +400,11 @@ export class AIWizard {
       this.freeModels[card].render(modelDisabled);
     }
 
-    const apiActive = current.proveedor === this.provider.value;
+    const apiActive = Boolean(this.settings?.claves_configuradas.includes(this.provider.value));
     const apiTested = this.tested === this.provider.value;
     steps(byId("ia-api-pasos"), [
       ["aiStepInstalled", "aiNotNeeded", true],
-      ["aiStepSignedIn", apiActive && current.disponible ? "aiKeyReady" : "aiKeyOption", apiActive && current.disponible],
+      ["aiStepSignedIn", apiActive ? "aiKeyReady" : "aiKeyOption", apiActive],
       ["aiStepTested", apiTested ? "aiYes" : "aiNo", apiTested],
     ]);
     for (const id of [
@@ -377,11 +412,16 @@ export class AIWizard {
     ] as const) {
       byId(id).disabled = busy;
     }
-    this.freeFallback.disabled = modelDisabled;
     this.apiModel.render(modelDisabled);
     byId("ia-guardar").disabled ||= modelDisabled;
     byId("ia-probar").disabled ||= modelDisabled;
-    byId("ia-apagar").disabled ||= !current.proveedor;
+    byId("ia-apagar").disabled ||= !this.settings?.prioridad.some(entry => entry.activo);
+    const priority = this.priorityEntries();
+    const disclosed = providerNames(priority.filter(entry => entry.activo).map(entry => entry.proveedor));
+    this.order.replaceChildren(...priorityRows(priority, busy || this.loading, (index, action) => {
+      void this.changePriority(priority, index, action);
+    }));
+    this.recipients.textContent = t(disclosed ? "aiPriorityDisclosure" : "aiPriorityEmpty", { providers: disclosed });
     const message = this.notice?.error || t(this.notice?.key || current.motivo || "ai_ready");
     const footerText = this.actionCard && this.notice ? "" : message;
     if (this.message.textContent !== footerText) this.message.textContent = footerText;
@@ -390,6 +430,39 @@ export class AIWizard {
       const text = this.actionCard === card && this.notice ? message : "";
       if (status.textContent !== text) status.textContent = text;
     }
+  }
+
+  private priorityEntries() {
+    if (!this.settings) return [];
+    const active = this.settings.prioridad;
+    const connected = [
+      ...this.settings.claves_configuradas,
+      ...providers.filter(provider => this.details[provider]?.session === "signed_in" || this.tested === provider),
+    ];
+    return [...active, ...connected.filter(provider => !active.some(entry => entry.proveedor === provider))
+      .map(proveedor => ({ proveedor, activo: false }))];
+  }
+
+  private async changePriority(entries: PriorityEntry[], index: number, action: string) {
+    const entry = entries[index];
+    if (action === "toggle") {
+      if (!entry.activo && providers.includes(entry.proveedor) && !this.agree(entry.proveedor)) {
+        this.render();
+        byId(`ai-priority-${entry.proveedor}-toggle`)?.focus();
+        return;
+      }
+      entries[index] = { ...entry, activo: !entry.activo };
+    } else {
+      const next = action === "up" ? index - 1 : index + 1;
+      [entries[index], entries[next]] = [entries[next], entries[index]];
+    }
+    await this.act(async () => {
+      const priority = await this.api<PriorityEntry[]>("/api/ia/prioridad", { metodo: "PUT", cuerpo: entries });
+      if (this.settings) this.settings.prioridad = priority;
+      await this.refresh();
+    });
+    const control = byId(`ai-priority-${entry.proveedor}-${action}`) as HTMLButtonElement | null;
+    (control?.disabled ? byId(`ai-priority-${entry.proveedor}-toggle`) : control)?.focus();
   }
 
   async act(operation: () => Promise<unknown>, key?: string, card?: FreeCard) {
@@ -431,7 +504,7 @@ export class AIWizard {
     try { if (localStorage.getItem(storageKey) === "yes") return true; } catch { /* optional */ }
     if (this.accepted.has(provider)) return true;
     const claude = provider === "claude_cli" ? "\n\n" + t("aiClaudeTerms") : "";
-    if (!window.confirm(t("aiSubscriptionDisclosure") + claude)) return false;
+    if (!window.confirm(t("aiSubscriptionDisclosure", { provider: t(`aiProvider.${provider}`) }) + claude)) return false;
     this.accepted.add(provider);
     try { localStorage.setItem(storageKey, "yes"); } catch { /* optional */ }
     return true;
@@ -460,36 +533,25 @@ export class AIWizard {
     const key = subscription ? "" : input.value.trim();
     input.value = "";
     return this.act(async () => {
-      const previous = this.current().proveedor;
-      if (previous !== provider || key || model) {
-        const saved = await this.api<ModelPreferences>("/api/ia", {
-          metodo: "POST", cuerpo: { proveedor: provider, ...(key && { clave: key }), ...model },
-        });
-        if (isApi && this.modelPreferences) {
-          this.modelPreferences[provider] = saved;
-          if (provider === this.provider.value) this.loadApiModel();
-          for (const freeCard of freeCards) {
-            if (provider === `${freeCard}_api`) this.freeModels[freeCard].load(provider, saved);
-          }
+      const test = async () => this.api<{ modelo?: string; aviso?: string }>(
+        `/api/ia/probar?proveedor=${encodeURIComponent(provider!)}`, { metodo: "POST" });
+      const tested = subscription && probe ? await test() : null;
+      const saved = await this.api<ModelPreferences>("/api/ia", {
+        metodo: "POST", cuerpo: { proveedor: provider, agregar: true, ...(key && { clave: key }), ...model },
+      });
+      if (isApi && this.modelPreferences) {
+        this.modelPreferences[provider] = saved;
+        if (provider === this.provider.value) this.loadApiModel();
+        for (const freeCard of freeCards) {
+          if (provider === `${freeCard}_api`) this.freeModels[freeCard].load(provider, saved);
         }
       }
+      this.settings = null;
       await this.refresh();
       if (probe) {
-        try {
-          if (this.current().proveedor !== provider) throw new Error(t("aiSelectionChanged"));
-          const result = await this.api<{ modelo?: string; aviso?: string }>("/api/ia/probar", { metodo: "POST" });
-          const message = result.modelo ? t("aiTestPassedModel", { model: result.modelo }) : t("aiTestPassed");
-          this.notice = { error: result.aviso ? `${message} ${result.aviso}` : message };
-        } catch (error) {
-          if (subscription && previous !== provider) {
-            await this.refresh();
-            if (this.current().proveedor === provider) {
-              await this.api("/api/ia", { metodo: "POST", cuerpo: { proveedor: previous } });
-              await this.refresh();
-            }
-          }
-          throw error;
-        }
+        const result = tested ?? await test();
+        const message = result.modelo ? t("aiTestPassedModel", { model: result.modelo }) : t("aiTestPassed");
+        this.notice = { error: result.aviso ? `${message} ${result.aviso}` : message };
       } else {
         this.notice = null;
       }

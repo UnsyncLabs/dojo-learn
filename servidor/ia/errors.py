@@ -37,6 +37,15 @@ ERRORS["free_provider_quota_fallback"] = {
     "en": "{source}'s daily quota was used up; {target} answered",
 }
 
+ERRORS["provider_fallback"] = {
+    "es": "{source} no pudo responder. Respondió {target}.",
+    "en": "{source} could not answer. {target} answered.",
+}
+ERRORS["provider_answered"] = {
+    "es": "Respondió {target}.",
+    "en": "{target} answered.",
+}
+
 
 class ErrorIA(Exception):
     def __init__(self, codigo: str, *, status: int | None = None):

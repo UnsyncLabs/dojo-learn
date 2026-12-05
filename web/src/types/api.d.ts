@@ -14,6 +14,7 @@ export type Api = <T = unknown>(path: string, options?: ApiOptions) => Promise<T
 
 export interface AIStatus {
   proveedor: string | null;
+  proveedores?: string[];
   disponible: boolean;
   motivo: string;
 }

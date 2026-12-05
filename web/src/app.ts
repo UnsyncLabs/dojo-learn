@@ -12,7 +12,7 @@ import { comparar } from "./comparar.js";
 import { aHtml, enLinea } from "./markdown.js";
 import { browserLanguage, deskInputLabel, errorMessage, loadMessages, localizedError, setMessages, t, translatePage } from "./i18n.js";
 import { isShortcutHelp, nextUnit, showWelcome } from "./navigation.js";
-import { AIWizard } from "./ai-wizard.js";
+import { AIWizard, aiRecipients } from "./ai-wizard.js";
 import { Chat } from "./chat.js";
 import { Drafts } from "./borradores.js";
 import { LockedLines } from "./locked-lines.js";
@@ -146,7 +146,7 @@ function renderAIButtons() {
   $("lector-ia").hidden = ai.disponible || !mapa?.con_retos;
   $("ruta-pdf-privacidad").hidden = pickedBookFormat() !== "pdf";
   $("ruta-pdf-privacidad").textContent = ai.disponible
-    ? t("pdfProviderDisclosure", { provider: t(`aiProvider.${ai.proveedor}`) })
+    ? t("pdfProviderDisclosure", { providers: aiRecipients(ai) })
     : t("pdfProviderRequired");
 }
 
@@ -780,7 +780,7 @@ async function importBookExercises(route: string, unit: number, button: HTMLButt
     requireAI();
     return;
   }
-  if (!window.confirm(t("bookExercisesDisclosure", { provider: t(`aiProvider.${ai.proveedor}`) }))) return;
+  if (!window.confirm(t("bookExercisesDisclosure", { providers: aiRecipients(ai) }))) return;
   button.disabled = true;
   status.textContent = t("bookExercisesWorking");
   let message: string;

@@ -361,6 +361,7 @@ def fake_cli(tmp_path, monkeypatch):
     monkeypatch.setenv("PATH", str(tmp_path) + os.pathsep + os.environ.get("PATH", ""))
     monkeypatch.setattr(cli, "unavailable_reason", lambda _: None)
     monkeypatch.setattr(cli, "codex_auth_file", lambda: tmp_path / "auth.json")
+    monkeypatch.setattr(cli, "agy_token_file", lambda: tmp_path / "antigravity-oauth-token")
     monkeypatch.setattr(cli, "sandbox_command", lambda _, binary, flags, env, root: [binary, *flags])
     # The fake CLIs are Python scripts, which the real sandbox would skip.
     monkeypatch.setattr(cli, "native", lambda _: True)

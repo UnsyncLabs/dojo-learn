@@ -138,10 +138,11 @@ def test_ai_connection_routes_require_origin_and_known_cli(cliente, monkeypatch)
     assert cliente.post(root + "/claude_cli/install").status_code == 403
     assert cliente.post(root + "/cancelar").status_code == 403
     assert cliente.post(root + "/openai_api/install", headers=ORIGEN).status_code == 422
-    assert cliente.post(root + "/antigravity_cli/login", headers=ORIGEN).status_code == 422
+    assert cliente.post(root + "/antigravity_cli/login").status_code == 403
+    assert cliente.post(root + "/antigravity_cli/login", headers=ORIGEN).status_code == 202
     assert cliente.post(root + "/codex_cli/login", headers=ORIGEN).status_code == 202
     assert cliente.post(root + "/cancelar", headers=ORIGEN).status_code == 200
-    assert actions == [("codex_cli", "login"), ("cancel",)]
+    assert actions == [("antigravity_cli", "login"), ("codex_cli", "login"), ("cancel",)]
 
 
 def test_ai_connection_uses_existing_probe_and_active_provider(cliente, monkeypatch):
@@ -1127,6 +1128,70 @@ def test_free_provider_fallback_notice_and_persistent_opt_out(cliente, monkeypat
     assert result.json()["codigo"] == "gemini_saturado"
     assert "X-Dojo-AI-Notice" not in result.headers
     assert calls == [("gemini-4-hydrogen", 1), ("gemini-3.8-flash", 0)]
+
+
+@pytest.mark.parametrize("failure", ["sin_clave", "cupo_diario", "proveedor_saturado", "proveedor", "tiempo"])
+def test_provider_priority_migrates_and_falls_back_in_order(cliente, user_data, monkeypatch, failure):
+    root = "/api/ia"
+    for provider in ("groq_api", "gemini_api", "anthropic_api"):
+        response = cliente.post(root, json={"proveedor": provider, "clave": f"test-{provider}"}, headers=ORIGEN)
+        assert response.is_success
+    expected = [
+        {"proveedor": "anthropic_api", "activo": True},
+        {"proveedor": "groq_api", "activo": True, "gratis": True},
+    ]
+    assert cliente.get(root).json()["prioridad"] == expected
+    priority = [
+        {"proveedor": "gemini_api", "activo": False},
+        {"proveedor": "anthropic_api", "activo": True},
+        {"proveedor": "groq_api", "activo": True},
+    ]
+    assert cliente.put(root + "/prioridad", json=priority).status_code == 403
+    assert cliente.put(root + "/prioridad", json=[priority[1]] * 2, headers=ORIGEN).status_code == 422
+    assert cliente.put(root + "/prioridad", json=priority, headers=ORIGEN).json() == priority
+    assert cliente.get(root).json()["prioridad"] == priority
+    assert cliente.get("/api/estado").json()["ia"]["proveedores"] == ["anthropic_api", "groq_api"]
+
+    calls = []
+
+    def first(*args):
+        calls.append(("anthropic_api", args[4]))
+        raise ia.ErrorIA(failure)
+
+    def second(*args):
+        calls.append(("groq_api", args[4]))
+        return "OK"
+
+    monkeypatch.setitem(ia.PROVIDERS, "anthropic_api", first)
+    monkeypatch.setitem(ia.PROVIDERS, "groq_api", second)
+    monkeypatch.setitem(ia.PROVIDERS, "gemini_api", lambda *args: pytest.fail("Disabled provider was called"))
+    result = cliente.post(root + "/probar?lang=en", headers=ORIGEN)
+    assert result.json()["ok"]
+    assert "Groq answered" in unquote(result.headers["X-Dojo-AI-Notice"])
+    assert [provider for provider, _ in calls] == ["anthropic_api", "groq_api"]
+    assert 0 < calls[0][1] <= 10 < calls[1][1] <= 20
+    assert cliente.get(root).json()["prioridad"] == priority
+    assert "test-anthropic_api" not in (user_data / "perfil.yaml").read_text()
+
+    calls.clear()
+    result = cliente.post(root + "/probar?proveedor=groq_api", headers=ORIGEN)
+    assert result.json()["ok"]
+    assert calls == [("groq_api", 20)]
+
+
+def test_adding_provider_keeps_migrated_order_and_saved_model(cliente):
+    root = "/api/ia"
+    assert cliente.post(root, json={"proveedor": "gemini_api", "clave": "fake-gemini"}, headers=ORIGEN).is_success
+    assert cliente.post(root, json={
+        "proveedor": "openai_api", "clave": "fake-openai", "modelo": "custom-model", "agregar": True,
+    }, headers=ORIGEN).is_success
+    settings = cliente.get(root).json()
+    assert settings["proveedor"] == "gemini_api"
+    assert settings["prioridad"] == [
+        {"proveedor": "gemini_api", "activo": True},
+        {"proveedor": "openai_api", "activo": True},
+    ]
+    assert settings["por_proveedor"]["openai_api"]["modelo"] == "custom-model"
 
 
 @pytest.mark.parametrize("language", ["es", "en"])
