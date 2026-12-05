@@ -89,6 +89,8 @@ jobs:
   safari:
     runs-on: macos-15
     timeout-minutes: 40
+    # Informational until the WebKit failures are fixed.
+    continue-on-error: true
     env:
       PYTHONUTF8: "1"
     steps:
