@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Codex (gpt-6.2-sol)
+// Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
 import type { RunRequest, RunResult, WorkerMessage } from "../types/runner.js";
 
 const COMPILE_TIMEOUT = 25_000;
+// The first compile also loads the compiler, which WebKit takes much longer to do.
+const FIRST_COMPILE_TIMEOUT = 90_000;
+const warmed = new Set<Tool>();
 const CASE_TIMEOUT = { cpp: 3_000, java: 5_000, rust: 3_000 };
 type Tool = keyof typeof CASE_TIMEOUT;
 
@@ -57,7 +60,9 @@ async function run(tool: Tool, payload: RunRequest, assets: string, signal: Abor
     compiled = { bytes: wasm };
   } else {
     try {
-      compiled = await request(`./${tool}.compile.worker.js`, { codigo, assets }, COMPILE_TIMEOUT, signal);
+      const limit = warmed.has(tool) ? COMPILE_TIMEOUT : FIRST_COMPILE_TIMEOUT;
+      compiled = await request(`./${tool}.compile.worker.js`, { codigo, assets }, limit, signal);
+      warmed.add(tool);
     } catch (error) {
       signal.throwIfAborted();
       return casos.map(() => error instanceof WorkerTimeout
