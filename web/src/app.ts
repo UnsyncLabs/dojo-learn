@@ -12,7 +12,7 @@ import { comparar } from "./comparar.js";
 import { aHtml, enLinea } from "./markdown.js";
 import { browserLanguage, deskInputLabel, errorMessage, loadMessages, localizedError, setMessages, t, translatePage } from "./i18n.js";
 import { isShortcutHelp, nextUnit, showWelcome } from "./navigation.js";
-import { AIWizard, aiRecipients } from "./ai-wizard.js";
+import { AIWizard, aiRecipients, type SettingsSection } from "./ai-wizard.js";
 import { Chat } from "./chat.js";
 import { Drafts } from "./borradores.js";
 import { LockedLines } from "./locked-lines.js";
@@ -171,8 +171,8 @@ const wizard = new AIWizard(api, () => ai, async () => {
   if (currentView === "vacia") await refreshEnvironment();
 });
 
-function openAISettings() {
-  wizard.open();
+function openSettings(section?: SettingsSection) {
+  wizard.open(section);
   void languageManager.refresh();
 }
 
@@ -251,7 +251,7 @@ terminalConnect.onclick = async () => {
 
 function requireAI() {
   if (ai.disponible) return true;
-  openAISettings();
+  openSettings("ai");
   return false;
 }
 
@@ -1766,7 +1766,7 @@ $("btn-leer").onclick = () => {
 };
 $("btn-practicar").onclick = irAPractica;
 $("btn-probar-reto").onclick = tryChallenge;
-$("btn-bienvenida-ia").onclick = openAISettings;
+$("btn-bienvenida-ia").onclick = () => openSettings("ai");
 $("btn-reintentar").onclick = retryRunner;
 $("btn-mesa-reintentar").onclick = retryRunner;
 for (const id of ["btn-cancelar-run", "btn-mesa-cancelar-run"] as const) {
@@ -1844,7 +1844,7 @@ $("btn-generar").onclick = () => abrirGenerador();
 $("gen-cancelar").onclick = () => { $("dialogo-generar").hidden = true; };
 $("form-generar").onsubmit = generarReto;
 $("btn-mapa").onclick = () => { if (mapa) irAlMapa(); };
-$("btn-config-ia").onclick = openAISettings;
+$("btn-config-ia").onclick = () => openSettings();
 $("btn-nueva-ruta").onclick = abrirNuevaRuta;
 $("btn-vacia-nueva").onclick = abrirNuevaRuta;
 $("ruta-cancelar").onclick = () => { $("dialogo-ruta").hidden = true; };
@@ -1951,6 +1951,7 @@ editorMesa.getInputField().setAttribute("aria-label", t("codeEditor"));
 languagePicker.value = language;
 updateToggle.checked = profile.buscar_actualizaciones;
 $("version-dojo").textContent = "Dojo " + profile.version;
+$("settings-version").textContent = $("version-dojo").textContent;
 pintarBotonAutocompletar();
 
 function paintUpdate() {

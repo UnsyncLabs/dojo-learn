@@ -48,6 +48,7 @@ const base = "/api/ia/conexion";
 const providers = ["claude_cli", "codex_cli", "antigravity_cli"];
 const freeCards = ["gemini", "groq"] as const;
 type FreeCard = typeof freeCards[number];
+export type SettingsSection = "general" | "components" | "ai" | "terminal";
 
 function steps(container: HTMLElement, entries: [label: string, value: string, done: boolean | undefined][]) {
   // Text and color both convey the state of each step.
@@ -206,6 +207,7 @@ class ModelPicker {
 
 export class AIWizard {
   private dialog = byId("dialogo-ia");
+  private tabs = [...this.dialog.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
   private provider = byId("ia-proveedor");
   private key = byId("ia-clave");
   private order = byId("ia-prioridad");
@@ -229,7 +231,24 @@ export class AIWizard {
   private timer?: ReturnType<typeof setTimeout>;
 
   constructor(private api: Api, private current: () => AIStatus, private refresh: () => Promise<void>) {
-
+    const layout = matchMedia("(width < 700px)");
+    const tablist = this.dialog.querySelector('[role="tablist"]')!;
+    const syncOrientation = () => tablist.setAttribute("aria-orientation", layout.matches ? "horizontal" : "vertical");
+    syncOrientation();
+    layout.addEventListener("change", syncOrientation);
+    this.tabs.forEach((tab, index) => {
+      tab.onclick = () => this.selectTab(tab);
+      tab.onkeydown = (event) => {
+        const previous = event.key === "ArrowUp" || (layout.matches && event.key === "ArrowLeft");
+        const next = event.key === "ArrowDown" || (layout.matches && event.key === "ArrowRight");
+        if (!previous && !next) return;
+        event.preventDefault();
+        const count = this.tabs.length;
+        const selected = this.tabs[(index + (previous ? count - 1 : 1)) % count];
+        this.selectTab(selected);
+        selected.focus();
+      };
+    });
     for (const provider of providers) {
       const card = byId("ia-tarjeta").content.firstElementChild!.cloneNode(true) as HTMLElement;
       const title = card.querySelector("h3")!;
@@ -279,7 +298,17 @@ export class AIWizard {
     byId("ia-apagar").onclick = () => this.use(null, false);
   }
 
-  open() {
+  private selectTab(selected: HTMLElement) {
+    for (const tab of this.tabs) {
+      const active = tab === selected;
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+      byId(tab.getAttribute("aria-controls")!).hidden = !active;
+    }
+  }
+
+  open(section?: SettingsSection) {
+    if (section) this.selectTab(byId(`settings-tab-${section}`));
     if (this.dialog.open) return;
     const active = this.current().proveedor;
     if (active && [...this.provider.options].some(option => option.value === active)) this.provider.value = active;
