@@ -157,6 +157,7 @@
   "aiJob.login.running": "Completa el inicio de sesión en tu navegador.",
   "aiJob.login.failed": "No se pudo iniciar sesión. Vuelve a intentarlo.",
   "aiJob.login.agy_rejected": "El inicio de sesión de Antigravity se rechazó o se canceló. Vuelve a intentarlo.",
+  "aiJob.login.agy_no_session": "Antigravity inició sesión, pero Dojo no encuentra la sesión. Vuelve a intentarlo.",
   "aiJob.login.agy_incompatible": "Esta versión de Antigravity no admite el inicio de sesión desde Dojo. Actualiza Antigravity o inicia sesión con agy en una terminal.",
   "aiJob.login.cancelled": "Inicio de sesión cancelado.",
   "aiJob.login.timeout": "Se agotaron los cinco minutos para iniciar sesión.",

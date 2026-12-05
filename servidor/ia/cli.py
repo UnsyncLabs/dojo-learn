@@ -2,6 +2,7 @@
 # Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 """Execute a logged-in CLI with a separate workspace and a small environment."""
 
+from contextlib import ExitStack
 from functools import lru_cache
 import json
 import os
@@ -15,6 +16,7 @@ import tempfile
 
 from servidor.ejecutor import capture, system_mounts
 from servidor.ia.errors import ErrorIA
+from servidor.ia.llavero_windows import read_agy_session
 from servidor.processes import group_options, kill_group
 
 BINARIES = {"codex_cli": "codex", "antigravity_cli": "agy", "claude_cli": "claude"}
@@ -72,7 +74,7 @@ def unavailable_reason(provider):
 
 
 def agy_token_file():
-    # Antigravity keeps its sign-in in this single file; the sandbox mounts only it.
+    # The sandbox mounts only this file when Antigravity uses file storage.
     if sys.platform == "win32":
         return windows_session_file(".gemini", "antigravity-cli", "antigravity-oauth-token")
     folder = Path.home().resolve() / ".gemini" / "antigravity-cli"
@@ -80,6 +82,12 @@ def agy_token_file():
     if not folder.is_symlink() and not token.is_symlink() and token.is_file():
         return token
     return None
+
+
+def agy_signed_in():
+    return agy_token_file() is not None or (
+        sys.platform == "win32" and read_agy_session() is not None
+    )
 
 
 def codex_auth_file():
@@ -256,16 +264,26 @@ def codex_answer(path):
 def run_windows(provider, binary, build, prompt, timeout_s, output_file):
     from servidor.ia import appcontainer
 
-    if provider == "codex_cli":
-        source = codex_auth_file()
-        sign_in = "ai_codex_sign_in"
-    else:
-        source = agy_token_file()
-        sign_in = "ai_antigravity_sign_in"
-    if source is None:
-        raise ErrorIA(sign_in)
-    with tempfile.TemporaryDirectory(prefix=f"dojo-{BINARIES[provider]}-") as temp:
-        root = Path(temp).resolve()
+    with ExitStack() as stack:
+        if provider == "codex_cli":
+            source = codex_auth_file()
+            if source is None:
+                raise ErrorIA("ai_codex_sign_in")
+        else:
+            source = agy_token_file()
+            if source is None:
+                blob = read_agy_session()
+                if blob is None:
+                    raise ErrorIA("ai_antigravity_sign_in")
+                session_dir = Path(stack.enter_context(
+                    tempfile.TemporaryDirectory(prefix="dojo-cli-session-")
+                )).resolve()
+                appcontainer.permissions(session_dir, appcontainer.owner_sid(session_dir))
+                source = session_dir / "antigravity-oauth-token"
+                source.write_bytes(blob)
+        root = Path(stack.enter_context(
+            tempfile.TemporaryDirectory(prefix=f"dojo-{BINARIES[provider]}-")
+        )).resolve()
         (root / "workspace").mkdir()
         flags, stdin = build(root, prompt)
         return appcontainer.run(provider, root, Path(binary), flags, stdin, timeout_s, source,

@@ -187,7 +187,7 @@ def _settings(config, provider):
             return provider, models, None, "sin_proveedor"
         if provider == "codex_cli" and cli.codex_auth_file() is None:
             return provider, models, None, "ai_codex_sign_in"
-        if provider == "antigravity_cli" and cli.agy_token_file() is None:
+        if provider == "antigravity_cli" and not cli.agy_signed_in():
             return provider, models, None, "ai_antigravity_sign_in"
         return provider, models, None, None
     except (OSError, ValueError, TypeError, AttributeError):

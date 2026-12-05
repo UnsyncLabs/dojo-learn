@@ -157,6 +157,7 @@
   "aiJob.login.running": "Finish signing in in your browser.",
   "aiJob.login.failed": "Sign-in failed. Try again.",
   "aiJob.login.agy_rejected": "Antigravity sign-in was rejected or cancelled. Try again.",
+  "aiJob.login.agy_no_session": "Antigravity signed in, but Dojo can't find the session. Try again.",
   "aiJob.login.agy_incompatible": "This version of Antigravity does not support sign-in from Dojo. Update Antigravity or sign in with agy in a terminal.",
   "aiJob.login.cancelled": "Sign-in cancelled.",
   "aiJob.login.timeout": "The five-minute sign-in window expired.",

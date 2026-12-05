@@ -377,7 +377,7 @@ export class AIWizard {
       card.cancel.disabled = this.pending;
       card.cancel.textContent = t("cancel");
       const help = info?.unavailable ?? (ownJob && ["running", "failed", "cancelled", "timeout"].includes(ownJob.state)
-        ? ownJob.detail ? `aiJob.${ownJob.action}.${ownJob.detail}` : `aiJob.${ownJob.action}.${ownJob.state}`
+        ? `aiJob.${ownJob.action}.${ownJob.detail ?? ownJob.state}`
         : info && !installed && !info.installer ? "aiManualInstall"
           : current.proveedor === provider ? "aiActive" : null);
       const messages = help ? [t(help, { code: ownJob?.exit_code ?? "" })] : [];
