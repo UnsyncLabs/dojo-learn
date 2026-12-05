@@ -257,6 +257,16 @@ def test_poner_paginas():
     assert [unit.get("pagina") for unit in units] == [10, 16, None]
 
 
+def test_poner_paginas_uses_page_text_for_unmatched_bookmarks():
+    titles = ["Listas", "Árboles binarios", "Riego por goteo", "Semillas", "Cosecha"]
+    units = [{"numero": index, "titulo": title} for index, title in enumerate(titles, 1)]
+    text = ("La introducción menciona listas y árboles binarios.\f"
+            "Estamos en el capítulo 2.\nÁRBOLES   BINARIOS!\nUna explicación.\f"
+            "Riego por\ngoteo\nUna explicación.\fListas\nSemillas")
+    creador_rutas.poner_paginas(units, [("Capítulo 1: Listas", 1)], text)
+    assert [unit.get("pagina") for unit in units] == [1, 2, 3, 4, None]
+
+
 def test_tipo_de_error():
     assert progreso.tipo_de_error("Traceback...\nIndexError: list index out of range") == "IndexError"
     assert progreso.tipo_de_error("Tiempo agotado (5 s)") == "tiempo agotado"

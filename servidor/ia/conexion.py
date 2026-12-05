@@ -210,7 +210,7 @@ def installer_failure(provider, output):
     return "exit"
 
 
-def agy_authenticate(process, authenticated, finished):
+def agy_authenticate(process, job, authenticated, finished):
     """Use the browser OAuth method advertised by the installed ACP server."""
     def exchange(request_id, method, params):
         message = {"jsonrpc": "2.0", "id": request_id, "method": method, "params": params}
@@ -224,11 +224,13 @@ def agy_authenticate(process, authenticated, finished):
                 return response["result"]
         raise ValueError("No ACP response")
 
+    job.detail = "agy_incompatible"
     try:
         capabilities = exchange(1, "initialize", {"protocolVersion": 1, "clientCapabilities": {}})
         if capabilities["protocolVersion"] == 1 and any(
             method["id"] == "oauth-personal" for method in capabilities["authMethods"]
         ):
+            job.detail = "agy_rejected"
             exchange(2, "authenticate", {"methodId": "oauth-personal"})
             authenticated.set()
     except (OSError, ValueError, KeyError, TypeError):
@@ -241,7 +243,7 @@ def login_agy(job, binary, root, env, deadline):
     authenticated, finished = Event(), Event()
     argv = [binary, *AUTH_LOGIN[job.provider]]
     with background(argv, root, env, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as process:
-        worker = Thread(target=agy_authenticate, args=(process, authenticated, finished), daemon=True)
+        worker = Thread(target=agy_authenticate, args=(process, job, authenticated, finished), daemon=True)
         worker.start()
         try:
             while not finished.is_set():

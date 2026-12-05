@@ -38,7 +38,11 @@ def rust_wasi_compiler(tmp_path_factory):
 
 
 @pytest.mark.parametrize("source, entrada, expected", [
-    ('fn main() { println!("Hello from Rust!"); }', [], "Hello from Rust!\n"),
+    ('''fn main() {
+        if let Some(value) = Some(42) && value > 0 {
+            println!("{value}");
+        }
+    }''', [], "42\n"),
     ('''fn main() {
         let mut line = String::new();
         std::io::stdin().read_line(&mut line).unwrap();

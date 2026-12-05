@@ -292,8 +292,8 @@
     </div>
   </div>
 
-  <dialog id="dialogo-atajos" class="dialogo" aria-labelledby="ajustes-titulo">
-    <h2 id="ajustes-titulo" data-i18n="settings"></h2>
+  <dialog id="dialogo-atajos" class="dialogo" aria-labelledby="ayuda-titulo">
+    <h2 id="ayuda-titulo" data-i18n="helpDialog"></h2>
     <h3 data-i18n="shortcuts"></h3>
     <dl class="atajos">
       <div><dt><kbd>?</kbd></dt><dd data-i18n="showShortcuts"></dd></div>
@@ -302,15 +302,6 @@
       <div><dt><kbd>Esc</kbd></dt><dd data-i18n="escapeShortcut"></dd></div>
     </dl>
     <p id="version-dojo" class="nota"></p>
-    <label><input id="buscar-actualizaciones" type="checkbox"> <span data-i18n="checkUpdates"></span></label>
-    <p id="estado-actualizaciones" class="nota" role="status"></p>
-    <label class="opcion-animaciones"><input id="animaciones-ayuda" type="checkbox" aria-describedby="movimiento-ayuda"> <span data-i18n="animations"></span></label>
-    <p id="movimiento-ayuda" class="nota" data-i18n="animationsReduced" hidden></p>
-    <p id="estado-animaciones-ayuda" class="nota" role="status"></p>
-    <section aria-labelledby="ajustes-lenguajes-titulo" class="entorno">
-      <h3 id="ajustes-lenguajes-titulo" data-i18n="downloadableComponents"></h3>
-      <dl id="ajustes-lenguajes" class="language-list"></dl>
-    </section>
     <form method="dialog" class="dialogo-botones">
       <button class="btn" autofocus data-i18n="aiClose"></button>
       <button class="btn" type="button" id="btn-recorrido" data-i18n="openWalkthrough"></button>
@@ -319,7 +310,7 @@
 
   <dialog id="dialogo-descarga-lenguaje" class="dialogo" aria-labelledby="descarga-lenguaje-titulo">
     <h2 id="descarga-lenguaje-titulo"></h2>
-    <p class="nota" data-i18n="languageRouteBody"></p>
+    <p class="nota" data-download-body></p>
     <p class="nota" role="status"></p>
     <progress data-i18n-aria-label="languageDownloading" hidden></progress>
     <form method="dialog" class="dialogo-botones">
@@ -337,9 +328,6 @@
         <p id="recorrido-texto" class="nota"></p>
       </div>
       <div id="recorrido-animaciones" hidden>
-        <label class="opcion-animaciones"><input id="animaciones-recorrido" type="checkbox" aria-describedby="movimiento-recorrido"> <span data-i18n="animations"></span></label>
-        <p id="movimiento-recorrido" class="nota" data-i18n="animationsReduced" hidden></p>
-        <p id="estado-animaciones-recorrido" class="nota" role="status"></p>
         <div id="recorrido-muestra" class="recorrido-muestra" aria-hidden="true" hidden><i></i></div>
       </div>
       <p id="estado-recorrido" class="nota" role="status"></p>
@@ -421,10 +409,10 @@
         <button type="button" id="ia-cerrar" class="btn" data-i18n="aiClose" autofocus></button>
       </div>
     </header>
-    <label class="opcion-animaciones"><input id="animaciones-ajustes" type="checkbox" aria-describedby="movimiento-ajustes"> <span data-i18n="animations"></span></label>
+    <label class="opcion-en-linea"><input id="animaciones-ajustes" type="checkbox" aria-describedby="movimiento-ajustes"> <span data-i18n="animations"></span></label>
     <p id="movimiento-ajustes" class="nota" data-i18n="animationsReduced" hidden></p>
     <p id="estado-animaciones-ajustes" class="nota" role="status"></p>
-    <label class="opcion-animaciones"><input id="animaciones-completas" type="checkbox"> <span data-i18n="animationsFull"></span></label>
+    <label class="opcion-en-linea"><input id="animaciones-completas" type="checkbox"> <span data-i18n="animationsFull"></span></label>
     <section class="ai-card" aria-labelledby="terminal-connect">
       <div><button type="button" class="btn" id="terminal-connect" data-i18n="terminalConnect"></button></div>
       <div id="terminal-pairing" hidden>
@@ -441,6 +429,12 @@
         </label>
       </div>
       <p id="terminal-status" class="nota" role="status" hidden></p>
+    </section>
+    <label class="opcion-en-linea"><input id="buscar-actualizaciones" type="checkbox"> <span data-i18n="checkUpdates"></span></label>
+    <p id="estado-actualizaciones" class="nota" role="status"></p>
+    <section aria-labelledby="ajustes-lenguajes-titulo" class="ai-card">
+      <h3 id="ajustes-lenguajes-titulo" data-i18n="downloadableComponents"></h3>
+      <dl id="ajustes-lenguajes" class="language-list"></dl>
     </section>
     <h3 data-i18n="aiSettings"></h3>
     <div id="ia-tarjetas" class="ai-cards">
@@ -465,7 +459,7 @@
                 <input id="ia-modelo-id-gemini" type="text" autocomplete="off" spellcheck="false"
                        maxlength="100" pattern="[A-Za-z0-9._\/\-]{1,100}">
               </label>
-              <label class="ai-flash-fallback" id="ia-respaldo-opcion-gemini" hidden>
+              <label class="opcion-en-linea" id="ia-respaldo-opcion-gemini" hidden>
                 <input id="ia-respaldo-gemini" type="checkbox"> <span data-i18n="aiFlashFallback"></span>
               </label>
               <p class="ai-card-help" data-i18n="aiGeminiData"></p>
@@ -528,7 +522,7 @@
           </label>
           <p id="ia-modelo-requerido" class="ai-card-help" data-i18n="aiOpenAIModelRequired" hidden></p>
           <p id="ia-cupo-openrouter" class="ai-card-help" data-i18n="aiOpenRouterQuota" hidden></p>
-          <label class="ai-flash-fallback" id="ia-respaldo-opcion" hidden>
+          <label class="opcion-en-linea" id="ia-respaldo-opcion" hidden>
             <input id="ia-respaldo" type="checkbox"> <span data-i18n="aiFlashFallback"></span>
           </label>
           <p class="ai-card-help" data-i18n="aiDisclosure"></p>

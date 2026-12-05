@@ -21,9 +21,17 @@ SOURCE_FILES = {
 METADATA = ".dojo.json"
 MESSAGES = {
     "pair": ("Abre Dojo y elige Ajustes > Conectar terminal.", "Open Dojo and choose Settings > Connect terminal."),
+    "closed": ("Dojo no está abierto. Ábrelo y repite el comando.",
+               "Dojo is not open. Open it and run the command again."),
     "open_app": ("Abre Dojo para comprobar el reto en este sistema.",
                  "Open Dojo to check the challenge on this system."),
     "invalid": ("Los datos del reto no son válidos.", "Invalid challenge data."),
+    "file_missing": ("No se encontró el archivo o la carpeta: {path}", "File or folder not found: {path}"),
+    "file_exists": ("El archivo o la carpeta ya existe: {path}", "File or folder already exists: {path}"),
+    "file_denied": ("No tienes permiso para acceder a: {path}", "Permission denied: {path}"),
+    "file_error": ("No se pudo acceder a un archivo o carpeta del reto: {path}",
+                   "Could not access a challenge file or folder: {path}"),
+    "source_encoding": ("Guarda el archivo de código en UTF-8: {path}", "Save the source file as UTF-8: {path}"),
     "downloaded": ("Reto guardado en {folder}", "Challenge saved in {folder}"),
     "pass": ("Caso {number}: pasa", "Case {number}: passed"),
     "fail": ("Caso {number}: falla", "Case {number}: failed"),
@@ -42,9 +50,9 @@ def app_request(method, path, *, timeout=3, **options):
         try:
             response = client.get(terminal.TERMINAL_PATH + "/ping")
             if not response.is_success or response.json() != {"fingerprint": pairing.fingerprint}:
-                raise ConnectionError
+                raise ConnectionError("closed")
         except (ValueError, httpx.RequestError) as exc:
-            raise ConnectionError from exc
+            raise ConnectionError("closed") from exc
         response = client.request(method, terminal.TERMINAL_PATH + path,
                                   headers={terminal.TOKEN_HEADER: pairing.token}, timeout=timeout, **options)
         response.raise_for_status()
@@ -92,16 +100,37 @@ def download(challenge_id, parent, message):
         (folder / METADATA).write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n",
                                        encoding="utf-8", newline="\n")
     except OSError:
-        shutil.rmtree(folder)
+        shutil.rmtree(folder, ignore_errors=True)
         raise
     print(message("downloaded", folder=folder))
     return 0
 
 
+def read_metadata(path, message):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError(message("invalid")) from exc
+
+
 def check(folder, message):
-    record = json.loads((folder / METADATA).read_text(encoding="utf-8"))
+    record = None
+    if len(folder.parts) == 1 and not folder.anchor and valid_id(folder.name):
+        try:
+            local = read_metadata(Path(METADATA), message)
+        except (OSError, ValueError):
+            pass
+        else:
+            if isinstance(local, dict) and local.get("id") == folder.name:
+                folder, record = Path("."), local
+    if record is None:
+        record = read_metadata(folder / METADATA, message)
     challenge, language, cases = validate_metadata(record, message)
-    code = (folder / SOURCE_FILES[language]).read_text(encoding="utf-8")
+    source = folder / SOURCE_FILES[language]
+    try:
+        code = source.read_text(encoding="utf-8")
+    except UnicodeError as exc:
+        raise ValueError(message("source_encoding", path=source)) from exc
     if not ejecutor.hay_aislamiento():
         return check_in_app(challenge, language, code, message)
     outcomes = (retos.python_outcomes(code, cases) if language == "python"
@@ -152,6 +181,8 @@ def print_outcomes(outcomes, language, message):
 
 
 def connection_detail(exc, message):
+    if isinstance(exc, ConnectionError) and exc.args == ("closed",):
+        return message("closed")
     if isinstance(exc, httpx.HTTPStatusError):
         try:
             reply = exc.response.json()
@@ -180,6 +211,10 @@ def run(args):
         return check(args.folder, message)
     except (ConnectionError, httpx.HTTPError) as exc:
         print(connection_detail(exc, message), file=sys.stderr)
-    except (OSError, ValueError, ejecutor.SinAislamiento, runner_rust.Busy, runner_rust.Unavailable) as exc:
+    except OSError as exc:
+        errors = {FileNotFoundError: "file_missing", FileExistsError: "file_exists",
+                  PermissionError: "file_denied"}
+        print(message(errors.get(type(exc), "file_error"), path=exc.filename or args.folder), file=sys.stderr)
+    except (ValueError, ejecutor.SinAislamiento, runner_rust.Busy, runner_rust.Unavailable) as exc:
         print(exc, file=sys.stderr)
     return 1

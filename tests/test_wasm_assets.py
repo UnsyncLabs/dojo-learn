@@ -5,6 +5,7 @@
 import gzip
 import hashlib
 import io
+from pathlib import Path
 import tarfile
 
 import httpx
@@ -17,7 +18,7 @@ from servidor import app, cpp_wasm, java_wasm, lenguajes, python_wasm, wasm_asse
 @pytest.mark.parametrize("language, toolchain", [("cpp", cpp_wasm), ("java", java_wasm), ("python", python_wasm)])
 def test_download_integrity_retry_and_origin(tmp_path, monkeypatch, language, toolchain):
     monkeypatch.setenv("DOJO_DATOS", str(tmp_path))
-    monkeypatch.setattr(lenguajes.shutil, "which", lambda *args, **kwargs: None)
+    monkeypatch.setattr(lenguajes.runner_compiled, "cpp_compiler", lambda: None)
     monkeypatch.setattr(lenguajes.compiled_client, "status", lambda _: {"ok": False})
     monkeypatch.setattr(python_wasm, "DEV_VENDOR", None)
     manifest, binary = "engine.mjs", "assets/toolchain.wasm"
@@ -91,7 +92,7 @@ def test_download_integrity_retry_and_origin(tmp_path, monkeypatch, language, to
 
 @pytest.mark.parametrize("language, toolchain", [("cpp", cpp_wasm), ("java", java_wasm)])
 def test_native_is_preferred_even_with_cached_wasm(monkeypatch, language, toolchain):
-    monkeypatch.setattr(lenguajes.shutil, "which", lambda *args, **kwargs: "/usr/bin/g++")
+    monkeypatch.setattr(lenguajes.runner_compiled, "cpp_compiler", lambda: "/usr/bin/g++")
     monkeypatch.setattr(lenguajes.compiled_client, "status", lambda language: {"ok": True})
     monkeypatch.setattr(toolchain, "cached", lambda: True)
     native = lenguajes.info(language)
@@ -115,7 +116,7 @@ def test_cpp_exception_profile_reuses_cache_and_verifies_both_archives(tmp_path,
         return len(content), hashlib.sha256(content).hexdigest()
 
     monkeypatch.setenv("DOJO_DATOS", str(tmp_path))
-    monkeypatch.setattr(lenguajes.shutil, "which", lambda *args, **kwargs: None)
+    monkeypatch.setattr(lenguajes.runner_compiled, "cpp_compiler", lambda: None)
     header = "include/c++/v1/iostream"
     compiler = "assets/bin/clang.wasm.gz"
     base = archive({header: b"no EH", "lib/wasm32-wasi/libc.a": b"C runtime"})
@@ -236,3 +237,11 @@ def test_pdf_reader_download_rejects_a_hash_mismatch(tmp_path, monkeypatch):
     assert response.headers["Content-Security-Policy"] == app.PDF_WORKER_CSP
     assert editor.post("/api/lenguajes/pdf/eliminar", headers=origin).is_success
     assert runner.get(asset).status_code == 404
+
+
+def test_pdf_reader_license_link_matches_the_downloaded_version():
+    from servidor import pdf_reader
+
+    inventory = (Path(__file__).resolve().parents[1] / "THIRD_PARTY.md").read_text(encoding="utf-8")
+    assert f"[Apache-2.0](https://github.com/mozilla/pdf.js/blob/v{pdf_reader.VERSION}/LICENSE)" in inventory
+    assert f"`pdf-reader/{pdf_reader.VERSION}/`" in inventory

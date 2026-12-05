@@ -1103,6 +1103,8 @@ async def ruta_desde_pdf(request: Request, lenguaje: str = "", titulo: str = "")
         raise HTTPException(400, "pdf_invalid")
     raw = bytes(data[offset:offset + length])
     extraction = await run_in_threadpool(parse_pdf_extraction, raw)
+    if not await run_in_threadpool(extraction.has_useful_text):
+        raise HTTPException(422, "pdf_no_text")
     settings = await run_in_threadpool(ia.status)
     if not settings["disponible"]:
         reason = settings["motivo"]
@@ -1126,11 +1128,12 @@ def store_pdf(data, raw, extraction):
     pdf = books / f"{hashlib.sha256(data).hexdigest()}.pdf"
     if not pdf.is_file():
         pdf_reader.write_atomic(pdf, data)
-    # Reader sections use the first saved extraction for this immutable file.
+    # Keep the first usable extraction for this immutable file.
     stored = pdf_reader.read(pdf)
-    if stored is None:
-        pdf_reader.save(pdf, raw)
-    return pdf, stored or extraction
+    if stored is not None and stored.has_useful_text():
+        return pdf, stored
+    pdf_reader.save(pdf, raw)
+    return pdf, extraction
 
 
 def import_text_book(data: bytes, fmt: str, language: str | None, title: str) -> dict:

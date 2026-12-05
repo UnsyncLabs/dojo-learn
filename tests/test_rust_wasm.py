@@ -99,6 +99,30 @@ def test_download_reuses_the_complete_cache(rust_assets):
     ]
 
 
+def test_rust_download_replaces_incomplete_cache_after_verification(rust_assets):
+    files, _ = rust_assets
+    rust_wasm.download()
+    root = rust_wasm.cache_dir()
+    driver = root / "bin/rustc_driver-test.dll"
+    driver.unlink()
+    assert not rust_wasm.cached()
+    notice = root / "licenses/rustc/LICENSE-MIT"
+    notice.write_bytes(b"old installation")
+
+    name = rust_wasm.RUST_STD + ".tar.xz"
+    valid = files[name]
+    files[name] += b"bad"
+    with pytest.raises(wasm_assets.InvalidAsset):
+        rust_wasm.download()
+    assert notice.read_bytes() == b"old installation"
+
+    files[name] = valid
+    rust_wasm.download()
+    assert rust_wasm.cached()
+    assert driver.is_file()
+    assert notice.read_bytes() == b"MIT"
+
+
 def test_rust_cache_can_be_removed_from_settings(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
     from servidor import app

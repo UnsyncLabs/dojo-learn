@@ -17,7 +17,12 @@ const levels = [
 ];
 
 function dimensions() {
-  return [screen.width, screen.height, innerWidth, innerHeight, devicePixelRatio].join("x");
+  return [screen.width, screen.height, innerWidth, innerHeight, devicePixelRatio];
+}
+
+function notableResize(previous: number[], current: number[]) {
+  return current[0] !== previous[0] || current[1] !== previous[1] || current[4] !== previous[4]
+    || Math.abs(current[2] - previous[2]) >= 100 || Math.abs(current[3] - previous[3]) >= 100;
 }
 
 function savedLevel(size: string) {
@@ -52,6 +57,7 @@ export function ambient(canvas: HTMLCanvasElement, stopped: () => void) {
   let level = 0;
   let renderedLevel = -1;
   let size: string | undefined;
+  let measuredDimensions: number[] | undefined;
   let measuring = true;
   let sampleStart: number | null = null;
   let drawTime = 0, draws = 0;
@@ -173,12 +179,17 @@ export function ambient(canvas: HTMLCanvasElement, stopped: () => void) {
 
   function sync() {
     if (active && !document.hidden) {
-      const currentSize = dimensions();
-      if (size !== currentSize) {
-        const cached = size === undefined ? savedLevel(currentSize) : undefined;
-        level = Math.max(level, cached ?? 0);
+      const currentDimensions = dimensions();
+      const currentSize = currentDimensions.join("x");
+      const stoppedForPerformance = level === levels.length - 1;
+      const restart = stoppedForPerformance && measuredDimensions
+        && notableResize(measuredDimensions, currentDimensions);
+      if (size !== currentSize && (!stoppedForPerformance || restart)) {
+        const cached = size === undefined || restart ? savedLevel(currentSize) : undefined;
+        level = restart ? (cached ?? 0) : Math.max(level, cached ?? 0);
         measuring = cached === undefined && level < levels.length - 1;
         size = currentSize;
+        measuredDimensions = currentDimensions;
         resetSample();
       }
     }

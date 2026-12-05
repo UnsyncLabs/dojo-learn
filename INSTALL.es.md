@@ -43,13 +43,13 @@ La app y el comando comparten `terminal.json` en la carpeta de datos de Dojo. Ma
 
 ## Retos de Rust
 
-Para ejecutar los retos de Rust necesitas Linux, un compilador compatible con la edición 2024 (Rust 1.85 o posterior), un enlazador del sistema, Bubblewrap y `prlimit` (de util-linux). Dojo muestra qué falta en la bienvenida. En Linux, instala las herramientas que falten con el gestor de paquetes de tu distribución. Si el compilador de tu distribución es demasiado antiguo, usa el [instalador oficial de Rust](https://www.rust-lang.org/tools/install). Vuelve a abrir Dojo después de instalarlas y pulsa **Reintentar** en el reto de Rust.
+En Linux, los retos de Rust necesitan un compilador compatible con la edición 2024 (Rust 1.85 o posterior), un enlazador del sistema, Bubblewrap y `prlimit` (de util-linux). Dojo muestra qué falta en la bienvenida. En Linux, instala las herramientas que falten con el gestor de paquetes de tu distribución. Si el compilador de tu distribución es demasiado antiguo, usa el [instalador oficial de Rust](https://www.rust-lang.org/tools/install). Vuelve a abrir Dojo después de instalarlas y pulsa **Reintentar** en el reto de Rust.
 
-Si Rust o el entorno aislado no está disponible, puedes seguir leyendo las lecciones de Rust, guardar el progreso y ejecutar retos de Python. En Windows o macOS, usa un sistema Linux con Bubblewrap operativo para ejecutar los retos de Rust.
+En Windows x64, Dojo ofrece descargar el compilador de Rust y la biblioteca estándar de WASI cuando los necesites (unos 100 MB). La compilación requiere que funcione el aislamiento AppContainer de Windows. Dojo ejecuta los módulos WASI resultantes en un worker del navegador. En macOS puedes leer las lecciones de Rust y guardar el progreso. Para ejecutar los retos, usa Windows x64 o Linux.
 
 ## Retos de C++ y Java
 
-Estos runners requieren Linux con Bubblewrap operativo y `prlimit` (util-linux). C++ usa g++ o clang++. Java requiere un JDK 17 o posterior y ejecuta una clase pública llamada `Main`.
+En Windows y macOS, Dojo ofrece descargar C++ y Java cuando los necesites. En Linux, Dojo usa los ejecutores nativos cuando están disponibles y ofrece las descargas en los demás casos. Los ejecutores nativos necesitan Bubblewrap y `prlimit` (util-linux). C++ usa g++ o clang++. Java requiere un JDK 17 o posterior y ejecuta una clase pública llamada `Main`.
 
 - En Arch, ejecuta `sudo pacman -S bubblewrap util-linux gcc jdk-openjdk`
 - En Debian/Ubuntu, ejecuta `sudo apt install bubblewrap util-linux g++ openjdk-17-jdk`

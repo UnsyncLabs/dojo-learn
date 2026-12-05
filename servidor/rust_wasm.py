@@ -29,6 +29,8 @@ ASSETS = {
     RUSTC + ".tar.xz": (77_822_808, "89d7f3846c892f5c025dfbb8b9a0291895cf51c80441b9e9e4a1139b7218ea6c"),
     RUST_STD + ".tar.xz": (24_412_436, "e5510b89296c6a546228f5b7355226774cb25591109682249b649215e844760f"),
 }
+# Approximate installed bytes measured by extracting the pinned archives.
+INSTALLED_BYTES = 470_000_000
 COMPILER = Path("bin/rustc.exe")
 LINKER = Path("lib/rustlib") / HOST / "bin"
 TARGET_LIB = Path("lib/rustlib") / TARGET / "lib"
@@ -130,11 +132,20 @@ def download():
             if not complete(toolchain):
                 raise wasm_assets.InvalidAsset("incomplete Rust toolchain")
             allow_compiler_reads(toolchain)
+            if complete(root):
+                return
+            previous = stage / "previous"
+            try:
+                root.rename(previous)
+            except FileNotFoundError:
+                pass
             try:
                 toolchain.rename(root)
             except OSError:
                 # A separate Dojo process may have published the same version.
                 if not complete(root):
+                    if previous.exists() and not root.exists():
+                        previous.rename(root)
                     raise
 
 
@@ -176,7 +187,7 @@ def compile_in_container(code, toolchain, timeout, cancelled):
                                  inherit=appcontainer.FILE_WORK_AND_DELETE, low=True)
         env = appcontainer.container_environment(root)
         # The WASI worker requires a declared memory maximum before instantiation.
-        args = ["--edition", "2021", "--target", TARGET, "-C", "opt-level=1", "-C", "debuginfo=0",
+        args = ["--edition", runner_rust.EDITION, "--target", TARGET, "-C", "opt-level=1", "-C", "debuginfo=0",
                 "-C", "link-arg=--max-memory=67108864", "-C", "save-temps",
                 "--print", f"link-args={LINK_ARGS}",
                 "--remap-path-prefix", f"{workspace}=.", "main.rs", "-o", "main.wasm"]

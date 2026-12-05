@@ -62,7 +62,7 @@ def main():
     download.add_argument("challenge", metavar="id-reto")
     download.add_argument("folder", metavar="carpeta", nargs="?", type=Path, default=Path("."))
     check = commands.add_parser("probar", help="run the downloaded challenge's tests")
-    check.add_argument("folder", metavar="carpeta", nargs="?", type=Path, default=Path("."))
+    check.add_argument("folder", metavar="id-o-carpeta", nargs="?", type=Path, default=Path("."))
     args = parser.parse_args()
     if args.command:
         from servidor import practice_cli

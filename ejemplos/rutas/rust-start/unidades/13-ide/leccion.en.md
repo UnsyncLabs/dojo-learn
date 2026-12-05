@@ -26,7 +26,7 @@ Open these addresses in your browser.
 
 Search for `rust-lang.rust-analyzer` in **Extensions** and install **rust-analyzer** from The Rust Programming Language. For debugging, also install Microsoft's **C/C++** on Windows, or **CodeLLDB** (`vadimcn.vscode-lldb`) on macOS or Linux.
 
-Create a folder named `dojo-rust` in Documents and select it with **File > Open Folder**. Open **Terminal > New Terminal** and type `rustc --version` and `cargo --version`. Both commands should show a version. In that same terminal, create the project with `cargo init --bin --edition 2021 .`. The dot means the current folder, and Cargo creates `Cargo.toml` and `src/main.rs`. Open `src/main.rs` in the Explorer, replace its contents, and save.
+Create a folder named `dojo-rust` in Documents and select it with **File > Open Folder**. Open **Terminal > New Terminal** and type `rustc --version` and `cargo --version`. Both commands should show a version. In that same terminal, create the project with `cargo init --bin --edition 2024 .`. The dot means the current folder, and Cargo creates `Cargo.toml` and `src/main.rs`. Open `src/main.rs` in the Explorer, replace its contents, and save.
 
 ```rust run
 fn main() {

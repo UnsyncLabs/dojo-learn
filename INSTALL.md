@@ -43,13 +43,13 @@ The app and the command share `terminal.json` in the Dojo data folder. Keep that
 
 ## Rust exercises
 
-Rust exercises need Linux, a Rust compiler that supports edition 2024 (Rust 1.85 or later), a system linker, Bubblewrap and `prlimit` (from util-linux). Dojo shows what's missing on the welcome screen. On Linux, install the missing tools through your distribution. If your distribution's Rust compiler is too old, use the [official Rust installer](https://www.rust-lang.org/tools/install). Reopen Dojo after installing the tools and select **Retry** in the Rust exercise.
+On Linux, Rust exercises need a Rust compiler that supports edition 2024 (Rust 1.85 or later), a system linker, Bubblewrap and `prlimit` (from util-linux). Dojo shows what's missing on the welcome screen. On Linux, install the missing tools through your distribution. If your distribution's Rust compiler is too old, use the [official Rust installer](https://www.rust-lang.org/tools/install). Reopen Dojo after installing the tools and select **Retry** in the Rust exercise.
 
-If Rust or the sandbox is unavailable, you can still read the Rust lessons, save your progress and run the Python exercises. On Windows or macOS, use a Linux system with working Bubblewrap to run the Rust exercises.
+On Windows x64, Dojo offers the Rust compiler and WASI standard library as an on-demand download (about 100 MB). Compiling requires working Windows AppContainer isolation. Dojo runs the resulting WASI modules in its browser worker. On macOS, you can read the Rust lessons and save progress. Use Windows x64 or Linux for the Rust exercises.
 
 ## C++ and Java exercises
 
-These runners require Linux with working Bubblewrap and `prlimit` (util-linux). C++ uses g++ or clang++. Java requires a JDK 17 or newer and runs a public class named `Main`.
+On Windows and macOS, Dojo offers C++ and Java as on-demand downloads. On Linux, Dojo uses the native runners when the tools are available and offers the downloads otherwise. The native runners need Bubblewrap and `prlimit` (util-linux). C++ uses g++ or clang++. Java requires a JDK 17 or newer and runs a public class named `Main`.
 
 - On Arch, run `sudo pacman -S bubblewrap util-linux gcc jdk-openjdk`
 - On Debian/Ubuntu, run `sudo apt install bubblewrap util-linux g++ openjdk-17-jdk`

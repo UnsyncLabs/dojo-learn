@@ -8,8 +8,6 @@ sólo hay mapa y progreso.
 
 """
 
-import shutil
-
 from servidor import compiled_client, cpp_wasm, java_wasm, python_wasm, runner_compiled, rust_client, rust_wasm, wasm_assets
 
 LENGUAJES = {
@@ -46,7 +44,8 @@ def info(lenguaje: str | None) -> dict | None:
         return python_status()
     if lenguaje == "rust":
         status = rust_client.status()
-        details = cache_details(rust_wasm) if rust_wasm.supported() else {}
+        details = {**cache_details(rust_wasm), "installed_bytes": rust_wasm.INSTALLED_BYTES
+                   } if rust_wasm.supported() else {}
         return {**language, **details, "disponible": status["ok"],
                 **{key: status[key] for key in ("estado", "codigo") if key in status}}
     if lenguaje == "cpp":
@@ -74,7 +73,7 @@ def python_status():
 
 def cpp_status(exnref: bool = False):
     language = {**LENGUAJES["cpp"], **cache_details(cpp_wasm, cpp_wasm.SDK_RECEIPT[0] if exnref else 0)}
-    if shutil.which("g++", path=runner_compiled.SYSTEM_PATH):
+    if runner_compiled.cpp_compiler():
         native = compiled_client.status("cpp")
         if native["ok"] or native.get("busy"):
             return {**language, "disponible": native["ok"], "estado": "native"}
