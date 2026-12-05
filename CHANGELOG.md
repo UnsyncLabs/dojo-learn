@@ -16,7 +16,7 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Rust runs on Windows: with your consent Dojo downloads the official Rust compiler and the WebAssembly standard library (about 100 MB, checked by SHA-256), compiles inside an AppContainer without network and runs the program in WebAssembly.
 - C++ and Java run on Windows and macOS: when no local compiler is found, Dojo offers a one-time download (about 30 MB for C++, 25 MB for Java), checks every file by SHA-256 and then works offline.
-- C++ exceptions (`try`/`catch`) in the WebAssembly runner on engines that support them (Safari 18.4 or later, current Edge and Chromium).
+- C++ exceptions (`try`/`catch`) in the WebAssembly runner on engines that support them (current Edge and Chromium).
 - Each language downloads when you pick it, and Settings shows every language with its size, Download and Remove. Python is no longer inside the installer.
 - Learning paths from PDF books work on Windows and macOS: Dojo reads the PDF with PDF.js in an isolated page, downloaded once (about 1.9 MB) and checked by SHA-256.
 - `dojo bajar` and `dojo probar`: solve challenges in any editor or IDE and keep your progress in the app. On Linux the checks also run with the app closed; on Windows and macOS they run through the open app, and Settings can install the `dojo` command.
@@ -27,6 +27,7 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - New look: cherry blossom branch, falling petals and settling mist on the welcome screen and map, serif titles, and a simpler map focused on what to do next.
 - A short first-run walkthrough, which you can open again from the help menu.
 - Click the Dojo logo to go back to the welcome screen.
+- The walkthrough starts by choosing Spanish or English.
 
 ### Changed
 
@@ -35,7 +36,7 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Language names (C++, Java) appear on the map and editor, and units without challenges say "Lesson only".
 - qpdf and pdftotext are no longer needed on Linux.
 - Contributors can run `python herramientas/check_public.py` before pushing to catch private data.
-- Downloadable components and the update check moved to Settings; Help keeps shortcuts, version and the walkthrough.
+- Settings has a sidebar with General, Components, AI and Terminal, in a larger dialog. Downloadable components and the update check moved there; Help keeps shortcuts, version and the walkthrough.
 - Rust exercises use edition 2024 on every system.
 - `dojo probar` also works from inside the challenge folder, and says when Dojo is closed.
 
@@ -55,6 +56,13 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - C++ uses Clang on Linux when g++ is missing.
 - Animations measure again after a window or display change.
 - The Rust download notice shows both the download size and the disk space.
+- Antigravity sign-in works with Antigravity CLI 1.5, which keeps the session in the system keyring (Windows Credential Manager); before, Dojo did not see the session.
+- C++ and Java compiles have more time (90 seconds the first time, while the compiler loads, then 60).
+
+### Known issues
+
+- The Windows installer is not code-signed yet. Windows Smart App Control, when turned on, blocks it.
+- In Safari, C++ programs that use exceptions can run out of time while compiling. Use Edge or Chromium for those for now.
 
 ## [0.3.0]
 
