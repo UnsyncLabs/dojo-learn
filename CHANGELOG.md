@@ -35,6 +35,9 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Language names (C++, Java) appear on the map and editor, and units without challenges say "Lesson only".
 - qpdf and pdftotext are no longer needed on Linux.
 - Contributors can run `python herramientas/check_public.py` before pushing to catch private data.
+- Downloadable components and the update check moved to Settings; Help keeps shortcuts, version and the walkthrough.
+- Rust exercises use edition 2024 on every system.
+- `dojo probar` also works from inside the challenge folder, and says when Dojo is closed.
 
 ### Fixed
 
@@ -43,6 +46,15 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Codex installed with npm is found on Linux.
 - A browser test that sometimes timed out now waits for the page to be ready.
 - Pinned opentelemetry-api 1.45.2: version 1.46.0 broke every request in FastAPI 0.165.
+- Learning paths from PDF books without bookmarks open each unit at the right page.
+- PDFs without a text layer (scanned) are rejected with a clear message before any AI request.
+- A slow AI provider no longer uses up the next provider's time.
+- Sign in to Antigravity again when the session expires, with clearer sign-in errors.
+- Settings checks that the `dojo` command is on the PATH and shows its full path if not.
+- An interrupted Rust download can be retried.
+- C++ uses Clang on Linux when g++ is missing.
+- Animations measure again after a window or display change.
+- The Rust download notice shows both the download size and the disk space.
 
 ## [0.3.0]
 
