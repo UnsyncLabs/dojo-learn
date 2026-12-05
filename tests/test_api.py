@@ -17,7 +17,7 @@ from fastapi import Request
 from fastapi.testclient import TestClient
 
 from servidor import app as modulo_app
-from servidor import actualizaciones, ia, ejecutor, generador, i18n, progreso, rutas, rust_client, rust_wasm
+from servidor import actualizaciones, ia, ejecutor, generador, i18n, pdf_reader, progreso, rutas, rust_client, rust_wasm
 from servidor.ia import conexion, rest
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -542,17 +542,28 @@ def test_subir_algo_que_no_es_pdf(cliente):
     assert r.status_code == 400
 
 
+def pdf_body(pdf, extraction):
+    raw = json.dumps(extraction).encode()
+    return len(raw).to_bytes(4, "big") + raw + pdf
+
+
 def test_subir_pdf_crea_ruta(cliente, ia_falsa, user_data, monkeypatch, tmp_path):
-    monkeypatch.setattr(ejecutor, "pdf_error", lambda *_tools: None)
-    creator = modulo_app.creador_rutas
-    monkeypatch.setattr(creator, "digerir_libro", lambda pdf: "Índice de prueba")
-    monkeypatch.setattr(creator, "marcadores", lambda pdf: [("Operaciones", 3)])
+    from pdf_fixture import pdf_book
+
+    def unexpected_tool(*args, **kwargs):
+        pytest.fail("PDF import invoked a Linux utility")
+
+    monkeypatch.setattr(ejecutor, "capture", unexpected_tool)
     route = {"titulo": "Libro X", "descripcion": "d",
              "unidades": [{"numero": 1, "titulo": "Operaciones", "temas": ["suma"], "parte": "", "resumen": "", "practica": []}]}
     monkeypatch.setenv("DOJO_FALSO_RETO", _reto_en_archivo(tmp_path, "ruta.json", route))
-    pdf = b"%PDF-1.7 fixture"
-    response = cliente.post("/api/rutas/libro?lenguaje=python&titulo=Libro%20X",
-                            content=pdf, headers=ORIGEN)
+    pdf = pdf_book("direct")
+    extraction = {
+        "pages": 3, "outline": [{"title": "Operaciones", "page": 3, "depth": 0}],
+        "text": "\f\fSumas del capítulo.\n\nMedir resultados\nPractica con números.",
+    }
+    response = cliente.post("/api/rutas/libro/pdf?lenguaje=python&titulo=Libro%20X",
+                            content=pdf_body(pdf, extraction), headers=ORIGEN)
     assert response.status_code == 200 and response.json()["id"] == "libro-x"
     [book] = (user_data / "libros").glob("*.pdf")
     assert book.read_bytes() == pdf
@@ -561,6 +572,12 @@ def test_subir_pdf_crea_ruta(cliente, ia_falsa, user_data, monkeypatch, tmp_path
     assert saved["unidades"][0]["id"] == "u01" and saved["unidades"][0]["pagina"] == 3
     assert cliente.get("/api/rutas/libro-x").json()["tiene_libro"] is True
     assert cliente.get("/api/rutas/libro-x/libro").content == pdf
+    assert cliente.get("/api/rutas/libro-x/unidades/1/secciones").json() == [
+        {"indice": 0, "titulo": "Medir resultados", "pagina": 3},
+    ]
+    [call] = llamadas(ia_falsa)
+    assert "Sumas del capítulo." in call["stdin"]
+    assert pdf_reader.read(book).model_dump() == extraction
     book.unlink()
     assert cliente.get("/api/rutas/libro-x").json()["tiene_libro"] is False
     assert cliente.get("/api/rutas/libro-x/libro").status_code == 404
@@ -596,14 +613,16 @@ SECCIONES_FALSAS = [{"titulo": "Añadir etiquetas", "pagina": 11, "texto": "Agre
 
 
 def test_secciones_del_libro_se_guardan_en_datos(cliente, monkeypatch, user_data, sample_book):
-    monkeypatch.setattr(ejecutor, "pdf_error", lambda *_tools: None)
-    def extract(pdf, first, last, titulo_unidad):
-        assert pdf == sample_book
-        assert (first, last, titulo_unidad) == (10, 16, "Colecciones")
-        return SECCIONES_FALSAS
-
-    monkeypatch.setattr(modulo_app.creador_rutas, "secciones", extract)
     url = "/api/rutas/cuaderno-python/unidades/6/secciones"
+    assert cliente.get(url).json()["codigo"] == "pdf_extract_required"
+    index_url = "/api/rutas/cuaderno-python/libro/extraccion"
+    pages = [""] * 16
+    for section in SECCIONES_FALSAS:
+        pages[section["pagina"] - 1] = section["titulo"] + "\n" + section["texto"]
+    extraction = {"pages": len(pages), "outline": [], "text": "\f".join(pages)}
+    assert cliente.post(index_url, json=extraction).status_code == 403
+    assert cliente.post(index_url, json=extraction, headers=ORIGEN).is_success
+    assert pdf_reader.read(sample_book).model_dump() == extraction
     result = cliente.get(url).json()
     assert result == [{"indice": index, "titulo": section["titulo"], "pagina": section["pagina"]}
                       for index, section in enumerate(SECCIONES_FALSAS)]
@@ -1222,16 +1241,13 @@ def test_optional_features_report_missing_sandbox(cliente, monkeypatch, user_dat
     assert environment["rust"] == ("descargable" if sys.platform == "win32" else "falta")
     assert environment["cpp"] in ("ok", "descargable") and environment["java"] in ("ok", "descargable")
     assert environment["rust_detalle"] == state["rust"]["detalle"] == i18n.message(rust_code, language)
-    assert state["pdf"]["detalle"] == i18n.message("pdf_no_sandbox", language)
+    assert state["pdf"]["detalle"] == i18n.message("pdf_reader_available", language)
     assert state["generacion"]["detalle"] == i18n.message("generation_no_sandbox", language)
 
     job = {"lenguaje": "rust", "codigo": "fn main() {}", "casos": [{"entrada": []}]}
     response = cliente.post("/api/ejecutar" + query, json=job, headers=ORIGEN)
     assert response.status_code == 503
     assert response.json()["codigo"] == ("rust_unavailable" if sys.platform == "win32" else rust_code)
-    response = cliente.post("/api/rutas/libro" + query, content=b"%PDF-1.7 fixture", headers=ORIGEN)
-    assert response.status_code == 503 and response.json()["codigo"] == "pdf_no_sandbox"
-    assert not (user_data / "libros").exists()
     for route in ("python-start", "rust-start"):
         response = cliente.post("/api/generar" + query, json={"ruta_id": route, "unidad": 1}, headers=ORIGEN)
         assert response.status_code == 503 and response.json()["codigo"] == "generation_no_sandbox"
@@ -1240,12 +1256,30 @@ def test_optional_features_report_missing_sandbox(cliente, monkeypatch, user_dat
     assert cliente.get("/api/rutas/rust-start").is_success
 
 
-def test_import_reports_missing_pdf_tools_before_saving(cliente, monkeypatch, user_data):
-    monkeypatch.setattr(ejecutor, "isolation_error", lambda: "")
-    monkeypatch.setattr(ejecutor.shutil, "which", lambda *args, **kwargs: None)
-    response = cliente.post("/api/rutas/libro?lang=en", content=b"%PDF-1.7 fixture", headers=ORIGEN)
-    assert response.status_code == 503
-    assert response.json() == {"codigo": "pdf_missing_tools", "detail": i18n.message("pdf_missing_tools", "en")}
+@pytest.mark.parametrize("invalid", [
+    {"pages": True}, {"pages": "2"}, {"pages": 2}, {"pages": 2001},
+    {"outline": [{"title": "Bad", "page": 0, "depth": 0}]},
+    {"outline": [{"title": "Bad", "page": 2, "depth": 0}]},
+    {"outline": [{"title": "Bad", "page": "1", "depth": 0}]},
+    {"outline": [{"title": "Bad", "page": 1, "depth": -1}]},
+    {"outline": [{"title": "x" * 1001, "page": 1, "depth": 0}]},
+    {"outline": [{"title": "Many", "page": 1, "depth": 0}] * 2049},
+    {"outline": {}}, {"text": 1}, {"text": "x" * 8_000_001},
+])
+def test_pdf_rejects_invalid_extraction_before_saving(cliente, user_data, invalid):
+    extraction = {"pages": 1, "outline": [], "text": "", **invalid}
+    response = cliente.post("/api/rutas/libro/pdf", content=pdf_body(b"%PDF-1.7 fixture", extraction),
+                            headers=ORIGEN)
+    assert response.status_code == 422
+    assert response.json()["codigo"] == "pdf_extraction_invalid"
+    assert not (user_data / "libros").exists()
+
+
+def test_pdf_rejects_extraction_length_before_saving(cliente, user_data):
+    length = (pdf_reader.MAX_JSON + 1).to_bytes(4, "big")
+    response = cliente.post("/api/rutas/libro/pdf", content=length + b"%PDF-1.7 fixture", headers=ORIGEN)
+    assert response.status_code == 422
+    assert response.json()["codigo"] == "pdf_extraction_invalid"
     assert not (user_data / "libros").exists()
 
 

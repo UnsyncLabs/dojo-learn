@@ -195,7 +195,6 @@ def test_import_and_read_epub_on_separate_origin(client, tmp_path, monkeypatch):
     def unexpected_call(*args, **kwargs):
         pytest.fail("Text book import must not invoke PDF tools or AI")
 
-    monkeypatch.setattr(ejecutor, "pdf_error", unexpected_call)
     monkeypatch.setattr(ia, "completar", unexpected_call)
     assert client.post("/api/rutas/libro?formato=epub", content=data).status_code == 403
     response = client.post("/api/rutas/libro?formato=epub&lenguaje=python", headers=ORIGIN, content=data)

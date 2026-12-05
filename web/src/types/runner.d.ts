@@ -46,7 +46,13 @@ export interface CompletionRequest {
   columna: number;
 }
 
+export interface PdfBookmark { title: string; page: number; depth: number }
+export interface PdfExtraction { pages: number; outline: PdfBookmark[]; text: string }
+export type PdfFailure = "pdfLimits" | "pdfProtected" | "pdfWasmFailed";
+export type PdfResult = { extraction: PdfExtraction } | { error: PdfFailure };
+
 export interface WorkerProtocol {
+  pdf: { request: { bytes: ArrayBuffer }; response: PdfResult };
   resultado: { request: RunRequest; response: { resultados: RunResult[] } };
   completado: { request: CompletionRequest; response: { lista: Completion[] } };
 }
@@ -54,4 +60,4 @@ export interface WorkerProtocol {
 export type RequestType = keyof WorkerProtocol;
 export type WorkerReply<T extends RequestType> = { tipo: T; id: string } & WorkerProtocol[T]["response"];
 export type WorkerStatus = { tipo: "listo" } | { tipo: "fallo_carga"; mensaje?: string };
-export type WorkerMessage = WorkerStatus | WorkerReply<"resultado"> | WorkerReply<"completado">;
+export type WorkerMessage = WorkerStatus | WorkerReply<"resultado"> | WorkerReply<"completado"> | WorkerReply<"pdf">;

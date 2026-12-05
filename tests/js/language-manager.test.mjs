@@ -28,6 +28,7 @@ test("download endpoints preserve the browser's C++ profile and include Rust", (
   assert.equal(downloadEndpoint("cpp", true), "/api/cpp-wasm?exnref=true");
   assert.equal(downloadEndpoint("java", true), "/api/java-wasm");
   assert.equal(downloadEndpoint("rust", false), "/api/rust-wasm");
+  assert.equal(downloadEndpoint("pdf", true), "/api/pdf-reader");
   assert.equal(downloadAction({ ...python, id: "rust" }), true);
   assert.equal(downloadAction({ ...python, id: "rust", download_bytes: undefined }), false);
   assert.equal(downloadAction({ ...python, estado: "available" }), false);

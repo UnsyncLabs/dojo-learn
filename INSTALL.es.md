@@ -59,7 +59,7 @@ Dojo importa EPUB sin DRM, Markdown, HTML y ZIP de Markdown o HTML en Windows, m
 
 ## Importar PDF y generar retos
 
-Para importar un PDF necesitas Linux con Bubblewrap y `prlimit`, además de `qpdf` y `pdftotext` (incluido en Poppler). Instala las herramientas que falten con el gestor de paquetes de tu distribución y [conecta la IA](README.es.md#conectar-la-ia). Generar retos también requiere IA y aislamiento operativo en Linux. Puedes seguir las rutas incluidas sin estas herramientas adicionales.
+Para importar un PDF en Windows, macOS o Linux, [conecta la IA](README.es.md#conectar-la-ia) y descarga el lector de PDF (unos 1.9 MB) cuando Dojo lo pida. También puedes descargarlo o eliminarlo en Ajustes. Generar retos requiere IA y aislamiento operativo en Linux. Puedes seguir las rutas incluidas sin estas herramientas adicionales.
 
 ## Actualizar Dojo
 

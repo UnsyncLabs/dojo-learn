@@ -28,7 +28,7 @@ Open [GitHub Releases](https://github.com/UnsyncLabs/dojo-learn/releases), expan
 | macOS | `.dmg` for Apple Silicon or Intel |
 | Linux (x86-64) | `.AppImage` |
 
-Follow the [installation guide](INSTALL.md) to open the app and handle any security prompts. Running compiled-language exercises, importing PDFs and generating challenges require additional tools on Linux.
+Follow the [installation guide](INSTALL.md) to open the app and handle any security prompts. Running native compiled-language exercises and generating challenges require additional tools on Linux.
 
 ## Connect AI
 
@@ -64,7 +64,7 @@ Choose **New path → From a book**. DRM-free EPUB, Markdown, HTML, and ZIP coll
 
 If you choose a programming language, **Create challenges from book exercises** on the map can adapt programming exercises from that chapter. Dojo sends exercise excerpts to your configured AI provider after you confirm. Validated exercises appear as **From the book**. Challenges created for extra practice appear as **Generated**. Creating either kind needs Linux with working Bubblewrap.
 
-On Linux, PDF import uses [isolated PDF tools](INSTALL.md#pdf-import-and-generated-challenges) and a configured AI provider to build the path from the book's index and excerpts. PDFs with bookmarks let you jump to chapters from the map. For DRM-free DOCX, MOBI, AZW3, or Kindle files, convert to EPUB with Calibre.
+On Windows, macOS and Linux, PDF import uses the [on-demand PDF reader](INSTALL.md#pdf-import-and-generated-challenges) and a configured AI provider to build the path from the book's index and excerpts. PDFs with bookmarks let you jump to chapters from the map. For DRM-free DOCX, MOBI, AZW3, or Kindle files, convert to EPUB with Calibre.
 
 ## Privacy and security
 

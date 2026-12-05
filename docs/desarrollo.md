@@ -13,9 +13,9 @@ Escrito con Codex (gpt-6.2-sol)
 ```
 Navegador ──► FastAPI (127.0.0.1:8810) ──► ejemplos/ + DOJO_DATOS
    │                    ├──► proveedor de IA opcional (rutas, Ask AI, Revisar y Generar)
-   │                    ├──► bubblewrap: soluciones generadas, qpdf y pdftotext
+   │                    ├──► bubblewrap: soluciones generadas
    │                    └──► proceso runner de Rust ──► bubblewrap
-   └── iframe (localhost:8810) ──► workers de Python y Jedi
+   └── iframe (localhost:8810) ──► workers de Python, Jedi y PDF.js
 ```
 
 - **Run** (o Ctrl+Enter): Python corre en Pyodide en otro origen (`localhost`). Cada caso
@@ -64,7 +64,7 @@ Dojo usa el puerto 8810 si está libre. El registro `dojo.log` y el progreso se 
 carpeta. El arranque desde el repositorio con `./dojo.sh` sigue usando `datos/`.
 
 La ruta de Python funciona en el navegador. Para ejecutar Rust o generar retos con IA, Dojo
-requiere Bubblewrap en Linux. La importación de PDF requiere además `qpdf` y `pdftotext`.
+requiere aislamiento. El lector de PDF se descarga cuando se usa por primera vez.
 Las rutas de ejemplo, las lecciones y el progreso siguen disponibles sin esas herramientas.
 
 ### Compilar la app de escritorio
@@ -105,7 +105,6 @@ python3 -m venv .venv                         # entorno aislado de Python
 herramientas/descargar_vendor.sh              # baja Pyodide y CodeMirror a web/vendor/
 npm ci && npm run build                      # compila web/src/ en web/dist/
 .venv/bin/python herramientas/doctor.py        # comprueba dependencias y perfiles de sandbox
-# qpdf y pdftotext (poppler) para leer libros
 ```
 
 `descargar_vendor.sh` baja los paquetes del registro de npm, comprueba su SHA-512 y copia sólo los
@@ -229,8 +228,9 @@ npm test                   # recompila la web y ejecuta todas las pruebas de Nod
   editas un YAML a mano hay que reiniciar el servidor.
 - Para leer un libro hacen falta marcadores (bookmarks) en el PDF. Sin ellos, la IA arma la
   ruta sólo con el índice de las primeras páginas y no hay botón «Leer» por capítulo.
-- El PDF se guarda en `DOJO_DATOS/libros/`. Las secciones de cada capítulo se leen la
-  primera vez que abres el Lector y se guardan en `DOJO_DATOS/secciones/`.
+- El PDF y su extracción se guardan en `DOJO_DATOS/libros/`. Al abrir un libro anterior sin
+  extracción, el navegador la genera. Las secciones de cada capítulo se guardan en
+  `DOJO_DATOS/secciones/`.
 - No se puede saber en qué página del PDF estás si te mueves con el scroll del visor; el selector
   de sección sólo cambia cuando lo usas tú. Antes de pedir un reto, elige la sección.
 

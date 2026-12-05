@@ -60,6 +60,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y bubblewrap g++
+      - name: Download the pinned PDF reader for browser tests
+        shell: bash
+        run: |
+          echo "DOJO_PDF_TEST_CACHE=$RUNNER_TEMP/pdf-reader" >> "$GITHUB_ENV"
+          DOJO_DATOS="$RUNNER_TEMP/pdf-data" python -c "import os, shutil; from servidor import pdf_reader; pdf_reader.download(); shutil.copytree(pdf_reader.cache_dir(), os.path.join(os.environ['RUNNER_TEMP'], 'pdf-reader'))"
       - name: Python tests
         # Print a traceback if one test hangs longer than 5 minutes.
         run: python -m pytest -v -o faulthandler_timeout=300

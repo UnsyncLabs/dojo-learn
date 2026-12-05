@@ -1,7 +1,7 @@
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
 // Escrito con Codex (gpt-6.2-sol)
 
-import type { CompletionRequest, RunRequest, WorkerMessage } from "../types/runner.js";
+import type { CompletionRequest, RunRequest, PdfResult, WorkerMessage } from "../types/runner.js";
 
 type FrameRequest = { tipo: "peticion"; payload: (RunRequest | CompletionRequest) & { id: string } };
 
@@ -14,6 +14,22 @@ const tool = new URLSearchParams(mode).keys().next().value;
 if (parent !== window && (tool === "cpp" || tool === "java" || tool === "rust")) {
   import("./wasm-frame.js").then(({ startWasmFrame }) => startWasmFrame(tool, appOrigin.origin, send))
     .catch(() => send({ tipo: "fallo_carga" }));
+} else if (parent !== window && mode === "pdf") {
+  try {
+    const worker = new Worker(new URL("./pdf.worker.js", import.meta.url), { type: "module" });
+    addEventListener("pagehide", () => worker.terminate());
+    addEventListener("message", (event: MessageEvent) => {
+      if (event.origin !== appOrigin.origin || event.source !== parent || event.data?.tipo !== "peticion") return;
+      const { id, bytes } = event.data.payload;
+      if (typeof id !== "string" || !(bytes instanceof ArrayBuffer)) return;
+      worker.onmessage = ({ data }: MessageEvent<PdfResult>) => send({ tipo: "pdf", id, ...data });
+      worker.onerror = () => send({ tipo: "pdf", id, error: "pdfWasmFailed" });
+      worker.postMessage(bytes, [bytes]);
+    });
+    send({ tipo: "listo" });
+  } catch {
+    send({ tipo: "fallo_carga" });
+  }
 } else if (parent !== window && (mode === "run" || mode === "complete")) {
   const script = mode === "run" ? "./python.worker.js" : "./python.completar.worker.js";
   try {

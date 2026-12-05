@@ -15,7 +15,8 @@ Rutas de la API:
 - POST /api/ayuda-libre                 Ask AI en la mesa de práctica del lector
 - POST /api/rutas/activa                cambia la ruta activa
 - POST /api/rutas/{id}/unidades/{n}     cambia el estado de una unidad
-- POST /api/rutas/libro                 importa un libro PDF, EPUB, MD, HTML o ZIP
+- POST /api/rutas/libro                 importa un libro EPUB, MD, HTML o ZIP
+- POST /api/rutas/libro/pdf             importa un PDF y su extracción
 - POST /api/rutas/ia                    crea una ruta con IA a partir de un tema
 - GET  /api/retos?ruta=ID               retos de una ruta (sin enunciado ni solución)
 - GET  /api/retos/{id}                  un reto completo, SIN solución ni trampas
@@ -61,7 +62,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from herramientas import doctor
 from servidor import ia, compiled_client, creador_rutas, generador, lenguajes, progreso, runner_rust, rust_client, tutor
-from servidor import actualizaciones, cpp_wasm, ejecutor, i18n, java_wasm, libros, perfil, python_wasm, rust_wasm, terminal, wasm_assets
+from servidor import actualizaciones, cpp_wasm, ejecutor, i18n, java_wasm, libros, pdf_reader, perfil, python_wasm, rust_wasm, terminal, wasm_assets
 from servidor.ia import cli, conexion
 from servidor import retos as modulo_retos
 from servidor.paths import ROOT, WEB, data_dir
@@ -88,6 +89,10 @@ RUNNER_CSP = (
 # module worker's own imports against worker-src, so 'none' breaks Pyodide there
 # with "Importing a module script failed" while Chromium allows it.
 WORKER_CSP = RUNNER_CSP.replace("'wasm-unsafe-eval'", "'unsafe-eval' 'wasm-unsafe-eval'")
+PDF_WORKER_CSP = (
+    f"default-src 'none'; connect-src 'none'; script-src {RUNNER_ORIGIN}{pdf_reader.RUNNER_PREFIX}; "
+    f"worker-src {RUNNER_ORIGIN}{pdf_reader.RUNNER_PREFIX}; object-src 'none'; base-uri 'none'"
+)
 MAX_CUERPO = 100_000              # bytes de una petición normal
 MAX_DRAFT_BODY = 48 * 1024        # one fetch keepalive body fits below the browser's 64 KiB budget
 MAX_PDF = libros.MAX_UPLOAD      # libros de cualquier formato
@@ -177,7 +182,10 @@ async def proteger(request: Request, call_next):
             # TeaVM generates JavaScript wrappers for its compiler imports.
             "/dist/runner/java.compile.worker.js",
         )
-        csp = WORKER_CSP if eval_worker else RUNNER_CSP
+        if path == "/dist/runner/pdf.worker.js" or path.startswith(pdf_reader.RUNNER_PREFIX):
+            csp = PDF_WORKER_CSP
+        else:
+            csp = WORKER_CSP if eval_worker else RUNNER_CSP
         response.headers["Content-Security-Policy"] = csp
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
@@ -208,7 +216,11 @@ async def proteger(request: Request, call_next):
             paired = request.app.state.terminal
             if not hmac.compare_digest(supplied, paired.token.encode("ascii")):
                 return error_response(request, 401, "terminal_token")
-    if path == "/api/rutas/libro":
+    if path == "/api/rutas/libro/pdf":
+        limit = MAX_PDF + pdf_reader.MAX_JSON + pdf_reader.LENGTH_BYTES
+    elif re.fullmatch(r"/api/rutas/[^/]+/libro/extraccion", path):
+        limit = pdf_reader.MAX_JSON
+    elif path == "/api/rutas/libro":
         limit = MAX_PDF
     elif path.startswith("/api/borradores/"):
         limit = MAX_DRAFT_BODY
@@ -361,8 +373,11 @@ def delete_draft(clave: str, request: Request):
 # ---------- Lenguajes y rutas ----------
 
 @app.get("/api/lenguajes")
-def lista_lenguajes(exnref: bool = False):
-    return lenguajes.publicos(exnref)
+def lista_lenguajes(request: Request, exnref: bool = False, componentes: bool = False):
+    items = lenguajes.publicos(exnref)
+    if componentes:
+        items.append(pdf_reader.status(request.state.language))
+    return items
 
 
 @app.get("/api/python-wasm")
@@ -381,9 +396,10 @@ def download_python_wasm(request: Request):
 
 
 @app.post("/api/lenguajes/{language}/eliminar")
-def remove_language_cache(request: Request, language: Literal["python", "cpp", "java", "rust"]):
+def remove_language_cache(request: Request, language: Literal["python", "cpp", "java", "rust", "pdf"]):
     exigir_origen(request)
-    toolchain = {"python": python_wasm, "cpp": cpp_wasm, "java": java_wasm, "rust": rust_wasm}[language]
+    toolchain = {"python": python_wasm, "cpp": cpp_wasm, "java": java_wasm,
+                 "rust": rust_wasm, "pdf": pdf_reader}[language]
     try:
         toolchain.remove()
     except OSError:
@@ -471,6 +487,21 @@ def download_java_wasm(request: Request):
     except (httpx.HTTPError, OSError, wasm_assets.InvalidAsset):
         raise HTTPException(502, "java_wasm_download") from None
     return {"ok": True}
+
+
+@app.post("/api/pdf-reader")
+def download_pdf_reader(request: Request):
+    exigir_origen(request)
+    try:
+        pdf_reader.download()
+    except (httpx.HTTPError, OSError, wasm_assets.InvalidAsset):
+        raise HTTPException(502, "pdf_reader_download") from None
+    return {"ok": True}
+
+
+@app.get(pdf_reader.RUNNER_PREFIX + "{name:path}")
+def pdf_reader_asset(name: str):
+    return wasm_asset(pdf_reader.cache_dir(), pdf_reader.ASSETS, name)
 
 
 @app.get(java_wasm.RUNNER_PREFIX + "{name:path}")
@@ -874,12 +905,13 @@ def secciones_unidad(ruta: dict, numero: int) -> list[dict]:
     cache = data_dir() / "secciones" / f"{ruta['id']}-{numero}.json"
     if cache.exists():
         return json.loads(cache.read_text(encoding="utf-8"))
-    if error := ejecutor.pdf_error("pdftotext"):
-        raise HTTPException(503, error)
+    extraction = pdf_reader.read(pdf)
+    if extraction is None:
+        raise HTTPException(409, "pdf_extract_required")
     u = modulo_rutas.unidad(ruta, numero)
-    lista = creador_rutas.secciones(pdf, *rango, titulo_unidad=i18n.resolver(u["titulo"], "es")[0])
+    lista = creador_rutas.secciones(extraction, *rango, titulo_unidad=i18n.resolver(u["titulo"], "es")[0])
     cache.parent.mkdir(parents=True, exist_ok=True)
-    cache.write_text(json.dumps(lista, ensure_ascii=False), encoding="utf-8")
+    pdf_reader.write_atomic(cache, json.dumps(lista, ensure_ascii=False).encode())
     return lista
 
 
@@ -964,53 +996,108 @@ def poner_estado(ruta_id: str, numero: int, peticion: PeticionEstado, request: R
     return {"numero": numero, "estado": peticion.estado}
 
 
+async def book_body(request: Request, limit: int, error: str) -> bytearray:
+    data = bytearray()
+    async for chunk in request.stream():
+        if len(data) + len(chunk) > limit:
+            raise HTTPException(413, error)
+        data += chunk
+    return data
+
+
+def parse_pdf_extraction(raw):
+    try:
+        return pdf_reader.parse(raw)
+    except ValueError as exc:
+        raise HTTPException(422, "pdf_extraction_invalid") from exc
+
+
+@app.post("/api/rutas/{ruta_id}/libro/extraccion")
+async def extract_saved_pdf(ruta_id: str, request: Request):
+    """Index a PDF saved by an older Dojo version without rebuilding its route."""
+    exigir_origen(request)
+    pdf = archivo_libro(buscar_ruta(ruta_id))
+    if pdf is None or pdf.suffix.lower() != ".pdf":
+        raise HTTPException(404, "book_missing")
+    raw = bytes(await book_body(request, pdf_reader.MAX_JSON, "pdf_size"))
+    await run_in_threadpool(parse_pdf_extraction, raw)
+    async with BOOK_IMPORT_LOCK:
+        if await run_in_threadpool(pdf_reader.read, pdf) is None:
+            await run_in_threadpool(pdf_reader.save, pdf, raw)
+    return {"ok": True}
+
+
 @app.post("/api/rutas/libro")
 async def ruta_desde_libro(request: Request, lenguaje: str = "", titulo: str = "", formato: str = "pdf"):
-    """Store a local book and build its route."""
+    """Store a local text book and build its route."""
     exigir_origen(request)
     if formato not in libros.FORMATS | {"pdf"}:
         raise HTTPException(422, "book_format")
     if lenguaje and lenguaje not in lenguajes.LENGUAJES:
         raise HTTPException(422, "route_create")
-    datos = bytearray()
-    async for trozo in request.stream():       # se lee con tope, por si no hay Content-Length
-        if len(datos) + len(trozo) > MAX_PDF:
-            raise HTTPException(413, "pdf_size" if formato == "pdf" else "book_limits")
-        datos += trozo
-    if formato != "pdf":
-        async with BOOK_IMPORT_LOCK:
-            try:
-                ruta = await run_in_threadpool(import_text_book, bytes(datos), formato, lenguaje or None,
-                                               titulo.strip()[:150])
-            except libros.BookError as exc:
-                raise HTTPException(422, str(exc)) from exc
-            except (OSError, ValueError):
-                raise HTTPException(422, "route_create")
-            RUTAS[ruta["id"]] = ruta
-        return {"id": ruta["id"], "titulo": ruta["titulo"], "unidades": len(ruta["unidades"])}
-    if not datos.startswith(b"%PDF-"):
+    data = await book_body(request, MAX_PDF, "pdf_size" if formato == "pdf" else "book_limits")
+    if formato == "pdf":
+        if not data.startswith(b"%PDF-"):
+            raise HTTPException(400, "pdf_invalid")
+        raise HTTPException(422, "pdf_extract_required")
+    async with BOOK_IMPORT_LOCK:
+        try:
+            ruta = await run_in_threadpool(import_text_book, bytes(data), formato, lenguaje or None,
+                                           titulo.strip()[:150])
+        except libros.BookError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        except (OSError, ValueError):
+            raise HTTPException(422, "route_create")
+        RUTAS[ruta["id"]] = ruta
+    return {"id": ruta["id"], "titulo": ruta["titulo"], "unidades": len(ruta["unidades"])}
+
+
+@app.post("/api/rutas/libro/pdf")
+async def ruta_desde_pdf(request: Request, lenguaje: str = "", titulo: str = ""):
+    """The body is a four-byte big-endian JSON length, the JSON, and the original PDF."""
+    exigir_origen(request)
+    if lenguaje and lenguaje not in lenguajes.LENGUAJES:
+        raise HTTPException(422, "route_create")
+    data = await book_body(request, MAX_PDF + pdf_reader.MAX_JSON + pdf_reader.LENGTH_BYTES, "pdf_size")
+    offset = pdf_reader.LENGTH_BYTES
+    length = int.from_bytes(data[:offset], "big")
+    if not 0 < length <= pdf_reader.MAX_JSON or offset + length >= len(data):
+        raise HTTPException(422, "pdf_extraction_invalid")
+    pdf_bytes = data[offset + length:]
+    if len(pdf_bytes) > MAX_PDF:
+        raise HTTPException(413, "pdf_size")
+    if not pdf_bytes.startswith(b"%PDF-"):
         raise HTTPException(400, "pdf_invalid")
-    if error := await run_in_threadpool(ejecutor.pdf_error, "qpdf", "pdftotext"):
-        raise HTTPException(503, error)
+    raw = bytes(data[offset:offset + length])
+    extraction = await run_in_threadpool(parse_pdf_extraction, raw)
     settings = await run_in_threadpool(ia.status)
     if not settings["disponible"]:
         reason = settings["motivo"]
         return error_ai(request, ia.ErrorIA("proveedor" if reason == "configura_modelos" else reason))
+    async with BOOK_IMPORT_LOCK:
+        try:
+            pdf, extraction = await run_in_threadpool(store_pdf, pdf_bytes, raw, extraction)
+            ruta = await run_in_threadpool(creador_rutas.desde_libro, pdf, extraction, lenguaje or None,
+                                           RUTAS, titulo.strip()[:150], idioma=request.state.language)
+        except ia.ErrorIA as exc:
+            return error_ai(request, exc)
+        except (OSError, ValueError, KeyError):
+            raise HTTPException(422, "route_create")
+        RUTAS[ruta["id"]] = ruta
+    return {"id": ruta["id"], "titulo": ruta["titulo"], "unidades": len(ruta["unidades"])}
+
+
+def store_pdf(data, raw, extraction):
     books = data_dir() / "libros"
     books.mkdir(parents=True, exist_ok=True)
-    pdf = books / f"{hashlib.sha256(datos).hexdigest()[:16]}.pdf"
-    pdf.write_bytes(datos)
-    try:
-        ruta = await run_in_threadpool(creador_rutas.desde_libro, pdf, lenguaje or None,
-                                       RUTAS, titulo.strip()[:150], idioma=request.state.language)
-    except ia.ErrorIA as e:
-        return error_ai(request, e)
-    except ejecutor.SinAislamiento:
-        raise HTTPException(503, "pdf_no_sandbox")
-    except Exception:   # PDF roto o lenguaje desconocido
-        raise HTTPException(422, "route_create")
-    RUTAS[ruta["id"]] = ruta
-    return {"id": ruta["id"], "titulo": ruta["titulo"], "unidades": len(ruta["unidades"])}
+    pdf = books / f"{hashlib.sha256(data).hexdigest()}.pdf"
+    if not pdf.is_file():
+        pdf_reader.write_atomic(pdf, data)
+    # Reader sections use the first saved extraction for this immutable file.
+    stored = pdf_reader.read(pdf)
+    if stored is None:
+        pdf_reader.save(pdf, raw)
+    return pdf, stored or extraction
 
 
 def import_text_book(data: bytes, fmt: str, language: str | None, title: str) -> dict:
