@@ -5,6 +5,7 @@
 
 import os
 import shlex
+import shutil
 import stat
 import sys
 from dataclasses import dataclass
@@ -13,6 +14,19 @@ from threading import Lock
 
 WINDOWS_MARKER = b"@rem Dojo Learn terminal launcher\r\n"
 COMMAND_LOCK = Lock()
+
+
+def windows_user_path():
+    import winreg
+
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as key:
+            value, kind = winreg.QueryValueEx(key, "Path")
+        if kind == winreg.REG_EXPAND_SZ:
+            return winreg.ExpandEnvironmentStrings(value)
+        return value if kind == winreg.REG_SZ else ""
+    except OSError:
+        return ""
 
 
 class CommandConflict(Exception):
@@ -50,9 +64,23 @@ class TerminalCommand:
         except FileNotFoundError:
             return False
 
+    def resolves(self):
+        session_path = os.environ.get("PATH", "")
+        resolved = shutil.which("dojo", path=session_path)
+        if resolved is None and sys.platform == "win32" and (user_path := windows_user_path()):
+            resolved = shutil.which("dojo", path=os.pathsep.join((session_path, user_path)))
+        return resolved is not None and (
+            os.path.normcase(os.path.abspath(resolved)) == os.path.normcase(os.path.abspath(self.path))
+        )
+
     def status(self):
-        return {"instalable": self.path is not None, "instalado": self.owned,
-                "comando": shlex.quote(str(self.executable)) if self.path is None else ""}
+        installed = self.owned
+        command = ""
+        if self.path is None:
+            command = shlex.quote(str(self.executable))
+        elif installed and self.batch is not None and not self.resolves():
+            command = str(self.path)
+        return {"instalable": self.path is not None, "instalado": installed, "comando": command}
 
     def install(self):
         if self.path is None:

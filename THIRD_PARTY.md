@@ -21,7 +21,7 @@ The installer includes CodeMirror. After the learner consents, Dojo downloads Py
 | Jedi | 0.19.2 | MIT | [Jedi](https://github.com/davidhalter/jedi) |
 | Parso | 0.8.6 | MIT | [Parso](https://github.com/davidhalter/parso) |
 
-After the learner consents, Dojo downloads the unmodified PDF.js legacy modules for the PDF reader from [jsDelivr](https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/). Their sizes and SHA-256 hashes are pinned in the server.
+After the learner consents, Dojo downloads the unmodified PDF.js legacy modules for the PDF reader from [jsDelivr](https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/). Their sizes and SHA-256 hashes are pinned in the server. Both modules retain the Mozilla Foundation copyright and Apache-2.0 notice at the top of the files in `pdf-reader/6.5.438/` inside the Dojo data directory. The full license text is linked in the table above.
 
 ## C++ WebAssembly pilot
 
@@ -108,7 +108,7 @@ Direct dependency versions come from [Cargo.lock](escritorio/src-tauri/Cargo.loc
 
 ## Distribution
 
-- The desktop sidecar also bundles these transitive Python packages (versions as resolved on 2026-12-02): annotated-doc 0.0.7 (MIT), annotated-types 0.8.0 (MIT), anyio 4.16.0 (MIT), certifi 2026.11.20 (MPL-2.0), click 8.5.1 (BSD-3-Clause), h11 0.16.0 (MIT), httpcore 1.0.9 (BSD-3-Clause), idna 3.20 (BSD-3-Clause), opentelemetry-api 1.45.3 (Apache-2.0), pydantic 2.14.4 (MIT), pydantic-core 2.50.5 (MIT), starlette 1.10.0 (BSD-3-Clause), typing-inspection 0.4.5 (MIT), typing-extensions 4.16.0 (PSF-2.0).
+- The desktop sidecar also bundles these transitive Python packages (versions as resolved on 2026-12-02): annotated-doc 0.0.7 (MIT), annotated-types 0.8.0 (MIT), anyio 4.16.0 (MIT), certifi 2026.11.20 (MPL-2.0), click 8.5.1 (BSD-3-Clause), h11 0.16.0 (MIT), httpcore 1.0.9 (BSD-3-Clause), idna 3.20 (BSD-3-Clause), opentelemetry-api 1.45.2 (Apache-2.0), pydantic 2.14.4 (MIT), pydantic-core 2.50.5 (MIT), starlette 1.10.0 (BSD-3-Clause), typing-inspection 0.4.5 (MIT), typing-extensions 4.16.0 (PSF-2.0).
 - Pyodide is downloaded unmodified under MPL-2.0; its source code is available from the upstream link in the table above.
 - The vendor downloader copies selected runtime files. Check that distributed archives include the upstream copyright and license notices and satisfy any applicable source availability requirements.
 - AI command-line clients and the optional Linux practice tools are installed separately.

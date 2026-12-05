@@ -13,6 +13,7 @@ export interface LanguageStatus {
   estado?: string;
   download_bytes?: number;
   cached_bytes?: number;
+  installed_bytes?: number;
 }
 
 type Action = "download" | "remove";
@@ -33,6 +34,12 @@ export function downloadAction(language: LanguageStatus) {
 
 function downloadLabel(language: LanguageStatus) {
   return t("languageDownload", { size: size(language.download_bytes ?? 0) });
+}
+
+function diskUsage(language: LanguageStatus) {
+  return language.installed_bytes
+    ? t("languageDiskUsage", { size: size(language.installed_bytes) })
+    : "";
 }
 
 function button(label: string, click: () => void) {
@@ -77,12 +84,16 @@ export class LanguageManager {
       const name = document.createElement("dt");
       name.textContent = language.nombre;
       const details = document.createElement("dd");
+      const status = document.createElement("span");
+      const actions = document.createElement("div");
+      actions.className = "language-actions";
       const cached = language.cached_bytes;
-      details.textContent = cached
+      status.textContent = cached
         ? t("languageStored", { size: size(cached) })
         : t(language.disponible ? "environmentReady" : language.estado === "downloadable"
           ? "environmentDownload" : "environmentMissing");
-      this.renderActions(details, language, true);
+      this.renderActions(actions, language, true);
+      details.append(status, actions);
       row.append(name, details);
       return row;
     });
@@ -121,7 +132,9 @@ export class LanguageManager {
     const pending = activity && !activity.failed;
     if (downloadAction(language) && !pending) {
       target.append(button(downloadLabel(language), () => {
-        if (window.confirm(t("languageConsent", { language: nombre, download: downloadLabel(language) }))) {
+        const consent = t("languageConsent", { language: nombre, download: downloadLabel(language) });
+        const disk = diskUsage(language);
+        if (window.confirm(disk ? `${consent}\n${disk}` : consent)) {
           void this.perform(language, "download");
         }
       }));
@@ -172,6 +185,10 @@ export class LanguageManager {
     const progress = this.dialog.querySelector("progress")!;
     const later = this.dialog.querySelector<HTMLButtonElement>("[data-later]")!;
     title.textContent = t(id === "pdf" ? "pdfDownloadTitle" : "languageRouteTitle", { language: language.nombre });
+    const body = this.dialog.querySelector<HTMLElement>("[data-download-body]")!;
+    const description = t(id === "pdf" ? "pdfDownloadBody" : "languageRouteBody");
+    const disk = diskUsage(language);
+    body.textContent = disk ? `${description} ${disk}` : description;
     download.textContent = downloadLabel(language);
     download.disabled = later.disabled = false;
     status.textContent = "";

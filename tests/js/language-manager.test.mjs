@@ -74,7 +74,40 @@ test("welcome download shows size, waits for consent, and can retry after an off
   await new Promise(setImmediate);
   assert.deepEqual(calls, [["/api/python-wasm", "POST"], ["/api/python-wasm", "POST"]]);
   assert.deepEqual(welcome(), []);
-  const details = settings.children[0].children[1];
-  assert.equal(details.textContent, "15.2 MB cached");
-  assert.equal(details.children[0].textContent, "Remove");
+  const [status, actions] = settings.children[0].children[1].children;
+  assert.equal(status.textContent, "15.2 MB cached");
+  assert.equal(actions.children[0].textContent, "Remove");
+});
+
+test("the download dialog uses PDF reader copy and reports Rust disk usage in both languages", async (t) => {
+  globalThis.document = { createElement: element, documentElement: { lang: "en" } };
+  t.after(() => { delete globalThis.document; });
+  const dialog = new EventTarget();
+  const fields = new Map();
+  dialog.querySelector = (selector) => {
+    if (!fields.has(selector)) fields.set(selector, { dataset: {} });
+    return fields.get(selector);
+  };
+  dialog.showModal = () => { dialog.open = true; };
+
+  const manager = new LanguageManager(async () => [
+    python, { ...python, id: "pdf", nombre: "PDF" },
+    { ...python, id: "rust", nombre: "Rust", download_bytes: 102_235_244, installed_bytes: 470_000_000 },
+  ], element(), dialog, () => {});
+
+  for (const locale of ["en", "es"]) {
+    const messages = JSON.parse(readFileSync(new URL(`../../web/i18n/${locale}.json`, import.meta.url)));
+    setMessages(messages);
+    for (const [id, key] of [["pdf", "pdfDownloadBody"], ["python", "languageRouteBody"], ["rust", "languageRouteBody"]]) {
+      const result = manager.offer(id);
+      await new Promise(setImmediate);
+      assert.ok(dialog.open);
+      const disk = id === "rust" ? " " + messages.languageDiskUsage.replace("{size}", "470") : "";
+      assert.equal(fields.get("[data-download-body]").textContent, messages[key] + disk);
+      if (id === "rust") assert.match(fields.get("[data-download]").textContent, /102\.2 MB/);
+      dialog.open = false;
+      dialog.dispatchEvent(new Event("close"));
+      assert.equal(await result, false);
+    }
+  }
 });

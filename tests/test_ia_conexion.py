@@ -34,14 +34,19 @@ if sys.argv[1:] == ["acp"]:
     assert not list(Path.cwd().iterdir())
     init = json.loads(sys.stdin.readline())
     assert init["method"] == "initialize" and init["params"]["protocolVersion"] == 1
+    methods = [] if binary.with_suffix(".incompatible").exists() else [{"id": "oauth-personal"}]
     print(json.dumps({"jsonrpc": "2.0", "id": init["id"], "result": {
-        "protocolVersion": 1, "authMethods": [{"id": "oauth-personal"}],
+        "protocolVersion": 1, "authMethods": methods,
     }}), flush=True)
     auth = json.loads(sys.stdin.readline())
     assert auth["method"] == "authenticate" and auth["params"] == {"methodId": "oauth-personal"}
     binary.with_suffix(".started").touch()
     while not allowed.exists():
         sleep(0.02)
+    if binary.with_suffix(".rejected").exists():
+        print(json.dumps({"jsonrpc": "2.0", "id": auth["id"],
+                          "error": {"code": -32000, "message": "private account detail"}}), flush=True)
+        sys.exit(1)
     if not binary.with_suffix(".no-token").exists():
         session = Path(os.environ["HOME"]) / ".gemini/antigravity-cli"
         session.mkdir(parents=True)
@@ -315,6 +320,23 @@ def test_antigravity_login_requires_a_usable_token(fake_auth):
     assert conexion.start("antigravity_cli", "login")
     wait_for(lambda: conexion.status()["state"] == "failed")
     assert conexion.session_status("antigravity_cli") == "signed_out"
+
+
+@pytest.mark.parametrize(("flag", "detail"), [
+    (".incompatible", "agy_incompatible"), (".rejected", "agy_rejected"),
+])
+def test_antigravity_distinguishes_incompatible_acp_from_rejected_sign_in(fake_auth, fake_home, flag, detail):
+    binary = fake_auth("antigravity_cli")
+    token = fake_home / ".gemini/antigravity-cli/antigravity-oauth-token"
+    token.parent.mkdir(parents=True)
+    token.touch()
+    binary.with_suffix(".allow").touch()
+    binary.with_suffix(flag).touch()
+    assert conexion.describe("antigravity_cli")["session"] == "signed_in"
+    assert conexion.start("antigravity_cli", "login")
+    wait_for(lambda: conexion.status()["state"] == "failed")
+    assert conexion.status() == {"provider": "antigravity_cli", "action": "login",
+                                 "state": "failed", "detail": detail}
 
 
 def test_codex_installer_reports_known_failure_without_disclosing_output(tmp_path, monkeypatch):

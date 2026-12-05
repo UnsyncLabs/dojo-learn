@@ -27,10 +27,11 @@ test("AI priority offers native keyboard controls with provider names and identi
     { proveedor: "claude_cli", activo: false },
   ];
   const [first, second] = priorityRows(entries, false, (...args) => calls.push(args));
-  const [label, up, down] = first.children;
+  const [label, up, down] = first.children[0].children;
+  const [, secondUp, secondDown] = second.children[0].children;
   const [checkbox, name] = label.children;
   assert.equal(label.tag, "label");
-  assert.equal(name, "Gemini API");
+  assert.equal(name.textContent, "Gemini API");
   assert.equal(checkbox.tag, "input");
   assert.equal(checkbox.type, "checkbox");
   assert.equal(checkbox.checked, true);
@@ -39,11 +40,11 @@ test("AI priority offers native keyboard controls with provider names and identi
   assert.equal(down.type, "button");
   assert.equal(down.attributes["aria-label"], "Move Gemini API down");
   assert.equal(down.disabled, false);
-  assert.equal(second.children[1].attributes["aria-label"], "Move Claude CLI up");
-  assert.equal(second.children[2].disabled, true);
+  assert.equal(secondUp.attributes["aria-label"], "Move Claude CLI up");
+  assert.equal(secondDown.disabled, true);
   checkbox.onchange();
   down.onclick();
-  second.children[1].onclick();
+  secondUp.onclick();
   assert.deepEqual(calls, [[0, "toggle"], [0, "down"], [1, "up"]]);
   assert.equal(aiRecipients({
     proveedor: "claude_cli", proveedores: ["gemini_api", "claude_cli"],

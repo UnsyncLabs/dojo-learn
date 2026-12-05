@@ -246,8 +246,8 @@ def _complete(prompt, system, schema, tier, language, timeout_s, *, only=None):
             remaining = deadline - monotonic()
             if remaining <= 0:
                 break
-            # Give each available provider a share of the remaining time so a stalled request can fall back.
-            attempt_timeout = timeout_s if len(candidates) == 1 else remaining / ready
+            # Divide the remaining budget among ready providers. Each share includes transport retries.
+            attempt_timeout = remaining / ready
             ready -= 1
             model = models[tier]
             free_only = item.get("gratis", False)

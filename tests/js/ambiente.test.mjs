@@ -131,4 +131,19 @@ test("poor frame cadence can stop the effect and full mode obeys the on/off cont
   effect.render(true, false);
   assert.equal(effect.canvas.dataset.level, "3");
   assert.equal(effect.canvas.hidden, true);
+
+  function resizeBy(pixels) {
+    innerWidth += pixels;
+    window.dispatchEvent(new Event("resize"));
+  }
+  resizeBy(20);
+  assert.equal(effect.canvas.hidden, true);
+  effect.render(false, false);
+  resizeBy(200);
+  assert.equal(effect.canvas.hidden, true);
+  effect.render(true, false);
+  assert.equal(effect.canvas.dataset.level, "0");
+  assert.equal(effect.canvas.hidden, false);
+  clock.run(3200, 2);
+  assert.equal(JSON.parse(clock.cache.get(key)).level, 0);
 });

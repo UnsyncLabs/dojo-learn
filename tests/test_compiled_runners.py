@@ -7,7 +7,16 @@ from pathlib import Path
 
 import pytest
 
-from servidor import compiled_client, ejecutor, i18n, retos, runner_compiled
+from servidor import compiled_client, ejecutor, i18n, lenguajes, retos, runner_compiled
+
+
+def test_cpp_status_uses_native_runner_when_only_clang_is_available(tmp_path, monkeypatch):
+    monkeypatch.setenv("DOJO_DATOS", str(tmp_path))
+    monkeypatch.setattr(runner_compiled.shutil, "which",
+                        lambda name, *, path: "/usr/bin/clang++" if name == "clang++" else None)
+    monkeypatch.setattr(compiled_client, "status", lambda language: {"ok": language == "cpp"})
+    status = lenguajes.cpp_status()
+    assert status["disponible"] and status["estado"] == "native"
 
 
 CPP = """

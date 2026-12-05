@@ -74,6 +74,7 @@ const aiActions = new Set([
   "/api/ayuda", "/api/ayuda-libre", "/api/explicar", "/api/revisar", "/api/generar",
   "/api/rutas/ia", "/api/rutas/libro", "/api/rutas/libro/pdf", "/api/ia/probar",
 ]);
+let aiNoticeTimer: number | undefined;
 
 async function api<T = unknown>(ruta: string,
   { metodo = "GET", cuerpo, crudo, tipo, keepalive = false }: ApiOptions = {}): Promise<T> {
@@ -93,8 +94,15 @@ async function api<T = unknown>(ruta: string,
   if (metodo === "POST" && (aiActions.has(url.pathname) || bookExercises)) {
     const notice = url.pathname === "/api/ia/probar" ? null : respuesta.headers.get("X-Dojo-AI-Notice");
     const status = $("aviso-ia");
+    clearTimeout(aiNoticeTimer);
     status.textContent = notice ? decodeURIComponent(notice) : "";
     status.hidden = !status.textContent;
+    if (notice) {
+      aiNoticeTimer = window.setTimeout(() => {
+        status.hidden = true;
+        status.textContent = "";
+      }, 5000);
+    }
   }
   if (!respuesta.ok) {
     const detail = datos as { detail?: string; codigo?: string } | null;
@@ -165,6 +173,7 @@ const wizard = new AIWizard(api, () => ai, async () => {
 
 function openAISettings() {
   wizard.open();
+  void languageManager.refresh();
 }
 
 const terminalDialog = $("dialogo-ia");
@@ -192,7 +201,10 @@ async function configureTerminalCommand(method: "GET" | "POST" | "DELETE", reque
     terminalRemove.hidden = !status?.instalado;
     terminalCommand.value = status?.comando ?? "";
     terminalCommand.closest("label")!.hidden = !status?.comando;
-    if (method !== "GET") {
+    if (status?.instalado && status.comando) {
+      terminalStatus.textContent = t("terminalUseFullPath");
+      terminalStatus.hidden = false;
+    } else if (method !== "GET") {
       terminalStatus.textContent = t(method === "POST" ? "terminalInstalled" : "terminalRemoved");
       terminalStatus.hidden = false;
     }
@@ -790,9 +802,9 @@ function tarjetaUnidad(mapa: RouteMap, u: Unit, abierta: boolean, state: string)
   };
   acciones.append(select);
   // Primero leer, luego practicar: el lector junta el capítulo y una mesa de práctica.
-  const hasPage = mapa.tiene_libro && u.pagina;
+  const page = mapa.tiene_libro && !mapa.fuente.formato ? u.pagina ?? 1 : null;
   if (canRead(mapa, u)) {
-    acciones.append(boton(hasPage ? t("readPage", { page: u.pagina }) : t("readUnit"),
+    acciones.append(boton(page ? t("readPage", { page }) : t("readUnit"),
       "btn btn-pequeno", () => abrirLector(u.numero)));
   }
   if (mapa.con_retos) {
@@ -877,7 +889,7 @@ async function abrirLector(numero: number, indice: number | null = null) {
   inputLabel.textContent = t(labelKey);
   if (!lector || lector.unidad !== numero) {
     drafts.flushAll();
-    const hasLesson = u.tiene_leccion && !(mapa.tiene_libro && (u.pagina || mapa.fuente.formato));
+    const hasLesson = u.tiene_leccion && !mapa.tiene_libro;
     const key = `${hasLesson ? "leccion" : "mesa"}:${encodeURIComponent(rutaId)}/${encodeURIComponent(u.id)}`;
     const oldKey = `mesa:${rutaId}:${numero}`;
     const saved = await drafts.load(key, oldKey);
@@ -913,7 +925,7 @@ async function renderReading(unit: Unit, reading: Reading, restore: number | nul
   const linkTray = $("lector-enlaces");
   const status = $("estado-reto-seccion");
   reading.mode = map.tiene_libro && map.fuente.formato ? "book"
-    : map.tiene_libro && unit.pagina ? "pdf"
+    : map.tiene_libro ? "pdf"
     : unit.tiene_leccion ? "lesson" : "empty";
   reading.chapterUrl = undefined;
   reading.secciones = [];
@@ -933,15 +945,17 @@ async function renderReading(unit: Unit, reading: Reading, restore: number | nul
   $("lector-practicar").hidden = !map.con_retos;
   document.querySelector(".lector")!.classList.toggle("sin-mesa", !map.con_retos);
   document.querySelector<HTMLElement>(".lector-mesa")!.hidden = !map.con_retos;
-  $("btn-reto-seccion").hidden = !map.con_retos || reading.mode === "empty";
+  $("btn-reto-seccion").hidden = !map.con_retos || reading.mode === "empty"
+    || (reading.mode === "pdf" && !unit.pagina);
   $("reto-seccion-dificultad").hidden = $("btn-reto-seccion").hidden;
   status.textContent = "";
   for (const id of ["lector-seccion", "lector-anterior", "lector-siguiente"] as const) $(id).disabled = true;
   if (frame.hidden) frame.removeAttribute("src");
   if (reading.mode === "pdf") {
-    if (unit.pagina && (restore === null || !frame.getAttribute("src"))) frame.src = urlLibro(map.id, unit.pagina);
-    select.append(new Option(t("chapterStart", { page: unit.pagina }), ""));
-    status.textContent = t("readingSections");
+    const page = unit.pagina ?? 1;
+    if (restore === null || !frame.getAttribute("src")) frame.src = urlLibro(map.id, page);
+    select.append(new Option(t("chapterStart", { page }), ""));
+    if (unit.pagina) status.textContent = t("readingSections");
   } else if (reading.mode === "lesson" || reading.mode === "book") {
     select.append(new Option(t("lessonStart"), ""));
   }
@@ -966,7 +980,7 @@ async function renderReading(unit: Unit, reading: Reading, restore: number | nul
         $("lector-lista-enlaces").append(item);
       }
       linkTray.hidden = !chapter.links.length;
-    } else if (reading.mode === "pdf") {
+    } else if (reading.mode === "pdf" && unit.pagina) {
       const sections = await loadPdfSections(map.id, `${base}${unit.numero}/secciones`, reading);
       if (lector !== reading) return;
       reading.secciones = sections;
@@ -1671,12 +1685,8 @@ for (const p of routeTabs) p.onclick = () => cambiarModoRuta(p.dataset.modo);
 
 const shortcutDialog = $("dialogo-atajos");
 const tourDialog = $("dialogo-recorrido");
-const animationLocations = ["ayuda", "recorrido", "ajustes"] as const;
-const animationToggles = animationLocations.map((location) => ({
-  input: $(`animaciones-${location}` as const),
-  reducedNotice: $("movimiento-" + location),
-  status: $("estado-animaciones-" + location),
-}));
+const animationToggle = $("animaciones-ajustes");
+const animationStatus = $("estado-animaciones-ajustes");
 const animationFull = $("animaciones-completas");
 let forceFull = guardado.leer("ambient-full") === "yes";
 let savingAnimations = false;
@@ -1696,12 +1706,10 @@ function syncAnimations() {
   const ambientView = currentView === "vacia" || currentView === "mapa";
   document.documentElement.dataset.animaciones = String(enabled);
   $("recorrido-muestra").hidden = ambientView;
-  for (const { input, reducedNotice } of animationToggles) {
-    reducedNotice.hidden = !reduced;
-    input.checked = enabled;
-    input.disabled = reduced;
-    input.setAttribute("aria-disabled", String(reduced || savingAnimations));
-  }
+  $("movimiento-ajustes").hidden = !reduced;
+  animationToggle.checked = enabled;
+  animationToggle.disabled = reduced;
+  animationToggle.setAttribute("aria-disabled", String(reduced || savingAnimations));
   animationFull.checked = forceFull;
   animationFull.disabled = !enabled;
   if (!enabled || forceFull) animationNotice.hidden = true;
@@ -1715,28 +1723,26 @@ animationFull.onchange = () => {
   syncAnimations();
 };
 
-for (const { input } of animationToggles) {
-  input.onchange = async () => {
-    if (savingAnimations || reducedMotion.matches) {
-      syncAnimations();
-      return;
-    }
-    for (const { status } of animationToggles) status.textContent = "";
-    const previous = animations;
-    animations = input.checked;
-    savingAnimations = true;
+animationToggle.onchange = async () => {
+  if (savingAnimations || reducedMotion.matches) {
     syncAnimations();
-    try {
-      await updateAnimationPreference(animations);
-    } catch (error) {
-      animations = previous;
-      for (const { status } of animationToggles) status.textContent = errorMessage(error);
-    } finally {
-      savingAnimations = false;
-      syncAnimations();
-    }
-  };
-}
+    return;
+  }
+  animationStatus.textContent = "";
+  const previous = animations;
+  animations = animationToggle.checked;
+  savingAnimations = true;
+  syncAnimations();
+  try {
+    await updateAnimationPreference(animations);
+  } catch (error) {
+    animations = previous;
+    animationStatus.textContent = errorMessage(error);
+  } finally {
+    savingAnimations = false;
+    syncAnimations();
+  }
+};
 reducedMotion.addEventListener("change", syncAnimations);
 $("btn-recorrido").onclick = () => {
   shortcutDialog.close();
@@ -1746,7 +1752,6 @@ $("btn-recorrido").onclick = () => {
 function openShortcuts() {
   if (document.querySelector("dialog[open], .dialogo-fondo:not([hidden])")) return;
   shortcutDialog.showModal();
-  void languageManager.refresh();
 }
 $("btn-atajos").onclick = openShortcuts;
 document.addEventListener("keydown", (event) => {
@@ -1783,9 +1788,9 @@ $("lector-seccion").onchange = () => {
     if (reading.mode === "lesson") $("lector-leccion").scrollTop = 0;
     else if (reading.mode === "book" && reading.chapterUrl) {
       $("lector-libro-html").src = reading.chapterUrl + "#chapter-start";
-    } else if (mapa) {
+    } else if (mapa && reading.mode === "pdf") {
       const page = mapa.unidades.find((unit) => unit.numero === reading.unidad)?.pagina;
-      if (page) $("lector-pdf").src = urlLibro(mapa.id, page);
+      $("lector-pdf").src = urlLibro(mapa.id, page ?? 1);
     }
   } else {
     irASeccion(Number(value));

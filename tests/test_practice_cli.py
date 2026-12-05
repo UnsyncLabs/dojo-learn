@@ -5,6 +5,7 @@
 import json
 import os
 import select
+import shutil
 import socket
 import stat
 import subprocess
@@ -146,6 +147,46 @@ def test_cli_download_check_and_check_offline(tmp_path, monkeypatch):
 
 CHECK = terminal.TERMINAL_PATH + "/comprobar"
 BROWSER = terminal.BROWSER_PATH + "/comprobar"
+
+
+@pytest.mark.parametrize("argument", ["", CHALLENGE, "child"])
+def test_cli_check_from_challenge_directory(tmp_path, monkeypatch, argument):
+    from servidor.launcher import main
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(ejecutor, "hay_aislamiento", lambda: False)
+    folder = Path(argument) if argument == "child" else Path(".")
+    if folder != Path("."):
+        folder.mkdir()
+    record = {"id": CHALLENGE, "lenguaje": "python",
+              "casos": [{"entrada": [], "salida_esperada": "Hello"}]}
+    (folder / practice_cli.METADATA).write_text(json.dumps(record), encoding="utf-8")
+    (folder / "main.py").write_text("print('Hello')", encoding="utf-8")
+    checked = []
+    monkeypatch.setattr(practice_cli, "check_in_app",
+                        lambda challenge, language, code, message: checked.append((challenge, language, code)) or 0)
+    monkeypatch.setattr(sys, "argv", ["dojo", "probar", *([argument] if argument else [])])
+
+    assert main() == 0
+    assert checked == [(CHALLENGE, "python", "print('Hello')")]
+
+
+@pytest.mark.parametrize("language, error", [
+    ("es", "No se encontró el archivo o la carpeta:"),
+    ("en", "File or folder not found:"),
+])
+@pytest.mark.parametrize("missing", [".dojo.json", "main.py"])
+def test_cli_check_localizes_missing_files(tmp_path, monkeypatch, capsys, language, error, missing):
+    from servidor.launcher import main
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(practice_cli.perfil, "language", lambda: language)
+    if missing == "main.py":
+        record = {"id": CHALLENGE, "lenguaje": "python", "casos": [{"entrada": [], "salida_esperada": ""}]}
+        Path(practice_cli.METADATA).write_text(json.dumps(record), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["dojo", "probar"])
+    assert main() == 1
+    assert capsys.readouterr().err.strip() == f"{error} {missing}"
 
 
 @pytest.fixture
@@ -302,6 +343,51 @@ def test_windows_command_install_and_remove(tmp_path):
     assert command.path.read_bytes() == b"@echo foreign\r\n"
 
 
+def test_windows_command_resolution_and_copyable_path(tmp_path, monkeypatch):
+    local = tmp_path / "Local Data"
+    command = terminal_command.TerminalCommand.windows(local / "dojo-servidor.exe", local, encoding="ascii")
+    command.install()
+    monkeypatch.setattr(terminal_command, "sys", type("Windows", (), {"platform": "win32"}))
+    monkeypatch.setenv("PATH", str(tmp_path))
+    monkeypatch.setattr(terminal_command, "windows_user_path", lambda: str(command.path.parent))
+
+    def resolve(name, *, path):
+        assert name == "dojo"
+        return str(command.path) if str(command.path.parent) in path.split(os.pathsep) else None
+
+    monkeypatch.setattr(terminal_command.shutil, "which", resolve)
+    assert command.status()["comando"] == ""
+    monkeypatch.setattr(terminal_command, "windows_user_path", lambda: "")
+    assert command.status()["comando"] == str(command.path)
+    monkeypatch.setenv("PATH", str(command.path.parent))
+    assert command.status()["comando"] == ""
+    monkeypatch.setattr(terminal_command.shutil, "which", lambda *args, **kwargs: str(local / "other/dojo.exe"))
+    assert command.status()["comando"] == str(command.path)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Requires the Windows command interpreter")
+def test_windows_command_executes_with_spaces_and_preserves_exit_code(tmp_path, monkeypatch):
+    local = tmp_path / "Local Data"
+    executable = local / "Dojo 100%" / "dojo-servidor.exe"
+    executable.parent.mkdir(parents=True)
+    shutil.copyfile(Path(os.environ["SystemRoot"]) / "System32/findstr.exe", executable)
+    command = terminal_command.TerminalCommand.windows(executable, local)
+    command.install()
+    monkeypatch.setenv("LOCALAPPDATA", str(local))
+    monkeypatch.setenv("PATH", str(command.path.parent) + os.pathsep + os.environ["PATH"])
+    assert command.status()["comando"] == ""
+    sample = tmp_path / "input with spaces.txt"
+    sample.write_text("present\n", encoding="ascii")
+
+    for query, exit_code in (("present", 0), ("missing", 1)):
+        result = subprocess.run(
+            [os.environ["COMSPEC"], "/d", "/c", "dojo", "/L", query, str(sample)],
+            capture_output=True, text=True, timeout=10, cwd=tmp_path,
+        )
+        assert result.returncode == exit_code, (result.stdout, result.stderr)
+        assert result.stdout.strip() == ("present" if exit_code == 0 else "")
+
+
 def test_macos_command_path_and_fallback(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "platform", "darwin")
@@ -320,3 +406,19 @@ def test_macos_command_path_and_fallback(tmp_path, monkeypatch):
         assert command.path.readlink() == executable
         command.remove()
         assert not command.path.is_symlink()
+
+
+@pytest.mark.parametrize(("paired", "expected"), [
+    (False, "Open Dojo and choose Settings > Connect terminal."),
+    (True, "Dojo is not open. Open it and run the command again."),
+])
+def test_cli_tells_closed_app_from_missing_pairing(monkeypatch, paired, expected):
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    pairing = terminal.Pairing.create(port) if paired else None
+    monkeypatch.setattr(terminal.Pairing, "read", classmethod(lambda cls: pairing))
+    with pytest.raises(ConnectionError) as error:
+        practice_cli.app_request("GET", "/ping")
+    message = lambda key, **values: practice_cli.MESSAGES[key][1].format(**values)
+    assert practice_cli.connection_detail(error.value, message) == expected
