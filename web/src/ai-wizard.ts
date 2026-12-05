@@ -93,6 +93,7 @@ export function aiRecipients(status: AIStatus) {
 export function priorityRows(entries: PriorityEntry[], busy: boolean, change: (index: number, action: string) => void) {
   return entries.map((entry, index) => {
     const row = document.createElement("li");
+    const controls = document.createElement("div");
     const name = t(`aiProvider.${entry.proveedor}`);
     const label = document.createElement("label");
     const enabled = document.createElement("input");
@@ -101,8 +102,10 @@ export function priorityRows(entries: PriorityEntry[], busy: boolean, change: (i
     enabled.checked = entry.activo;
     enabled.disabled = busy;
     enabled.onchange = () => change(index, "toggle");
-    label.append(enabled, entry.gratis ? t("aiPriorityFree", { name }) : name);
-    row.append(label);
+    const provider = document.createElement("span");
+    provider.textContent = entry.gratis ? t("aiPriorityFree", { name }) : name;
+    label.append(enabled, provider);
+    controls.append(label);
     for (const [action, offset, arrow] of [["up", -1, "↑"], ["down", 1, "↓"]] as const) {
       const button = document.createElement("button");
       button.type = "button";
@@ -112,8 +115,9 @@ export function priorityRows(entries: PriorityEntry[], busy: boolean, change: (i
       button.setAttribute("aria-label", t(action === "up" ? "aiPriorityUp" : "aiPriorityDown", { name }));
       button.disabled = busy || !entries[index + offset];
       button.onclick = () => change(index, action);
-      row.append(button);
+      controls.append(button);
     }
+    row.append(controls);
     return row;
   });
 }

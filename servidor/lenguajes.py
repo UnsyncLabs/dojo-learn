@@ -44,7 +44,8 @@ def info(lenguaje: str | None) -> dict | None:
         return python_status()
     if lenguaje == "rust":
         status = rust_client.status()
-        details = cache_details(rust_wasm) if rust_wasm.supported() else {}
+        details = {**cache_details(rust_wasm), "installed_bytes": rust_wasm.INSTALLED_BYTES
+                   } if rust_wasm.supported() else {}
         return {**language, **details, "disponible": status["ok"],
                 **{key: status[key] for key in ("estado", "codigo") if key in status}}
     if lenguaje == "cpp":

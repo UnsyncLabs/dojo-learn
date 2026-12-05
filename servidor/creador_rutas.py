@@ -17,6 +17,7 @@ Si el PDF no tiene marcadores, se le pasan al proveedor las primeras páginas (e
 """
 
 import re
+import unicodedata
 from pathlib import Path
 
 from servidor import ia, i18n, lenguajes, libros, pdf_reader, perfil
@@ -189,21 +190,46 @@ def _completar(datos: dict, ruta_id: str, lenguaje: str | None, fuente: dict) ->
     return modulo_rutas.normalizar_ruta(ruta, "ruta generada")
 
 
-def poner_paginas(unidades: list[dict], marcas: list[tuple[str, int]]):
-    """Añade a cada unidad la página donde empieza, buscando su título en los marcadores.
-
-    Así el mapa puede abrir el PDF justo en el capítulo (botón «Leer»).
-    """
+def poner_paginas(unidades: list[dict], marcas: list[tuple[str, int]], texto_pdf: str = ""):
+    """Find chapter starts in the bookmarks, then in the extracted page text."""
     def simple(t):
-        return re.sub(r"[^a-z0-9]+", " ", t.lower()).strip()
+        folded = unicodedata.normalize("NFKD", t.casefold())
+        return " ".join(re.findall(r"[^\W_]+", "".join(
+            c for c in folded if not unicodedata.combining(c)
+        )))
+
+    normalized_marks = [(simple(mark), page) for mark, page in marcas]
+    missing = {}
     for u in unidades:
         titulo = simple(u["titulo"])
-        for marca, pagina in marcas:
-            m = simple(marca)
-            # "chapter 6 lists" termina con "lists"; o el número coincide ("chapter 6")
-            if titulo and (m.endswith(titulo) or re.search(rf"\b{u['numero']}\b", m) and titulo in m):
+        if not titulo:
+            continue
+        for mark, pagina in normalized_marks:
+            if (mark == titulo or mark.endswith(" " + titulo)
+                    or re.search(rf"\b{u['numero']}\b", mark) and f" {titulo} " in f" {mark} "):
                 u["pagina"] = pagina
                 break
+        else:
+            if not u.get("pagina"):
+                missing.setdefault(titulo, []).append(u)
+
+    # Prefer an entire heading to a page that merely starts with the same words.
+    page_starts = {}
+    for page, content in enumerate(texto_pdf.split("\f"), 1):
+        if not missing:
+            break
+        lines = [simple(line) for line in content.splitlines()]
+        for title in missing.keys() & set(lines):
+            for unit in missing.pop(title):
+                unit["pagina"] = page
+        start = " ".join(line for line in lines if line)
+        for title in missing:
+            if start == title or start.startswith(title + " "):
+                page_starts.setdefault(title, page)
+    for title, units in missing.items():
+        if title in page_starts:
+            for unit in units:
+                unit["pagina"] = page_starts[title]
 
 
 def desde_libro(pdf: Path, extraction: pdf_reader.Extraction, lenguaje: str | None, existentes, titulo_libro: str = "",
@@ -217,7 +243,7 @@ def desde_libro(pdf: Path, extraction: pdf_reader.Extraction, lenguaje: str | No
     prompt += "\n" + perfil.practice_context(perfil.load_profile())
     datos = ia.completar(prompt, PROMPT_LIBRO,
                         esquema=ESQUEMA_RUTA, nivel="listo", idioma=idioma, timeout_s=TIMEOUT_S)
-    poner_paginas(datos["unidades"], marcadores(extraction))
+    poner_paginas(datos["unidades"], marcadores(extraction), extraction.text)
     ruta_id = ruta_id or modulo_rutas.id_libre(datos["titulo"], existentes)
     ruta = _completar(datos, ruta_id, lenguaje,
                       {"tipo": "libro", "titulo": titulo_libro or datos["titulo"],

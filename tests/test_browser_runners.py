@@ -174,7 +174,7 @@ wasm_assets.httpx.Client = lambda **kwargs: client(transport=httpx.MockTransport
 uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
 """, str(app_port), str(source)]
 
-    if getattr(request, "param", None) == "pdf-import":
+    if getattr(request, "param", None) in {"pdf-import", "pdf-import-no-outline"}:
         source = verified_pdf_cache()
         with (browser_data / "perfil.yaml").open("a", encoding="utf-8") as profile:
             profile.write("ia: {proveedor: falso}\n")
@@ -204,10 +204,13 @@ wasm_assets.httpx.Client = lambda **kwargs: client(transport=httpx.MockTransport
 uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
 """, str(app_port), str(source)]
         generated = browser_data / "generated.json"
+        without_outline = request.param == "pdf-import-no-outline"
+        titles = ["Watering schedule", "Unmatched chapter"] if without_outline else ["Seeds"]
         generated.write_text(json.dumps({
             "titulo": "PDF test path", "descripcion": "",
-            "unidades": [{"numero": 1, "titulo": "Seeds", "parte": "", "resumen": "",
-                          "practica": [], "temas": ["Seed trays"]}],
+            "unidades": [{"numero": index, "titulo": title, "parte": "", "resumen": "",
+                          "practica": [], "temas": ["Seed trays"]}
+                         for index, title in enumerate(titles, 1)],
         }))
         env["DOJO_FALSO_RETO"] = str(generated)
         env["DOJO_FALSO_LOG"] = str(browser_data / "ai.jsonl")
@@ -506,6 +509,11 @@ def test_openrouter_custom_model_and_keyboard_provider_priority(browser):
             const button = get("ai-priority-openrouter_api-up");
             return button && !button.disabled && button;
         });
+        for (const selector of ["input", "button:first-of-type", "button:last-of-type"]) {
+            const positions = [...get("ia-prioridad").querySelectorAll(selector)]
+                .map(control => Math.round(control.getBoundingClientRect().x));
+            if (new Set(positions).size !== 1) throw new Error("Priority controls are not aligned");
+        }
         up.focus();
         return [...before, get("ia-modelo-id").value, document.activeElement.id, get("ia-destinatarios").textContent];
     """)
@@ -553,7 +561,7 @@ def test_python_route_download_runs_a_challenge_and_can_remove_cache(browser, br
         await until(() => !get("btn-run").disabled);
         const output = get("salida-tuya").textContent;
 
-        get("btn-atajos").click();
+        get("btn-config-ia").click();
         const settings = get("ajustes-lenguajes");
         const row = () => [...settings.children].find(item => item.querySelector("dt")?.textContent === "Python");
         await until(() => row()?.textContent.includes("15,2 MB en caché"));
@@ -802,9 +810,8 @@ def test_walkthrough_keyboard_skip_reopen_and_animation_persistence(browser):
         get("btn-recorrido").click();
         if (!dialog.open || dialog.dataset.step !== "1") throw new Error("Tour did not reopen");
         for (let i = 0; i < 4; i++) get("recorrido-siguiente").click();
-        const toggle = get("animaciones-recorrido");
         const canvas = get("ambiente");
-        if (!toggle.checked || canvas.hidden) throw new Error("Missing live preview");
+        if (canvas.hidden) throw new Error("Missing live preview");
         const raf = window.requestAnimationFrame.bind(window);
         const cancel = window.cancelAnimationFrame.bind(window);
         const pending = new Set();
@@ -835,22 +842,23 @@ def test_walkthrough_keyboard_skip_reopen_and_animation_persistence(browser):
         delete document.hidden;
         document.dispatchEvent(new Event("visibilitychange"));
         if (pending.size !== 1) throw new Error("Visible tab did not restart effects");
-        toggle.click();
+        get("recorrido-siguiente").click();
+        await until(() => !dialog.open);
+        get("btn-config-ia").click();
+        get("animaciones-ajustes").click();
         if (!canvas.hidden || pending.size) throw new Error("Disabled motion left a frame scheduled");
         const afterDisable = requests;
         await new Promise(resolve => setTimeout(resolve, 120));
         if (requests !== afterDisable) throw new Error("A deferred frame restarted disabled motion");
         await until(async () => !(await fetch("/api/perfil").then(r => r.json())).animaciones);
-        get("recorrido-siguiente").click();
-        await until(() => !dialog.open);
     """)
 
     navigate("/?animations=disabled")
     evaluate(WAIT_FOR_VIEW + """
         const get = id => document.getElementById(id);
         await until(() => !get("vista-vacia").hidden);
-        get("btn-atajos").click();
-        const toggle = get("animaciones-ayuda");
+        get("btn-config-ia").click();
+        const toggle = get("animaciones-ajustes");
         if (toggle.checked || !get("ambiente").hidden || get("dialogo-recorrido").open) {
             throw new Error("Preferences did not persist");
         }
@@ -860,7 +868,7 @@ def test_walkthrough_keyboard_skip_reopen_and_animation_persistence(browser):
     evaluate.cdp("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
     evaluate(WAIT_FOR_VIEW + """
         const canvas = document.getElementById("ambiente");
-        const toggle = document.getElementById("animaciones-ayuda");
+        const toggle = document.getElementById("animaciones-ajustes");
         await until(() => toggle.disabled);
         if (!canvas.hidden || toggle.checked) throw new Error("System motion preference did not win");
         if (!(await fetch("/api/perfil").then(r => r.json())).animaciones) {
@@ -869,6 +877,8 @@ def test_walkthrough_keyboard_skip_reopen_and_animation_persistence(browser):
     """)
     evaluate("""
         const get = id => document.getElementById(id);
+        get("dialogo-ia").close();
+        get("btn-atajos").click();
         get("btn-recorrido").click();
         get("recorrido-saltar").click();
         await new Promise(resolve => setTimeout(resolve, 0));
@@ -902,24 +912,34 @@ def test_logo_opens_welcome_and_history_restores_the_map(browser):
     """)
 
 
-def test_settings_animation_toggle_syncs_with_help_and_walkthrough(browser):
+def test_help_and_settings_have_distinct_controls(browser):
     _, navigate, evaluate = browser
     evaluate.cdp("Emulation.setDeviceMetricsOverride", width=1440, height=900, deviceScaleFactor=1, mobile=False)
     navigate("/#mapa")
     evaluate(WAIT_FOR_VIEW + """
         const get = id => document.getElementById(id);
         await until(() => !get("vista-mapa").hidden);
+        get("btn-atajos").click();
+        const help = get("dialogo-atajos");
+        if (!help.open || help.querySelector("h2").textContent !== "Ayuda" || help.querySelector("input, #ajustes-lenguajes")
+            || get("dialogo-recorrido").querySelector("input")) {
+            throw new Error("Help or the walkthrough contains settings");
+        }
+        help.close();
         get("btn-config-ia").click();
+        const dialog = get("dialogo-ia");
         const settings = get("animaciones-ajustes");
-        const help = get("animaciones-ayuda");
-        const tour = get("animaciones-recorrido");
+        if (dialog.querySelector("h2").textContent !== "Ajustes" || !dialog.contains(get("ajustes-lenguajes"))
+            || !dialog.contains(get("buscar-actualizaciones"))) {
+            throw new Error("Settings is missing the components or updates controls");
+        }
         const full = get("animaciones-completas");
         const canvas = get("ambiente");
         if (!get("dialogo-ia").open || !settings.checked || canvas.hidden) {
             throw new Error("Animations control was not available in Settings");
         }
         settings.click();
-        if (help.checked || tour.checked || !canvas.hidden || !full.disabled) {
+        if (!canvas.hidden || !full.disabled) {
             throw new Error("Settings did not turn off all animation controls");
         }
         await until(() => settings.getAttribute("aria-disabled") === "false");
@@ -1451,12 +1471,13 @@ def test_pdf_worker_extracts_book_in_isolated_origin(pdf_cached_data, browser, o
         assert "connect-src 'none'" in response.headers["Content-Security-Policy"]
 
 
-@pytest.mark.parametrize("browser", ["pdf-import"], indirect=True)
-def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data):
+@pytest.mark.parametrize("browser, outline", [("pdf-import", "named"), ("pdf-import-no-outline", None)],
+                         indirect=["browser"])
+def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data, outline):
     from pdf_fixture import pdf_book
 
     _, navigate, evaluate = browser
-    pdf = pdf_book("named")
+    pdf = pdf_book(outline)
     navigate("/")
     result = evaluate(WAIT_FOR_VIEW + """
         await until(() => document.getElementById("btn-nueva-ruta").onclick);
@@ -1468,6 +1489,14 @@ def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data):
             throw new Error("The PDF reader appeared as a programming language");
         }
         language.value = "";
+        const request = window.fetch.bind(window);
+        window.fetch = async (input, options) => {
+            const response = await request(input, options);
+            if (new URL(input, location.href).pathname !== "/api/rutas/libro/pdf" || !response.ok) return response;
+            const headers = new Headers(response.headers);
+            headers.set("X-Dojo-AI-Notice", encodeURIComponent("Respondió Groq."));
+            return new Response(response.body, { status: response.status, headers });
+        };
         const upload = new DataTransfer();
         upload.items.add(new File([Uint8Array.from(atob(args[0]), ch => ch.charCodeAt(0))], "book.pdf"));
         const fileInput = document.getElementById("ruta-pdf");
@@ -1487,8 +1516,28 @@ def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data):
             }
         });
         const sections = await (await fetch("/api/rutas/pdf-test-path/unidades/1/secciones")).json();
-        return [title, beforeDownload, route.unidades[0].pagina, sections[0].titulo];
-    """, base64.b64encode(pdf).decode())
-    assert result == ["Descargar el lector de PDF", False, 1, "Seed trays"]
+        const get = id => document.getElementById(id);
+        if (get("aviso-ia").hidden || get("aviso-ia").textContent !== "Respondió Groq.") {
+            throw new Error("Provider notice did not appear");
+        }
+        const openPage = async (unit, page) => {
+            await until(() => !get("vista-mapa").hidden);
+            const card = document.querySelector(`details[data-numero="${unit}"]`);
+            card.open = true;
+            card.querySelector(".unidad-acciones button").click();
+            await until(() => !desk.hidden && !get("lector-pdf").hidden
+                && get("lector-pdf").getAttribute("src")?.includes("#page=" + page + "&"));
+            if (!get("lector-vacio").hidden) throw new Error("Reader reports missing material");
+        };
+        await openPage(1, args[1] ? 1 : 2);
+        if (!args[1]) {
+            get("lector-mapa").click();
+            await openPage(2, 1);
+        }
+        await until(() => get("aviso-ia").hidden);
+        return [title, beforeDownload, route.unidades.map(unit => unit.pagina), sections[0]?.titulo];
+    """, base64.b64encode(pdf).decode(), outline)
+    expected = [[1], "Seed trays"] if outline else [[2, None], None]
+    assert result == ["Descargar el lector de PDF", False, *expected]
     [stored] = (browser_data / "libros").glob("*.pdf")
     assert stored.read_bytes() == pdf

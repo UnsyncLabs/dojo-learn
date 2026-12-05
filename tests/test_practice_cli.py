@@ -149,6 +149,46 @@ CHECK = terminal.TERMINAL_PATH + "/comprobar"
 BROWSER = terminal.BROWSER_PATH + "/comprobar"
 
 
+@pytest.mark.parametrize("argument", ["", CHALLENGE, "child"])
+def test_cli_check_from_challenge_directory(tmp_path, monkeypatch, argument):
+    from servidor.launcher import main
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(ejecutor, "hay_aislamiento", lambda: False)
+    folder = Path(argument) if argument == "child" else Path(".")
+    if folder != Path("."):
+        folder.mkdir()
+    record = {"id": CHALLENGE, "lenguaje": "python",
+              "casos": [{"entrada": [], "salida_esperada": "Hello"}]}
+    (folder / practice_cli.METADATA).write_text(json.dumps(record), encoding="utf-8")
+    (folder / "main.py").write_text("print('Hello')", encoding="utf-8")
+    checked = []
+    monkeypatch.setattr(practice_cli, "check_in_app",
+                        lambda challenge, language, code, message: checked.append((challenge, language, code)) or 0)
+    monkeypatch.setattr(sys, "argv", ["dojo", "probar", *([argument] if argument else [])])
+
+    assert main() == 0
+    assert checked == [(CHALLENGE, "python", "print('Hello')")]
+
+
+@pytest.mark.parametrize("language, error", [
+    ("es", "No se encontró el archivo o la carpeta:"),
+    ("en", "File or folder not found:"),
+])
+@pytest.mark.parametrize("missing", [".dojo.json", "main.py"])
+def test_cli_check_localizes_missing_files(tmp_path, monkeypatch, capsys, language, error, missing):
+    from servidor.launcher import main
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(practice_cli.perfil, "language", lambda: language)
+    if missing == "main.py":
+        record = {"id": CHALLENGE, "lenguaje": "python", "casos": [{"entrada": [], "salida_esperada": ""}]}
+        Path(practice_cli.METADATA).write_text(json.dumps(record), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["dojo", "probar"])
+    assert main() == 1
+    assert capsys.readouterr().err.strip() == f"{error} {missing}"
+
+
 @pytest.fixture
 def browser_cli(tmp_path, monkeypatch):
     monkeypatch.setenv("DOJO_DATOS", str(tmp_path))

@@ -530,8 +530,27 @@ li.CodeMirror-hint-active .pista-firma, li.CodeMirror-hint-active .pista-icono {
 .ai-priority { margin-top: 16px; }
 .ai-priority ol { padding-inline-start: 2rem; }
 .ai-priority li { margin-block: 4px; }
-.ai-priority li label { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; }
-.ai-priority li button { margin-inline-start: 8px; }
+.ai-priority li > div {
+  display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, 2.5rem);
+  align-items: center; gap: 8px;
+}
+.ai-priority li label {
+  display: grid; grid-template-columns: 1.15em minmax(0, 1fr); align-items: center; gap: 8px;
+  margin: 0; overflow-wrap: anywhere;
+}
+.ai-priority li button { padding-inline: 0; }
+.language-list { margin: 8px 0 0; }
+.language-list > div:not([role="status"]) {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.25fr); align-items: center; gap: 12px;
+  padding-block: 5px; overflow-wrap: anywhere;
+}
+.language-list dd {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: center; gap: 12px;
+  margin: 0; color: var(--color-muted);
+}
+.language-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
+.language-actions > * { max-width: 100%; }
+.language-list [role="status"] .btn { margin-inline-start: 8px; }
 .ai-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -551,7 +570,6 @@ li.CodeMirror-hint-active .pista-firma, li.CodeMirror-hint-active .pista-icono {
   font-size: 0.875rem;
 }
 .ai-card label input, .ai-card label select { min-width: 0; width: 100%; }
-.ai-card .ai-flash-fallback input { width: auto; }
 .ai-gemini-steps { margin: 12px 0 0; padding-inline-start: 22px; }
 .ai-gemini-steps li + li { margin-top: 12px; }
 .ai-gemini-steps li > p { margin: 0 0 8px; }
@@ -620,11 +638,13 @@ li.CodeMirror-hint-active .pista-firma, li.CodeMirror-hint-active .pista-icono {
 .recorrido-panel h2 { margin: 6px 0; font: 800 30px/1.2 var(--title); }
 .recorrido-panel .dialogo-botones { margin-top: 20px; flex-wrap: wrap; }
 #recorrido-saltar { margin-inline-end: auto; }
-.dialogo .opcion-animaciones, .opcion-animaciones {
+.dialogo .opcion-en-linea {
   display: flex; flex-direction: row; align-items: center; gap: 8px;
   color: var(--color-text); font-size: 14px;
 }
-.opcion-animaciones input { accent-color: var(--color-green); width: 1.15em; height: 1.15em; }
+.dialogo input[type="checkbox"] {
+  accent-color: var(--color-green); flex: none; width: 1.15em; height: 1.15em; margin: 0; padding: 0;
+}
 .recorrido-muestra { height: 24px; overflow: hidden; border-bottom: 1px solid var(--color-edge); }
 .recorrido-muestra i {
   display: block; width: 12px; height: 6px; margin-top: 8px;

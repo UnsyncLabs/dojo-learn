@@ -562,7 +562,8 @@ def test_scanned_pdf_is_rejected_before_storage_or_ai(cliente, user_data, monkey
     assert not list(user_data.glob("libros/*"))
 
 
-def test_subir_pdf_crea_ruta(cliente, ia_falsa, user_data, monkeypatch, tmp_path):
+@pytest.mark.parametrize("outline", ["direct", None])
+def test_subir_pdf_crea_ruta(cliente, ia_falsa, user_data, monkeypatch, tmp_path, outline):
     from pdf_fixture import pdf_book
 
     def unexpected_tool(*args, **kwargs):
@@ -572,10 +573,10 @@ def test_subir_pdf_crea_ruta(cliente, ia_falsa, user_data, monkeypatch, tmp_path
     route = {"titulo": "Libro X", "descripcion": "d",
              "unidades": [{"numero": 1, "titulo": "Operaciones", "temas": ["suma"], "parte": "", "resumen": "", "practica": []}]}
     monkeypatch.setenv("DOJO_FALSO_RETO", _reto_en_archivo(tmp_path, "ruta.json", route))
-    pdf = pdf_book("direct")
+    pdf = pdf_book(outline)
     extraction = {
-        "pages": 3, "outline": [{"title": "Operaciones", "page": 3, "depth": 0}],
-        "text": "\f\f" + "Sumas del capítulo. " * 12 + "\n\nMedir resultados\nPractica con números.",
+        "pages": 3, "outline": [{"title": "Operaciones", "page": 3, "depth": 0}] if outline else [],
+        "text": "\f\fOperaciones\n" + "Sumas del capítulo. " * 12 + "\n\nMedir resultados\nPractica con números.",
     }
     response = cliente.post("/api/rutas/libro/pdf?lenguaje=python&titulo=Libro%20X",
                             content=pdf_body(pdf, extraction), headers=ORIGEN)
