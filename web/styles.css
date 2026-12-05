@@ -527,7 +527,11 @@ li.CodeMirror-hint-active .pista-firma, li.CodeMirror-hint-active .pista-icono {
 .ai-wizard-footer { margin-top: 16px; }
 .ai-wizard-footer p { margin: 0; color: var(--color-muted); }
 .ai-wizard-footer button { flex: none; }
-.ai-wizard .ai-free-fallback { flex-direction: row; align-items: center; gap: 8px; margin: 12px 0 0; }
+.ai-priority { margin-top: 16px; }
+.ai-priority ol { padding-inline-start: 2rem; }
+.ai-priority li { margin-block: 4px; }
+.ai-priority li label { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; }
+.ai-priority li button { margin-inline-start: 8px; }
 .ai-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

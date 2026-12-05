@@ -526,9 +526,13 @@ def wasm_asset(root: Path, assets: dict[str, tuple[int, str]], name: str):
     return FileResponse(path, media_type=media_type, headers={"Cache-Control": "no-store"})
 
 
+AIProvider = Literal["anthropic_api", "openai_api", "gemini_api", "groq_api", "openrouter_api",
+                     "codex_cli", "antigravity_cli", "claude_cli"]
+
+
 class AISettings(BaseModel):
-    proveedor: Literal["anthropic_api", "openai_api", "gemini_api", "groq_api", "openrouter_api", "codex_cli",
-                       "antigravity_cli", "claude_cli"] | None
+    proveedor: AIProvider | None
+    agregar: bool = Field(default=False, strict=True)
     clave: str | None = Field(default=None, min_length=1, max_length=4096)
     modelo: str | None = None
     nivel_modelos: dict[Literal["rapido", "listo"], str] | None = None
@@ -555,7 +559,7 @@ async def configure_ai(request: Request):
         settings = AISettings.model_validate_json(body)
         preferences = await run_in_threadpool(
             ia.configure, settings.proveedor, settings.clave, model=settings.modelo,
-            models=settings.nivel_modelos, flash_fallback=settings.respaldo_flash)
+            models=settings.nivel_modelos, flash_fallback=settings.respaldo_flash, append=settings.agregar)
     except ia.ErrorIA as exc:
         raise HTTPException(422, exc.codigo) from None
     except ValueError:
@@ -565,11 +569,28 @@ async def configure_ai(request: Request):
     return {"clave_guardada": settings.clave is not None, **preferences}
 
 
-@app.post("/api/ia/probar")
-async def probe_ai(request: Request):
+class AIPriorityEntry(BaseModel):
+    proveedor: AIProvider
+    activo: bool = Field(strict=True)
+    gratis: bool = Field(default=False, strict=True)
+
+
+@app.put("/api/ia/prioridad")
+def save_ai_priority(priority: list[AIPriorityEntry], request: Request):
     exigir_origen(request)
     try:
-        model, notice = await run_in_threadpool(ia.probe, request.state.language)
+        return ia.save_priority([item.model_dump(exclude_defaults=True) for item in priority])
+    except ValueError:
+        raise HTTPException(422, "invalid_request") from None
+    except OSError:
+        raise HTTPException(500, "profile_save") from None
+
+
+@app.post("/api/ia/probar")
+async def probe_ai(request: Request, proveedor: AIProvider | None = None):
+    exigir_origen(request)
+    try:
+        model, notice = await run_in_threadpool(ia.probe, request.state.language, proveedor)
     except ia.ErrorIA as exc:
         return error_ai(request, exc)
     result: dict[str, bool | str] = {"ok": True}

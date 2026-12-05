@@ -17,6 +17,7 @@ import pytest
 from servidor.ia import cli, conexion, instaladores
 
 FAKE_AUTH = """
+import json
 import os
 from pathlib import Path
 import sys
@@ -29,6 +30,25 @@ if sys.argv[-1] == "status":
         log.write("status\\n")
     print("Private CLI output")
     sys.exit(0 if allowed.exists() else 1)
+if sys.argv[1:] == ["acp"]:
+    assert not list(Path.cwd().iterdir())
+    init = json.loads(sys.stdin.readline())
+    assert init["method"] == "initialize" and init["params"]["protocolVersion"] == 1
+    print(json.dumps({"jsonrpc": "2.0", "id": init["id"], "result": {
+        "protocolVersion": 1, "authMethods": [{"id": "oauth-personal"}],
+    }}), flush=True)
+    auth = json.loads(sys.stdin.readline())
+    assert auth["method"] == "authenticate" and auth["params"] == {"methodId": "oauth-personal"}
+    binary.with_suffix(".started").touch()
+    while not allowed.exists():
+        sleep(0.02)
+    if not binary.with_suffix(".no-token").exists():
+        session = Path(os.environ["HOME"]) / ".gemini/antigravity-cli"
+        session.mkdir(parents=True)
+        (session / "antigravity-oauth-token").touch()
+    print(json.dumps({"jsonrpc": "2.0", "id": auth["id"], "result": {}}), flush=True)
+    sys.stdin.read()
+    sys.exit(0)
 if sys.argv[-1] == "login":
     binary.with_suffix(".started").touch()
     while not allowed.exists():
@@ -110,7 +130,10 @@ def wait_for(predicate):
         sleep(0.02)
 
 
-@pytest.mark.parametrize("provider, cancel", (("codex_cli", True), ("codex_cli", False), ("claude_cli", False)))
+@pytest.mark.parametrize("provider, cancel", (
+    ("codex_cli", True), ("codex_cli", False), ("claude_cli", False),
+    ("antigravity_cli", False), ("antigravity_cli", True),
+))
 def test_login_polls_and_can_cancel(provider, cancel, fake_auth):
     binary = fake_auth(provider)
     assert conexion.start(provider, "login")
@@ -143,7 +166,6 @@ def test_installer_sources_use_official_https(platform, monkeypatch):
         assert instaladores.official_url(installer.page)
         command = instaladores.command(provider, Path("script path"))
         assert command.count("script path") == 1
-    assert instaladores.official_url(conexion.AGY_LOGIN)
     assert not instaladores.official_url("http://claude.ai/install.sh")
     assert not instaladores.official_url("https://claude.ai@example.com/install.sh")
     assert not instaladores.official_url("https://claude.ai.example.com/install.sh")
@@ -186,7 +208,7 @@ def test_cli_availability(platform, bwrap, works, codex_reason, agy_reason, monk
             info = conexion.describe(provider)
             assert info["unavailable"] == reason
             assert not info["installed"]
-            assert info["installer"] is info["download_page"] is info["login_page"] is None
+            assert info["installer"] is info["download_page"] is info["login_command"] is None
             with pytest.raises(cli.ErrorIA, match=reason):
                 cli.run(provider, None, "", 1)
 
@@ -270,3 +292,41 @@ def test_antigravity_sandbox_mounts_only_its_token(tmp_path, monkeypatch):
     assert not any("conversation_summaries" in path for path in mounted)
     assert str(home.resolve()) not in mounted
     assert env["HOME"] == str(root / "home")
+
+
+def test_windows_codex_installer_inherits_platform_marker(monkeypatch):
+    monkeypatch.setattr(cli, "sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setenv("OS", "Windows_NT")
+    monkeypatch.setenv("OPENAI_API_KEY", "private-key")
+    installer_env = cli.environment(desktop=True)
+    assert installer_env["OS"] == "Windows_NT"
+    assert "OPENAI_API_KEY" not in installer_env
+
+
+def test_antigravity_connection_gives_terminal_command(fake_auth):
+    fake_auth("antigravity_cli")
+    assert conexion.describe("antigravity_cli")["login_command"] == "agy"
+
+
+def test_antigravity_login_requires_a_usable_token(fake_auth):
+    binary = fake_auth("antigravity_cli")
+    binary.with_suffix(".no-token").touch()
+    binary.with_suffix(".allow").touch()
+    assert conexion.start("antigravity_cli", "login")
+    wait_for(lambda: conexion.status()["state"] == "failed")
+    assert conexion.session_status("antigravity_cli") == "signed_out"
+
+
+def test_codex_installer_reports_known_failure_without_disclosing_output(tmp_path, monkeypatch):
+    monkeypatch.setattr(cli, "unavailable_reason", lambda _: None)
+    monkeypatch.setattr(conexion, "_job", None)
+    monkeypatch.setattr(conexion, "POLL_SECONDS", 0.08)
+    monkeypatch.setattr(instaladores, "download", lambda *args: tmp_path / "unused.ps1")
+    monkeypatch.setattr(instaladores, "command", lambda *_: [sys.executable, "-c",
+                        "import sys; print('Cannot replace older standalone install without confirmation: private-path'); sys.exit(1)"])
+    monkeypatch.setattr(conexion.shutil, "which", lambda *args, **kwargs: str(sys.executable))
+    monkeypatch.setattr(cli, "executable", lambda _: None)
+    assert conexion.start("codex_cli", "install")
+    wait_for(lambda: conexion.status()["state"] == "failed")
+    assert conexion.status() == {"provider": "codex_cli", "action": "install", "state": "failed",
+                                 "detail": "existing_codex", "exit_code": 1}

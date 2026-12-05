@@ -259,6 +259,14 @@ uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
             return command(session + "/goog/cdp/execute", {"cmd": name, "params": params})
 
         evaluate.cdp = cdp
+
+        def press_key(value):
+            return command(session + "/actions", {"actions": [{
+                "type": "key", "id": "keyboard",
+                "actions": [{"type": "keyDown", "value": value}, {"type": "keyUp", "value": value}],
+            }]})
+
+        evaluate.press_key = press_key
         yield origin, navigate, evaluate
 
 
@@ -429,7 +437,8 @@ def test_free_api_cards_are_ordered_and_save_before_testing(browser, card, posit
         const fetchActual = window.fetch;
         const posts = [];
         window.fetch = async (url, options) => {
-            const path = new URL(url, location.origin).pathname;
+            const target = new URL(url, location.origin);
+            const path = target.pathname;
             if (path === "/api/ia" && options?.method === "POST") {
                 posts.push([path, JSON.parse(options.body)]);
                 // The test server keeps its data in a temporary folder.
@@ -440,7 +449,7 @@ def test_free_api_cards_are_ordered_and_save_before_testing(browser, card, posit
                 return new Response(JSON.stringify({ ...state, ia: { proveedor: name + "_api", disponible: true } }));
             }
             if (path === "/api/ia/probar" && options?.method === "POST") {
-                posts.push([path]);
+                posts.push([path, target.searchParams.get("proveedor")]);
                 return new Response(JSON.stringify({ ok: true }));
             }
             return fetchActual(url, options);
@@ -449,8 +458,7 @@ def test_free_api_cards_are_ordered_and_save_before_testing(browser, card, posit
         const card = document.getElementById("ia-tarjetas").children[position];
         const link = card.querySelector("a");
         const picker = card.querySelector("select");
-        const fallback = document.getElementById("ia-respaldo-gratis");
-        await wait(() => !fallback.disabled && picker.options.length);
+        await wait(() => !picker.disabled && picker.options.length);
         const defaultModel = picker.value;
         picker.value = model;
         picker.dispatchEvent(new Event("change"));
@@ -461,25 +469,29 @@ def test_free_api_cards_are_ordered_and_save_before_testing(browser, card, posit
         return {
             card: card.id, title: card.querySelector("h3").textContent,
             link: link.href, target: link.target, input: input.value,
-            defaultModel, fallback: fallback.checked, posts,
+            defaultModel, posts,
         };
     """, card, position, model)
     assert result == {
         "card": f"ia-tarjeta-{card}", "title": title, "link": link, "target": "_blank", "input": "",
-        "defaultModel": "openai/gpt-oss-120b" if card == "groq" else model, "fallback": True,
-        "posts": [["/api/ia", {"proveedor": card + "_api", "clave": "test-dojo-key", "modelo": model}],
-                  ["/api/ia/probar"]],
+        "defaultModel": "openai/gpt-oss-120b" if card == "groq" else model,
+        "posts": [["/api/ia", {"proveedor": card + "_api", "agregar": True, "clave": "test-dojo-key", "modelo": model}],
+                  ["/api/ia/probar", card + "_api"]],
     }
 
 
-def test_openrouter_custom_model_and_fallback_setting(browser):
+def test_openrouter_custom_model_and_keyboard_provider_priority(browser):
     _, navigate, evaluate = browser
     navigate("/")
     result = evaluate(WAIT_FOR_VIEW + """
         const get = (id) => document.getElementById(id);
         await until(() => get("btn-bienvenida-ia").onclick);
+        await fetch("/api/ia", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ proveedor: "groq_api", clave: "test-dojo-groq", agregar: true }),
+        });
         get("btn-bienvenida-ia").click();
-        await until(() => !get("ia-respaldo-gratis").disabled);
+        await until(() => !get("ia-guardar").disabled);
         const provider = get("ia-proveedor");
         provider.value = "openrouter_api";
         provider.dispatchEvent(new Event("change"));
@@ -490,21 +502,32 @@ def test_openrouter_custom_model_and_fallback_setting(browser):
         get("ia-modelo-id").value = "vendor/custom-model:free";
         get("ia-clave").value = "test-dojo-openrouter-key";
         get("form-ia").requestSubmit();
-        await until(async () => {
-            const state = await fetch("/api/ia").then(response => response.json());
-            return state.proveedor === "openrouter_api" && !get("ia-respaldo-gratis").disabled;
+        const up = await until(() => {
+            const button = get("ai-priority-openrouter_api-up");
+            return button && !button.disabled && button;
         });
-        get("ia-respaldo-gratis").click();
-        await until(async () => {
-            const state = await fetch("/api/ia").then(response => response.json());
-            return !state.respaldo_proveedor_gratis && !get("ia-respaldo-gratis").disabled;
-        });
-        get("ia-cerrar").click();
-        get("btn-bienvenida-ia").click();
-        await until(() => !get("ia-respaldo-gratis").disabled);
-        return [...before, get("ia-modelo-id").value, get("ia-respaldo-gratis").checked];
+        up.focus();
+        return [...before, get("ia-modelo-id").value, document.activeElement.id, get("ia-destinatarios").textContent];
     """)
-    assert result == ["openrouter/free", "50 peticiones gratis al día", False, "vendor/custom-model:free", False]
+    assert result[:5] == ["openrouter/free", "50 peticiones gratis al día", False,
+                         "vendor/custom-model:free", "ai-priority-openrouter_api-up"]
+    assert "Groq → OpenRouter" in result[5]
+    for key in ("\ue007", " "):
+        evaluate.press_key(key)
+        focused = evaluate(WAIT_FOR_VIEW + """
+            const get = (id) => document.getElementById(id);
+            await until(() => get("ai-priority-openrouter_api-up")?.disabled
+                && document.activeElement.id === "ai-priority-openrouter_api-toggle");
+            return document.activeElement.id;
+        """)
+        assert focused == "ai-priority-openrouter_api-toggle"
+    priority = evaluate("""
+        const settings = await fetch("/api/ia").then(response => response.json());
+        return settings.prioridad;
+    """)
+    assert priority[:2] == [{"proveedor": "openrouter_api", "activo": False},
+                            {"proveedor": "groq_api", "activo": True}]
+    assert all(not entry["activo"] for entry in priority[2:])
 
 
 @pytest.mark.parametrize("browser", ["python-download"], indirect=True)
