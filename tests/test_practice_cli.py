@@ -406,3 +406,19 @@ def test_macos_command_path_and_fallback(tmp_path, monkeypatch):
         assert command.path.readlink() == executable
         command.remove()
         assert not command.path.is_symlink()
+
+
+@pytest.mark.parametrize(("paired", "expected"), [
+    (False, "Open Dojo and choose Settings > Connect terminal."),
+    (True, "Dojo is not open. Open it and run the command again."),
+])
+def test_cli_tells_closed_app_from_missing_pairing(monkeypatch, paired, expected):
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    pairing = terminal.Pairing.create(port) if paired else None
+    monkeypatch.setattr(terminal.Pairing, "read", classmethod(lambda cls: pairing))
+    with pytest.raises(ConnectionError) as error:
+        practice_cli.app_request("GET", "/ping")
+    message = lambda key, **values: practice_cli.MESSAGES[key][1].format(**values)
+    assert practice_cli.connection_detail(error.value, message) == expected

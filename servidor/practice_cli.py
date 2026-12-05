@@ -21,6 +21,8 @@ SOURCE_FILES = {
 METADATA = ".dojo.json"
 MESSAGES = {
     "pair": ("Abre Dojo y elige Ajustes > Conectar terminal.", "Open Dojo and choose Settings > Connect terminal."),
+    "closed": ("Dojo no está abierto. Ábrelo y repite el comando.",
+               "Dojo is not open. Open it and run the command again."),
     "open_app": ("Abre Dojo para comprobar el reto en este sistema.",
                  "Open Dojo to check the challenge on this system."),
     "invalid": ("Los datos del reto no son válidos.", "Invalid challenge data."),
@@ -48,9 +50,9 @@ def app_request(method, path, *, timeout=3, **options):
         try:
             response = client.get(terminal.TERMINAL_PATH + "/ping")
             if not response.is_success or response.json() != {"fingerprint": pairing.fingerprint}:
-                raise ConnectionError
+                raise ConnectionError("closed")
         except (ValueError, httpx.RequestError) as exc:
-            raise ConnectionError from exc
+            raise ConnectionError("closed") from exc
         response = client.request(method, terminal.TERMINAL_PATH + path,
                                   headers={terminal.TOKEN_HEADER: pairing.token}, timeout=timeout, **options)
         response.raise_for_status()
@@ -179,6 +181,8 @@ def print_outcomes(outcomes, language, message):
 
 
 def connection_detail(exc, message):
+    if isinstance(exc, ConnectionError) and exc.args == ("closed",):
+        return message("closed")
     if isinstance(exc, httpx.HTTPStatusError):
         try:
             reply = exc.response.json()
