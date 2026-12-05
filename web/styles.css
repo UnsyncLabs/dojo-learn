@@ -67,7 +67,9 @@ button { font: inherit; }
 .marca {
   display: inline-flex; align-items: center; gap: var(--espacio-base);
   font: 800 22px var(--title); flex: none;
+  padding: 0; border: 0; background: none; color: inherit; cursor: pointer;
 }
+.marca:focus-visible { outline: 2px solid var(--color-green); outline-offset: 4px; }
 .marca .icon { color: var(--color-green); width: 29px; height: 29px; }
 #selector-ruta { min-width: 0; max-width: min(320px, 65%); text-overflow: ellipsis; }
 #selector-idioma { margin-inline-start: auto; flex: none; }
@@ -238,7 +240,7 @@ button { font: inherit; }
 [hidden] { display: none !important; }
 
 /* ---------- Vista mapa ---------- */
-.mapa { flex: 1; overflow-y: auto; padding: 44px 48px 90px; }
+.mapa { position: relative; flex: 1; overflow-y: auto; padding: 44px 48px 90px; }
 .mapa > * { position: relative; z-index: 2; max-width: 1150px; margin-inline: auto; }
 .mapa-cabecera { margin-bottom: 28px; }
 .mapa-cabecera h1 { margin: 0; font: 800 42px/1.02 var(--title); overflow-wrap: anywhere; }
@@ -319,6 +321,12 @@ button { font: inherit; }
 .rama-sakura {
   position: absolute; top: -10px; right: -20px; width: min(48vw, 640px);
   pointer-events: none; filter: drop-shadow(0 8px 20px #0008);
+}
+.mapa > .mapa-sakura {
+  z-index: 0; top: -14px; right: 0; width: min(26vw, 320px); opacity: .55;
+}
+@media (max-width: 850px) {
+  .mapa > .mapa-sakura { display: none; }
 }
 .bienvenida-contenido {
   position: relative; z-index: 2; width: 100%; max-width: 1150px; margin: auto;
@@ -608,7 +616,7 @@ li.CodeMirror-hint-active .pista-firma, li.CodeMirror-hint-active .pista-icono {
 .recorrido-panel h2 { margin: 6px 0; font: 800 30px/1.2 var(--title); }
 .recorrido-panel .dialogo-botones { margin-top: 20px; flex-wrap: wrap; }
 #recorrido-saltar { margin-inline-end: auto; }
-#dialogo-atajos .opcion-animaciones, .opcion-animaciones {
+.dialogo .opcion-animaciones, .opcion-animaciones {
   display: flex; flex-direction: row; align-items: center; gap: 8px;
   color: var(--color-text); font-size: 14px;
 }

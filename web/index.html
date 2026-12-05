@@ -26,7 +26,7 @@
     <symbol id="icon-spark" viewBox="0 0 24 24"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></symbol>
   </svg>
   <header class="barra">
-    <span class="marca"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-dojo"/></svg>Dojo</span>
+    <button type="button" id="btn-inicio" class="marca" data-i18n-aria-label="openWelcome"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-dojo"/></svg>Dojo</button>
     <select id="selector-ruta" data-i18n-aria-label="routeLabel"></select>
     <select id="selector-idioma" data-i18n-aria-label="language">
       <option value="es">ES</option>
@@ -36,6 +36,7 @@
   <p id="estado-idioma" class="nota estado-idioma" role="status"></p>
   <p id="aviso-ia" class="nota estado-idioma" role="status" hidden></p>
   <p id="estado-borrador" class="nota estado-idioma" role="status"></p>
+  <p id="aviso-animaciones" class="nota estado-idioma" role="status" hidden></p>
   <p id="aviso-actualizacion" class="aviso aviso-en-linea" role="status" hidden>
     <span id="version-disponible"></span>
     <a href="https://github.com/UnsyncLabs/dojo-learn/releases" target="_blank" rel="noopener" data-i18n="viewReleases"></a>
@@ -53,6 +54,7 @@
       <canvas id="ambiente" aria-hidden="true" hidden></canvas>
       <!-- ============ Vista: mapa de la ruta ============ -->
       <main id="vista-mapa" class="mapa" hidden>
+        <img class="rama-sakura mapa-sakura" src="assets/sakura.svg" alt="" aria-hidden="true">
         <header class="mapa-cabecera">
           <h1 id="mapa-titulo" tabindex="-1"></h1>
           <p id="mapa-descripcion" class="nota"></p>
@@ -418,6 +420,10 @@
         <button type="button" id="ia-cerrar" class="btn" data-i18n="aiClose" autofocus></button>
       </div>
     </header>
+    <label class="opcion-animaciones"><input id="animaciones-ajustes" type="checkbox" aria-describedby="movimiento-ajustes"> <span data-i18n="animations"></span></label>
+    <p id="movimiento-ajustes" class="nota" data-i18n="animationsReduced" hidden></p>
+    <p id="estado-animaciones-ajustes" class="nota" role="status"></p>
+    <label class="opcion-animaciones"><input id="animaciones-completas" type="checkbox"> <span data-i18n="animationsFull"></span></label>
     <section class="ai-card" aria-labelledby="terminal-connect">
       <div><button type="button" class="btn" id="terminal-connect" data-i18n="terminalConnect"></button></div>
       <div id="terminal-pairing" hidden>

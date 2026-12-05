@@ -6,10 +6,32 @@ const COUNT = 22;
 const PETAL_COLORS = ["#f4b6c6cc", "#fbd3ddcc"];
 const FRAME_MS = 1000 / 24;
 const SCALE = 1 / 3;
+const SAMPLE_MS = 3000;
+const CACHE_MS = 7 * 24 * 60 * 60 * 1000;
+const QUALITY_KEY = "dojo:ambient-quality";
+const levels = [
+  { petals: COUNT, wisps: COUNT, interval: FRAME_MS },
+  { petals: COUNT / 2, wisps: COUNT / 2, interval: FRAME_MS },
+  { petals: COUNT / 2, wisps: 0, interval: 1000 / 15 },
+  { petals: 0, wisps: 0, interval: Infinity },
+];
 
-export function ambient(canvas: HTMLCanvasElement) {
+function dimensions() {
+  return [screen.width, screen.height, innerWidth, innerHeight, devicePixelRatio].join("x");
+}
+
+function savedLevel(size: string) {
+  try {
+    const cache = JSON.parse(localStorage.getItem(QUALITY_KEY) ?? "null");
+    if (cache?.size === size && Number.isInteger(cache.level) && levels[cache.level]
+      && cache.expires > Date.now()) return cache.level as number;
+  } catch { /* Storage may be unavailable. */ }
+  return undefined;
+}
+
+export function ambient(canvas: HTMLCanvasElement, stopped: () => void) {
   const ctx = canvas.getContext("2d");
-  if (!ctx) return (_active: boolean) => {};
+  if (!ctx) return (_enabled: boolean, _full: boolean) => {};
   const context = ctx;
   const area = canvas.parentElement!;
   // Mist D reuses the same radial gradient at different sizes and opacities.
@@ -24,8 +46,15 @@ export function ambient(canvas: HTMLCanvasElement) {
 
   let width = 0, height = 0;
   let mouseX = 0, mouseY = 0, targetX = 0, targetY = 0;
-  let last = 0, frame: number | null = null, timer: number | undefined;
+  let last: number | null = null, frame: number | null = null, next = 0;
   let active = false;
+  let full = false;
+  let level = 0;
+  let renderedLevel = -1;
+  let size: string | undefined;
+  let measuring = true;
+  let sampleStart: number | null = null;
+  let drawTime = 0, draws = 0;
   let bed: CanvasGradient;
   let wisps: ReturnType<typeof newWisp>[] = [];
   let petals: ReturnType<typeof newPetal>[] = [];
@@ -47,7 +76,6 @@ export function ambient(canvas: HTMLCanvasElement) {
   }
 
   function resize() {
-    if (width === area.clientWidth && height === area.clientHeight) return;
     width = area.clientWidth;
     height = area.clientHeight;
     // Translucent shapes have soft edges. A smaller surface cuts the fill cost.
@@ -59,8 +87,9 @@ export function ambient(canvas: HTMLCanvasElement) {
     bed.addColorStop(1, "rgba(205,214,222,.10)");
     mouseX = targetX = width * .6;
     mouseY = targetY = height * .5;
-    wisps = Array.from({ length: COUNT }, newWisp);
-    petals = Array.from({ length: COUNT }, () => newPetal(true));
+    const quality = levels[renderedLevel];
+    wisps = Array.from({ length: quality.wisps }, newWisp);
+    petals = Array.from({ length: quality.petals }, () => newPetal(true));
   }
 
   function draw(ctx: CanvasRenderingContext2D, delta: number) {
@@ -68,8 +97,10 @@ export function ambient(canvas: HTMLCanvasElement) {
     mouseX += (targetX - mouseX) * (1 - .95 ** delta);
     mouseY += (targetY - mouseY) * (1 - .95 ** delta);
     ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = bed;
-    ctx.fillRect(0, height * .72, width, height * .28);
+    if (wisps.length) {
+      ctx.fillStyle = bed;
+      ctx.fillRect(0, height * .72, width, height * .28);
+    }
 
     for (const w of wisps) {
       const floor = height * w.rest;
@@ -103,32 +134,79 @@ export function ambient(canvas: HTMLCanvasElement) {
     });
   }
 
+  function resetSample() {
+    sampleStart = null;
+    drawTime = draws = 0;
+  }
+
+  function measure(time: number, cost: number) {
+    sampleStart ??= time;
+    drawTime += cost;
+    draws++;
+    const elapsed = time - sampleStart;
+    if (elapsed < SAMPLE_MS) return;
+    const averageInterval = elapsed / (draws - 1);
+    if (drawTime / draws > 8 || averageInterval > levels[level].interval * 1.5) {
+      level++;
+      if (level < levels.length - 1) return;
+    }
+    measuring = false;
+    try {
+      localStorage.setItem(QUALITY_KEY, JSON.stringify({ size, level, expires: Date.now() + CACHE_MS }));
+    } catch { /* Continue with the in-memory quality. */ }
+  }
+
   function tick(time: number) {
     frame = null;
-    draw(context, last ? Math.min(time - last, 100) * .06 : 1);
-    last = time;
-    timer = window.setTimeout(() => {
-      timer = undefined;
-      frame = requestAnimationFrame(tick);
-    }, FRAME_MS);
+    if (time >= next) {
+      const interval = last === null ? null : time - last;
+      const start = performance.now();
+      draw(context, interval === null ? 1 : Math.min(interval, 100) * .06);
+      if (!full && measuring && width && height) measure(time, performance.now() - start);
+      last = time;
+      // Keep the target cadence across display refreshes without catching up after a stall.
+      next = Math.max(next + levels[renderedLevel].interval, time);
+    }
+    if (!full && renderedLevel !== level) sync();
+    else frame = requestAnimationFrame(tick);
   }
 
   function sync() {
-    const running = active && !document.hidden;
-    canvas.hidden = !running;
-    if (running && frame === null && timer === undefined) {
-      resize();
-      frame = requestAnimationFrame(tick);
-    } else if (!running) {
-      if (frame !== null) cancelAnimationFrame(frame);
-      window.clearTimeout(timer);
-      frame = null;
-      timer = undefined;
-      last = 0;
+    if (active && !document.hidden) {
+      const currentSize = dimensions();
+      if (size !== currentSize) {
+        const cached = size === undefined ? savedLevel(currentSize) : undefined;
+        level = Math.max(level, cached ?? 0);
+        measuring = cached === undefined && level < levels.length - 1;
+        size = currentSize;
+        resetSample();
+      }
     }
+    const quality = full ? 0 : level;
+    const running = active && !document.hidden && quality < levels.length - 1;
+    canvas.hidden = !running;
+    canvas.dataset.level = String(quality);
+    if (!running || quality !== renderedLevel) {
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = null;
+      last = null;
+      resetSample();
+    }
+    if (running && frame === null) {
+      const needsResize = quality !== renderedLevel || width !== area.clientWidth || height !== area.clientHeight;
+      renderedLevel = quality;
+      if (needsResize) resize();
+      next = performance.now();
+      frame = requestAnimationFrame(tick);
+    }
+    if (active && !document.hidden && quality === levels.length - 1) stopped();
   }
 
-  new ResizeObserver(() => { if (!canvas.hidden) resize(); }).observe(area);
+  new ResizeObserver(() => {
+    sync();
+    if (!canvas.hidden && (width !== area.clientWidth || height !== area.clientHeight)) resize();
+  }).observe(area);
+  window.addEventListener("resize", sync);
   document.addEventListener("visibilitychange", sync);
   area.addEventListener("pointermove", (event) => {
     if (canvas.hidden) return;
@@ -136,8 +214,10 @@ export function ambient(canvas: HTMLCanvasElement) {
     targetX = event.clientX - bounds.left;
     targetY = event.clientY - bounds.top;
   }, { passive: true });
-  return (enabled: boolean) => {
+  return (enabled: boolean, forceFull: boolean) => {
     active = enabled;
+    if (full !== forceFull) resetSample();
+    full = forceFull;
     sync();
   };
 }
