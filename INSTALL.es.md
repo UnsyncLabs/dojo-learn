@@ -31,11 +31,15 @@ Los borradores sin enviar y el chat pueden perderse al cerrar la app de escritor
 
 ## Comando de terminal
 
-Desde una copia del código fuente, sigue la [instalación en modo navegador](README.es.md#para-desarrolladores) para instalar el comando `dojo` en un entorno virtual. `dojo probar` requiere Linux con Bubblewrap y `prlimit` operativos. Para Rust, C++ o Java, instala el compilador correspondiente como se indica abajo.
+Abre **Ajustes → Conectar terminal** en la app una vez.
 
-Abre **Ajustes → Conectar terminal** en la app una vez. Tanto la app de escritorio como el paquete de Python instalado usan `~/.local/share/dojo-learn` por defecto. Si arrancas el servidor directamente desde el código fuente con `./dojo.sh`, ajusta `DOJO_DATOS` en la terminal del cliente a la carpeta `datos` de la copia, o configura ambos con la misma carpeta de datos. El emparejamiento se guarda allí en `terminal.json` con permisos `600`. Mantén ese archivo en privado.
+- **App de escritorio en Windows.** Pulsa **Instalar el comando dojo**. Esto crea `dojo.cmd` en la carpeta WindowsApps de tu usuario. Puedes quitarlo desde el mismo panel.
+- **App de escritorio en macOS.** Instala el comando si Ajustes ofrece esa opción. Si aparece un comando, cópialo y úsalo en lugar de `dojo`.
+- **Código fuente o Linux.** Sigue la [instalación en modo navegador](README.es.md#para-desarrolladores) para instalar `dojo` en un entorno virtual. Si arrancas el servidor directamente con `./dojo.sh`, ajusta `DOJO_DATOS` en la terminal del cliente a la carpeta `datos` de la copia, o configura ambos con la misma carpeta de datos.
 
-Ejecuta `dojo bajar <id-reto>` (el ID aparece en la URL del reto después de `#reto=`) y luego `dojo probar <id-reto>` desde la misma carpeta padre. Para guardar un intento que pasó con la app cerrada, abre Dojo y vuelve a ejecutar las pruebas.
+Ejecuta `dojo bajar <id-reto>` (el ID aparece después de `#reto=` en la URL del reto) y luego `dojo probar <id-reto>` desde la misma carpeta padre. Deja la app abierta para bajar los retos. En Windows y macOS deja la app abierta también al comprobar, porque el comando utiliza los ejecutores disponibles en ella. En Linux con Bubblewrap y `prlimit`, puedes comprobar sin abrir la app. Para guardar un intento que pasó con la app cerrada, abre Dojo y vuelve a comprobarlo.
+
+La app y el comando comparten `terminal.json` en la carpeta de datos de Dojo. Mantén ese archivo en privado.
 
 ## Retos de Rust
 

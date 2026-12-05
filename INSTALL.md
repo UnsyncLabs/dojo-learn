@@ -31,11 +31,15 @@ Unsent drafts and chat may be lost when you close the desktop app. Your progress
 
 ## Terminal command
 
-From a source checkout, follow the [browser-mode setup](README.md#for-developers) to install the `dojo` command in a virtual environment. `dojo probar` needs Linux with working Bubblewrap and `prlimit`. Install the relevant compiler for Rust, C++ or Java as described below.
+Open **Settings → Connect terminal** in the app once.
 
-Open **Settings → Connect terminal** in the app once. Both the desktop app and a regular Python package installation use `~/.local/share/dojo-learn` by default. For a server launched directly from a checkout with `./dojo.sh`, set `DOJO_DATOS` to the checkout's `datos` directory in the terminal running the client, or set both to the same data directory. Pairing is stored there in `terminal.json` with mode `600`. Keep that file private.
+- **Windows desktop app.** Select **Install the dojo command**. This creates `dojo.cmd` in your user WindowsApps folder. The same settings let you remove it.
+- **macOS desktop app.** Install the command if Settings offers that option. Otherwise, copy the command shown in Settings and use it in place of `dojo`.
+- **Source checkout or Linux.** Follow the [browser-mode setup](README.md#for-developers) to install `dojo` in a virtual environment. For a server launched directly from a checkout with `./dojo.sh`, set `DOJO_DATOS` to the checkout's `datos` directory in the client terminal, or set both to the same data directory.
 
-Run `dojo bajar <challenge-id>` (the ID is in the exercise URL after `#reto=`), then run `dojo probar <challenge-id>` from the same parent directory. Reopen Dojo and rerun the checks to save an attempt that passed offline.
+Run `dojo bajar <challenge-id>` (the ID is in the exercise URL after `#reto=`), then run `dojo probar <challenge-id>` from the same parent directory. Keep the app open to download exercises. Keep it open while checking on Windows and macOS, where the command uses the available in-app runners. On Linux with Bubblewrap and `prlimit`, checking can run offline. Open Dojo and rerun a passing check to save offline progress.
+
+The app and the command share `terminal.json` in the Dojo data folder. Keep that file private.
 
 ## Rust exercises
 

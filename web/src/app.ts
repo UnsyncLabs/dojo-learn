@@ -21,6 +21,7 @@ import { LanguageManager, type LanguageStatus } from "./language-manager.js";
 import { extractPdf, pdfUpload } from "./pdf-reader.js";
 import { walkthrough } from "./recorrido.js";
 import { crearCompletador, crearRunner } from "./runners/index.js";
+import { pollTerminalCheck, runCases } from "./terminal-check.js";
 
 import type {
   AIStatus, ApiOptions, BookChapter, BookSection, Challenge, ChallengeSummary, Environment,
@@ -171,13 +172,49 @@ const terminalConnect = $("terminal-connect");
 const terminalToken = $("terminal-token");
 const terminalPairing = $("terminal-pairing");
 const terminalStatus = $("terminal-status");
+const terminalInstall = $("terminal-install");
+const terminalRemove = $("terminal-remove");
+const terminalCommand = $("terminal-command");
+interface TerminalCommandStatus {
+  instalable: boolean;
+  instalado: boolean;
+  comando: string;
+}
 let pairingRequest = 0;
+
+async function configureTerminalCommand(method: "GET" | "POST" | "DELETE", request = pairingRequest) {
+  terminalInstall.disabled = terminalRemove.disabled = true;
+  terminalStatus.hidden = true;
+  try {
+    const status = await api<TerminalCommandStatus | null>("/api/terminal-ui/comando", { metodo: method });
+    if (request !== pairingRequest || !terminalDialog.open) return;
+    terminalInstall.hidden = !status?.instalable || status.instalado;
+    terminalRemove.hidden = !status?.instalado;
+    terminalCommand.value = status?.comando ?? "";
+    terminalCommand.closest("label")!.hidden = !status?.comando;
+    if (method !== "GET") {
+      terminalStatus.textContent = t(method === "POST" ? "terminalInstalled" : "terminalRemoved");
+      terminalStatus.hidden = false;
+    }
+  } catch (error) {
+    if (request !== pairingRequest || !terminalDialog.open) return;
+    terminalStatus.textContent = errorMessage(error);
+    terminalStatus.hidden = false;
+  } finally {
+    if (request === pairingRequest) terminalInstall.disabled = terminalRemove.disabled = false;
+  }
+}
+
+terminalInstall.onclick = () => configureTerminalCommand("POST");
+terminalRemove.onclick = () => configureTerminalCommand("DELETE");
 terminalDialog.addEventListener("close", () => {
   pairingRequest += 1;
   terminalConnect.disabled = false;
   terminalToken.value = "";
   terminalPairing.hidden = true;
   terminalStatus.hidden = true;
+  terminalInstall.hidden = terminalRemove.hidden = true;
+  terminalCommand.closest("label")!.hidden = true;
 });
 terminalConnect.onclick = async () => {
   const request = ++pairingRequest;
@@ -189,6 +226,7 @@ terminalConnect.onclick = async () => {
     terminalToken.value = token;
     terminalPairing.hidden = false;
     terminalToken.focus();
+    await configureTerminalCommand("GET", request);
   } catch (error) {
     if (request !== pairingRequest || !terminalDialog.open) return;
     terminalPairing.hidden = true;
@@ -1264,14 +1302,10 @@ async function ejecutar() {
   try {
     if (active.correrCasos) {
       ponerEstadoRun(t(challenge.lenguaje === "rust" ? "rustCompiling" : "compiledCompiling"), "");
-      lista = await active.correrCasos(codigo, challenge.casos.map(({ entrada }) => ({ entrada })));
-    } else {
-      for (let i = 0; i < total; i++) {
-        ponerEstadoRun(total > 1 ? t("runningCase", { number: i + 1, total }) : t("running"), "");
-        lista.push(await active.correr(codigo, challenge.casos[i].entrada));
-        if (runner !== active || reto?.id !== challenge.id) return;
-      }
     }
+    lista = await runCases(active, codigo, challenge.casos,
+      (i) => ponerEstadoRun(total > 1 ? t("runningCase", { number: i + 1, total }) : t("running"), ""),
+      () => runner === active && reto?.id === challenge.id);
   } catch (error) {
     if (runner === active && reto?.id === challenge.id) {
       resultados = null;
@@ -1883,6 +1917,30 @@ let updateRequest = 0;
 language = profile.idioma;
 setMessages(await loadMessages(language));
 translatePage(language);
+if (profile.terminal_en_app) {
+  const notice = $("terminal-running");
+  async function watchTerminal() {
+    try {
+      await pollTerminalCheck(api, async (tool, status) => {
+        if (tool === "python") {
+          const python = await api<LanguageStatus>("/api/python-wasm");
+          if (!python.disponible) {
+            const size = new Intl.NumberFormat(language, { maximumFractionDigits: 1 })
+              .format((python.download_bytes ?? 0) / 1_000_000);
+            if (!window.confirm(t("languageConsent",
+              { language: python.nombre, download: t("languageDownload", { size }) }))) {
+              throw localizedError("terminalPythonDownload");
+            }
+            await api("/api/python-wasm", { metodo: "POST" });
+          }
+        }
+        return crearRunner(tool, status, () => language, true);
+      }, (active) => { notice.hidden = !active; });
+    } catch { /* A closed or reloaded page is handled by the server deadline. */ }
+    setTimeout(watchTerminal, 1000);
+  }
+  void watchTerminal();
+}
 editor.getInputField().setAttribute("aria-label", t("codeEditor"));
 editorMesa.getInputField().setAttribute("aria-label", t("codeEditor"));
 languagePicker.value = language;

@@ -62,7 +62,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from herramientas import doctor
 from servidor import ia, compiled_client, creador_rutas, generador, lenguajes, progreso, runner_rust, rust_client, tutor
-from servidor import actualizaciones, cpp_wasm, ejecutor, i18n, java_wasm, libros, pdf_reader, perfil, python_wasm, rust_wasm, terminal, wasm_assets
+from servidor import actualizaciones, cpp_wasm, ejecutor, i18n, java_wasm, libros, pdf_reader, perfil, python_wasm, rust_wasm, terminal, terminal_command, wasm_assets
 from servidor.ia import cli, conexion
 from servidor import retos as modulo_retos
 from servidor.paths import ROOT, WEB, data_dir
@@ -123,7 +123,8 @@ async def lifespan(_app: FastAPI):
     RETOS = modulo_retos.cargar_retos()
     with closing(progreso.Progreso(routes=RUTAS)) as PROGRESO:
         _app.state.terminal = terminal.Pairing.create(PUERTO)
-        if os.name == "posix" and terminal.Pairing.read() is not None:
+        _app.state.terminal_check = None
+        if terminal.Pairing.read() is not None:
             try:
                 _app.state.terminal.save()
             except OSError:
@@ -207,11 +208,15 @@ async def proteger(request: Request, call_next):
                 pass
             if requested is not None:
                 return error_response(request, 422, "language")
-    if path == terminal.TERMINAL_PATH or path.startswith(terminal.TERMINAL_PATH + "/"):
+    terminal_cli = path.startswith(terminal.TERMINAL_PATH + "/")
+    if terminal_cli or path == terminal.TERMINAL_PATH or path.startswith(terminal.BROWSER_PATH + "/"):
         if (request.client is None or request.client.host != "127.0.0.1"
                 or "forwarded" in request.headers or "x-forwarded-for" in request.headers):
             return error_response(request, 403, "terminal_peer")
-        if path not in (terminal.TERMINAL_PATH, terminal.TERMINAL_PATH + "/ping"):
+        if terminal_cli:
+            if origin is not None:
+                return error_response(request, 403, "origin")
+        if terminal_cli and path != terminal.TERMINAL_PATH + "/ping":
             supplied = request.headers.get(terminal.TOKEN_HEADER, "").encode("utf-8")
             paired = request.app.state.terminal
             if not hmac.compare_digest(supplied, paired.token.encode("ascii")):
@@ -224,6 +229,8 @@ async def proteger(request: Request, call_next):
         limit = MAX_PDF
     elif path.startswith("/api/borradores/"):
         limit = MAX_DRAFT_BODY
+    elif path.startswith(terminal.BROWSER_PATH + "/comprobar/"):
+        limit = terminal.MAX_RESULTS_BODY
     else:
         limit = MAX_CUERPO
     length = request.headers.get("content-length")
@@ -281,7 +288,8 @@ def get_profile(request: Request):
     except (OSError, ValueError):
         saved = {"buscar_actualizaciones": False}
     return {**profile_preferences(saved, request.state.language),
-            "version": actualizaciones.VERSION, "escritorio": actualizaciones.desktop()}
+            "version": actualizaciones.VERSION, "escritorio": actualizaciones.desktop(),
+            "terminal_en_app": not ejecutor.hay_aislamiento()}
 
 
 def profile_preferences(saved: dict, language: str) -> dict:
@@ -646,9 +654,13 @@ class RunRequest(BaseModel):
 
 async def runner_body(request: Request):
     exigir_origen(request)
+    return await bounded_body(request, MAX_CUERPO)
+
+
+async def bounded_body(request: Request, limit: int):
     body = bytearray()
     async for chunk in request.stream():
-        if len(body) + len(chunk) > MAX_CUERPO:
+        if len(body) + len(chunk) > limit:
             raise HTTPException(413, "too_large")
         body.extend(chunk)
     return body
@@ -1145,14 +1157,34 @@ async def ruta_con_ia(peticion: PeticionRutaIA, request: Request):
 @app.post(terminal.TERMINAL_PATH)
 def pair_terminal(request: Request):
     exigir_origen(request)
-    if os.name != "posix":
-        raise HTTPException(503, "terminal_unavailable")
     pairing = request.app.state.terminal
     try:
         pairing.save()
     except OSError:
         raise HTTPException(503, "terminal_unavailable") from None
     return JSONResponse({"token": pairing.token}, headers={"Cache-Control": "no-store"})
+
+
+@app.get(terminal.BROWSER_PATH + "/comando")
+@app.post(terminal.BROWSER_PATH + "/comando")
+@app.delete(terminal.BROWSER_PATH + "/comando")
+def configure_terminal_command(request: Request):
+    if request.method != "GET":
+        exigir_origen(request)
+    try:
+        with terminal_command.COMMAND_LOCK:
+            command = terminal_command.installed_command()
+            if command is None:
+                return None
+            if request.method == "POST":
+                command.install()
+            elif request.method == "DELETE":
+                command.remove()
+            return command.status()
+    except terminal_command.CommandConflict:
+        raise HTTPException(409, "terminal_command_conflict") from None
+    except (OSError, UnicodeError):
+        raise HTTPException(503, "terminal_command_write") from None
 
 
 @app.get(terminal.TERMINAL_PATH + "/ping")
@@ -1210,11 +1242,129 @@ class TerminalAttempt(BaseModel):
     fingerprint: str = Field(pattern=r"^[a-f0-9]{64}$")
 
 
+class TerminalSource(BaseModel, extra="forbid"):
+    reto_id: str = Field(min_length=1, max_length=255)
+    lenguaje: Literal["python", "cpp", "java", "rust"]
+    codigo: str = Field(max_length=runner_rust.MAX_CODE)
+
+
+class TerminalCaseResult(BaseModel, strict=True, extra="forbid"):
+    salida: str = Field(max_length=terminal.MAX_OUTPUT)
+    error: str = Field(max_length=terminal.MAX_DETAIL)
+    compilacion: bool
+
+
+class TerminalReply(BaseModel, strict=True, extra="forbid"):
+    resultados: list[TerminalCaseResult] = Field(default_factory=list, max_length=runner_rust.MAX_CASES)
+    error: str = Field(default="", max_length=terminal.MAX_DETAIL)
+
+
+def challenge_language(reto):
+    route = RUTAS.get(reto["ruta"])
+    return route["lenguaje"] if route else "python"
+
+
+@app.post(terminal.TERMINAL_PATH + "/comprobar")
+async def terminal_check(request: Request):
+    body = await bounded_body(request, MAX_CUERPO)
+    try:
+        source = TerminalSource.model_validate_json(body)
+        if len(source.codigo.encode()) > runner_rust.MAX_CODE:
+            raise ValueError
+    except (ValidationError, ValueError):
+        raise HTTPException(422, "invalid_request") from None
+    reto = buscar_reto(source.reto_id)
+    language = challenge_language(reto)
+    cases = [{"entrada": list(case["entrada"]), "salida_esperada": case["salida_esperada"]}
+             for case in reto["casos"]]
+    if (language != source.lenguaje or not 1 <= len(cases) <= runner_rust.MAX_CASES
+            or (language != "python" and any(
+                sum(len(line.encode()) + 1 for line in case["entrada"]) > runner_rust.MAX_CASE_INPUT
+                for case in cases))):
+        raise HTTPException(422, "invalid_request")
+    if request.app.state.terminal_check is not None:
+        raise HTTPException(409, "terminal_busy")
+    fingerprint = terminal.case_fingerprint(language, cases)
+    job = terminal.Check.create(language, source.codigo, cases)
+    request.app.state.terminal_check = job
+    try:
+        async with asyncio.timeout(terminal.CHECK_TIMEOUT):
+            await asyncio.wait_for(job.claimed.wait(), terminal.CLAIM_TIMEOUT)
+            # Drop abandoned requests without recording a late result.
+            while not job.result.done():
+                if await request.is_disconnected():
+                    return Response(status_code=204)
+                await asyncio.wait((job.result,), timeout=0.25)
+            if await request.is_disconnected():
+                return Response(status_code=204)
+            reply = job.result.result()
+        current = buscar_reto(source.reto_id)
+        if fingerprint != terminal.case_fingerprint(challenge_language(current), current["casos"]):
+            raise HTTPException(409, "terminal_changed")
+        if reply.error:
+            return {"error": reply.error, "resultados": [], "guardado": False}
+        outcomes = []
+        for result, case in zip(reply.resultados, cases, strict=True):
+            if result.compilacion:
+                outcomes = [("compile", result.error)]
+                break
+            detail = result.error or modulo_retos.output_difference(result.salida, case)
+            outcomes.append(("fail", detail[:terminal.MAX_DETAIL]) if detail else ("ok", ""))
+        passed = sum(kind == "ok" for kind, _ in outcomes)
+        saved = passed == len(cases)
+        if saved:
+            record_attempt(PeticionIntento(reto_id=source.reto_id, casos_ok=passed,
+                                           casos_total=len(cases)), request, current)
+        return {"resultados": outcomes, "guardado": saved}
+    except TimeoutError:
+        raise HTTPException(504, "terminal_open_app") from None
+    finally:
+        request.app.state.terminal_check = None
+
+
+@app.post(terminal.BROWSER_PATH + "/comprobar")
+async def claim_terminal_check(request: Request):
+    exigir_origen(request)
+    job = request.app.state.terminal_check
+    if job is None or job.claimed.is_set():
+        return Response(status_code=204, headers={"Cache-Control": "no-store"})
+    job.claimed.set()
+    return JSONResponse({"id": job.id, "lenguaje": job.language, "codigo": job.code,
+                         "casos": [{"entrada": case["entrada"]} for case in job.cases]},
+                        headers={"Cache-Control": "no-store"})
+
+
+@app.post(terminal.BROWSER_PATH + "/comprobar/{job_id}")
+async def complete_terminal_check(job_id: str, request: Request):
+    exigir_origen(request)
+    body = await bounded_body(request, terminal.MAX_RESULTS_BODY)
+    job = request.app.state.terminal_check
+    if job is None or job.id != job_id or not job.claimed.is_set() or job.result.done():
+        raise HTTPException(404, "not_found")
+    try:
+        reply = TerminalReply.model_validate_json(body)
+        results = reply.resultados
+        if reply.error:
+            if results:
+                raise ValueError
+        elif len(results) != len(job.cases):
+            raise ValueError
+        if any(item.compilacion for item in results) and (
+            job.language == "python" or not all(item.compilacion and item.error and not item.salida for item in results)
+        ):
+            raise ValueError
+    except (ValidationError, ValueError):
+        raise HTTPException(422, "invalid_request") from None
+    job.result.set_result(reply)
+    return {"ok": True}
+
+
 @app.post(terminal.TERMINAL_PATH + "/intentos")
 def terminal_attempt(attempt: TerminalAttempt, request: Request):
+    if not ejecutor.hay_aislamiento():
+        raise HTTPException(409, "terminal_open_app")
     reto = buscar_reto(attempt.reto_id)
-    route = RUTAS.get(reto["ruta"])
-    language = route["lenguaje"] if route else "python"
+    language = challenge_language(reto)
     cases = reto["casos"]
     if attempt.fingerprint != terminal.case_fingerprint(language, cases):
         raise HTTPException(409, "terminal_changed")

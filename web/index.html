@@ -36,6 +36,7 @@
   <p id="estado-idioma" class="nota estado-idioma" role="status"></p>
   <p id="aviso-ia" class="nota estado-idioma" role="status" hidden></p>
   <p id="estado-borrador" class="nota estado-idioma" role="status"></p>
+  <p id="terminal-running" class="nota estado-idioma" role="status" data-i18n="terminalRunning" hidden></p>
   <p id="aviso-animaciones" class="nota estado-idioma" role="status" hidden></p>
   <p id="aviso-actualizacion" class="aviso aviso-en-linea" role="status" hidden>
     <span id="version-disponible"></span>
@@ -432,6 +433,12 @@
           <input id="terminal-token" type="text" readonly spellcheck="false">
         </label>
         <p class="nota" data-i18n="terminalHelp"></p>
+        <button type="button" class="btn" id="terminal-install" data-i18n="terminalInstall" hidden></button>
+        <button type="button" class="btn" id="terminal-remove" data-i18n="terminalRemove" hidden></button>
+        <label hidden>
+          <span data-i18n="terminalExactCommand"></span>
+          <input id="terminal-command" type="text" readonly spellcheck="false">
+        </label>
       </div>
       <p id="terminal-status" class="nota" role="status" hidden></p>
     </section>

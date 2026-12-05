@@ -45,6 +45,7 @@ export interface Profile {
   recorrido_visto: boolean;
   version: string;
   escritorio: boolean;
+  terminal_en_app: boolean;
 }
 
 export interface RouteSummary {

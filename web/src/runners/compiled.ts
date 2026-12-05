@@ -118,7 +118,7 @@ export class Runner implements LanguageRunner {
       throw new Error(data.detail || t(key, { language: names[this.language] }));
     }
     if (!response.ok) return failed(data.detail || t(this.messageKey("RunFailed"), { language: names[this.language] }));
-    if (data.compilacion) return failed(data.compilacion.error, data.compilacion);
+    if (data.compilacion) return failed(data.compilacion.error, { ...data.compilacion, compilacion: true });
     return data.casos;
   }
 
