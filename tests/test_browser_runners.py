@@ -1537,7 +1537,7 @@ def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data, out
         await until(() => get("aviso-ia").hidden);
         return [title, beforeDownload, route.unidades.map(unit => unit.pagina), sections[0]?.titulo];
     """, base64.b64encode(pdf).decode(), outline)
-    expected = [[1], "Seed trays"] if outline else [[2, None], None]
+    expected = [[1], "Seed trays"] if outline else [[2, None], "Soil preparation"]
     assert result == ["Descargar el lector de PDF", False, *expected]
     [stored] = (browser_data / "libros").glob("*.pdf")
     assert stored.read_bytes() == pdf
