@@ -110,3 +110,58 @@ def test_rust_cache_can_be_removed_from_settings(tmp_path, monkeypatch):
     assert client.post("/api/lenguajes/rust/eliminar").status_code == 403
     assert client.post("/api/lenguajes/rust/eliminar", headers={"Origin": app.APP_ORIGIN}).json() == {"ok": True}
     assert not rust_wasm.cache_dir().parent.exists()
+
+
+def link_fixture(tmp_path):
+    workspace = tmp_path / "workspace"
+    toolchain = tmp_path / "toolchain"
+    library = toolchain / rust_wasm.TARGET_LIB
+    (library / "self-contained").mkdir(parents=True)
+    workspace.mkdir()
+    (library / "self-contained" / "crt1-command.o").write_bytes(b"o")
+    (library / "libstd-1.rlib").write_bytes(b"r")
+    (workspace / "main.main.0.rcgu.o").write_bytes(b"o")
+
+    def listing(*arguments, prefix='PATH="C:\\\\Windows" '):
+        quoted = " ".join('"' + a.replace("\\", "\\\\").replace('"', '\\"') + '"' for a in arguments)
+        path = workspace / rust_wasm.LINK_ARGS
+        path.write_text(prefix + quoted, encoding="utf-8")
+        return path
+
+    return workspace, toolchain, library, listing
+
+
+def test_link_command_rebuilds_rustc_arguments(tmp_path):
+    workspace, toolchain, library, listing = link_fixture(tmp_path)
+    path = listing("rust-lld", "-flavor", "wasm", "--export", "__main_void", "-z", "stack-size=1048576",
+                   "--stack-first", str(library / "self-contained" / "crt1-command.o"),
+                   "main.main.0.rcgu.o", str(library / "libstd-1.rlib"), "-l", "c",
+                   "-L", str(library / "self-contained"), "-o", "main.wasm", "--gc-sections",
+                   "-O1", "--max-memory=67108864")
+    command = rust_wasm.link_command(path, workspace, toolchain)
+    assert command[:2] == ["-flavor", "wasm"]
+    assert str((workspace / "main.main.0.rcgu.o").resolve()) in command
+    assert command[command.index("-o") + 1] == str(workspace / "main.wasm")
+
+
+@pytest.mark.parametrize("extra", [
+    ["--export-dynamic"],
+    ["-o", "other.wasm"],
+    ["-L", "/"],
+    ["-l", "kernel32"],
+    ["@response.txt"],
+    ["../outside.o"],
+    ["main.rs"],
+])
+def test_link_command_rejects_unknown_arguments(tmp_path, extra):
+    workspace, toolchain, library, listing = link_fixture(tmp_path)
+    (tmp_path / "outside.o").write_bytes(b"o")
+    (workspace / "main.rs").write_text("fn main() {}")
+    path = listing("rust-lld", "-flavor", "wasm", "main.main.0.rcgu.o", *extra, "-o", "main.wasm")
+    assert rust_wasm.link_command(path, workspace, toolchain) is None
+
+
+def test_link_command_rejects_another_program(tmp_path):
+    workspace, toolchain, _library, listing = link_fixture(tmp_path)
+    path = listing("cmd", "-flavor", "wasm", "-o", "main.wasm")
+    assert rust_wasm.link_command(path, workspace, toolchain) is None

@@ -281,10 +281,12 @@ def launch(binary, args, cwd, env, capabilities, job, handles):
     env_block = c.create_unicode_buffer("\0".join(
         f"{key}={env[key]}" for key in sorted(env, key=str.upper)) + "\0\0")
     attrs = {
-        PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES: capabilities,
         PROC_THREAD_ATTRIBUTE_HANDLE_LIST: (P * len(handles))(*handles),
         PROC_THREAD_ATTRIBUTE_JOB_LIST: (P * 1)(job),
     }
+    # Without capabilities the process runs as the user, still inside the job.
+    if capabilities is not None:
+        attrs = {PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES: capabilities, **attrs}
     info = ProcessInfo()
     with process_attributes(attrs) as attributes:
         startup = StartupInfoEx(attributes=attributes)

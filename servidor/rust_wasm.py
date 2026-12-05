@@ -5,12 +5,14 @@
 
 import ntpath
 import platform
+import re
 import shutil
 import stat
 import sys
 import tarfile
 from pathlib import Path, PureWindowsPath
 from tempfile import TemporaryDirectory
+from time import monotonic
 from threading import Lock, RLock
 
 from servidor import ejecutor, runner_rust, wasm_assets
@@ -33,7 +35,17 @@ TARGET_LIB = Path("lib/rustlib") / TARGET / "lib"
 NOTICE_FILES = {"LICENSE-APACHE", "LICENSE-MIT", "COPYRIGHT"}
 windows_reserved = getattr(ntpath, "isreserved", lambda part: PureWindowsPath(part).is_reserved())
 MAX_WASM = 8 * 1024 * 1024
-WORKSPACE_RIGHTS = "0x1201ff"  # FILE_WORK plus FILE_DELETE_CHILD.
+LINK_ARGS = "link-args.txt"
+LINK_FAILED = b"linking with `rust-lld` failed"
+LINK_FLAGS = {"--stack-first", "--no-demangle", "--gc-sections", "--strip-debug", "--strip-all"}
+LINK_VALUES = {
+    "-flavor": re.compile(r"wasm"),
+    "--export": re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,63}"),
+    "-z": re.compile(r"stack-size=[0-9]{1,9}"),
+    "-l": re.compile(r"c"),
+}
+LINK_OPTIONS = re.compile(r"--max-memory=[0-9]{1,10}|-O[0-3]")
+LINK_INPUTS = {".o", ".rlib", ".a"}
 _install_lock = RLock()
 _compile_lock = Lock()
 
@@ -160,20 +172,33 @@ def compile_in_container(code, toolchain, timeout, cancelled):
         sid = appcontainer.sid_text(capabilities.sid)
         owner = appcontainer.owner_sid(root)
         appcontainer.permissions(root, owner, sid, appcontainer.FILE_READ_EXECUTE)
-        # rust-lld writes main.wasm through a temporary file that it renames, which
-        # needs FILE_DELETE_CHILD on the folder. The workspace is private to this
-        # compilation and is removed afterwards.
-        appcontainer.permissions(workspace, owner, sid, WORKSPACE_RIGHTS,
+        appcontainer.permissions(workspace, owner, sid, appcontainer.FILE_WORK,
                                  inherit=appcontainer.FILE_WORK_AND_DELETE, low=True)
         env = appcontainer.container_environment(root)
         # The WASI worker requires a declared memory maximum before instantiation.
         args = ["--edition", "2021", "--target", TARGET, "-C", "opt-level=1", "-C", "debuginfo=0",
-                "-C", "link-arg=--max-memory=67108864", "-C", "link-arg=--verbose", "--remap-path-prefix", f"{workspace}=.", "main.rs", "-o", "main.wasm"]
+                "-C", "link-arg=--max-memory=67108864", "-C", "save-temps",
+                "--print", f"link-args={LINK_ARGS}",
+                "--remap-path-prefix", f"{workspace}=.", "main.rs", "-o", "main.wasm"]
+        deadline = monotonic() + timeout
         try:
             status, stderr = appcontainer.capture(compiler, args, workspace, env, None, timeout,
                                                   capabilities, None, merge_errors=True,
                                                   memory_limit=1024**3, cancelled=cancelled,
                                                   output_limit=ejecutor.OUTPUT_LIMIT)
+            if status and LINK_FAILED in stderr:
+                # rust-lld cannot start inside an AppContainer on Windows. rustc has
+                # already compiled the learner's code there; the link only joins
+                # those objects with the standard library, so it runs outside,
+                # with a fixed set of flags and inputs checked below.
+                command = link_command(workspace / LINK_ARGS, workspace, toolchain)
+                if command is None:
+                    return None, {"codigo": "rust_compile", "stderr": "", "cortada": False,
+                                  "agotado": False}
+                status, stderr = appcontainer.capture(
+                    toolchain / LINKER / "rust-lld.exe", command, workspace, link_environment(),
+                    None, max(0, deadline - monotonic()), None, None, merge_errors=True,
+                    memory_limit=1024**3, cancelled=cancelled, output_limit=ejecutor.OUTPUT_LIMIT)
         except TimeoutError:
             return None, runner_rust.case_result(ejecutor.Result("", "", 1, False, True))
         except ErrorIA:
@@ -197,3 +222,77 @@ def compile_in_container(code, toolchain, timeout, cancelled):
             if module.startswith(b"\0asm\x01\0\0\0"):
                 return module, None
         return None, {"codigo": "rust_compile", "stderr": "", "cortada": False, "agotado": False}
+
+
+def link_environment():
+    from servidor.ia import appcontainer
+
+    system = appcontainer.system_directory()
+    return {"SYSTEMROOT": str(system.parent), "WINDIR": str(system.parent), "PATH": str(system)}
+
+
+def link_input(argument, workspace, toolchain):
+    path = Path(argument)
+    if not path.is_absolute():
+        path = workspace / path
+    if path.suffix not in LINK_INPUTS:
+        return None
+    try:
+        info = path.lstat()
+        resolved = path.resolve(strict=True)
+    except OSError:
+        return None
+    if (not stat.S_ISREG(info.st_mode)
+            or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+        return None
+    if resolved.is_relative_to(workspace.resolve()) and info.st_nlink == 1:
+        return str(resolved)
+    if resolved.is_relative_to((toolchain / TARGET_LIB).resolve()):
+        return str(resolved)
+    return None
+
+
+def link_command(listing, workspace, toolchain):
+    """Rebuild rustc's rust-lld command from its printed arguments.
+
+    The listing was written inside the container, so it is not trusted: only
+    known flags pass, every input must be an object or library from this
+    workspace or the target's standard library, and Dojo sets the output.
+    """
+    try:
+        if listing.lstat().st_size > 256 * 1024:
+            return None
+        text = listing.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+    # rustc may print environment assignments (NAME="value") before the program.
+    quoted = re.findall(r'(?:^|\s)"((?:[^"\\]|\\.)*)"', text)
+    printed = [re.sub(r"\\(.)", r"\1", item) for item in quoted]
+    if not printed or Path(printed[0]).stem != "rust-lld":
+        return None
+    command, items = [], iter(printed[1:])
+    library = str((toolchain / TARGET_LIB / "self-contained").resolve())
+    for argument in items:
+        if argument in LINK_FLAGS or LINK_OPTIONS.fullmatch(argument):
+            command.append(argument)
+        elif argument in LINK_VALUES:
+            value = next(items, "")
+            if not LINK_VALUES[argument].fullmatch(value):
+                return None
+            command += [argument, value]
+        elif argument == "-L":
+            if str(Path(next(items, "")).resolve()) != library:
+                return None
+            command += ["-L", library]
+        elif argument == "-o":
+            if next(items, "") != "main.wasm":
+                return None
+            command += ["-o", str(workspace / "main.wasm")]
+        else:
+            path = link_input(argument, workspace, toolchain)
+            if path is None:
+                return None
+            command.append(path)
+    if command[:2] != ["-flavor", "wasm"] or "-o" not in command:
+        return None
+    return command
