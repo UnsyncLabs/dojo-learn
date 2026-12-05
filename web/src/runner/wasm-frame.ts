@@ -5,7 +5,7 @@
 import { CASE_TIMEOUT, FIRST_COMPILE_TIMEOUT, MAX_CASES, type Tool } from "../runners/wasm-limits.js";
 import type { RunRequest, RunResult, WorkerMessage } from "../types/runner.js";
 
-const COMPILE_TIMEOUT = 25_000;
+const COMPILE_TIMEOUT = 60_000;
 const warmed = new Set<Tool>();
 
 export function wasmDiagnostic(error: unknown): string {

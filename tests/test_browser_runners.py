@@ -233,7 +233,7 @@ uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
         env["DOJO_FALSO_RETO"] = str(generated)
         env["DOJO_FALSO_LOG"] = str(browser_data / "ai.jsonl")
 
-    script_timeout = 210
+    script_timeout = 300
     capabilities = {"browserName": "safari", "timeouts": {"script": script_timeout * 1_000, "pageLoad": 120_000}}
     if SAFARI:
         driver_command = [SAFARIDRIVER, "--port", str(driver_port)]
