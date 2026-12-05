@@ -85,3 +85,55 @@ jobs:
       - name: JavaScript tests
         shell: bash
         run: node --test tests/js/*.test.mjs
+
+  safari:
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v7
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: core.autocrlf
+          GIT_CONFIG_VALUE_0: "false"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Check and build the web
+        run: |
+          npm ci
+          npm run check
+          npm run build
+      - name: Prepare local browser libraries
+        shell: bash
+        env:
+          DOJO_VENDOR_PYTHON: python
+        run: bash herramientas/descargar_vendor.sh
+      - name: Install
+        run: python -m pip install ".[test]"
+      - name: Download the pinned PDF reader and WASM toolchains
+        shell: bash
+        env:
+          DOJO_DATOS: ${{ runner.temp }}/safari-assets
+        run: |
+          python - <<'PY'
+          import os
+
+          from servidor import cpp_wasm, java_wasm, pdf_reader
+
+          cpp_wasm.download(exnref=True)
+          java_wasm.download()
+          pdf_reader.download()
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              for name, component in (("CPP_WASM", cpp_wasm), ("JAVA_WASM", java_wasm), ("PDF", pdf_reader)):
+                  print(f"DOJO_{name}_TEST_CACHE={component.cache_dir()}", file=env)
+          PY
+      - name: Enable Safari WebDriver
+        run: sudo safaridriver --enable
+      - name: Safari browser tests
+        # Run serially because safaridriver permits one session per host.
+        run: DOJO_TEST_BROWSER=safari python -m pytest -v -o faulthandler_timeout=300 tests/test_browser_runners.py

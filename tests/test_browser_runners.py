@@ -33,10 +33,24 @@ def can_bind_loopback():
 
 CHROMEDRIVER = os.environ.get("DOJO_TEST_CHROMEDRIVER") or shutil.which("chromedriver")
 CHROMIUM = os.environ.get("DOJO_TEST_CHROME") or shutil.which("chromium") or shutil.which("google-chrome")
+SAFARI = os.environ.get("DOJO_TEST_BROWSER", "chromium") == "safari"
+SAFARIDRIVER = "/usr/bin/safaridriver"
 
-pytestmark = pytest.mark.skipif(
-    not can_bind_loopback() or not CHROMIUM or not CHROMEDRIVER,
-    reason="requiere puertos de loopback, Chromium y ChromeDriver",
+if SAFARI:
+    pytestmark = pytest.mark.skipif(
+        sys.platform != "darwin" or not os.access(SAFARIDRIVER, os.X_OK) or not can_bind_loopback(),
+        reason="requires macOS, safaridriver and loopback ports",
+    )
+else:
+    pytestmark = pytest.mark.skipif(
+        not can_bind_loopback() or not CHROMIUM or not CHROMEDRIVER,
+        reason="requiere puertos de loopback, Chromium y ChromeDriver",
+    )
+
+legacy_cpp = pytest.mark.skipif(SAFARI, reason="requires the legacy Chromium C++ WASM profile")
+native_rust = pytest.mark.skipif(
+    SAFARI or not ejecutor.hay_aislamiento() or not shutil.which("rustc"),
+    reason="requires rustc and a real Linux bubblewrap sandbox",
 )
 
 
@@ -72,7 +86,7 @@ def browser_data(tmp_path, request):
     data.mkdir()
     seen = "recorrido_visto: true\n" if getattr(request, "param", True) else ""
     (data / "perfil.yaml").write_text(
-        f"buscar_actualizaciones: false\n{seen}", encoding="utf-8"
+        f"idioma: es\nbuscar_actualizaciones: false\n{seen}", encoding="utf-8"
     )
     return data
 
@@ -103,6 +117,9 @@ def cpp_exnref_cached_data(cpp_cached_data, browser_data):
 
 @pytest.fixture
 def browser(browser_data, request):
+    if SAFARI and getattr(request.config, "workerinput", None) is not None:
+        pytest.fail("Safari allows a single WebDriver session. Run these tests without pytest-xdist workers.")
+
     app_port, driver_port = free_port(), free_port()
     while driver_port == app_port:
         driver_port = free_port()
@@ -215,14 +232,12 @@ uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
         env["DOJO_FALSO_RETO"] = str(generated)
         env["DOJO_FALSO_LOG"] = str(browser_data / "ai.jsonl")
 
-    with ExitStack() as resources:
-        app = subprocess.Popen(app_command, cwd=ROOT, env=env)
-        resources.callback(stop, app)
-        webdriver = subprocess.Popen([CHROMEDRIVER, f"--port={driver_port}"])
-        resources.callback(stop, webdriver)
-        wait_http(origin + "/")
-        wait_http(driver + "/status")
-        session_info = command("/session", {"capabilities": {"alwaysMatch": {
+    capabilities = {"browserName": "safari", "timeouts": {"script": 210_000, "pageLoad": 120_000}}
+    if SAFARI:
+        driver_command = [SAFARIDRIVER, "--port", str(driver_port)]
+    else:
+        driver_command = [CHROMEDRIVER, f"--port={driver_port}"]
+        capabilities.update({
             "browserName": "chrome",
             # The tests wait for their app state after navigation. Do not wait
             # for every page resource to finish loading before checking it.
@@ -232,8 +247,16 @@ uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
                                             # GitHub runners block Chrome's sandbox.
                                             *(["--no-sandbox"] if os.environ.get("CI") else [])],
                                    "prefs": {"intl.accept_languages": "es"}},
-            "timeouts": {"script": 210_000, "pageLoad": 120_000},
-        }}})
+        })
+
+    with ExitStack() as resources:
+        app = subprocess.Popen(app_command, cwd=ROOT, env=env)
+        resources.callback(stop, app)
+        webdriver = subprocess.Popen(driver_command)
+        resources.callback(stop, webdriver)
+        wait_http(origin + "/")
+        wait_http(driver + "/status")
+        session_info = command("/session", {"capabilities": {"alwaysMatch": capabilities}})
         session = "/session/" + session_info["sessionId"]
         resources.callback(command, session, method="DELETE")
 
@@ -263,13 +286,25 @@ uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
 
         evaluate.cdp = cdp
 
-        def press_key(value):
+        def press_key(value, modifier=None):
+            actions = []
+            if modifier:
+                actions.append({"type": "keyDown", "value": modifier})
+            actions.extend([{"type": "keyDown", "value": value}, {"type": "keyUp", "value": value}])
+            if modifier:
+                actions.append({"type": "keyUp", "value": modifier})
             return command(session + "/actions", {"actions": [{
-                "type": "key", "id": "keyboard",
-                "actions": [{"type": "keyDown", "value": value}, {"type": "keyUp", "value": value}],
+                "type": "key", "id": "keyboard", "actions": actions,
             }]})
 
+        def resize(width, height):
+            if SAFARI:
+                command(session + "/window/rect", {"width": width, "height": height})
+            else:
+                cdp("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=1, mobile=False)
+
         evaluate.press_key = press_key
+        evaluate.resize = resize
         yield origin, navigate, evaluate
 
 
@@ -626,8 +661,7 @@ print(input())
     assert any(item["nombre"] == "append" for item in result["candidates"])
 
 
-@pytest.mark.skipif(not ejecutor.hay_aislamiento() or not shutil.which("rustc"),
-                    reason="requiere rustc y un sandbox real de bubblewrap")
+@native_rust
 def test_rust_challenge_passes_through_the_run_button(browser):
     _, navigate, evaluate = browser
     challenge = cargar_retos(EXAMPLES / "retos")["rs-02-card-allocation"]
@@ -654,11 +688,9 @@ def test_rust_challenge_passes_through_the_run_button(browser):
 
 @pytest.mark.parametrize("language, initial_output", [
     ("python", "Stage\n\nLights ready"),
-    ("rust", "A\nB"),
+    pytest.param("rust", "A\nB", marks=native_rust),
 ])
 def test_lesson_run_and_language_switch_keep_the_draft(browser, language, initial_output):
-    if language == "rust" and (not ejecutor.hay_aislamiento() or not shutil.which("rustc")):
-        pytest.skip("requiere rustc y un sandbox real de bubblewrap")
     _, navigate, evaluate = browser
     navigate("/#mapa")
     actual = evaluate(r"""
@@ -780,20 +812,14 @@ def test_walkthrough_keyboard_skip_reopen_and_animation_persistence(browser):
         if (!tour.contains(document.activeElement)) throw new Error("Focus escaped tour");
     """)
 
-    def key(name, code, modifiers=0):
-        for kind in ("rawKeyDown", "keyUp"):
-            evaluate.cdp("Input.dispatchKeyEvent", type=kind, key=name, code=name,
-                         windowsVirtualKeyCode=code, modifiers=modifiers)
-
-    key("ArrowRight", 39)
-    key("ArrowLeft", 37)
-    key("Enter", 13)
+    for key in ("\ue014", "\ue012", "\ue007"):  # Right, Left, Enter
+        evaluate.press_key(key)
     assert evaluate('return document.getElementById("dialogo-recorrido").dataset.step;') == "2"
-    key("Tab", 9, modifiers=8)
+    evaluate.press_key("\ue004", modifier="\ue008")  # Shift+Tab
     assert evaluate("return document.activeElement.id;") == "recorrido-siguiente"
-    key("Tab", 9)
+    evaluate.press_key("\ue004")  # Tab
     assert evaluate("return document.activeElement.id;") == "recorrido-saltar"
-    key("Escape", 27)
+    evaluate.press_key("\ue00c")  # Escape
     evaluate(WAIT_FOR_VIEW + """
         await until(() => !document.getElementById("dialogo-recorrido").open);
         const profile = await fetch("/api/perfil").then(response => response.json());
@@ -865,16 +891,18 @@ def test_walkthrough_keyboard_skip_reopen_and_animation_persistence(browser):
         toggle.click();
         await until(async () => (await fetch("/api/perfil").then(r => r.json())).animaciones);
     """)
-    evaluate.cdp("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
-    evaluate(WAIT_FOR_VIEW + """
-        const canvas = document.getElementById("ambiente");
-        const toggle = document.getElementById("animaciones-ajustes");
-        await until(() => toggle.disabled);
-        if (!canvas.hidden || toggle.checked) throw new Error("System motion preference did not win");
-        if (!(await fetch("/api/perfil").then(r => r.json())).animaciones) {
-            throw new Error("System preference overwrote the saved toggle");
-        }
-    """)
+    # WebDriver has no standard command to override the OS motion preference.
+    if not SAFARI:
+        evaluate.cdp("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
+        evaluate(WAIT_FOR_VIEW + """
+            const canvas = document.getElementById("ambiente");
+            const toggle = document.getElementById("animaciones-ajustes");
+            await until(() => toggle.disabled);
+            if (!canvas.hidden || toggle.checked) throw new Error("System motion preference did not win");
+            if (!(await fetch("/api/perfil").then(r => r.json())).animaciones) {
+                throw new Error("System preference overwrote the saved toggle");
+            }
+        """)
     evaluate("""
         const get = id => document.getElementById(id);
         get("dialogo-ia").close();
@@ -914,7 +942,7 @@ def test_logo_opens_welcome_and_history_restores_the_map(browser):
 
 def test_help_and_settings_have_distinct_controls(browser):
     _, navigate, evaluate = browser
-    evaluate.cdp("Emulation.setDeviceMetricsOverride", width=1440, height=900, deviceScaleFactor=1, mobile=False)
+    evaluate.resize(1440, 900)
     navigate("/#mapa")
     evaluate(WAIT_FOR_VIEW + """
         const get = id => document.getElementById(id);
@@ -951,15 +979,17 @@ def test_help_and_settings_have_distinct_controls(browser):
             throw new Error("Disabling motion hid the static branch");
         }
     """)
-    evaluate.cdp("Emulation.setDeviceMetricsOverride", width=700, height=900, deviceScaleFactor=1, mobile=False)
-    evaluate.cdp("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
+    evaluate.resize(700, 900)
+    # Only Chromium can emulate the OS preference. Check responsive CSS in both browsers.
+    if not SAFARI:
+        evaluate.cdp("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
     evaluate(WAIT_FOR_VIEW + """
         const get = id => document.getElementById(id);
-        await until(() => !get("movimiento-ajustes").hidden && get("animaciones-ajustes").disabled);
-        if (getComputedStyle(get("vista-mapa").querySelector(".mapa-sakura")).display !== "none") {
-            throw new Error("The branch stayed visible at a narrow width");
+        if (args[0]) {
+            await until(() => !get("movimiento-ajustes").hidden && get("animaciones-ajustes").disabled);
         }
-    """)
+        await until(() => getComputedStyle(get("vista-mapa").querySelector(".mapa-sakura")).display === "none");
+    """, not SAFARI)
 
 
 def test_map_and_editor_display_language_names_and_lesson_only(browser):
@@ -1093,7 +1123,7 @@ def test_reader_opens_epub_in_an_opaque_sandbox(browser):
     assert actual == ["Numbers", 1, None, 0]
 
 
-@pytest.mark.parametrize("exnref", [False, True], ids=["legacy", "exnref"])
+@pytest.mark.parametrize("exnref", [pytest.param(False, id="legacy", marks=legacy_cpp), pytest.param(True, id="exnref")])
 def test_cpp_wasm_challenges_pass_through_the_run_button(cpp_cached_data, browser, request, exnref):
     if exnref:
         request.getfixturevalue("cpp_exnref_cached_data")
@@ -1190,7 +1220,7 @@ CPP_EXCEPTION_PROGRAMS = [
 
 @pytest.mark.parametrize(("browser", "exnref"), [
     (None, True),
-    ("no-exnref", False),
+    pytest.param("no-exnref", False, marks=legacy_cpp),
 ], indirect=["browser"], ids=["exnref", "no-exnref"])
 def test_cpp_wasm_exceptions_select_profile_and_localize_errors(cpp_cached_data, browser, request, exnref):
     if exnref:
