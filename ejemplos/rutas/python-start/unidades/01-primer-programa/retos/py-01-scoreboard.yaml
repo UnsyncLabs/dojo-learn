@@ -42,10 +42,15 @@ enunciado:
     A=0
     B=0
     ```
-codigo_inicial: |
-  # 1. Write the line for A
-  # 2. Write the line for B
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Write the line for A
+    # 2. Write the line for B
+    # Write your code below
+  es: |
+    # 1. Escribe la línea de A
+    # 2. Escribe la línea de B
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - El marcador ocupa dos líneas.

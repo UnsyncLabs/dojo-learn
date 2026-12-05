@@ -27,13 +27,14 @@ INTENTOS = 2
 ESQUEMA = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["titulo", "tema", "enunciado", "codigo_inicial", "pistas",
+    "required": ["titulo", "tema", "enunciado", "codigo_inicial", "lineas_bloqueadas", "pistas",
                  "solucion", "casos", "trampas"],
     "properties": {
         "titulo": {"type": "string", "maxLength": 60},
         "tema": {"type": "string", "maxLength": 60},
         "enunciado": {"type": "string"},
         "codigo_inicial": {"type": "string"},
+        "lineas_bloqueadas": {"type": "array", "items": {"type": "integer"}},
         "pistas": {"type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 4},
         "solucion": {"type": "string"},
         "casos": {
@@ -81,7 +82,12 @@ puede señalar la trampa típica del reto, sin resolverla.
 - `trampas`: 2 o 3 programas completos con errores típicos de principiante para ESTE reto \
 (índice equivocado por uno, olvidar un caso, confundir remove y pop, no validar la entrada...). \
 Cada trampa tiene que fallar al menos un caso: si no, añade un caso que la detecte.
-- `codigo_inicial`: normalmente "". Sólo pon código si el reto parte de datos ya dados."""
+- `codigo_inicial`: normalmente "". Sólo pon código si el reto parte de datos ya dados. Si incluyes \
+comentarios en el código inicial, escríbelos en el mismo idioma que el enunciado. Conserva los \
+identificadores y el texto exacto que el programa debe imprimir.
+- `lineas_bloqueadas`: usa [] si no hay líneas fijas. Si las hay, indica sus números de línea \
+(desde 1) en el código inicial. La solución debe repetir esas líneas exactamente, \
+en el mismo orden, incluida su indentación."""
 
 
 def _prompt(ruta: dict, numero: int, tema: str, dificultad: str, titulos: list[str],
@@ -137,6 +143,7 @@ Retos que ya existen (no repitas la idea): {", ".join(titulos) or "ninguno"}
 def _armar(datos: dict, ruta_id: str, unit: dict, dificultad: str, existentes) -> dict:
     """Convierte la respuesta del proveedor en un reto con el formato del catálogo."""
     number = unit["numero"]
+    solution = datos["solucion"]
     reto = {
         "id": modulo_retos.id_libre(number, datos["titulo"], existentes),
         "titulo": datos["titulo"].strip(),
@@ -153,9 +160,11 @@ def _armar(datos: dict, ruta_id: str, unit: dict, dificultad: str, existentes) -
                    if c["salida_esperada"].strip() else ""}
                   for c in datos["casos"]],
         "pistas": datos["pistas"],
-        "solucion": datos["solucion"].rstrip() + "\n",
+        "solucion": solution if solution.endswith(("\n", "\r")) else solution + "\n",
         "trampas": [t.rstrip() + "\n" for t in datos["trampas"]],
     }
+    if datos.get("lineas_bloqueadas"):
+        reto["lineas_bloqueadas"] = datos["lineas_bloqueadas"]
     return modulo_retos.normalizar_reto(reto, "generado")
 
 
@@ -191,10 +200,14 @@ def generar(ruta: dict, numero: int, tema: str, dificultad: str, retos: dict,
     for intento in range(1, INTENTOS + 1):
         datos = ia.completar(prompt, system_prompt,
                         esquema=ESQUEMA, nivel="listo", idioma=idioma, timeout_s=TIMEOUT_S)
-        reto = _armar(datos, ruta["id"], unit, dificultad, retos)
-        if exercise:
-            reto.update(origen="libro", ejercicio_id=exercise[0])
-        problemas = modulo_retos.validar(reto, ruta["lenguaje"])
+        try:
+            reto = _armar(datos, ruta["id"], unit, dificultad, retos)
+        except ValueError as error:
+            problemas = [str(error)]
+        else:
+            if exercise:
+                reto.update(origen="libro", ejercicio_id=exercise[0])
+            problemas = modulo_retos.validar(reto, ruta["lenguaje"])
         if not problemas:
             occupied = set(retos)
             while True:
@@ -209,8 +222,7 @@ def generar(ruta: dict, numero: int, tema: str, dificultad: str, retos: dict,
         prompt += ("\n\nTu intento anterior:\n" + json.dumps(datos, ensure_ascii=False)
                    + "\n\nNO pasó la validación automática. Problemas:\n- "
                    + "\n- ".join(problemas)
-                   + "\n\nCorrige el reto (puedes cambiar casos, salidas esperadas, trampas o "
-                     "solución) y devuélvelo entero.")
+                   + "\n\nCorrige el reto y devuélvelo entero.")
     raise ValueError("el reto generado no pasó la validación: " + " | ".join(notas))
 
 

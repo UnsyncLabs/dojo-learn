@@ -64,40 +64,75 @@ enunciado:
     best ana
     passed 2 of 3
     ```
-codigo_inicial: |
-  #include <iostream>
-  #include <map>
-  #include <string>
+codigo_inicial:
+  en: |
+    #include <iostream>
+    #include <map>
+    #include <string>
 
-  struct Totals {
-      int sum = 0;
-      int count = 0;
+    struct Totals {
+        int sum = 0;
+        int count = 0;
 
-      int average() const {
-          // 1. Return the whole-number average
-          // Replace the line below
-          return 0;
-      }
-  };
+        int average() const {
+            // 1. Return the whole-number average
+            // Replace the line below
+            return 0;
+        }
+    };
 
-  char letterFor(int score) {
-      // 2. Return 'A' from 90, 'B' from 75, 'C' from 50, otherwise 'F'
-      // Replace the line below
-      return 'F';
-  }
+    char letterFor(int score) {
+        // 2. Return 'A' from 90, 'B' from 75, 'C' from 50, otherwise 'F'
+        // Replace the line below
+        return 'F';
+    }
 
-  int main() {
-      int n;
-      std::cin >> n;
-      std::map<std::string, Totals> totals;
-      // 3. Read n exams and add each one to totals[name]
-      // 4. Loop over the map: print name, average and letter;
-      //    keep the best average and count who passed
-      // 5. Print the best line and the passed line
-      // Write your code below
+    int main() {
+        int n;
+        std::cin >> n;
+        std::map<std::string, Totals> totals;
+        // 3. Read n exams and add each one to totals[name]
+        // 4. Loop over the map: print name, average and letter;
+        //    keep the best average and count who passed
+        // 5. Print the best line and the passed line
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+    #include <map>
+    #include <string>
+
+    struct Totals {
+        int sum = 0;
+        int count = 0;
+
+        int average() const {
+            // 1. Devuelve el promedio entero
+            // Sustituye la línea de abajo
+            return 0;
+        }
+    };
+
+    char letterFor(int score) {
+        // 2. Devuelve 'A' a partir de 90, 'B' a partir de 75, 'C' a partir de 50 y 'F' en los demás casos
+        // Sustituye la línea de abajo
+        return 'F';
+    }
+
+    int main() {
+        int n;
+        std::cin >> n;
+        std::map<std::string, Totals> totals;
+        // 3. Lee n exámenes y suma cada puntuación a totals[name]
+        // 4. Recorre el mapa e imprime el nombre, el promedio y la letra;
+        //    guarda el mejor promedio y cuenta cuántos aprobaron
+        // 5. Imprime la línea de best y la de passed
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - 'Reutiliza lo de los pasos anteriores: `letterFor` del paso 1 y el mapa de `Totals` del paso 3.'

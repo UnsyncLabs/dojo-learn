@@ -46,11 +46,17 @@ enunciado:
     ```
     OK
     ```
-codigo_inicial: |
-  # 1. Read the height
-  # 2. Compare it to the minimum
-  # 3. Print the decision
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read the height
+    # 2. Compare it to the minimum
+    # 3. Print the decision
+    # Write your code below
+  es: |
+    # 1. Lee la altura
+    # 2. Compáralo con el mínimo
+    # 3. Imprime la decisión
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Identifica el umbral del enunciado.

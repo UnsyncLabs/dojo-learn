@@ -9,7 +9,7 @@ import sys
 import threading
 from functools import lru_cache
 
-from servidor import ejecutor, i18n, runner_rust
+from servidor import ejecutor, i18n, runner_rust, rust_wasm
 from servidor.paths import ROOT
 from servidor.output import normalize
 
@@ -75,6 +75,16 @@ def invalidate_status():
 
 
 def status():
+    if sys.platform != "linux":
+        if rust_wasm.supported():
+            ready = rust_wasm.cached()
+            code = "rust_wasm_ready" if ready else "rust_wasm_downloadable"
+            return {"ok": ready, "codigo": code, "detail": i18n.message(code, "es"),
+                    "estado": "available" if ready else "downloadable",
+                    "version": rust_wasm.VERSION if ready else None}
+        code = "rust_macos_pending" if sys.platform == "darwin" else "rust_platform_unavailable"
+        return {"ok": False, "codigo": code, "detail": i18n.message(code, "es"),
+                "estado": "unavailable"}
     try:
         with _probe_lock:
             return _probe(os.environ.get("PATH"), shutil.which("rustc"), shutil.which("bwrap"),

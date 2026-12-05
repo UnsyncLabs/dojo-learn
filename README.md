@@ -28,7 +28,7 @@ Open [GitHub Releases](https://github.com/UnsyncLabs/dojo-learn/releases), expan
 | macOS | `.dmg` for Apple Silicon or Intel |
 | Linux (x86-64) | `.AppImage` |
 
-Follow the [installation guide](INSTALL.md) to open the app and handle any security prompts. Running compiled-language exercises, importing PDFs and generating challenges require additional tools on Linux.
+Follow the [installation guide](INSTALL.md) to open the app and handle any security prompts. Running native compiled-language exercises and generating challenges require additional tools on Linux.
 
 ## Connect AI
 
@@ -36,7 +36,7 @@ Select **Connect AI** on the welcome screen and choose an option. You can switch
 
 - **Gemini with a free Google account.** Open Google AI Studio from the first card, sign in, create an API key, paste it into Dojo, choose a model and select **Save and test**. The free tier has usage and regional limits. Google may use what you send, including your code, to improve its products. [Gemini API terms](https://ai.google.dev/gemini-api/terms)
 - **Free and fast: Groq.** Create an API key from the Groq card, paste it into Dojo, choose GPT-OSS 120B or 20B and select **Save and test**. Groq applies free-tier usage limits. By default Groq does not retain your requests or responses or use them for training. [Groq API keys](https://console.groq.com/keys) · [Groq data controls](https://console.groq.com/docs/your-data)
-- **Gemini with Antigravity.** Sign in once with `agy` in a terminal, then choose the **Gemini** card and select **Test**. The free plan has a weekly limit. [Antigravity FAQ](https://antigravity.google/docs/faq/)
+- **Gemini with Antigravity.** Open **Settings**, find the **Antigravity** card, select **Sign in** and finish in your browser. Then select **Test**. The free plan has a weekly limit. [Antigravity FAQ](https://antigravity.google/docs/faq/)
 - **Claude or ChatGPT.** Choose **Claude** for Claude Code (Claude Pro or Max) or **ChatGPT** for Codex (ChatGPT Plus or Pro). If prompted, select **Install** or open the official download and follow its instructions. Return to Dojo, select **Sign in**, finish in your browser and select **Test**. Requests count toward your subscription allowance. Anthropic recommends its API for applications. [Claude Code terms](https://code.claude.com/docs/en/legal-and-compliance)
 - **Your own API key.** Under **I have an API key**, choose Anthropic, OpenAI, Gemini or OpenRouter. Paste your key, choose a model and test the connection. OpenAI requires a model ID. OpenRouter defaults to `openrouter/free` and has 50 free requests per day on accounts without purchased credits. You can enter a custom model ID. Charges depend on the model and account, and data retention depends on the model's provider. [OpenRouter API keys](https://openrouter.ai/keys) · [OpenRouter privacy](https://openrouter.ai/docs/features/privacy-and-logging)
 
@@ -48,7 +48,15 @@ Review what you plan to share before asking the tutor for help. See [Privacy and
 
 ## Included courses
 
-**Python from Zero** and **Rust from Zero** each have 12 units and 48 challenges with lessons in English and Spanish. Choose a course, open **Map** and start the first unit. You can change the language with **ES / EN** and keep your progress. Python exercises run on Windows, macOS and Linux. You can read the Rust lessons on all three systems and [run the Rust exercises on Linux](INSTALL.md#rust-exercises).
+**Python from Zero**, **C++ from Zero**, **Java from Zero** and **Rust from Zero** each have 14 units with lessons in English and Spanish. Unit 0 gets you ready, and the last unit shows how to keep coding in an editor such as VS Code. Choose a course, open **Map** and start where it says **Pick up where you left off**. You can change the language with **ES / EN** and keep your progress.
+
+When you choose a path, Dojo offers to download its language and shows the size before you agree. Python takes about 15 MB from jsDelivr, including autocomplete. C++ takes up to 34 MB including exception support, and Java takes about 25 MB. On Linux with Bubblewrap, C++ and Java use your installed compilers when available. Dojo verifies each download and saves it for offline practice. Open **Settings → Languages** to see how much space the caches use and remove them. You can read the Rust lessons on all three systems and [run the Rust exercises on Windows x64 and Linux](INSTALL.md#rust-exercises).
+
+The first time you open Dojo, a short walkthrough shows the main parts. You can open it again from **?**, and switch the falling petals and mist on or off there.
+
+## Practice in your editor
+
+Open **Settings → Connect terminal** in Dojo, then run `dojo bajar <challenge-id> [parent-folder]`. Open the downloaded folder in your editor and run `dojo probar` there, or pass that folder as an argument. On Linux with Bubblewrap and `prlimit`, the checks can run offline. On Windows and macOS, keep Dojo open to run the cases with its language runners. Dojo saves progress when all cases pass and the app is open. [Install the terminal command](INSTALL.md#terminal-command).
 
 ## Import your book
 
@@ -56,11 +64,9 @@ Choose **New path → From a book**. DRM-free EPUB, Markdown, HTML, and ZIP coll
 
 If you choose a programming language, **Create challenges from book exercises** on the map can adapt programming exercises from that chapter. Dojo sends exercise excerpts to your configured AI provider after you confirm. Validated exercises appear as **From the book**. Challenges created for extra practice appear as **Generated**. Creating either kind needs Linux with working Bubblewrap.
 
-On Linux, PDF import uses [isolated PDF tools](INSTALL.md#pdf-import-and-generated-challenges) and a configured AI provider to build the path from the book's index and excerpts. PDFs with bookmarks let you jump to chapters from the map. For DRM-free DOCX, MOBI, AZW3, or Kindle files, convert to EPUB with Calibre.
+On Windows, macOS and Linux, the [on-demand PDF reader](INSTALL.md#pdf-import-and-generated-challenges) uses PDF.js to extract selectable text and bookmarks locally. Your configured AI provider builds the path from the book's index and excerpts. PDFs with bookmarks let you jump to chapters from the map. For DRM-free DOCX, MOBI, AZW3, or Kindle files, convert to EPUB with Calibre.
 
 ## Privacy and security
-
-Dojo also runs [C++17 and Java 17+ exercises](INSTALL.md#c-and-java-exercises) on Linux with Bubblewrap.
 
 Your progress, code drafts, profile and imported books are stored on your computer. With AI off, lessons and practice run locally. Python executes in a browser sandbox, and Rust, C++, Java and generated-code validation use Bubblewrap on Linux. Dojo's API listens only on your computer.
 

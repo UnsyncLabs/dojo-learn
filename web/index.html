@@ -26,7 +26,7 @@
     <symbol id="icon-spark" viewBox="0 0 24 24"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></symbol>
   </svg>
   <header class="barra">
-    <span class="marca"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-dojo"/></svg>Dojo</span>
+    <button type="button" id="btn-inicio" class="marca" data-i18n-aria-label="openWelcome"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-dojo"/></svg>Dojo</button>
     <select id="selector-ruta" data-i18n-aria-label="routeLabel"></select>
     <select id="selector-idioma" data-i18n-aria-label="language">
       <option value="es">ES</option>
@@ -36,6 +36,8 @@
   <p id="estado-idioma" class="nota estado-idioma" role="status"></p>
   <p id="aviso-ia" class="nota estado-idioma" role="status" hidden></p>
   <p id="estado-borrador" class="nota estado-idioma" role="status"></p>
+  <p id="terminal-running" class="nota estado-idioma" role="status" data-i18n="terminalRunning" hidden></p>
+  <p id="aviso-animaciones" class="nota estado-idioma" role="status" hidden></p>
   <p id="aviso-actualizacion" class="aviso aviso-en-linea" role="status" hidden>
     <span id="version-disponible"></span>
     <a href="https://github.com/UnsyncLabs/dojo-learn/releases" target="_blank" rel="noopener" data-i18n="viewReleases"></a>
@@ -46,31 +48,43 @@
       <button id="btn-mapa" class="btn" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-map"/></svg><span data-i18n="map"></span></button>
       <button id="btn-leer" class="btn" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-read"/></svg><span data-i18n="read"></span></button>
       <button id="btn-practicar" class="btn" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-practice"/></svg><span data-i18n="practice"></span></button>
-      <button id="btn-config-ia" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-settings"/></svg><span data-i18n="aiSettings"></span></button>
-      <button id="btn-atajos" class="btn" aria-haspopup="dialog" aria-keyshortcuts="?" data-i18n-aria-label="shortcuts"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-help"/></svg><span aria-hidden="true">?</span></button>
+      <button id="btn-config-ia" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-settings"/></svg><span data-i18n="settings"></span></button>
+      <button id="btn-atajos" class="btn" aria-haspopup="dialog" aria-keyshortcuts="?" data-i18n-aria-label="settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-help"/></svg><span aria-hidden="true">?</span></button>
     </nav>
     <div class="app-content">
+      <canvas id="ambiente" aria-hidden="true" hidden></canvas>
       <!-- ============ Vista: mapa de la ruta ============ -->
       <main id="vista-mapa" class="mapa" hidden>
-        <section class="mapa-cabecera">
-          <div>
-            <h1 id="mapa-titulo" tabindex="-1">…</h1>
-            <p id="mapa-descripcion" class="nota"></p>
-            <p id="mapa-fuente" class="nota"></p>
-          </div>
-          <div class="mapa-resumen">
-            <div class="barra-progreso"><div id="mapa-progreso"></div></div>
-            <div id="mapa-cuenta" class="nota"></div>
-            <div id="mapa-actual" class="mapa-actual"></div>
-            <div id="mapa-debiles" class="debiles"></div>
-          </div>
-        </section>
-        <div class="mapa-acciones">
-          <button id="btn-continuar" class="btn btn-run" aria-describedby="mapa-actual"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow"/></svg><span data-i18n="continue"></span></button>
-          <button id="btn-nueva-ruta" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-plus"/></svg><span data-i18n="newRoute"></span></button>
-        </div>
+        <img class="rama-sakura mapa-sakura" src="assets/sakura.svg" alt="" aria-hidden="true">
+        <header class="mapa-cabecera">
+          <h1 id="mapa-titulo" tabindex="-1"></h1>
+          <p id="mapa-descripcion" class="nota"></p>
+          <p id="mapa-fuente" class="nota"></p>
+        </header>
         <p id="mapa-pdf-falta" class="aviso aviso-en-linea" data-i18n="missingBook" hidden></p>
-        <section id="mapa-unidades" class="unidades"></section>
+        <div class="mapa-columnas">
+          <div>
+            <section class="mapa-resumen" aria-labelledby="mapa-actual">
+              <p class="mapa-etiqueta" data-i18n="continueWhereLeftOff"></p>
+              <h2 id="mapa-actual"></h2>
+              <p id="mapa-resumen-unidad"></p>
+              <div id="mapa-retos-actuales" class="mapa-chips"></div>
+              <button id="btn-continuar" class="btn btn-run" aria-describedby="mapa-actual"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow"/></svg><span id="mapa-seguir"></span></button>
+            </section>
+            <div class="mapa-acciones">
+              <button id="btn-nueva-ruta" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-plus"/></svg><span data-i18n="newRoute"></span></button>
+              <div id="mapa-debiles" class="debiles"></div>
+            </div>
+          </div>
+          <div>
+            <div class="mapa-progreso-etiqueta">
+              <span id="mapa-progreso-titulo" data-i18n="pathProgress"></span>
+              <span id="mapa-cuenta"></span>
+            </div>
+            <progress id="mapa-progreso" class="barra-progreso" aria-labelledby="mapa-progreso-titulo" aria-describedby="mapa-cuenta" value="0" max="1"></progress>
+            <section id="mapa-unidades" class="unidades"></section>
+          </div>
+        </div>
       </main>
 
       <!-- ============ Vista: lector (libro + mesa de práctica) ============ -->
@@ -119,13 +133,14 @@
             </details>
           </div>
           <div class="mesa-editor"><textarea id="editor-mesa"></textarea></div>
-          <label class="mesa-etiqueta"><span data-i18n="deskInput"></span>
+          <label class="mesa-etiqueta"><span id="mesa-entrada-etiqueta" data-i18n="deskInput"></span>
             <textarea id="mesa-entrada" rows="2" spellcheck="false" data-i18n-placeholder="deskInputHint"></textarea>
           </label>
           <div class="mesa-botones">
             <button id="btn-mesa-run" class="btn btn-run" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-play"/></svg><span data-i18n="run"></span></button>
             <button id="btn-mesa-reiniciar" class="btn" data-i18n="reset"></button>
-              <button id="btn-mesa-reintentar" class="btn" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-retry"/></svg><span data-i18n="retry"></span></button>
+              <button id="btn-mesa-reintentar" class="btn" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-retry"/></svg><span></span></button>
+              <button id="btn-mesa-cancelar-run" class="btn" data-i18n="cancel" hidden></button>
               <span id="estado-mesa-run" class="estado-python" role="status" aria-live="polite" tabindex="-1"></span>
           </div>
           <pre id="mesa-error" class="error" hidden></pre>
@@ -169,6 +184,7 @@
             <span id="chip-tema" class="chip chip-gris"></span>
           </div>
           <div id="enunciado" class="enunciado"></div>
+          <button id="btn-explicar" class="btn btn-pequeno" data-i18n="explainChallenge"></button>
 
           <h2 class="titulo-pistas" data-i18n="hints"></h2>
           <div id="pistas" class="pistas"></div>
@@ -189,7 +205,8 @@
               <button id="btn-revisar" class="btn" disabled data-i18n-title="reviewWhen"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-read"/></svg><span data-i18n="review"></span></button>
               <button id="btn-ayuda" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-spark"/></svg><span data-i18n="ask"></span></button>
               <button id="btn-run" class="btn btn-run" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-play"/></svg><span data-i18n="run"></span></button>
-              <button id="btn-reintentar" class="btn" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-retry"/></svg><span data-i18n="retry"></span></button>
+              <button id="btn-reintentar" class="btn" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-retry"/></svg><span></span></button>
+              <button id="btn-cancelar-run" class="btn" data-i18n="cancel" hidden></button>
               <span id="estado-python" class="estado-python" role="status" aria-live="polite" tabindex="-1"></span>
             </div>
           </div>
@@ -241,34 +258,43 @@
       </main>
 
       <main id="vista-vacia" class="vacia" hidden>
-        <div>
-          <h1 data-i18n="welcome"></h1>
-          <div class="bienvenida-acciones">
-            <button id="btn-probar-reto" class="btn btn-run"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow"/></svg><span data-i18n="tryChallenge"></span></button>
-            <small id="bienvenida-sin-ia" class="nota" data-i18n="noAiNeeded"></small>
-            <button id="btn-vacia-nueva" class="btn" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-plus"/></svg><span data-i18n="newRoute"></span></button>
+        <img class="rama-sakura" src="assets/sakura.svg" alt="" aria-hidden="true">
+        <div class="bienvenida-contenido">
+          <div>
+            <p class="bienvenida-kicker"><span lang="ja">道場</span> · DOJO</p>
+            <h1 id="bienvenida-titulo" tabindex="-1"><span data-i18n="welcomeTitle"></span> <em data-i18n="welcomeTitleAccent"></em></h1>
+            <p class="bienvenida-lead" data-i18n="welcomeLead"></p>
+            <div class="bienvenida-acciones">
+              <button id="btn-probar-reto" class="btn btn-run"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow"/></svg><span data-i18n="tryChallenge"></span><small id="bienvenida-sin-ia" data-i18n="noAiNeeded"></small></button>
+              <button id="btn-vacia-nueva" class="btn" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-plus"/></svg><span data-i18n="newRoute"></span></button>
+            </div>
+            <section class="entorno" aria-labelledby="entorno-titulo">
+              <div class="entorno-cabecera">
+                <h2 id="entorno-titulo" data-i18n="environment"></h2>
+                <button id="btn-bienvenida-ia" class="btn btn-pequeno"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-settings"/></svg><span data-i18n="aiConnect"></span></button>
+              </div>
+              <p id="entorno-estado" class="nota" role="status"></p>
+              <dl id="entorno-componentes" hidden>
+                <div><dt>Python</dt><dd id="entorno-python"></dd></div>
+                <div><dt>Rust</dt><dd id="entorno-rust"></dd></div>
+                <div><dt>C++</dt><dd id="entorno-cpp"></dd></div>
+                <div><dt>Java</dt><dd id="entorno-java"></dd></div>
+                <div><dt data-i18n="aiTab"></dt><dd id="entorno-ia"></dd></div>
+              </dl>
+            </section>
           </div>
-          <section class="entorno" aria-labelledby="entorno-titulo">
-            <h2 id="entorno-titulo" data-i18n="environment"></h2>
-            <p id="entorno-estado" class="nota" role="status"></p>
-            <dl id="entorno-componentes" hidden>
-              <div><dt>Python</dt><dd id="entorno-python"></dd></div>
-              <div><dt>Rust</dt><dd id="entorno-rust"></dd></div>
-              <div><dt data-i18n="aiTab"></dt><dd id="entorno-ia"></dd></div>
-            </dl>
-            <button id="btn-bienvenida-ia" class="btn btn-pequeno"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-settings"/></svg><span data-i18n="aiConnect"></span></button>
+          <section id="bienvenida-rutas" class="bienvenida-rutas" aria-labelledby="bienvenida-rutas-titulo">
+            <h2 id="bienvenida-rutas-titulo" data-i18n="choosePath"></h2>
+            <div id="bienvenida-lista-rutas" class="bienvenida-lista-rutas"></div>
           </section>
         </div>
-        <section id="bienvenida-rutas" class="bienvenida-rutas" aria-labelledby="bienvenida-rutas-titulo">
-          <h2 id="bienvenida-rutas-titulo" data-i18n="choosePath"></h2>
-          <div id="bienvenida-lista-rutas" class="bienvenida-lista-rutas"></div>
-        </section>
       </main>
     </div>
   </div>
 
-  <dialog id="dialogo-atajos" class="dialogo" aria-labelledby="atajos-titulo">
-    <h2 id="atajos-titulo" data-i18n="shortcuts"></h2>
+  <dialog id="dialogo-atajos" class="dialogo" aria-labelledby="ayuda-titulo">
+    <h2 id="ayuda-titulo" data-i18n="helpDialog"></h2>
+    <h3 data-i18n="shortcuts"></h3>
     <dl class="atajos">
       <div><dt><kbd>?</kbd></dt><dd data-i18n="showShortcuts"></dd></div>
       <div><dt><kbd>Ctrl</kbd> + <kbd>Enter</kbd></dt><dd data-i18n="run"></dd></div>
@@ -276,11 +302,45 @@
       <div><dt><kbd>Esc</kbd></dt><dd data-i18n="escapeShortcut"></dd></div>
     </dl>
     <p id="version-dojo" class="nota"></p>
-    <label><input id="buscar-actualizaciones" type="checkbox"> <span data-i18n="checkUpdates"></span></label>
-    <p id="estado-actualizaciones" class="nota" role="status"></p>
     <form method="dialog" class="dialogo-botones">
       <button class="btn" autofocus data-i18n="aiClose"></button>
+      <button class="btn" type="button" id="btn-recorrido" data-i18n="openWalkthrough"></button>
     </form>
+  </dialog>
+
+  <dialog id="dialogo-descarga-lenguaje" class="dialogo" aria-labelledby="descarga-lenguaje-titulo">
+    <h2 id="descarga-lenguaje-titulo"></h2>
+    <p class="nota" data-download-body></p>
+    <p class="nota" role="status"></p>
+    <progress data-i18n-aria-label="languageDownloading" hidden></progress>
+    <form method="dialog" class="dialogo-botones">
+      <button class="btn" value="later" data-later data-i18n="languageLater" autofocus></button>
+      <button class="btn btn-run" type="button" data-download></button>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-recorrido" aria-labelledby="recorrido-titulo" aria-describedby="recorrido-paso recorrido-texto">
+    <div id="recorrido-destacado" aria-hidden="true" hidden></div>
+    <div class="recorrido-panel">
+      <div id="recorrido-lectura" aria-live="polite" aria-atomic="true">
+        <p id="recorrido-paso" class="mapa-etiqueta"></p>
+        <h2 id="recorrido-titulo" tabindex="-1"></h2>
+        <p id="recorrido-texto" class="nota"></p>
+      </div>
+      <div id="recorrido-idioma" class="recorrido-idioma" role="group" data-i18n-aria-label="language" hidden>
+        <button class="btn" type="button" data-idioma="es" lang="es">Español</button>
+        <button class="btn" type="button" data-idioma="en" lang="en">English</button>
+      </div>
+      <div id="recorrido-animaciones" hidden>
+        <div id="recorrido-muestra" class="recorrido-muestra" aria-hidden="true" hidden><i></i></div>
+      </div>
+      <p id="estado-recorrido" class="nota" role="status"></p>
+      <div class="dialogo-botones">
+        <button class="btn" type="button" id="recorrido-saltar" data-i18n="skipWalkthrough"></button>
+        <button class="btn" type="button" id="recorrido-atras" data-i18n="walkthroughBack"></button>
+        <button class="btn btn-run" type="button" id="recorrido-siguiente"></button>
+      </div>
+    </div>
   </dialog>
 
   <!-- Confirmación dentro de la página (no se usa confirm() del navegador). -->
@@ -347,116 +407,181 @@
 
   <dialog id="dialogo-ia" class="dialogo ai-wizard" aria-labelledby="ia-titulo">
     <header class="ai-wizard-header">
-      <h2 id="ia-titulo" data-i18n="aiConnect"></h2>
+      <h2 id="ia-titulo" data-i18n="settings"></h2>
       <div class="ai-card-actions">
         <button type="button" id="ia-detectar" class="btn" data-i18n="aiDetectAgain"></button>
         <button type="button" id="ia-cerrar" class="btn" data-i18n="aiClose" autofocus></button>
       </div>
     </header>
-    <div id="ia-tarjetas" class="ai-cards">
-      <section class="ai-card" id="ia-tarjeta-gemini" aria-labelledby="ia-gemini-titulo">
-        <h3 id="ia-gemini-titulo" data-i18n="aiGeminiFree"></h3>
-        <p class="ai-card-account" data-i18n="aiGeminiAge"></p>
-        <ol class="ai-gemini-steps">
-          <li>
-            <p data-i18n="aiGeminiCreateKey"></p>
-            <a class="btn" href="https://aistudio.google.com/apikey" target="_blank"
-               rel="noopener noreferrer" data-i18n="aiGeminiOpenStudio"></a>
-          </li>
-          <li>
-            <form id="form-ia-gemini">
-              <label><span data-i18n="aiGeminiPasteKey"></span>
-                <input id="ia-clave-gemini" type="password" autocomplete="off" maxlength="4096" pattern=".*\S.*" required>
+    <div class="settings-body">
+      <div class="settings-tabs" role="tablist" aria-orientation="vertical" data-i18n-aria-label="settings">
+        <button type="button" id="settings-tab-general" role="tab" aria-controls="settings-panel-general"
+                aria-selected="true" tabindex="0">
+          <span data-i18n="settingsGeneral"></span><small data-i18n="settingsGeneralHint"></small>
+        </button>
+        <button type="button" id="settings-tab-components" role="tab" aria-controls="settings-panel-components"
+                aria-selected="false" tabindex="-1">
+          <span data-i18n="settingsComponents"></span><small data-i18n="settingsComponentsHint"></small>
+        </button>
+        <button type="button" id="settings-tab-ai" role="tab" aria-controls="settings-panel-ai"
+                aria-selected="false" tabindex="-1">
+          <span data-i18n="aiTab"></span><small data-i18n="settingsAIHint"></small>
+        </button>
+        <button type="button" id="settings-tab-terminal" role="tab" aria-controls="settings-panel-terminal"
+                aria-selected="false" tabindex="-1">
+          <span data-i18n="settingsTerminal"></span><small data-i18n="settingsTerminalHint"></small>
+        </button>
+      </div>
+      <section id="settings-panel-general" class="settings-panel" role="tabpanel"
+               aria-labelledby="settings-tab-general" tabindex="0">
+        <h3 data-i18n="settingsAppearance"></h3>
+        <label class="settings-toggle"><input id="animaciones-ajustes" type="checkbox" aria-describedby="movimiento-ajustes"> <span data-i18n="animations"></span></label>
+        <p id="movimiento-ajustes" class="nota" data-i18n="animationsReduced" hidden></p>
+        <p id="estado-animaciones-ajustes" class="nota" role="status"></p>
+        <label class="settings-toggle"><input id="animaciones-completas" type="checkbox"> <span data-i18n="animationsFull"></span></label>
+        <h3 data-i18n="settingsUpdates"></h3>
+        <label class="settings-toggle"><input id="buscar-actualizaciones" type="checkbox">
+          <span><span data-i18n="checkUpdates"></span><small id="settings-version"></small></span>
+        </label>
+        <p id="estado-actualizaciones" class="nota" role="status"></p>
+      </section>
+      <section id="settings-panel-components" class="settings-panel" role="tabpanel"
+               aria-labelledby="settings-tab-components" tabindex="0" hidden>
+        <section aria-labelledby="ajustes-lenguajes-titulo" class="ai-card">
+          <h3 id="ajustes-lenguajes-titulo" data-i18n="downloadableComponents"></h3>
+          <dl id="ajustes-lenguajes" class="language-list"></dl>
+        </section>
+      </section>
+      <section id="settings-panel-ai" class="settings-panel" role="tabpanel"
+               aria-labelledby="settings-tab-ai" tabindex="0" hidden>
+        <section class="ai-priority" aria-labelledby="ia-prioridad-titulo">
+          <div class="ai-priority-header">
+            <h3 id="ia-prioridad-titulo" data-i18n="aiPriorityTitle"></h3>
+            <button type="button" id="ia-apagar" class="btn" data-i18n="aiNone"></button>
+          </div>
+          <p id="ia-destinatarios" role="status"></p>
+          <ol id="ia-prioridad"></ol>
+        </section>
+        <h3 data-i18n="aiSettings"></h3>
+        <div id="ia-tarjetas" class="ai-cards">
+          <section class="ai-card" id="ia-tarjeta-gemini" aria-labelledby="ia-gemini-titulo">
+            <h3 id="ia-gemini-titulo" data-i18n="aiGeminiFree"></h3>
+            <p class="ai-card-account" data-i18n="aiGeminiAge"></p>
+            <ol class="ai-gemini-steps">
+              <li>
+                <p data-i18n="aiGeminiCreateKey"></p>
+                <a class="btn" href="https://aistudio.google.com/apikey" target="_blank"
+                   rel="noopener noreferrer" data-i18n="aiGeminiOpenStudio"></a>
+              </li>
+              <li>
+                <form id="form-ia-gemini">
+                  <label><span data-i18n="aiGeminiPasteKey"></span>
+                    <input id="ia-clave-gemini" type="password" autocomplete="off" maxlength="4096" pattern=".*\S.*" required>
+                  </label>
+                  <label><span data-i18n="aiModel"></span>
+                    <select id="ia-modelo-gemini"></select>
+                  </label>
+                  <label id="ia-modelo-otro-gemini" hidden><span data-i18n="aiModelId"></span>
+                    <input id="ia-modelo-id-gemini" type="text" autocomplete="off" spellcheck="false"
+                           maxlength="100" pattern="[A-Za-z0-9._\/\-]{1,100}">
+                  </label>
+                  <label class="opcion-en-linea" id="ia-respaldo-opcion-gemini" hidden>
+                    <input id="ia-respaldo-gemini" type="checkbox"> <span data-i18n="aiFlashFallback"></span>
+                  </label>
+                  <p class="ai-card-help" data-i18n="aiGeminiData"></p>
+                  <div class="ai-card-actions">
+                    <button id="ia-guardar-gemini" type="submit" class="btn btn-run" data-i18n="aiGeminiSaveTest"></button>
+                  </div>
+                  <p id="ia-gemini-activo" class="ai-card-help ai-card-ok" hidden></p>
+                  <p id="ia-estado-gemini" class="ai-card-help" role="status"></p>
+                </form>
+              </li>
+            </ol>
+          </section>
+          <section class="ai-card" id="ia-tarjeta-groq" aria-labelledby="ia-groq-titulo">
+            <h3 id="ia-groq-titulo" data-i18n="aiGroqFree"></h3>
+            <ol class="ai-gemini-steps">
+              <li>
+                <p data-i18n="aiGroqCreateKey"></p>
+                <a class="btn" href="https://console.groq.com/keys" target="_blank"
+                   rel="noopener noreferrer" data-i18n="aiGroqOpenConsole"></a>
+              </li>
+              <li>
+                <form id="form-ia-groq">
+                  <label><span data-i18n="aiGeminiPasteKey"></span>
+                    <input id="ia-clave-groq" type="password" autocomplete="off" maxlength="4096" pattern=".*\S.*" required>
+                  </label>
+                  <label><span data-i18n="aiModel"></span>
+                    <select id="ia-modelo-groq"></select>
+                  </label>
+                  <p class="ai-card-help" data-i18n="aiGroqData"></p>
+                  <div class="ai-card-actions">
+                    <button id="ia-guardar-groq" type="submit" class="btn btn-run" data-i18n="aiGeminiSaveTest"></button>
+                  </div>
+                  <p id="ia-groq-activo" class="ai-card-help ai-card-ok" hidden></p>
+                  <p id="ia-estado-groq" class="ai-card-help" role="status"></p>
+                </form>
+              </li>
+            </ol>
+          </section>
+          <section class="ai-card" id="ia-tarjeta-api" aria-labelledby="ia-api-titulo">
+            <h3 id="ia-api-titulo" data-i18n="aiHaveKey"></h3>
+            <ol id="ia-api-pasos" class="ai-steps"></ol>
+            <form id="form-ia">
+              <label><span data-i18n="aiProvider"></span>
+                <select id="ia-proveedor">
+                  <option value="anthropic_api" data-i18n="aiProvider.anthropic_api"></option>
+                  <option value="openai_api" data-i18n="aiProvider.openai_api"></option>
+                  <option value="gemini_api" data-i18n="aiProvider.gemini_api"></option>
+                  <option value="openrouter_api" data-i18n="aiProvider.openrouter_api"></option>
+                </select>
+              </label>
+              <label><span data-i18n="aiKey"></span>
+                <input id="ia-clave" type="password" autocomplete="off" maxlength="4096">
               </label>
               <label><span data-i18n="aiModel"></span>
-                <select id="ia-modelo-gemini"></select>
+                <select id="ia-modelo"></select>
               </label>
-              <label id="ia-modelo-otro-gemini" hidden><span data-i18n="aiModelId"></span>
-                <input id="ia-modelo-id-gemini" type="text" autocomplete="off" spellcheck="false"
+              <label id="ia-modelo-otro" hidden><span data-i18n="aiModelId"></span>
+                <input id="ia-modelo-id" type="text" autocomplete="off" spellcheck="false"
                        maxlength="100" pattern="[A-Za-z0-9._\/\-]{1,100}">
               </label>
-              <label class="ai-flash-fallback" id="ia-respaldo-opcion-gemini" hidden>
-                <input id="ia-respaldo-gemini" type="checkbox"> <span data-i18n="aiFlashFallback"></span>
+              <p id="ia-modelo-requerido" class="ai-card-help" data-i18n="aiOpenAIModelRequired" hidden></p>
+              <p id="ia-cupo-openrouter" class="ai-card-help" data-i18n="aiOpenRouterQuota" hidden></p>
+              <label class="opcion-en-linea" id="ia-respaldo-opcion" hidden>
+                <input id="ia-respaldo" type="checkbox"> <span data-i18n="aiFlashFallback"></span>
               </label>
-              <p class="ai-card-help" data-i18n="aiGeminiData"></p>
+              <p class="ai-card-help" data-i18n="aiDisclosure"></p>
               <div class="ai-card-actions">
-                <button id="ia-guardar-gemini" type="submit" class="btn btn-run" data-i18n="aiGeminiSaveTest"></button>
+                <button type="submit" id="ia-guardar" class="btn" data-i18n="aiSave"></button>
+                <button type="button" id="ia-probar" class="btn btn-run" data-i18n="aiTest"></button>
               </div>
-              <p id="ia-gemini-activo" class="ai-card-help ai-card-ok" hidden></p>
-              <p id="ia-estado-gemini" class="ai-card-help" role="status"></p>
             </form>
-          </li>
-        </ol>
+          </section>
+        </div>
+        <p id="ia-estado" class="nota" role="status"></p>
       </section>
-      <section class="ai-card" id="ia-tarjeta-groq" aria-labelledby="ia-groq-titulo">
-        <h3 id="ia-groq-titulo" data-i18n="aiGroqFree"></h3>
-        <ol class="ai-gemini-steps">
-          <li>
-            <p data-i18n="aiGroqCreateKey"></p>
-            <a class="btn" href="https://console.groq.com/keys" target="_blank"
-               rel="noopener noreferrer" data-i18n="aiGroqOpenConsole"></a>
-          </li>
-          <li>
-            <form id="form-ia-groq">
-              <label><span data-i18n="aiGeminiPasteKey"></span>
-                <input id="ia-clave-groq" type="password" autocomplete="off" maxlength="4096" pattern=".*\S.*" required>
-              </label>
-              <label><span data-i18n="aiModel"></span>
-                <select id="ia-modelo-groq"></select>
-              </label>
-              <p class="ai-card-help" data-i18n="aiGroqData"></p>
-              <div class="ai-card-actions">
-                <button id="ia-guardar-groq" type="submit" class="btn btn-run" data-i18n="aiGeminiSaveTest"></button>
-              </div>
-              <p id="ia-groq-activo" class="ai-card-help ai-card-ok" hidden></p>
-              <p id="ia-estado-groq" class="ai-card-help" role="status"></p>
-            </form>
-          </li>
-        </ol>
-      </section>
-      <section class="ai-card" id="ia-tarjeta-api" aria-labelledby="ia-api-titulo">
-        <h3 id="ia-api-titulo" data-i18n="aiHaveKey"></h3>
-        <ol id="ia-api-pasos" class="ai-steps"></ol>
-        <form id="form-ia">
-          <label><span data-i18n="aiProvider"></span>
-            <select id="ia-proveedor">
-              <option value="anthropic_api" data-i18n="aiProvider.anthropic_api"></option>
-              <option value="openai_api" data-i18n="aiProvider.openai_api"></option>
-              <option value="gemini_api" data-i18n="aiProvider.gemini_api"></option>
-              <option value="openrouter_api" data-i18n="aiProvider.openrouter_api"></option>
-            </select>
-          </label>
-          <label><span data-i18n="aiKey"></span>
-            <input id="ia-clave" type="password" autocomplete="off" maxlength="4096">
-          </label>
-          <label><span data-i18n="aiModel"></span>
-            <select id="ia-modelo"></select>
-          </label>
-          <label id="ia-modelo-otro" hidden><span data-i18n="aiModelId"></span>
-            <input id="ia-modelo-id" type="text" autocomplete="off" spellcheck="false"
-                   maxlength="100" pattern="[A-Za-z0-9._\/\-]{1,100}">
-          </label>
-          <p id="ia-modelo-requerido" class="ai-card-help" data-i18n="aiOpenAIModelRequired" hidden></p>
-          <p id="ia-cupo-openrouter" class="ai-card-help" data-i18n="aiOpenRouterQuota" hidden></p>
-          <label class="ai-flash-fallback" id="ia-respaldo-opcion" hidden>
-            <input id="ia-respaldo" type="checkbox"> <span data-i18n="aiFlashFallback"></span>
-          </label>
-          <p class="ai-card-help" data-i18n="aiDisclosure"></p>
-          <div class="ai-card-actions">
-            <button type="submit" id="ia-guardar" class="btn" data-i18n="aiSave"></button>
-            <button type="button" id="ia-probar" class="btn btn-run" data-i18n="aiTest"></button>
+      <section id="settings-panel-terminal" class="settings-panel" role="tabpanel"
+               aria-labelledby="settings-tab-terminal" tabindex="0" hidden>
+        <section class="ai-card" aria-labelledby="terminal-connect">
+          <div><button type="button" class="btn" id="terminal-connect" data-i18n="terminalConnect"></button></div>
+          <div id="terminal-pairing" hidden>
+            <label>
+              <span data-i18n="terminalToken"></span>
+              <input id="terminal-token" type="text" readonly spellcheck="false">
+            </label>
+            <p class="nota" data-i18n="terminalHelp"></p>
+            <button type="button" class="btn" id="terminal-install" data-i18n="terminalInstall" hidden></button>
+            <button type="button" class="btn" id="terminal-remove" data-i18n="terminalRemove" hidden></button>
+            <label hidden>
+              <span data-i18n="terminalExactCommand"></span>
+              <input id="terminal-command" type="text" readonly spellcheck="false">
+            </label>
           </div>
-        </form>
+          <p id="terminal-status" class="nota" role="status" hidden></p>
+        </section>
       </section>
     </div>
-    <label class="ai-free-fallback">
-      <input id="ia-respaldo-gratis" type="checkbox" checked disabled>
-      <span data-i18n="aiFreeProviderFallback"></span>
-    </label>
-    <footer class="ai-wizard-footer">
-      <p id="ia-estado" role="status"></p>
-      <button type="button" id="ia-apagar" class="btn" data-i18n="aiNone"></button>
-    </footer>
   </dialog>
 
   <template id="ia-tarjeta">
@@ -469,7 +594,6 @@
         <button type="button" class="btn ai-install"></button>
         <a class="btn ai-download" target="_blank" rel="noopener noreferrer" hidden></a>
         <button type="button" class="btn ai-login"></button>
-        <a class="btn ai-login-link" target="_blank" rel="noopener noreferrer" hidden></a>
         <button type="button" class="btn btn-run ai-test"></button>
         <button type="button" class="btn ai-cancel"></button>
       </div>

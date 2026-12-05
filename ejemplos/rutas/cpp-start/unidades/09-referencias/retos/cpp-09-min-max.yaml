@@ -56,33 +56,61 @@ enunciado:
     -2
     15
     ```
-codigo_inicial: |
-  #include <iostream>
-  #include <vector>
+codigo_inicial:
+  en: |
+    #include <iostream>
+    #include <vector>
 
-  void minMax(const std::vector<int>& values, int& smallest, int& largest) {
-      // 1. Start smallest and largest with the first element
-      // 2. Go through values and update smallest and largest
-      // Write your code below
-  }
+    void minMax(const std::vector<int>& values, int& smallest, int& largest) {
+        // 1. Start smallest and largest with the first element
+        // 2. Go through values and update smallest and largest
+        // Write your code below
+    }
 
-  int main() {
-      // 3. Already done: read the list, call minMax and print the results
-      int n;
-      std::cin >> n;
-      std::vector<int> values;
-      for (int i = 0; i < n; i++) {
-          int value;
-          std::cin >> value;
-          values.push_back(value);
-      }
-      int smallest = 0;
-      int largest = 0;
-      minMax(values, smallest, largest);
-      std::cout << smallest << '\n';
-      std::cout << largest << '\n';
-      return 0;
-  }
+    int main() {
+        // 3. Already done: read the list, call minMax and print the results
+        int n;
+        std::cin >> n;
+        std::vector<int> values;
+        for (int i = 0; i < n; i++) {
+            int value;
+            std::cin >> value;
+            values.push_back(value);
+        }
+        int smallest = 0;
+        int largest = 0;
+        minMax(values, smallest, largest);
+        std::cout << smallest << '\n';
+        std::cout << largest << '\n';
+        return 0;
+    }
+  es: |
+    #include <iostream>
+    #include <vector>
+
+    void minMax(const std::vector<int>& values, int& smallest, int& largest) {
+        // 1. Inicializa smallest y largest con el primer elemento
+        // 2. Recorre values y actualiza smallest y largest
+        // Escribe tu código aquí debajo
+    }
+
+    int main() {
+        // 3. Ya está hecho: lee la lista, llama a minMax e imprime los resultados
+        int n;
+        std::cin >> n;
+        std::vector<int> values;
+        for (int i = 0; i < n; i++) {
+            int value;
+            std::cin >> value;
+            values.push_back(value);
+        }
+        int smallest = 0;
+        int largest = 0;
+        minMax(values, smallest, largest);
+        std::cout << smallest << '\n';
+        std::cout << largest << '\n';
+        return 0;
+    }
 pistas:
   es:
   - '`values` llega por `const &`: lo lees sin copiarlo. `smallest` y `largest` llegan por `&`: lo que les asignes se ve en `main`.'

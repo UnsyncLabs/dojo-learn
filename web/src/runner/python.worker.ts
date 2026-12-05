@@ -7,7 +7,8 @@
 // congela; el hilo principal espera 5 s y mata el worker con terminate().
 // El código nunca sale del navegador: el servidor no ejecuta nada.
 
-import { loadPyodide, type Pyodide } from "../../vendor/pyodide/pyodide.mjs";
+import type { Pyodide } from "../types/pyodide.js";
+import { loadPython } from "./python-loader.js";
 import type { RunRequest, RunResult } from "../types/runner.js";
 
 // Código Python que prepara cada ejecución: captura print(), sustituye
@@ -62,7 +63,7 @@ def _dojo_run(codigo, entrada, input_exhausted):
 
 let pyodide: Pyodide | null = null;
 
-const carga = loadPyodide({ indexURL: new URL("../../vendor/pyodide/", import.meta.url).href })
+const carga = loadPython()
   .then((p) => {
     pyodide = p;
     pyodide.runPython(PREPARACION);

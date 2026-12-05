@@ -48,20 +48,35 @@ enunciado:
     ```
     2
     ```
-codigo_inicial: |
-  #include <iostream>
-  #include <string>
+codigo_inicial:
+  en: |
+    #include <iostream>
+    #include <string>
 
-  int main() {
-      std::string text;
-      // 1. Read the whole first line into text (it may have spaces)
-      char target;
-      // 2. Read the character into target
-      // 3. Count how many characters of text are equal to target, then print the count
-      // Write your code below
+    int main() {
+        std::string text;
+        // 1. Read the whole first line into text (it may have spaces)
+        char target;
+        // 2. Read the character into target
+        // 3. Count how many characters of text are equal to target, then print the count
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+    #include <string>
+
+    int main() {
+        std::string text;
+        // 1. Lee la primera línea completa y guárdala en text (puede contener espacios)
+        char target;
+        // 2. Lee el carácter y guárdalo en target
+        // 3. Cuenta cuántos caracteres de text son iguales a target e imprime el recuento
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - 'La frase tiene espacios: `std::cin >> text` solo leería la primera palabra. Usa `std::getline`.'

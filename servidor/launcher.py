@@ -11,6 +11,7 @@ import socket
 import sys
 import webbrowser
 from logging.handlers import RotatingFileHandler
+from pathlib import Path
 from threading import Thread
 
 from servidor.paths import WEB, data_dir
@@ -56,7 +57,16 @@ def main():
     parser = argparse.ArgumentParser(prog="dojo", description="Start Dojo on this computer.")
     parser.add_argument("--no-browser", action="store_true", help="do not open the browser")
     parser.add_argument("--port", type=port_number, help="listen on this port (0 picks a free port)")
+    commands = parser.add_subparsers(dest="command")
+    download = commands.add_parser("bajar", help="download a Dojo challenge")
+    download.add_argument("challenge", metavar="id-reto")
+    download.add_argument("folder", metavar="carpeta", nargs="?", type=Path, default=Path("."))
+    check = commands.add_parser("probar", help="run the downloaded challenge's tests")
+    check.add_argument("folder", metavar="id-o-carpeta", nargs="?", type=Path, default=Path("."))
     args = parser.parse_args()
+    if args.command:
+        from servidor import practice_cli
+        return practice_cli.run(args)
     if not (WEB / "dist/app.js").is_file():
         parser.exit(1, "Missing web/dist. Run npm ci && npm run build from the project root.\n")
 

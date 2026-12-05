@@ -52,17 +52,29 @@ enunciado:
     ```
     80
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          // 1. Read the exam count
-          // 2. Add each score to a running sum
-          // 3. Print the whole-number average
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            // 1. Read the exam count
+            // 2. Add each score to a running sum
+            // 3. Print the whole-number average
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            // 1. Lee el número de exámenes
+            // 2. Añade cada puntuación a la suma acumulada
+            // 3. Imprime el promedio entero
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - Lee el total de exámenes antes de entrar al bucle.

@@ -52,19 +52,33 @@ enunciado:
     ```
     Ana Lopez is 20
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read the age
-          // 2. Finish the line of the age
-          // 3. Read the full name
-          // 4. Print the result
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read the age
+            // 2. Finish the line of the age
+            // 3. Read the full name
+            // 4. Print the result
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee la edad
+            // 2. Completa la línea de la edad
+            // 3. Lee el nombre completo
+            // 4. Imprime el resultado
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - Lee la edad con `nextInt()` y el nombre con `nextLine()`.

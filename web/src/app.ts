@@ -6,16 +6,22 @@
 // - Lector: el libro a la izquierda y una mesa de práctica a la derecha, con un
 //   botón para pedir un reto nuevo sobre la sección que estás leyendo.
 // - Práctica: un reto estilo Coddy (enunciado, editor, Run, casos, IA).
-// La URL guarda dónde estás: #mapa, #leer=<unidad> o #reto=<id>.
+// La URL guarda dónde estás: #inicio, #mapa, #leer=<unidad> o #reto=<id>.
 
 import { comparar } from "./comparar.js";
 import { aHtml, enLinea } from "./markdown.js";
-import { browserLanguage, errorMessage, loadMessages, localizedError, setMessages, t, translatePage } from "./i18n.js";
+import { browserLanguage, deskInputLabel, errorMessage, loadMessages, localizedError, setMessages, t, translatePage } from "./i18n.js";
 import { isShortcutHelp, nextUnit, showWelcome } from "./navigation.js";
-import { AIWizard } from "./ai-wizard.js";
+import { AIWizard, aiRecipients, type SettingsSection } from "./ai-wizard.js";
 import { Chat } from "./chat.js";
 import { Drafts } from "./borradores.js";
+import { LockedLines } from "./locked-lines.js";
+import { ambient } from "./ambiente.js";
+import { LanguageManager, type LanguageStatus } from "./language-manager.js";
+import { extractPdf, pdfUpload } from "./pdf-reader.js";
+import { walkthrough } from "./recorrido.js";
 import { crearCompletador, crearRunner } from "./runners/index.js";
+import { pollTerminalCheck, runCases } from "./terminal-check.js";
 
 import type {
   AIStatus, ApiOptions, BookChapter, BookSection, Challenge, ChallengeSummary, Environment,
@@ -65,9 +71,10 @@ const guardado = {
 
 // ---------- Llamadas a la API ----------
 const aiActions = new Set([
-  "/api/ayuda", "/api/ayuda-libre", "/api/revisar", "/api/generar",
-  "/api/rutas/ia", "/api/rutas/libro", "/api/ia/probar",
+  "/api/ayuda", "/api/ayuda-libre", "/api/explicar", "/api/revisar", "/api/generar",
+  "/api/rutas/ia", "/api/rutas/libro", "/api/rutas/libro/pdf", "/api/ia/probar",
 ]);
+let aiNoticeTimer: number | undefined;
 
 async function api<T = unknown>(ruta: string,
   { metodo = "GET", cuerpo, crudo, tipo, keepalive = false }: ApiOptions = {}): Promise<T> {
@@ -87,12 +94,20 @@ async function api<T = unknown>(ruta: string,
   if (metodo === "POST" && (aiActions.has(url.pathname) || bookExercises)) {
     const notice = url.pathname === "/api/ia/probar" ? null : respuesta.headers.get("X-Dojo-AI-Notice");
     const status = $("aviso-ia");
+    clearTimeout(aiNoticeTimer);
     status.textContent = notice ? decodeURIComponent(notice) : "";
     status.hidden = !status.textContent;
+    if (notice) {
+      aiNoticeTimer = window.setTimeout(() => {
+        status.hidden = true;
+        status.textContent = "";
+      }, 5000);
+    }
   }
   if (!respuesta.ok) {
-    const detail = datos as { detail?: string } | null;
-    throw new Error(detail?.detail || t("apiStatus", { status: respuesta.status }));
+    const detail = datos as { detail?: string; codigo?: string } | null;
+    throw Object.assign(new Error(detail?.detail || t("apiStatus", { status: respuesta.status })),
+      { code: detail?.codigo });
   }
   return datos as T;
 }
@@ -124,7 +139,7 @@ window.addEventListener("dojo-flush-drafts", () => {
 // ---------- Optional AI ----------
 let ai: AIStatus = { proveedor: null, disponible: false, motivo: "sin_proveedor" };
 const aiButtons = ["btn-reto-seccion", "btn-mesa-ayuda", "btn-revisar",
-                   "btn-ayuda", "btn-pista", "btn-chat-enviar"];
+                   "btn-ayuda", "btn-pista", "btn-explicar", "btn-chat-enviar"];
 const aiLabel = (key: string) => t(ai.disponible ? key : "aiSetup");
 
 function renderAIButtons() {
@@ -142,7 +157,7 @@ function renderAIButtons() {
   $("lector-ia").hidden = ai.disponible || !mapa?.con_retos;
   $("ruta-pdf-privacidad").hidden = pickedBookFormat() !== "pdf";
   $("ruta-pdf-privacidad").textContent = ai.disponible
-    ? t("pdfProviderDisclosure", { provider: t(`aiProvider.${ai.proveedor}`) })
+    ? t("pdfProviderDisclosure", { providers: aiRecipients(ai) })
     : t("pdfProviderRequired");
 }
 
@@ -156,13 +171,87 @@ const wizard = new AIWizard(api, () => ai, async () => {
   if (currentView === "vacia") await refreshEnvironment();
 });
 
-function openAISettings() {
-  wizard.open();
+function openSettings(section?: SettingsSection) {
+  wizard.open(section);
+  void languageManager.refresh();
 }
+
+const terminalDialog = $("dialogo-ia");
+const terminalConnect = $("terminal-connect");
+const terminalToken = $("terminal-token");
+const terminalPairing = $("terminal-pairing");
+const terminalStatus = $("terminal-status");
+const terminalInstall = $("terminal-install");
+const terminalRemove = $("terminal-remove");
+const terminalCommand = $("terminal-command");
+interface TerminalCommandStatus {
+  instalable: boolean;
+  instalado: boolean;
+  comando: string;
+}
+let pairingRequest = 0;
+
+async function configureTerminalCommand(method: "GET" | "POST" | "DELETE", request = pairingRequest) {
+  terminalInstall.disabled = terminalRemove.disabled = true;
+  terminalStatus.hidden = true;
+  try {
+    const status = await api<TerminalCommandStatus | null>("/api/terminal-ui/comando", { metodo: method });
+    if (request !== pairingRequest || !terminalDialog.open) return;
+    terminalInstall.hidden = !status?.instalable || status.instalado;
+    terminalRemove.hidden = !status?.instalado;
+    terminalCommand.value = status?.comando ?? "";
+    terminalCommand.closest("label")!.hidden = !status?.comando;
+    if (status?.instalado && status.comando) {
+      terminalStatus.textContent = t("terminalUseFullPath");
+      terminalStatus.hidden = false;
+    } else if (method !== "GET") {
+      terminalStatus.textContent = t(method === "POST" ? "terminalInstalled" : "terminalRemoved");
+      terminalStatus.hidden = false;
+    }
+  } catch (error) {
+    if (request !== pairingRequest || !terminalDialog.open) return;
+    terminalStatus.textContent = errorMessage(error);
+    terminalStatus.hidden = false;
+  } finally {
+    if (request === pairingRequest) terminalInstall.disabled = terminalRemove.disabled = false;
+  }
+}
+
+terminalInstall.onclick = () => configureTerminalCommand("POST");
+terminalRemove.onclick = () => configureTerminalCommand("DELETE");
+terminalDialog.addEventListener("close", () => {
+  pairingRequest += 1;
+  terminalConnect.disabled = false;
+  terminalToken.value = "";
+  terminalPairing.hidden = true;
+  terminalStatus.hidden = true;
+  terminalInstall.hidden = terminalRemove.hidden = true;
+  terminalCommand.closest("label")!.hidden = true;
+});
+terminalConnect.onclick = async () => {
+  const request = ++pairingRequest;
+  terminalConnect.disabled = true;
+  terminalStatus.hidden = true;
+  try {
+    const { token } = await api<{ token: string }>("/api/terminal", { metodo: "POST" });
+    if (request !== pairingRequest || !terminalDialog.open) return;
+    terminalToken.value = token;
+    terminalPairing.hidden = false;
+    terminalToken.focus();
+    await configureTerminalCommand("GET", request);
+  } catch (error) {
+    if (request !== pairingRequest || !terminalDialog.open) return;
+    terminalPairing.hidden = true;
+    terminalStatus.textContent = errorMessage(error);
+    terminalStatus.hidden = false;
+  } finally {
+    if (request === pairingRequest) terminalConnect.disabled = false;
+  }
+};
 
 function requireAI() {
   if (ai.disponible) return true;
-  openAISettings();
+  openSettings("ai");
   return false;
 }
 
@@ -184,6 +273,18 @@ let environment: Environment | "error" | undefined;
 let environmentRequest = 0;
 let corriendo = false;    // hay un Run en marcha
 let currentView: View | null = null;
+const animationNotice = $("aviso-animaciones");
+let animationNoticeShown = guardado.leer("ambient-notice") === "yes";
+const renderAmbient = ambient($("ambiente"), () => {
+  if (animationNoticeShown) return;
+  animationNoticeShown = true;
+  guardado.escribir("ambient-notice", "yes");
+  animationNotice.hidden = false;
+  animationNotice.dataset.i18n = "animationsAdapted";
+  animationNotice.textContent = t("animationsAdapted");
+});
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let animations = true;
 let runnerStatus: Parameters<RunnerStatus> = ["", ""];
 let lector: Reading | null = null;        // { unidad, secciones, indice } del capítulo abierto en el lector
 
@@ -194,10 +295,10 @@ function mostrarVista(nombre: View) {
   $("vista-mapa").hidden = nombre !== "mapa";
   $("vista-practica").hidden = nombre !== "practica";
   $("vista-vacia").hidden = nombre !== "vacia";
-  $("btn-config-ia").hidden = nombre === "vacia";
   $("vista-lector").hidden = nombre !== "lector";
+  syncAnimations();
 
-  for (const [view, id] of Object.entries({ mapa: "btn-mapa", practica: "btn-practicar", lector: "btn-leer" })) {
+  for (const [view, id] of Object.entries({ vacia: "btn-inicio", mapa: "btn-mapa", practica: "btn-practicar", lector: "btn-leer" })) {
     if (view === nombre) $(id).setAttribute("aria-current", "page");
     else $(id).removeAttribute("aria-current");
   }
@@ -223,8 +324,9 @@ const editor = CodeMirror.fromTextArea($("editor"), {
     "Ctrl-Space": (cm) => sugerir(cm),
   },
 });
+const lockedLines = new LockedLines(editor);
 editor.on("change", () => {
-  if (challengeDraft) drafts.queue(challengeDraft, { codigo: editor.getValue(), entrada: "" });
+  if (challengeDraft) drafts.queue(challengeDraft, { codigo: editor.getValue(), entrada: lockedLines.draftMetadata() });
   // Revisar sólo vale para el código exacto que pasó los casos.
   $("btn-revisar").disabled = ai.disponible && editor.getValue() !== codigoAprobado;
 });
@@ -334,8 +436,13 @@ for (const button of autocompleteButtons) {
 function updateRunControls() {
   for (const id of ["btn-run", "btn-mesa-run"] as const) $(id).disabled = !runner?.listo || corriendo;
   for (const id of ["btn-reintentar", "btn-mesa-reintentar"] as const) {
-    $(id).hidden = !lenguajeRunner || runnerStatus[1] !== "mal";
+    const downloadable = runnerStatus[1] === "downloadable";
+    $(id).hidden = !lenguajeRunner || (!downloadable && runnerStatus[1] !== "mal");
     $(id).disabled = corriendo;
+    $(id).querySelector("span")!.textContent = t(downloadable ? lenguajeRunner + "WasmDownload" : "retry");
+  }
+  for (const id of ["btn-cancelar-run", "btn-mesa-cancelar-run"] as const) {
+    $(id).hidden = !corriendo || !runner?.cancelar;
   }
 }
 
@@ -349,8 +456,8 @@ function setRunnerStatus(...[text, state, translate]: Parameters<RunnerStatus>) 
   updateRunControls();
 }
 
-function prepararRunner(lenguaje: string | null, retry = false) {
-  if (!retry && lenguaje === lenguajeRunner) return runnerPending;
+function prepararRunner(lenguaje: string | null, retry = false, reload = retry) {
+  if (!reload && lenguaje === lenguajeRunner) return runnerPending;
   const version = ++runnerVersion;
   runner?.detener();
   completador?.detener();
@@ -372,6 +479,14 @@ async function loadRunner(lenguaje: string, version: number, retry: boolean) {
     if (version === runnerVersion) setRunnerStatus(...args);
   };
   try {
+    if (lenguaje === "python") {
+      const status = await api<LanguageStatus>("/api/python-wasm");
+      if (version !== runnerVersion) return;
+      if (!status.disponible) {
+        onStatus("", "downloadable", () => t("pythonWasmDownloadable"));
+        return;
+      }
+    }
     const created = await crearRunner(lenguaje, onStatus, () => language, retry);
     if (version !== runnerVersion) { created?.detener(); return; }
     runner = created;
@@ -389,10 +504,28 @@ async function retryRunner(event: MouseEvent) {
   const control = event.currentTarget;
   const status = (control as HTMLButtonElement).id === "btn-reintentar" ? $("estado-python") : $("estado-mesa-run");
   status.focus();
+  if (runnerStatus[1] === "downloadable" && lenguajeRunner !== "rust") {
+    const language = lenguajeRunner;
+    if (await languageManager.offer(language) && language === lenguajeRunner && runnerStatus[1] === "downloadable") {
+      await prepararRunner(language, false, true);
+    }
+    return;
+  }
   await prepararRunner(lenguajeRunner, true);
 }
 
 // ---------- Bienvenida ----------
+const languageManager = new LanguageManager(api, $("ajustes-lenguajes"),
+  $("dialogo-descarga-lenguaje") as HTMLDialogElement, (changed) => {
+    renderEnvironment();
+    if (mapa) paintMapSource(mapa);
+    if (reto) $("lenguaje-editor").textContent = languageManager.name(reto.lenguaje);
+    if (changed) {
+      void refreshEnvironment();
+      if (changed === lenguajeRunner) void prepararRunner(changed, false, true);
+    }
+  });
+
 function renderEnvironment() {
   const statusReport = environment;
   const available = statusReport !== undefined && statusReport !== "error";
@@ -400,19 +533,21 @@ function renderEnvironment() {
   $("entorno-estado").textContent = available ? ""
     : t(environment === "error" ? "environmentFailed" : "environmentLoading");
   if (!available) return;
-  for (const key of ["python", "rust", "ia"] as const) {
+  for (const key of ["python", "rust", "cpp", "java", "ia"] as const) {
     const status = $("entorno-" + key);
     const ok = statusReport[key] === "ok";
     status.textContent = key === "rust" && statusReport.rust_detalle
       ? statusReport.rust_detalle
-      : t(ok ? "environmentReady" : key === "ia" ? "aiNotConfigured" : "environmentMissing");
+      : t(ok ? "environmentReady" : key === "ia" ? "aiNotConfigured"
+        : statusReport[key] === "descargable" ? "environmentDownload" : "environmentMissing");
     status.classList.toggle("ok", ok);
+    if (key !== "ia") languageManager.renderWelcome(key, status);
   }
 }
 
 async function refreshEnvironment() {
   const request = ++environmentRequest;
-  const status = await api<Environment>("/api/entorno").catch(() => "error" as const);
+  const status = await api<Environment>("/api/entorno" + languageManager.query).catch(() => "error" as const);
   if (request !== environmentRequest) return;
   environment = status;
   renderEnvironment();
@@ -426,9 +561,12 @@ function renderWelcome() {
   list.replaceChildren(...starters.map((route) => {
     const button = document.createElement("button");
     button.className = "btn";
-    button.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-map"/></svg>';
     button.append(Object.assign(document.createElement("span"), { textContent: route.titulo }));
-    button.onclick = () => cambiarRuta(route.id);
+    button.append(Object.assign(document.createElement("small"), {
+      className: "nota",
+      textContent: `${route.hechas} / ${route.unidades}`,
+    }));
+    button.onclick = () => elegirRuta(route.id);
     return button;
   }));
   $("bienvenida-rutas").hidden = !starters.length;
@@ -438,6 +576,17 @@ function renderWelcome() {
   $("bienvenida-sin-ia").hidden = !canTry;
   $("btn-vacia-nueva").hidden = rutas.length > 0;
   renderEnvironment();
+}
+
+function irABienvenida() {
+  viewRequest++;
+  setHash("#inicio");
+  const focus = currentView !== null;
+  document.title = "Dojo";
+  renderWelcome();
+  mostrarVista("vacia");
+  if (focus) $("bienvenida-titulo").focus();
+  void refreshEnvironment();
 }
 
 // ---------- Rutas y mapa ----------
@@ -455,6 +604,15 @@ async function cargarRutas() {
   selector.hidden = !rutas.length;
   if (rutaId) selector.value = rutaId;
   return datos.activa;
+}
+
+async function elegirRuta(id: string) {
+  const request = ++viewRequest;
+  $("selector-ruta").value = rutaId ?? "";
+  const route = rutas.find((item) => item.id === id);
+  if (await languageManager.offer(route?.lenguaje ?? null, () => request === viewRequest) && request === viewRequest) {
+    await cambiarRuta(id);
+  }
 }
 
 async function cambiarRuta(id: string, { vista = "mapa" }: { vista?: "mapa" | "ninguna" } = {}) {
@@ -507,25 +665,47 @@ function irAlMapa() {
   $("mapa-titulo").focus();
 }
 
-function pintarMapa(mapa: RouteMap) {
-  $("mapa-titulo").textContent = mapa.titulo;
-  $("mapa-descripcion").textContent = mapa.descripcion;
+function paintMapSource(mapa: RouteMap) {
   const f = mapa.fuente || {};
   $("mapa-fuente").textContent = (f.tipo === "libro"
     ? t("sourceBook", { title: f.titulo || mapa.titulo })
     : f.tipo === "ejemplo" ? t("sourceExample") : t("sourceAi", { topic: f.tema ? ": " + f.tema : "" }))
-    + (mapa.lenguaje ? t("sourceLanguage", { language: mapa.lenguaje }) : t("sourceNoLanguage"));
+    + (mapa.lenguaje ? t("sourceLanguage", { language: languageManager.name(mapa.lenguaje) }) : t("sourceNoLanguage"));
+}
+
+function pintarMapa(mapa: RouteMap) {
+  $("mapa-titulo").textContent = mapa.titulo;
+  $("mapa-descripcion").textContent = mapa.descripcion;
+  paintMapSource(mapa);
 
   const total = mapa.unidades.length;
   const hechas = mapa.unidades.filter((u) => u.estado === "hecha").length;
   const retosTotal = mapa.unidades.reduce((n, u) => n + u.retos.length, 0);
   const retosOk = mapa.unidades.reduce((n, u) => n + u.retos.filter((r) => r.aprobado).length, 0);
-  $("mapa-progreso").style.width = `${total ? (100 * hechas) / total : 0}%`;
+  $("mapa-progreso").max = total || 1;
+  $("mapa-progreso").value = hechas;
   $("mapa-cuenta").textContent = t("mapCount", { done: hechas, total, passed: retosOk, challenges: retosTotal });
-  const next = nextUnit(mapa.unidades);
+  const next = mapCurrentUnit(mapa);
+  const currentIndex = next ? mapa.unidades.indexOf(next) : -1;
+  const nextIndex = mapa.unidades.findIndex((unit, index) =>
+    currentIndex !== -1 && index > currentIndex && unit.estado !== "hecha");
   $("btn-continuar").hidden = !next;
-  $("mapa-pdf-falta").hidden = f.tipo !== "libro" || mapa.tiene_libro;
-  $("mapa-actual").textContent = next ? t("currentUnit", { number: next.numero, title: next.titulo }) : t("routeDone");
+  $("mapa-seguir").textContent = t("followPath");
+  $("mapa-pdf-falta").hidden = mapa.fuente?.tipo !== "libro" || mapa.tiene_libro;
+  $("mapa-actual").textContent = next ? `${next.numero} · ${next.titulo}` : t("routeDone");
+  $("mapa-resumen-unidad").innerHTML = next?.resumen ? enLinea(next.resumen) : "";
+  const currentChallenge = next?.retos.find((challenge) => !challenge.aprobado);
+  $("mapa-retos-actuales").replaceChildren(...(next?.retos ?? []).map((challenge) => {
+    const state = challenge.aprobado ? "hecha" : challenge === currentChallenge ? "actual" : "";
+    const chip = boton(challenge.titulo, `mapa-chip ${state}`, () => abrirReto(challenge.id));
+    if (challenge.aprobado) {
+      chip.textContent = "✓ " + challenge.titulo;
+      chip.setAttribute("aria-label", t("completedChallenge", { title: challenge.titulo }));
+    }
+    if (state === "actual") chip.setAttribute("aria-current", "step");
+    return chip;
+  }));
+  $("mapa-retos-actuales").hidden = !next?.retos.length;
 
   const debiles = $("mapa-debiles");
   debiles.replaceChildren();
@@ -542,13 +722,20 @@ function pintarMapa(mapa: RouteMap) {
   const caja = $("mapa-unidades");
   caja.replaceChildren();
   let parte: string | null = null;
-  for (const u of mapa.unidades) {
+  mapa.unidades.forEach((u, index) => {
     if (u.parte && u.parte !== parte) {
       parte = u.parte;
       caja.append(Object.assign(document.createElement("div"), { className: "parte", textContent: parte }));
     }
-    caja.append(tarjetaUnidad(mapa, u, abiertas.get(String(u.numero)) ?? (u.numero === next?.numero)));
-  }
+    const state = u.estado === "hecha" ? "hecha" : u === next ? "actual"
+      : index === nextIndex ? "siguiente" : "pendiente";
+    caja.append(tarjetaUnidad(mapa, u, abiertas.get(String(u.numero)) ?? false, state));
+  });
+}
+
+function mapCurrentUnit(map: RouteMap) {
+  return map.unidades.find((unit) => unit.numero === map.actual && unit.estado !== "hecha")
+    ?? nextUnit(map.unidades);
 }
 
 function chipDebil(texto: string) {
@@ -561,17 +748,17 @@ function challengeLabel(challenge: UnitChallenge) {
     ${enLinea(challenge.titulo)} <span class="nota">· ${t(`difficulty.${challenge.dificultad}`)}${origin}</span>`;
 }
 
-function tarjetaUnidad(mapa: RouteMap, u: Unit, abierta: boolean) {
+function tarjetaUnidad(mapa: RouteMap, u: Unit, abierta: boolean, state: string) {
   const div = document.createElement("div");
-  div.className = `unidad ${u.estado}` + (u.numero === mapa.actual ? " actual" : "");
+  div.className = `unidad ${state}`;
   div.dataset.numero = String(u.numero);
   const ok = u.retos.filter((r) => r.aprobado).length;
-  const retosTxt = mapa.con_retos ? t("challengeCount", { passed: ok, total: u.retos.length }) : "";
+  const retosTxt = u.retos.length ? t("challengeCount", { passed: ok, total: u.retos.length }) : t("lessonOnly");
   div.innerHTML = `
-    <div class="unidad-num">${u.estado === "hecha" ? "✓" : u.numero}</div>
+    <div class="unidad-num" aria-hidden="true">${u.estado === "hecha" ? "✓" : u.numero}</div>
     <details class="unidad-caja" data-numero="${u.numero}">
       <summary class="unidad-cabeza">
-        <span class="unidad-titulo">${u.numero}. ${enLinea(u.titulo)}</span>
+        <span class="unidad-titulo">${enLinea(u.titulo)}</span>
         <span class="estado-chip ${u.estado}">${t(`status.${u.estado}`)}</span>
         <span class="nota">${retosTxt}</span>
       </summary>
@@ -579,6 +766,7 @@ function tarjetaUnidad(mapa: RouteMap, u: Unit, abierta: boolean) {
     </details>`;
   const cuerpo = div.querySelector(".unidad-cuerpo")!;
   div.querySelector("details")!.open = abierta;
+  if (state === "actual") div.querySelector("summary")!.setAttribute("aria-current", "step");
 
   if (u.resumen) cuerpo.append(Object.assign(document.createElement("p"), { innerHTML: enLinea(u.resumen) }));
   const temas = document.createElement("div");
@@ -614,9 +802,9 @@ function tarjetaUnidad(mapa: RouteMap, u: Unit, abierta: boolean) {
   };
   acciones.append(select);
   // Primero leer, luego practicar: el lector junta el capítulo y una mesa de práctica.
-  const hasPage = mapa.tiene_libro && u.pagina;
+  const page = mapa.tiene_libro && !mapa.fuente.formato ? u.pagina ?? 1 : null;
   if (canRead(mapa, u)) {
-    acciones.append(boton(hasPage ? t("readPage", { page: u.pagina }) : t("readUnit"),
+    acciones.append(boton(page ? t("readPage", { page }) : t("readUnit"),
       "btn btn-pequeno", () => abrirLector(u.numero)));
   }
   if (mapa.con_retos) {
@@ -644,7 +832,7 @@ async function importBookExercises(route: string, unit: number, button: HTMLButt
     requireAI();
     return;
   }
-  if (!window.confirm(t("bookExercisesDisclosure", { provider: t(`aiProvider.${ai.proveedor}`) }))) return;
+  if (!window.confirm(t("bookExercisesDisclosure", { providers: aiRecipients(ai) }))) return;
   button.disabled = true;
   status.textContent = t("bookExercisesWorking");
   let message: string;
@@ -679,7 +867,7 @@ function canRead(mapa: RouteMap, unit: Unit) {
 
 function continuePath() {
   if (!mapa) return;
-  const unit = nextUnit(mapa.unidades);
+  const unit = mapCurrentUnit(mapa);
   if (!unit) return;
   if (canRead(mapa, unit)) return abrirLector(unit.numero);
   const card = $("mapa-unidades").querySelector<HTMLDetailsElement>(`details[data-numero="${unit.numero}"]`);
@@ -695,9 +883,13 @@ async function abrirLector(numero: number, indice: number | null = null) {
   const u = mapa.unidades.find((x) => x.numero === numero);
   if (!u) return irAlMapa();
   prepararRunner(mapa.con_retos ? mapa.lenguaje : null);
+  const inputLabel = $("mesa-entrada-etiqueta");
+  const labelKey = deskInputLabel(mapa.lenguaje);
+  inputLabel.dataset.i18n = labelKey;
+  inputLabel.textContent = t(labelKey);
   if (!lector || lector.unidad !== numero) {
     drafts.flushAll();
-    const hasLesson = u.tiene_leccion && !(mapa.tiene_libro && (u.pagina || mapa.fuente.formato));
+    const hasLesson = u.tiene_leccion && !mapa.tiene_libro;
     const key = `${hasLesson ? "leccion" : "mesa"}:${encodeURIComponent(rutaId)}/${encodeURIComponent(u.id)}`;
     const oldKey = `mesa:${rutaId}:${numero}`;
     const saved = await drafts.load(key, oldKey);
@@ -733,7 +925,7 @@ async function renderReading(unit: Unit, reading: Reading, restore: number | nul
   const linkTray = $("lector-enlaces");
   const status = $("estado-reto-seccion");
   reading.mode = map.tiene_libro && map.fuente.formato ? "book"
-    : map.tiene_libro && unit.pagina ? "pdf"
+    : map.tiene_libro ? "pdf"
     : unit.tiene_leccion ? "lesson" : "empty";
   reading.chapterUrl = undefined;
   reading.secciones = [];
@@ -753,15 +945,17 @@ async function renderReading(unit: Unit, reading: Reading, restore: number | nul
   $("lector-practicar").hidden = !map.con_retos;
   document.querySelector(".lector")!.classList.toggle("sin-mesa", !map.con_retos);
   document.querySelector<HTMLElement>(".lector-mesa")!.hidden = !map.con_retos;
-  $("btn-reto-seccion").hidden = !map.con_retos || reading.mode === "empty";
+  $("btn-reto-seccion").hidden = !map.con_retos || reading.mode === "empty"
+    || (reading.mode === "pdf" && !unit.pagina);
   $("reto-seccion-dificultad").hidden = $("btn-reto-seccion").hidden;
   status.textContent = "";
   for (const id of ["lector-seccion", "lector-anterior", "lector-siguiente"] as const) $(id).disabled = true;
   if (frame.hidden) frame.removeAttribute("src");
   if (reading.mode === "pdf") {
-    if (unit.pagina && (restore === null || !frame.getAttribute("src"))) frame.src = urlLibro(map.id, unit.pagina);
-    select.append(new Option(t("chapterStart", { page: unit.pagina }), ""));
-    status.textContent = t("readingSections");
+    const page = unit.pagina ?? 1;
+    if (restore === null || !frame.getAttribute("src")) frame.src = urlLibro(map.id, page);
+    select.append(new Option(t("chapterStart", { page }), ""));
+    if (unit.pagina) status.textContent = t("readingSections");
   } else if (reading.mode === "lesson" || reading.mode === "book") {
     select.append(new Option(t("lessonStart"), ""));
   }
@@ -786,8 +980,8 @@ async function renderReading(unit: Unit, reading: Reading, restore: number | nul
         $("lector-lista-enlaces").append(item);
       }
       linkTray.hidden = !chapter.links.length;
-    } else if (reading.mode === "pdf") {
-      const sections = await api<BookSection[]>(`${base}${unit.numero}/secciones`);
+    } else if (reading.mode === "pdf" && unit.pagina) {
+      const sections = await loadPdfSections(map.id, `${base}${unit.numero}/secciones`, reading);
       if (lector !== reading) return;
       reading.secciones = sections;
       for (const sec of sections) {
@@ -823,6 +1017,22 @@ async function renderReading(unit: Unit, reading: Reading, restore: number | nul
   if (lector !== reading) return;
   for (const id of ["lector-seccion", "lector-anterior", "lector-siguiente"] as const) {
     $(id).disabled = !reading.secciones.length;
+  }
+}
+
+async function loadPdfSections(routeId: string, url: string, reading: Reading) {
+  try {
+    return await api<BookSection[]>(url);
+  } catch (error) {
+    if (!(error instanceof Error) || !("code" in error) || error.code !== "pdf_extract_required") throw error;
+    if (lector !== reading) return [];
+    if (!await languageManager.offer("pdf", () => lector === reading)) throw error;
+    const book = `/api/rutas/${encodeURIComponent(routeId)}/libro`;
+    const response = await fetch(book);
+    if (!response.ok) throw localizedError("pdfWasmFailed");
+    const extraction = await extractPdf(await response.blob());
+    await api(book + "/extraccion", { metodo: "POST", crudo: extraction, tipo: "application/json" });
+    return await api<BookSection[]>(url);
   }
 }
 
@@ -1006,6 +1216,8 @@ async function irAPractica() {
 }
 
 async function tryChallenge() {
+  const request = ++viewRequest;
+  if (!await languageManager.offer("python", () => request === viewRequest) || request !== viewRequest) return;
   if (rutaId !== "python-start") await cambiarRuta("python-start", { vista: "ninguna" });
   const first = mapa?.unidades.flatMap((unit) => unit.retos).find((challenge) => !challenge.aprobado) || retos[0];
   if (first) await abrirReto(first.id);
@@ -1041,9 +1253,8 @@ async function abrirReto(id: string) {
   $("btn-volver-libro").hidden = !(lector && lector.unidad === reto.unidad && reto.ruta === rutaId);
   mostrarVista("practica");
   challengeDraft = null;
-  editor.setValue(saved?.codigo ?? reto.codigo_inicial);
+  lockedLines.setCode(reto.codigo_inicial, reto.lineas_bloqueadas ?? [], saved);
   challengeDraft = key;
-  editor.clearHistory();
   editor.focus();
 
   $("nivel").value = guardado.leer("nivel:" + reto.id) || "1";
@@ -1065,7 +1276,7 @@ function renderChallenge(revealed = 0) {
   dif.className = "chip " + reto.dificultad;
   $("chip-capitulo").textContent = t("unitNumber", { number: reto.unidad, title: reto.unidad_titulo ? ": " + reto.unidad_titulo : "" });
   $("chip-tema").textContent = reto.tema;
-  $("lenguaje-editor").textContent = reto.lenguaje === "python" ? "Python" : reto.lenguaje;
+  $("lenguaje-editor").textContent = languageManager.name(reto.lenguaje);
   $("enunciado").innerHTML = aHtml(reto.enunciado);   // aHtml escapa el texto
 
   // Pistas: botones que se revelan de una en una.
@@ -1105,14 +1316,10 @@ async function ejecutar() {
   try {
     if (active.correrCasos) {
       ponerEstadoRun(t(challenge.lenguaje === "rust" ? "rustCompiling" : "compiledCompiling"), "");
-      lista = await active.correrCasos(codigo, challenge.casos.map(({ entrada }) => ({ entrada })));
-    } else {
-      for (let i = 0; i < total; i++) {
-        ponerEstadoRun(total > 1 ? t("runningCase", { number: i + 1, total }) : t("running"), "");
-        lista.push(await active.correr(codigo, challenge.casos[i].entrada));
-        if (runner !== active || reto?.id !== challenge.id) return;
-      }
     }
+    lista = await runCases(active, codigo, challenge.casos,
+      (i) => ponerEstadoRun(total > 1 ? t("runningCase", { number: i + 1, total }) : t("running"), ""),
+      () => runner === active && reto?.id === challenge.id);
   } catch (error) {
     if (runner === active && reto?.id === challenge.id) {
       resultados = null;
@@ -1303,6 +1510,17 @@ async function pedirPista() {
   $("chat-entrada").focus();
 }
 
+async function explainChallenge() {
+  if (!requireAI() || !reto) return;
+  const challenge = reto;
+  mostrarPanel("panel-ayuda");
+  await chatReto.mandar(t("explainRequest"), {
+    etiqueta: { key: "explainChallenge" },
+    enviar: async () => (await api<{ explicacion: string }>("/api/explicar", { metodo: "POST",
+      cuerpo: { reto_id: challenge.id } })).explicacion,
+  });
+}
+
 // Revisar entra en el mismo chat: después puedes preguntar sobre la revisión.
 async function pedirRevision() {
   if (!requireAI() || !reto || editor.getValue() !== codigoAprobado) return;
@@ -1370,12 +1588,14 @@ async function generarReto(evento: SubmitEvent) {
 let modoRuta = "libro";
 
 async function abrirNuevaRuta() {
-  const lenguajes = await api<{ id: string; nombre: string; disponible: boolean }[]>("/api/lenguajes");
+  const lenguajes = await languageManager.refresh();
   const select = $("ruta-lenguaje");
   select.replaceChildren(new Option(t("noLanguage"), ""));
   for (const l of lenguajes) {
-    const o = new Option(l.nombre + (l.disponible ? "" : t("runnerUnavailable")), l.id, false, l.id === "python");
-    o.disabled = !l.disponible;
+    if (l.id === "pdf") continue;
+    const enabled = l.disponible || l.estado === "downloadable";
+    const o = new Option(l.nombre + (enabled ? "" : t("runnerUnavailable")), l.id, false, l.id === "python");
+    o.disabled = !enabled;
     o.dataset.languageName = l.nombre;
     select.append(o);
   }
@@ -1410,10 +1630,16 @@ async function crearRuta(evento: SubmitEvent) {
       return;
     }
     if (formato === "pdf" && !requireAI()) return;
-    const consulta = new URLSearchParams({ lenguaje, titulo: $("ruta-titulo").value, formato });
-    peticion = () => api<{ id: string }>("/api/rutas/libro?" + consulta, {
-      metodo: "POST", crudo: archivo, tipo: "application/octet-stream",
-    });
+    const consulta = new URLSearchParams({ lenguaje, titulo: $("ruta-titulo").value });
+    peticion = async () => {
+      if (formato !== "pdf") {
+        consulta.set("formato", formato);
+        return api<{ id: string }>("/api/rutas/libro?" + consulta, { metodo: "POST", crudo: archivo });
+      }
+      if (!await languageManager.offer("pdf")) return;
+      const body = await pdfUpload(archivo);
+      return api<{ id: string }>("/api/rutas/libro/pdf?" + consulta, { metodo: "POST", crudo: body });
+    };
   } else {
     if (!requireAI()) return;
     const tema = $("ruta-tema").value.trim();
@@ -1429,9 +1655,10 @@ async function crearRuta(evento: SubmitEvent) {
   }, 1000);
   try {
     const nueva = await peticion();
+    if (!nueva) { $("ruta-estado").textContent = ""; return; }
     $("dialogo-ruta").hidden = true;
     await cargarRutas();
-    await cambiarRuta(nueva.id);
+    await elegirRuta(nueva.id);
   } catch (e) {
     $("ruta-estado").textContent = errorMessage(e);
   } finally {
@@ -1457,8 +1684,73 @@ for (const p of practiceTabs) p.onclick = () => mostrarPanel(p.dataset.panel);
 for (const p of routeTabs) p.onclick = () => cambiarModoRuta(p.dataset.modo);
 
 const shortcutDialog = $("dialogo-atajos");
+const tourDialog = $("dialogo-recorrido");
+const animationToggle = $("animaciones-ajustes");
+const animationStatus = $("estado-animaciones-ajustes");
+const animationFull = $("animaciones-completas");
+let forceFull = guardado.leer("ambient-full") === "yes";
+let savingAnimations = false;
+const updateAnimationPreference = (enabled: boolean) => api("/api/perfil", {
+  metodo: "POST", cuerpo: { animaciones: enabled },
+});
+const startTour = walkthrough(tourDialog, async () => {
+  if (!profile.recorrido_visto) {
+    await api("/api/perfil", { metodo: "POST", cuerpo: { recorrido_visto: true } });
+    profile.recorrido_visto = true;
+  }
+}, changeLanguage, () => language ?? profile.idioma);
+
+function syncAnimations() {
+  const reduced = reducedMotion.matches;
+  const enabled = animations && !reduced;
+  const ambientView = currentView === "vacia" || currentView === "mapa";
+  document.documentElement.dataset.animaciones = String(enabled);
+  $("recorrido-muestra").hidden = ambientView;
+  $("movimiento-ajustes").hidden = !reduced;
+  animationToggle.checked = enabled;
+  animationToggle.disabled = reduced;
+  animationToggle.setAttribute("aria-disabled", String(reduced || savingAnimations));
+  animationFull.checked = forceFull;
+  animationFull.disabled = !enabled;
+  if (!enabled || forceFull) animationNotice.hidden = true;
+  renderAmbient(enabled && ambientView, forceFull);
+}
+
+animationFull.onchange = () => {
+  forceFull = animationFull.checked;
+  if (forceFull) guardado.escribir("ambient-full", "yes");
+  else guardado.borrar("ambient-full");
+  syncAnimations();
+};
+
+animationToggle.onchange = async () => {
+  if (savingAnimations || reducedMotion.matches) {
+    syncAnimations();
+    return;
+  }
+  animationStatus.textContent = "";
+  const previous = animations;
+  animations = animationToggle.checked;
+  savingAnimations = true;
+  syncAnimations();
+  try {
+    await updateAnimationPreference(animations);
+  } catch (error) {
+    animations = previous;
+    animationStatus.textContent = errorMessage(error);
+  } finally {
+    savingAnimations = false;
+    syncAnimations();
+  }
+};
+reducedMotion.addEventListener("change", syncAnimations);
+$("btn-recorrido").onclick = () => {
+  shortcutDialog.close();
+  startTour($("btn-atajos"));
+};
+
 function openShortcuts() {
-  if (shortcutDialog.open || document.querySelector(".dialogo-fondo:not([hidden])")) return;
+  if (document.querySelector("dialog[open], .dialogo-fondo:not([hidden])")) return;
   shortcutDialog.showModal();
 }
 $("btn-atajos").onclick = openShortcuts;
@@ -1474,9 +1766,12 @@ $("btn-leer").onclick = () => {
 };
 $("btn-practicar").onclick = irAPractica;
 $("btn-probar-reto").onclick = tryChallenge;
-$("btn-bienvenida-ia").onclick = openAISettings;
+$("btn-bienvenida-ia").onclick = () => openSettings("ai");
 $("btn-reintentar").onclick = retryRunner;
 $("btn-mesa-reintentar").onclick = retryRunner;
+for (const id of ["btn-cancelar-run", "btn-mesa-cancelar-run"] as const) {
+  $(id).onclick = () => runner?.cancelar?.();
+}
 $("btn-run").onclick = ejecutar;
 $("btn-mesa-run").onclick = ejecutarMesa;
 $("btn-mesa-chat-nuevo").onclick = () => chatMesa.vaciar();
@@ -1493,9 +1788,9 @@ $("lector-seccion").onchange = () => {
     if (reading.mode === "lesson") $("lector-leccion").scrollTop = 0;
     else if (reading.mode === "book" && reading.chapterUrl) {
       $("lector-libro-html").src = reading.chapterUrl + "#chapter-start";
-    } else if (mapa) {
+    } else if (mapa && reading.mode === "pdf") {
       const page = mapa.unidades.find((unit) => unit.numero === reading.unidad)?.pagina;
-      if (page) $("lector-pdf").src = urlLibro(mapa.id, page);
+      $("lector-pdf").src = urlLibro(mapa.id, page ?? 1);
     }
   } else {
     irASeccion(Number(value));
@@ -1505,6 +1800,7 @@ $("lector-practicar").onclick = () => editorMesa.focus();
 $("btn-volver-libro").onclick = () => { if (lector) abrirLector(lector.unidad); };
 $("btn-ayuda").onclick = abrirChat;
 $("btn-pista").onclick = pedirPista;
+$("btn-explicar").onclick = explainChallenge;
 $("btn-chat-nuevo").onclick = () => {
   chatReto.vaciar();
   if (reto) { $("nivel").value = "1"; guardado.borrar("nivel:" + reto.id); }
@@ -1522,7 +1818,6 @@ $("dialogo-si").onclick = async () => {
   if (!key || !target) return;
   const oldKey = "oldKey" in target ? target.oldKey : "codigo:" + target.id;
   const cm = isDesk ? editorMesa : editor;
-  const initial = "codigo_inicial" in target ? target.codigo_inicial : "";
   const input = $("mesa-entrada");
   $("dialogo-si").disabled = true;
   cm.setOption("readOnly", true);
@@ -1530,12 +1825,15 @@ $("dialogo-si").onclick = async () => {
   if (await drafts.reset(key, oldKey) && key === (isDesk ? deskDraft : challengeDraft)) {
     if (isDesk) deskDraft = null;
     else challengeDraft = null;
-    cm.setValue(initial);
-    cm.clearHistory();
-    if (isDesk) {
+    if ("codigo_inicial" in target) {
+      lockedLines.setCode(target.codigo_inicial, target.lineas_bloqueadas ?? []);
+      challengeDraft = key;
+    } else {
+      cm.setValue("");
+      cm.clearHistory();
       input.value = "";
       deskDraft = key;
-    } else challengeDraft = key;
+    }
   }
   cm.setOption("readOnly", false);
   if (isDesk) input.readOnly = false;
@@ -1546,7 +1844,7 @@ $("btn-generar").onclick = () => abrirGenerador();
 $("gen-cancelar").onclick = () => { $("dialogo-generar").hidden = true; };
 $("form-generar").onsubmit = generarReto;
 $("btn-mapa").onclick = () => { if (mapa) irAlMapa(); };
-$("btn-config-ia").onclick = openAISettings;
+$("btn-config-ia").onclick = () => openSettings();
 $("btn-nueva-ruta").onclick = abrirNuevaRuta;
 $("btn-vacia-nueva").onclick = abrirNuevaRuta;
 $("ruta-cancelar").onclick = () => { $("dialogo-ruta").hidden = true; };
@@ -1555,7 +1853,7 @@ $("selector").onchange = () => {
   const { value } = $("selector");
   if (value) abrirReto(value);
 };
-$("selector-ruta").onchange = () => cambiarRuta($("selector-ruta").value);
+$("selector-ruta").onchange = () => elegirRuta($("selector-ruta").value);
 
 async function refreshLanguage() {
   renderAIButtons();
@@ -1563,6 +1861,7 @@ async function refreshLanguage() {
   pintarBotonAutocompletar();
   setRunnerStatus(...runnerStatus);
   renderWelcome();
+  languageManager.renderSettings();
   paintDraftStatus();
   paintUpdate();
   editor.getInputField().setAttribute("aria-label", t("codeEditor"));
@@ -1615,17 +1914,44 @@ async function refreshLanguage() {
 
 const languagePicker = $("selector-idioma");
 const profile = await api<Profile>("/api/perfil?browser_lang=" + browserLanguage(navigator.language));
+animations = profile.animaciones;
+syncAnimations();
 const updateToggle = $("buscar-actualizaciones");
 let updateVersion: string | null = null;
 let updateRequest = 0;
 language = profile.idioma;
 setMessages(await loadMessages(language));
 translatePage(language);
+if (profile.terminal_en_app) {
+  const notice = $("terminal-running");
+  async function watchTerminal() {
+    try {
+      await pollTerminalCheck(api, async (tool, status) => {
+        if (tool === "python") {
+          const python = await api<LanguageStatus>("/api/python-wasm");
+          if (!python.disponible) {
+            const size = new Intl.NumberFormat(language, { maximumFractionDigits: 1 })
+              .format((python.download_bytes ?? 0) / 1_000_000);
+            if (!window.confirm(t("languageConsent",
+              { language: python.nombre, download: t("languageDownload", { size }) }))) {
+              throw localizedError("terminalPythonDownload");
+            }
+            await api("/api/python-wasm", { metodo: "POST" });
+          }
+        }
+        return crearRunner(tool, status, () => language, true);
+      }, (active) => { notice.hidden = !active; });
+    } catch { /* A closed or reloaded page is handled by the server deadline. */ }
+    setTimeout(watchTerminal, 1000);
+  }
+  void watchTerminal();
+}
 editor.getInputField().setAttribute("aria-label", t("codeEditor"));
 editorMesa.getInputField().setAttribute("aria-label", t("codeEditor"));
 languagePicker.value = language;
 updateToggle.checked = profile.buscar_actualizaciones;
 $("version-dojo").textContent = "Dojo " + profile.version;
+$("settings-version").textContent = $("version-dojo").textContent;
 pintarBotonAutocompletar();
 
 function paintUpdate() {
@@ -1661,8 +1987,8 @@ updateToggle.onchange = async () => {
   }
 };
 
-languagePicker.onchange = async () => {
-  const nextLanguage = languagePicker.value;
+async function changeLanguage(nextLanguage: string) {
+  if (nextLanguage === language) return;
   const status = $("estado-idioma");
   languagePicker.disabled = true;
   status.textContent = "";
@@ -1679,31 +2005,32 @@ languagePicker.onchange = async () => {
     languagePicker.value = language ?? profile.idioma;
     languagePicker.disabled = false;
   }
-};
+}
+languagePicker.onchange = () => changeLanguage(languagePicker.value);
 
 // ---------- Arranque ----------
 renderAIButtons();
 refreshAI().catch(() => {});
-const activa = await cargarRutas();
+const [activa] = await Promise.all([cargarRutas(), languageManager.refresh()]);
 if (activa) await cambiarRuta(activa, { vista: "ninguna" });
 updateNavigation();
 // Opens the view named in the URL hash: at startup and on the back and forward buttons.
 async function routeFromHash() {
   const hash = location.hash.slice(1);
-  if (activa && hash.startsWith("reto=")) {
+  if (hash === "inicio") {
+    irABienvenida();
+  } else if (rutaId && hash.startsWith("reto=")) {
     await abrirReto(decodeURIComponent(hash.slice(5)));
-  } else if (activa && hash.startsWith("leer=")) {
+  } else if (rutaId && hash.startsWith("leer=")) {
     await abrirLector(Number(hash.slice(5)));
-  } else if (activa && hash === "practicar") {
+  } else if (rutaId && hash === "practicar") {
     await irAPractica();
-  } else if (activa && (hash === "mapa" || !showWelcome({
+  } else if (rutaId && (hash === "mapa" || !showWelcome({
     map: mapa, routes: rutas, visited: guardado.leer("visited"),
   }))) {
     irAlMapa();
   } else {
-    renderWelcome();
-    mostrarVista("vacia");
-    refreshEnvironment();
+    irABienvenida();
   }
 }
 
@@ -1713,6 +2040,8 @@ try {
 } finally {
   restoringHash = false;
 }
+if (!profile.recorrido_visto) startTour($("vista-vacia").hidden ? undefined : $("bienvenida-titulo"));
+$("btn-inicio").onclick = irABienvenida;
 window.addEventListener("popstate", () => {
   restoringHash = true;
   void routeFromHash().finally(() => { restoringHash = false; });

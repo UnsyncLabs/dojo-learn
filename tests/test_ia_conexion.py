@@ -14,13 +14,17 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from servidor.ia import cli, conexion, instaladores
+from servidor.ia import cli, conexion, instaladores, llavero_windows
+
+AGY_SESSION = b'{"token":{"access_token":"test-access","refresh_token":"test-refresh"}}'
 
 FAKE_AUTH = """
+import json
 import os
 from pathlib import Path
 import sys
 from time import sleep
+from urllib.parse import unquote
 
 binary = Path(__file__)
 allowed = binary.with_suffix(".allow")
@@ -29,6 +33,35 @@ if sys.argv[-1] == "status":
         log.write("status\\n")
     print("Private CLI output")
     sys.exit(0 if allowed.exists() else 1)
+if sys.argv[1:] == ["acp"]:
+    assert not list(Path.cwd().iterdir())
+    if binary.with_suffix(".check-bus").exists():
+        address = os.environ["DBUS_SESSION_BUS_ADDRESS"]
+        assert address.startswith("unix:path=")
+        socket = Path(unquote(address.removeprefix("unix:path=")))
+        assert socket.parent == Path.cwd().parent and not socket.exists()
+    init = json.loads(sys.stdin.readline())
+    assert init["method"] == "initialize" and init["params"]["protocolVersion"] == 1
+    methods = [] if binary.with_suffix(".incompatible").exists() else [{"id": "oauth-personal"}]
+    print(json.dumps({"jsonrpc": "2.0", "id": init["id"], "result": {
+        "protocolVersion": 1, "authMethods": methods,
+    }}), flush=True)
+    auth = json.loads(sys.stdin.readline())
+    assert auth["method"] == "authenticate" and auth["params"] == {"methodId": "oauth-personal"}
+    binary.with_suffix(".started").touch()
+    while not allowed.exists():
+        sleep(0.02)
+    if binary.with_suffix(".rejected").exists():
+        print(json.dumps({"jsonrpc": "2.0", "id": auth["id"],
+                          "error": {"code": -32000, "message": "private account detail"}}), flush=True)
+        sys.exit(1)
+    if not binary.with_suffix(".no-token").exists():
+        session = Path(os.environ["HOME"]) / ".gemini/antigravity-cli"
+        session.mkdir(parents=True)
+        (session / "antigravity-oauth-token").touch()
+    print(json.dumps({"jsonrpc": "2.0", "id": auth["id"], "result": {}}), flush=True)
+    sys.stdin.read()
+    sys.exit(0)
 if sys.argv[-1] == "login":
     binary.with_suffix(".started").touch()
     while not allowed.exists():
@@ -59,6 +92,7 @@ def fake_home(tmp_path, monkeypatch):
 def fake_auth(fake_home, monkeypatch):
     popen = subprocess.Popen
     monkeypatch.setattr(cli, "unavailable_reason", lambda _: None)
+    monkeypatch.setattr(cli, "read_agy_session", lambda: None)
     monkeypatch.setattr(conexion, "_job", None)
     monkeypatch.setattr(conexion, "POLL_SECONDS", 0.08)
     # The fake CLIs are Python scripts, which the real sandbox would skip.
@@ -110,7 +144,10 @@ def wait_for(predicate):
         sleep(0.02)
 
 
-@pytest.mark.parametrize("provider, cancel", (("codex_cli", True), ("codex_cli", False), ("claude_cli", False)))
+@pytest.mark.parametrize("provider, cancel", (
+    ("codex_cli", True), ("codex_cli", False), ("claude_cli", False),
+    ("antigravity_cli", False), ("antigravity_cli", True),
+))
 def test_login_polls_and_can_cancel(provider, cancel, fake_auth):
     binary = fake_auth(provider)
     assert conexion.start(provider, "login")
@@ -143,7 +180,6 @@ def test_installer_sources_use_official_https(platform, monkeypatch):
         assert instaladores.official_url(installer.page)
         command = instaladores.command(provider, Path("script path"))
         assert command.count("script path") == 1
-    assert instaladores.official_url(conexion.AGY_LOGIN)
     assert not instaladores.official_url("http://claude.ai/install.sh")
     assert not instaladores.official_url("https://claude.ai@example.com/install.sh")
     assert not instaladores.official_url("https://claude.ai.example.com/install.sh")
@@ -186,7 +222,7 @@ def test_cli_availability(platform, bwrap, works, codex_reason, agy_reason, monk
             info = conexion.describe(provider)
             assert info["unavailable"] == reason
             assert not info["installed"]
-            assert info["installer"] is info["download_page"] is info["login_page"] is None
+            assert info["installer"] is info["download_page"] is info["login_command"] is None
             with pytest.raises(cli.ErrorIA, match=reason):
                 cli.run(provider, None, "", 1)
 
@@ -270,3 +306,140 @@ def test_antigravity_sandbox_mounts_only_its_token(tmp_path, monkeypatch):
     assert not any("conversation_summaries" in path for path in mounted)
     assert str(home.resolve()) not in mounted
     assert env["HOME"] == str(root / "home")
+
+
+def test_windows_codex_installer_inherits_platform_marker(monkeypatch):
+    monkeypatch.setattr(cli, "sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setenv("OS", "Windows_NT")
+    monkeypatch.setenv("OPENAI_API_KEY", "private-key")
+    installer_env = cli.environment(desktop=True)
+    assert installer_env["OS"] == "Windows_NT"
+    assert "OPENAI_API_KEY" not in installer_env
+
+
+def test_antigravity_connection_gives_terminal_command(fake_auth):
+    fake_auth("antigravity_cli")
+    assert conexion.describe("antigravity_cli")["login_command"] == "agy"
+
+
+def test_antigravity_login_requires_a_usable_token(fake_auth):
+    binary = fake_auth("antigravity_cli")
+    binary.with_suffix(".no-token").touch()
+    binary.with_suffix(".allow").touch()
+    assert conexion.start("antigravity_cli", "login")
+    wait_for(lambda: conexion.status()["state"] == "failed")
+    assert conexion.session_status("antigravity_cli") == "signed_out"
+    assert conexion.status()["detail"] == "agy_no_session"
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux login uses file storage")
+def test_antigravity_login_passes_unavailable_bus_to_process(fake_auth, monkeypatch):
+    monkeypatch.setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path=/unused")
+    binary = fake_auth("antigravity_cli")
+    binary.with_suffix(".check-bus").touch()
+    binary.with_suffix(".allow").touch()
+    assert conexion.start("antigravity_cli", "login")
+    wait_for(lambda: conexion.status()["state"] == "done")
+    assert os.environ["DBUS_SESSION_BUS_ADDRESS"] == "unix:path=/unused"
+
+
+@pytest.mark.parametrize(("blob", "expected"), [
+    (AGY_SESSION, AGY_SESSION),
+    (b'{"token":{"access_token":"test-access"}}', None),
+    (b'{"token":{"access_token":"test-access","refresh_token":" "}}', None),
+    (b'\xff\x00', None),
+    (AGY_SESSION[:-1] + b',"expires_in":NaN}', None),
+    (AGY_SESSION.ljust(llavero_windows.MAX_BLOB_SIZE + 1), None),
+])
+def test_antigravity_keyring_blob_validation(blob, expected):
+    assert llavero_windows.validate_blob(blob) == expected
+
+
+@pytest.mark.parametrize(("file_present", "blob", "status"), [
+    (True, None, "signed_in"),
+    (False, AGY_SESSION, "signed_in"),
+    (False, None, "signed_out"),
+])
+def test_antigravity_windows_session_status(tmp_path, monkeypatch, file_present, blob, status):
+    token = tmp_path / "antigravity-oauth-token"
+    if file_present:
+        token.touch()
+    reads = []
+
+    def read_session():
+        reads.append(True)
+        return blob
+
+    monkeypatch.setattr(cli, "sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setattr(cli, "agy_token_file", lambda: token if token.is_file() else None)
+    monkeypatch.setattr(cli, "read_agy_session", read_session)
+    assert conexion.session_status("antigravity_cli") == status
+    assert bool(reads) is not file_present
+
+
+@pytest.mark.parametrize("fail", [False, True])
+def test_antigravity_windows_stages_keyring_session(tmp_path, monkeypatch, fail):
+    sources = []
+    secured = []
+
+    def permissions(path, owner):
+        assert not list(path.iterdir())
+        assert owner == "owner"
+        secured.append(path)
+
+    def run(provider, root, binary, flags, stdin, timeout, session_source, *, output_file):
+        assert provider == "antigravity_cli"
+        assert session_source.parent == secured[0]
+        assert not session_source.is_relative_to(root)
+        assert session_source.read_bytes() == AGY_SESSION
+        sources.append(session_source)
+        if fail:
+            raise TimeoutError
+        return "response"
+
+    appcontainer = SimpleNamespace(run=run, permissions=permissions, owner_sid=lambda _: "owner")
+    monkeypatch.setitem(sys.modules, "servidor.ia.appcontainer", appcontainer)
+    monkeypatch.setattr("servidor.ia.appcontainer", appcontainer, raising=False)
+    monkeypatch.setattr(cli, "agy_token_file", lambda: None)
+    monkeypatch.setattr(cli, "read_agy_session", lambda: AGY_SESSION)
+    binary = str(tmp_path / "agy.exe")
+    build = lambda _root, prompt: ([], prompt)
+    if fail:
+        with pytest.raises(TimeoutError):
+            cli.run_windows("antigravity_cli", binary, build, "prompt", 2, None)
+    else:
+        assert cli.run_windows("antigravity_cli", binary, build, "prompt", 2, None) == "response"
+    assert not sources[0].exists()
+    assert not secured[0].exists()
+
+
+@pytest.mark.parametrize(("flag", "detail"), [
+    (".incompatible", "agy_incompatible"), (".rejected", "agy_rejected"),
+])
+def test_antigravity_distinguishes_incompatible_acp_from_rejected_sign_in(fake_auth, fake_home, flag, detail):
+    binary = fake_auth("antigravity_cli")
+    token = fake_home / ".gemini/antigravity-cli/antigravity-oauth-token"
+    token.parent.mkdir(parents=True)
+    token.touch()
+    binary.with_suffix(".allow").touch()
+    binary.with_suffix(flag).touch()
+    assert conexion.describe("antigravity_cli")["session"] == "signed_in"
+    assert conexion.start("antigravity_cli", "login")
+    wait_for(lambda: conexion.status()["state"] == "failed")
+    assert conexion.status() == {"provider": "antigravity_cli", "action": "login",
+                                 "state": "failed", "detail": detail}
+
+
+def test_codex_installer_reports_known_failure_without_disclosing_output(tmp_path, monkeypatch):
+    monkeypatch.setattr(cli, "unavailable_reason", lambda _: None)
+    monkeypatch.setattr(conexion, "_job", None)
+    monkeypatch.setattr(conexion, "POLL_SECONDS", 0.08)
+    monkeypatch.setattr(instaladores, "download", lambda *args: tmp_path / "unused.ps1")
+    monkeypatch.setattr(instaladores, "command", lambda *_: [sys.executable, "-c",
+                        "import sys; print('Cannot replace older standalone install without confirmation: private-path'); sys.exit(1)"])
+    monkeypatch.setattr(conexion.shutil, "which", lambda *args, **kwargs: str(sys.executable))
+    monkeypatch.setattr(cli, "executable", lambda _: None)
+    assert conexion.start("codex_cli", "install")
+    wait_for(lambda: conexion.status()["state"] == "failed")
+    assert conexion.status() == {"provider": "codex_cli", "action": "install", "state": "failed",
+                                 "detail": "existing_codex", "exit_code": 1}

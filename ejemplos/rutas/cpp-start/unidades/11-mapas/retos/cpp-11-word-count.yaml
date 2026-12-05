@@ -60,21 +60,37 @@ enunciado:
     fig 1
     pear 3
     ```
-codigo_inicial: |
-  #include <iostream>
-  #include <map>
-  #include <string>
+codigo_inicial:
+  en: |
+    #include <iostream>
+    #include <map>
+    #include <string>
 
-  int main() {
-      int n;
-      std::cin >> n;
-      std::map<std::string, int> counts;
-      // 1. Read n words and add 1 to the count of each one
-      // 2. Loop over the map and print each word and its count
-      // Write your code below
+    int main() {
+        int n;
+        std::cin >> n;
+        std::map<std::string, int> counts;
+        // 1. Read n words and add 1 to the count of each one
+        // 2. Loop over the map and print each word and its count
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+    #include <map>
+    #include <string>
+
+    int main() {
+        int n;
+        std::cin >> n;
+        std::map<std::string, int> counts;
+        // 1. Lee n palabras y suma 1 al recuento de cada una
+        // 2. Recorre el mapa e imprime cada palabra y su recuento
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - '`counts[word]++` suma 1. Si la palabra es nueva, el mapa la crea con 0 antes de sumar.'

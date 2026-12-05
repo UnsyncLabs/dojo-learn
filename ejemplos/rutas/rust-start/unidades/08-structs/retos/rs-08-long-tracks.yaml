@@ -48,13 +48,21 @@ enunciado:
     ```
     0 0
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read the threshold and build a vector of track structs
-      // 2. Use a method to check each duration in seconds
-      // 3. Print the qualifying count and sum
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read the threshold and build a vector of track structs
+        // 2. Use a method to check each duration in seconds
+        // 3. Print the qualifying count and sum
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee el umbral y crea un vector de structs para las pistas
+        // 2. Usa un método para comprobar cada duración en segundos
+        // 3. Imprime el recuento y la suma de los valores que cumplan la condición
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Cada pista reúne dos datos.

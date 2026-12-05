@@ -19,6 +19,7 @@ Escrito con Codex (gpt-6.2-sol)
 
 4. Keep English and Spanish versions of learner-facing text in sync. Use the project header where the file format supports it. Put `SPDX-License-Identifier: MIT` first, then the copyright line, then one `Escrito con` line naming the AI model used, such as `Escrito con Codex (gpt-6.2-sol)`. Preserve prior model attribution on that line.
 5. Write commit messages in English. In the pull request, summarize the change and the checks you ran.
+6. Before pushing, run `python herramientas/check_public.py` (add `--text` with your PR description file if you have one). It flags local home paths, private network addresses, AI session links, internal plan IDs and things that look like secrets in what your branch adds.
 
 ## Releases
 

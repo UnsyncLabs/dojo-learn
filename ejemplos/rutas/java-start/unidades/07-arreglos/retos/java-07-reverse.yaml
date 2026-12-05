@@ -60,18 +60,31 @@ enunciado:
     20
     10
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read N and create an int array of size N
-          // 2. Fill the array with N numbers
-          // 3. Walk the array from the last index down to 0 and print each value
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read N and create an int array of size N
+            // 2. Fill the array with N numbers
+            // 3. Walk the array from the last index down to 0 and print each value
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee N y crea un arreglo de int de tamaño N
+            // 2. Llena el arreglo con N números
+            // 3. Recorre el arreglo desde el último índice hasta el 0 e imprime cada valor
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - Crea el arreglo con `new int[n]` y llénalo con un `for` que lea un número en cada vuelta.

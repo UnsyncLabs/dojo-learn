@@ -56,23 +56,41 @@ enunciado:
     ```
     1 2 3
     ```
-codigo_inicial: |
-  #include <iostream>
-  #include <vector>
+codigo_inicial:
+  en: |
+    #include <iostream>
+    #include <vector>
 
-  int main() {
-      int n;
-      std::cin >> n;
-      std::vector<int> values;
-      // 1. Read n numbers into values
-      std::vector<int> result;
-      // 2. For each value, check whether it is already in result
-      // 3. If it is not, add it to result with push_back
-      // 4. Print result on one line, with one space between numbers
-      // Write your code below
+    int main() {
+        int n;
+        std::cin >> n;
+        std::vector<int> values;
+        // 1. Read n numbers into values
+        std::vector<int> result;
+        // 2. For each value, check whether it is already in result
+        // 3. If it is not, add it to result with push_back
+        // 4. Print result on one line, with one space between numbers
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+    #include <vector>
+
+    int main() {
+        int n;
+        std::cin >> n;
+        std::vector<int> values;
+        // 1. Lee n números y guárdalos en values
+        std::vector<int> result;
+        // 2. Comprueba si cada valor ya está en result
+        // 3. Si no está, añádelo a result con push_back
+        // 4. Imprime result en una línea, con un espacio entre números
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - Para saber si un número ya está en `result`, recorre `result` entero con otro bucle dentro del primero.

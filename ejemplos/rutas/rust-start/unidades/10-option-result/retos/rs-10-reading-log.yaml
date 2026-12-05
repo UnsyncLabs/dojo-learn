@@ -40,13 +40,21 @@ enunciado:
     ```
     0 0
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read and trim each line
-      // 2. Try to parse it and update the corresponding total
-      // 3. Print the sum and invalid count
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read and trim each line
+        // 2. Try to parse it and update the corresponding total
+        // 3. Print the sum and invalid count
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee cada línea y quita los espacios de sus extremos
+        // 2. Intenta convertirlo y actualiza el total correspondiente
+        // 3. Imprime la suma y el recuento de valores inválidos
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Distingue un fallo de lectura de uno de conversión.

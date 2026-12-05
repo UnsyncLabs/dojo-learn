@@ -46,11 +46,17 @@ enunciado:
     ```
     A B
     ```
-codigo_inicial: |
-  # 1. Read the whole line
-  # 2. Trim the ends and uppercase the letters
-  # 3. Print the new label
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read the whole line
+    # 2. Trim the ends and uppercase the letters
+    # 3. Print the new label
+    # Write your code below
+  es: |
+    # 1. Lee la línea completa
+    # 2. Quita los espacios de los extremos y convierte las letras en mayúsculas
+    # 3. Imprime la nueva etiqueta
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Piensa en los extremos y las letras como dos cambios separados.

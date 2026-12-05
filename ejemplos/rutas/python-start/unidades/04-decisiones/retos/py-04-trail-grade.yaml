@@ -46,11 +46,17 @@ enunciado:
     ```
     F
     ```
-codigo_inicial: |
-  # 1. Read the elevation change
-  # 2. Compare it with zero
-  # 3. Print the matching letter
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read the elevation change
+    # 2. Compare it with zero
+    # 3. Print the matching letter
+    # Write your code below
+  es: |
+    # 1. Lee el cambio de altitud
+    # 2. Compáralo con cero
+    # 3. Imprime la letra correspondiente
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - El cero divide las dos direcciones.

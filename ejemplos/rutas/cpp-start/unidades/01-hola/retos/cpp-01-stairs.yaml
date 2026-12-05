@@ -52,17 +52,29 @@ enunciado:
     ##
     #
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  int main() {
-      // 1. Print the staircase going up (3 lines)
-      // 2. Print one empty line
-      // 3. Print the staircase going down (3 lines)
-      // Write your code below
+    int main() {
+        // 1. Print the staircase going up (3 lines)
+        // 2. Print one empty line
+        // 3. Print the staircase going down (3 lines)
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    int main() {
+        // 1. Imprime la escalera que sube (3 líneas)
+        // 2. Imprime una línea en blanco
+        // 3. Imprime la escalera que baja (3 líneas)
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - Dentro de una cadena, `\n` corta la línea en ese punto, así que una cadena puede contener varias líneas.

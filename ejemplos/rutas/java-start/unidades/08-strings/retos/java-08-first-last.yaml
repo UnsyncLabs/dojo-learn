@@ -64,19 +64,33 @@ enunciado:
     a
     4
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read the word
-          // 2. Print the character at the first index
-          // 3. Print the character at the last index
-          // 4. Print the length
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read the word
+            // 2. Print the character at the first index
+            // 3. Print the character at the last index
+            // 4. Print the length
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee la palabra
+            // 2. Imprime el carácter del primer índice
+            // 3. Imprime el carácter del último índice
+            // 4. Imprime la longitud
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - '`charAt(i)` te da la letra del índice `i`. ¿Cuál es el primer índice?'

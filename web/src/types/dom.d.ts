@@ -24,7 +24,12 @@ export interface DojoElements {
   "btn-run": HTMLButtonElement;
   "chat-entrada": HTMLTextAreaElement;
   "dialogo-atajos": HTMLDialogElement;
+  "dialogo-recorrido": HTMLDialogElement;
   "dialogo-ia": HTMLDialogElement;
+  "ambiente": HTMLCanvasElement;
+  "animaciones-ajustes": HTMLInputElement;
+  "animaciones-completas": HTMLInputElement;
+  "mapa-progreso": HTMLProgressElement;
   "editor": HTMLTextAreaElement;
   "editor-mesa": HTMLTextAreaElement;
   "gen-cancelar": HTMLButtonElement;
@@ -39,7 +44,6 @@ export interface DojoElements {
   "ia-modelo-id-gemini": HTMLInputElement;
   "ia-respaldo": HTMLInputElement;
   "ia-respaldo-gemini": HTMLInputElement;
-  "ia-respaldo-gratis": HTMLInputElement;
   "ia-apagar": HTMLButtonElement;
   "ia-clave": HTMLInputElement;
   "ia-clave-gemini": HTMLInputElement;
@@ -71,4 +75,9 @@ export interface DojoElements {
   "selector": HTMLSelectElement;
   "selector-idioma": HTMLSelectElement;
   "selector-ruta": HTMLSelectElement;
+  "terminal-connect": HTMLButtonElement;
+  "terminal-token": HTMLInputElement;
+  "terminal-install": HTMLButtonElement;
+  "terminal-remove": HTMLButtonElement;
+  "terminal-command": HTMLInputElement;
 }

@@ -48,20 +48,35 @@ enunciado:
     2
     15
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  int main() {
-      int minutes;
-      // 1. Already done: read the minutes
-      std::cin >> minutes;
-      // 2. Calculate the full hours
-      // 3. Calculate the leftover minutes
-      // 4. Print hours, then minutes, one per line
-      // Write your code below
+    int main() {
+        int minutes;
+        // 1. Already done: read the minutes
+        std::cin >> minutes;
+        // 2. Calculate the full hours
+        // 3. Calculate the leftover minutes
+        // 4. Print hours, then minutes, one per line
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    int main() {
+        int minutes;
+        // 1. Ya está hecho: lee los minutos
+        std::cin >> minutes;
+        // 2. Calcula las horas completas
+        // 3. Calcula los minutos que sobran
+        // 4. Imprime las horas y luego los minutos, uno por línea
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - Una hora tiene 60 minutos.

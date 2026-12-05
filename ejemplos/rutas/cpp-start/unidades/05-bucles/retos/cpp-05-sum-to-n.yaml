@@ -46,19 +46,33 @@ enunciado:
     ```
     10
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  int main() {
-      int n;
-      std::cin >> n;
-      // 1. Create the accumulator total, starting at 0
-      // 2. Loop from 1 to n, adding each number
-      // 3. Print total after the loop
-      // Write your code below
+    int main() {
+        int n;
+        std::cin >> n;
+        // 1. Create the accumulator total, starting at 0
+        // 2. Loop from 1 to n, adding each number
+        // 3. Print total after the loop
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    int main() {
+        int n;
+        std::cin >> n;
+        // 1. Crea el acumulador total e inícialo en 0
+        // 2. Recorre los números del 1 al n y suma cada uno
+        // 3. Imprime total después del bucle
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - Necesitas una variable que empiece en 0 antes del bucle y que vaya creciendo.

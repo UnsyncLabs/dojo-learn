@@ -44,15 +44,25 @@ enunciado:
     File "notes.txt" saved
     Path: C:\dojo\notes.txt
     ```
-codigo_inicial: |
-  public class Main {
-      public static void main(String[] args) {
-          // 1. Print the line with the quotes (use \" inside the string)
-          // 2. Print the path (use \\ for each backslash)
-          // Write your code below
+codigo_inicial:
+  en: |
+    public class Main {
+        public static void main(String[] args) {
+            // 1. Print the line with the quotes (use \" inside the string)
+            // 2. Print the path (use \\ for each backslash)
+            // Write your code below
 
-      }
-  }
+        }
+    }
+  es: |
+    public class Main {
+        public static void main(String[] args) {
+            // 1. Imprime la línea con las comillas (usa \" dentro de la cadena)
+            // 2. Imprime la ruta (usa \\ por cada barra inversa)
+            // Escribe tu código aquí debajo
+
+        }
+    }
 pistas:
   es:
   - Una comilla doble dentro de una cadena se escribe `\"`.

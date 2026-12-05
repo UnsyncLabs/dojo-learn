@@ -42,11 +42,17 @@ enunciado:
     4
     0
     ```
-codigo_inicial: |
-  # 1. Store the tile count and box capacity
-  # 2. Find the full boxes and leftover tiles
-  # 3. Print each result
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Store the tile count and box capacity
+    # 2. Find the full boxes and leftover tiles
+    # 3. Print each result
+    # Write your code below
+  es: |
+    # 1. Guarda el número de baldosas y la capacidad de cada caja
+    # 2. Calcula cuántas cajas llenas hay y cuántas baldosas sobran
+    # 3. Imprime cada resultado
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Piensa en grupos completos y sobrantes.

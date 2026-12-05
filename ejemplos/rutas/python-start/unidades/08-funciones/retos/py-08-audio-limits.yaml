@@ -52,11 +52,17 @@ enunciado:
     0
     10
     ```
-codigo_inicial: |
-  # 1. Read the limit and both levels
-  # 2. Define a function for the three possible ranges
-  # 3. Call it twice and print each result
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read the limit and both levels
+    # 2. Define a function for the three possible ranges
+    # 3. Call it twice and print each result
+    # Write your code below
+  es: |
+    # 1. Lee el límite y los dos niveles
+    # 2. Define una función para los tres rangos posibles
+    # 3. Llama a la función dos veces e imprime cada resultado
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Cada llamada resuelve un solo nivel.

@@ -48,21 +48,37 @@ enunciado:
     ```
     7.5
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  int main() {
-      int a;
-      int b;
-      // 1. Already done: read both grades
-      std::cin >> a;
-      std::cin >> b;
-      // 2. Calculate the average as a double, keeping the decimals
-      // 3. Print the average
-      // Write your code below
+    int main() {
+        int a;
+        int b;
+        // 1. Already done: read both grades
+        std::cin >> a;
+        std::cin >> b;
+        // 2. Calculate the average as a double, keeping the decimals
+        // 3. Print the average
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    int main() {
+        int a;
+        int b;
+        // 1. Ya está hecho: lee las dos notas
+        std::cin >> a;
+        std::cin >> b;
+        // 2. Calcula el promedio como double para conservar los decimales
+        // 3. Imprime el promedio
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - La media es la suma dividida entre 2.

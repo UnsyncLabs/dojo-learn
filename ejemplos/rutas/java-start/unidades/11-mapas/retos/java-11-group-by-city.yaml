@@ -64,22 +64,39 @@ enunciado:
     Cusco: Leo, Sam
     Lima: Ana, Mia
     ```
-codigo_inicial: |
-  import java.util.ArrayList;
-  import java.util.Scanner;
-  import java.util.TreeMap;
+codigo_inicial:
+  en: |
+    import java.util.ArrayList;
+    import java.util.Scanner;
+    import java.util.TreeMap;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          TreeMap<String, ArrayList<String>> byCity = new TreeMap<>();
-          // 1. Read N, then each name and city
-          // 2. If the city is new, put an empty list for it
-          // 3. Add the name to that city's list
-          // 4. Walk the cities and print each line, with ", " only between names
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            TreeMap<String, ArrayList<String>> byCity = new TreeMap<>();
+            // 1. Read N, then each name and city
+            // 2. If the city is new, put an empty list for it
+            // 3. Add the name to that city's list
+            // 4. Walk the cities and print each line, with ", " only between names
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.ArrayList;
+    import java.util.Scanner;
+    import java.util.TreeMap;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            TreeMap<String, ArrayList<String>> byCity = new TreeMap<>();
+            // 1. Lee N y luego cada nombre y ciudad
+            // 2. Si la ciudad es nueva, asígnale una lista vacía
+            // 3. Añade el nombre a la lista de esa ciudad
+            // 4. Recorre las ciudades e imprime cada línea con ", " solo entre los nombres
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - 'El valor de cada ciudad es una lista de nombres: `TreeMap<String, ArrayList<String>>`.'

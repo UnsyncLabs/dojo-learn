@@ -56,27 +56,49 @@ enunciado:
     best ana
     passed 2 of 3
     ```
-codigo_inicial: |
-  #include <iostream>
-  #include <string>
-  #include <vector>
+codigo_inicial:
+  en: |
+    #include <iostream>
+    #include <string>
+    #include <vector>
 
-  struct Record {
-      std::string name;
-      int score;
-  };
+    struct Record {
+        std::string name;
+        int score;
+    };
 
-  int main() {
-      int n;
-      std::cin >> n;
-      std::vector<Record> records;
-      // 1. Read n records (name and score) into records
-      // 2. Add up the scores, count who has 50 or more, and keep the best record
-      // 3. Print average, best and passed lines
-      // Write your code below
+    int main() {
+        int n;
+        std::cin >> n;
+        std::vector<Record> records;
+        // 1. Read n records (name and score) into records
+        // 2. Add up the scores, count who has 50 or more, and keep the best record
+        // 3. Print average, best and passed lines
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+    #include <string>
+    #include <vector>
+
+    struct Record {
+        std::string name;
+        int score;
+    };
+
+    int main() {
+        int n;
+        std::cin >> n;
+        std::vector<Record> records;
+        // 1. Lee n registros (nombre y puntuación) y guárdalos en records
+        // 2. Suma las puntuaciones, cuenta quién tiene 50 o más y guarda el mejor registro
+        // 3. Imprime las líneas de average, best y passed
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - Un solo recorrido del vector basta para sumar, contar aprobados y buscar el mejor.

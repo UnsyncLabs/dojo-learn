@@ -52,18 +52,31 @@ enunciado:
     ```
     7
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read the first number
-          // 2. Read the second number
-          // 3. Print their sum
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read the first number
+            // 2. Read the second number
+            // 3. Print their sum
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee el primer número
+            // 2. Lee el segundo número
+            // 3. Imprime su suma
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - Usa `in.nextInt()` una vez por cada número.

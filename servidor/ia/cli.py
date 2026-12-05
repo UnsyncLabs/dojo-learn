@@ -2,10 +2,12 @@
 # Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 """Execute a logged-in CLI with a separate workspace and a small environment."""
 
+from contextlib import ExitStack
 from functools import lru_cache
 import json
 import os
 from pathlib import Path
+import platform
 import shutil
 import stat
 import subprocess
@@ -14,6 +16,7 @@ import tempfile
 
 from servidor.ejecutor import capture, system_mounts
 from servidor.ia.errors import ErrorIA
+from servidor.ia.llavero_windows import read_agy_session
 from servidor.processes import group_options, kill_group
 
 BINARIES = {"codex_cli": "codex", "antigravity_cli": "agy", "claude_cli": "claude"}
@@ -24,7 +27,7 @@ ENVIRONMENT = {"HOME", "PATH", "USER", "LOGNAME", "LANG", "LC_ALL",
                "CODEX_HOME", "CLAUDE_CONFIG_DIR"}
 DESKTOP_ENVIRONMENT = {"DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR",
                        "XDG_CURRENT_DESKTOP", "DBUS_SESSION_BUS_ADDRESS", "SHELL"}
-WINDOWS_ENVIRONMENT = {"SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "TEMP", "TMP",
+WINDOWS_ENVIRONMENT = {"OS", "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "TEMP", "TMP",
                        "USERPROFILE", "APPDATA", "LOCALAPPDATA", "HOMEDRIVE", "HOMEPATH",
                        "PROGRAMFILES", "PROGRAMFILES(X86)", "PROGRAMDATA", "USERNAME",
                        # Installers pick the x64 or ARM64 build from this.
@@ -71,7 +74,7 @@ def unavailable_reason(provider):
 
 
 def agy_token_file():
-    # Antigravity keeps its sign-in in this single file; the sandbox mounts only it.
+    # The sandbox mounts only this file when Antigravity uses file storage.
     if sys.platform == "win32":
         return windows_session_file(".gemini", "antigravity-cli", "antigravity-oauth-token")
     folder = Path.home().resolve() / ".gemini" / "antigravity-cli"
@@ -79,6 +82,12 @@ def agy_token_file():
     if not folder.is_symlink() and not token.is_symlink() and token.is_file():
         return token
     return None
+
+
+def agy_signed_in():
+    return agy_token_file() is not None or (
+        sys.platform == "win32" and read_agy_session() is not None
+    )
 
 
 def codex_auth_file():
@@ -116,6 +125,30 @@ def native(path):
         return False
 
 
+def npm_codex_binary(launcher):
+    package = launcher.parent.parent
+    if (launcher.name != "codex.js" or launcher.parent.name != "bin"
+            or package.parts[-3:] != ("node_modules", "@openai", "codex")):
+        return None
+    platform_paths = {
+        "x86_64": ("x64", "x86_64-unknown-linux-musl"),
+        "aarch64": ("arm64", "aarch64-unknown-linux-musl"),
+    }
+    machine = platform.machine()
+    if machine not in platform_paths:
+        return None
+    arch, target = platform_paths[machine]
+    dependency = "@openai/codex-linux-" + arch
+    # npm can install the platform dependency inside the package or hoist it.
+    for root in (package / "node_modules" / dependency,
+                 package.parent.parent / dependency, package):
+        vendor = root / "vendor" / target
+        for binary in (vendor / "bin/codex", vendor / "codex/codex"):
+            if binary.is_file() and os.access(binary, os.X_OK) and native(binary):
+                return str(binary)
+    return None
+
+
 def executable(provider):
     name = BINARIES[provider]
     windows = sys.platform == "win32"
@@ -130,9 +163,15 @@ def executable(provider):
         paths += [Path("/opt/homebrew/bin"), Path("/usr/local/bin")]
     for directory in (None, *paths):
         found = shutil.which(name, path=str(directory) if directory else None)
-        if (found and Path(found).resolve().name != "mise"
-                and (provider not in ISOLATED_CLIS or sys.platform != "linux" or native(found))):
+        if not found:
+            continue
+        resolved = Path(found).resolve()
+        if resolved.name == "mise":
+            continue
+        if provider not in ISOLATED_CLIS or sys.platform != "linux" or native(found):
             return str(Path(found).absolute())
+        if provider == "codex_cli" and (binary := npm_codex_binary(resolved)):
+            return binary
     if not windows:
         # A shim by itself may try to download a missing tool. Use an installed binary.
         mise = Path(os.environ.get("MISE_DATA_DIR") or home / ".local/share/mise")
@@ -225,16 +264,26 @@ def codex_answer(path):
 def run_windows(provider, binary, build, prompt, timeout_s, output_file):
     from servidor.ia import appcontainer
 
-    if provider == "codex_cli":
-        source = codex_auth_file()
-        sign_in = "ai_codex_sign_in"
-    else:
-        source = agy_token_file()
-        sign_in = "ai_antigravity_sign_in"
-    if source is None:
-        raise ErrorIA(sign_in)
-    with tempfile.TemporaryDirectory(prefix=f"dojo-{BINARIES[provider]}-") as temp:
-        root = Path(temp).resolve()
+    with ExitStack() as stack:
+        if provider == "codex_cli":
+            source = codex_auth_file()
+            if source is None:
+                raise ErrorIA("ai_codex_sign_in")
+        else:
+            source = agy_token_file()
+            if source is None:
+                blob = read_agy_session()
+                if blob is None:
+                    raise ErrorIA("ai_antigravity_sign_in")
+                session_dir = Path(stack.enter_context(
+                    tempfile.TemporaryDirectory(prefix="dojo-cli-session-")
+                )).resolve()
+                appcontainer.permissions(session_dir, appcontainer.owner_sid(session_dir))
+                source = session_dir / "antigravity-oauth-token"
+                source.write_bytes(blob)
+        root = Path(stack.enter_context(
+            tempfile.TemporaryDirectory(prefix=f"dojo-{BINARIES[provider]}-")
+        )).resolve()
         (root / "workspace").mkdir()
         flags, stdin = build(root, prompt)
         return appcontainer.run(provider, root, Path(binary), flags, stdin, timeout_s, source,

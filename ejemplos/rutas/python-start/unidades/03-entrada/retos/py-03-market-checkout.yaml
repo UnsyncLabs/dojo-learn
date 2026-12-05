@@ -52,11 +52,17 @@ enunciado:
     7.50
     6.25
     ```
-codigo_inicial: |
-  # 1. Read quantity, price, and discount
-  # 2. Calculate both totals
-  # 3. Print each total with two decimal places
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read quantity, price, and discount
+    # 2. Calculate both totals
+    # 3. Print each total with two decimal places
+    # Write your code below
+  es: |
+    # 1. Lee la cantidad, el precio y el descuento
+    # 2. Calcula los dos totales
+    # 3. Imprime cada total con dos decimales
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Separa el recuento de los importes.

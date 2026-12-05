@@ -34,13 +34,21 @@ enunciado:
     Input: (no lines)
 
     Output: (no output)
-codigo_inicial: |
-  fn main() {
-      // 1. Read all codes and count them in a HashMap
-      // 2. Visit observed codes alphabetically
-      // 3. Print each code and count
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read all codes and count them in a HashMap
+        // 2. Visit observed codes alphabetically
+        // 3. Print each code and count
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee todos los códigos y cuéntalos en un HashMap
+        // 2. Recorre los códigos que aparecieron en orden alfabético
+        // 3. Imprime cada código y su recuento
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Actualiza el contador de la clave que llega.

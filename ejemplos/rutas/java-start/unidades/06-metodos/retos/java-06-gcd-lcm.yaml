@@ -62,27 +62,49 @@ enunciado:
     6
     36
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      // 1. Return the largest number that divides both a and b
-      static int gcd(int a, int b) {
-          return 1;
-      }
+    public class Main {
+        // 1. Return the largest number that divides both a and b
+        static int gcd(int a, int b) {
+            return 1;
+        }
 
-      // 2. Return the least common multiple (use gcd)
-      static int lcm(int a, int b) {
-          return 1;
-      }
+        // 2. Return the least common multiple (use gcd)
+        static int lcm(int a, int b) {
+            return 1;
+        }
 
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 3. Read a and b
-          // 4. Print gcd(a, b), then lcm(a, b)
-          // Write your code below
-      }
-  }
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 3. Read a and b
+            // 4. Print gcd(a, b), then lcm(a, b)
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        // 1. Devuelve el mayor número que divide tanto a a como a b
+        static int gcd(int a, int b) {
+            return 1;
+        }
+
+        // 2. Devuelve el mínimo común múltiplo (usa gcd)
+        static int lcm(int a, int b) {
+            return 1;
+        }
+
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 3. Lee a y b
+            // 4. Imprime gcd(a, b) y luego lcm(a, b)
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - Para `gcd`, recorre los candidatos desde el menor de los dos números hacia abajo y devuelve el primero que divide a ambos.

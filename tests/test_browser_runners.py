@@ -10,13 +10,15 @@ import subprocess
 import sys
 import time
 from contextlib import ExitStack
+from pathlib import Path
 from urllib.error import URLError
+from urllib.parse import urljoin
 from urllib.request import Request, urlopen
 
 import pytest
 
 from libros_fixture import epub
-from servidor import ejecutor
+from servidor import cpp_wasm, ejecutor, java_wasm, python_wasm
 from servidor.paths import EXAMPLES, ROOT
 from servidor.retos import cargar_retos
 
@@ -30,12 +32,26 @@ def can_bind_loopback():
     return True
 
 
-CHROMEDRIVER = shutil.which("chromedriver")
-CHROMIUM = shutil.which("chromium") or shutil.which("google-chrome")
+CHROMEDRIVER = os.environ.get("DOJO_TEST_CHROMEDRIVER") or shutil.which("chromedriver")
+CHROMIUM = os.environ.get("DOJO_TEST_CHROME") or shutil.which("chromium") or shutil.which("google-chrome")
+SAFARI = os.environ.get("DOJO_TEST_BROWSER", "chromium") == "safari"
+SAFARIDRIVER = "/usr/bin/safaridriver"
 
-pytestmark = pytest.mark.skipif(
-    not can_bind_loopback() or not CHROMIUM or not CHROMEDRIVER,
-    reason="requiere puertos de loopback, Chromium y ChromeDriver",
+if SAFARI:
+    pytestmark = pytest.mark.skipif(
+        sys.platform != "darwin" or not os.access(SAFARIDRIVER, os.X_OK) or not can_bind_loopback(),
+        reason="requires macOS, safaridriver and loopback ports",
+    )
+else:
+    pytestmark = pytest.mark.skipif(
+        not can_bind_loopback() or not CHROMIUM or not CHROMEDRIVER,
+        reason="requiere puertos de loopback, Chromium y ChromeDriver",
+    )
+
+legacy_cpp = pytest.mark.skipif(SAFARI, reason="requires the legacy Chromium C++ WASM profile")
+native_rust = pytest.mark.skipif(
+    SAFARI or not ejecutor.hay_aislamiento() or not shutil.which("rustc"),
+    reason="requires rustc and a real Linux bubblewrap sandbox",
 )
 
 
@@ -66,45 +82,188 @@ def stop(process):
 
 
 @pytest.fixture
-def browser(tmp_path):
+def browser_data(tmp_path, request):
+    data = tmp_path / "data"
+    data.mkdir()
+    seen = "recorrido_visto: true\n" if getattr(request, "param", True) else ""
+    (data / "perfil.yaml").write_text(
+        f"idioma: es\nbuscar_actualizaciones: false\n{seen}", encoding="utf-8"
+    )
+    return data
+
+
+@pytest.fixture
+def cpp_cached_data(browser_data):
+    override = os.environ.get("DOJO_CPP_WASM_TEST_CACHE")
+    source = Path(override) if override else cpp_wasm.cache_dir()
+    if not cpp_wasm.cached(source):
+        pytest.skip("requiere activos verificados de C++ WASM en caché")
+    target = browser_data / "cpp-wasm" / cpp_wasm.VERSION
+    for name in cpp_wasm.ASSETS:
+        path = target / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source / name, path)
+
+
+@pytest.fixture
+def cpp_exnref_cached_data(cpp_cached_data, browser_data):
+    override = os.environ.get("DOJO_CPP_WASM_TEST_CACHE")
+    source = Path(override).with_name(cpp_wasm.EXNREF_VERSION) if override else cpp_wasm.exnref_cache_dir()
+    if not cpp_wasm.verified_exnref_sysroot(source / cpp_wasm.SYSROOT):
+        pytest.skip("requires the verified C++ WASM exception sysroot in the cache")
+    target = browser_data / "cpp-wasm" / cpp_wasm.EXNREF_VERSION / cpp_wasm.SYSROOT
+    target.parent.mkdir(parents=True)
+    shutil.copyfile(source / cpp_wasm.SYSROOT, target)
+
+
+@pytest.fixture
+def browser(browser_data, request):
+    if SAFARI and getattr(request.config, "workerinput", None) is not None:
+        pytest.fail("Safari allows a single WebDriver session. Run these tests without pytest-xdist workers.")
+
     app_port, driver_port = free_port(), free_port()
     while driver_port == app_port:
         driver_port = free_port()
     origin = f"http://127.0.0.1:{app_port}"
     driver = f"http://127.0.0.1:{driver_port}"
-    data = tmp_path / "data"
-    data.mkdir()
-    (data / "perfil.yaml").write_text("buscar_actualizaciones: false\n", encoding="utf-8")
-    env = {**os.environ, "DOJO_DATOS": str(data), "DOJO_PUERTO": str(app_port)}
+    env = {**os.environ, "DOJO_DATOS": str(browser_data), "DOJO_PUERTO": str(app_port)}
     for key in ("DOJO_RETOS", "DOJO_RUTAS"):
         env.pop(key, None)
 
-    def command(path, data=None, method=None):
+    def command(path, data=None, method=None, *, timeout=150):
         body = json.dumps(data).encode() if data is not None else None
         request = Request(driver + path, data=body, method=method,
                           headers={"Content-Type": "application/json"})
-        with urlopen(request, timeout=150) as response:
+        with urlopen(request, timeout=timeout) as response:
             return json.load(response)["value"]
 
-    with ExitStack() as resources:
-        app = subprocess.Popen([sys.executable, "-m", "uvicorn", "servidor.app:app",
-                                "--host", "127.0.0.1", "--port", str(app_port)], cwd=ROOT, env=env)
-        resources.callback(stop, app)
-        webdriver = subprocess.Popen([CHROMEDRIVER, f"--port={driver_port}"])
-        resources.callback(stop, webdriver)
-        wait_http(origin + "/")
-        wait_http(driver + "/status")
-        session_info = command("/session", {"capabilities": {"alwaysMatch": {
+    app_command = [sys.executable, "-m", "uvicorn", "servidor.app:app",
+                   "--host", "127.0.0.1", "--port", str(app_port)]
+    if getattr(request, "param", None) == "no-exnref":
+        # Current Chromium still enables exnref with the old V8 flag disabled.
+        # Override validation in both the editor and compile-worker realms.
+        app_command = [sys.executable, "-c", r"""
+import sys
+import uvicorn
+from fastapi.responses import Response
+from servidor.app import app
+
+@app.middleware("http")
+async def simulate_legacy_wasm(request, call_next):
+    response = await call_next(request)
+    if response.status_code != 200 or request.url.path not in (
+        "/dist/runners/cpp-exceptions.js", "/dist/runner/cpp.compile.worker.js",
+    ):
+        return response
+    body = b"".join([chunk async for chunk in response.body_iterator])
+    headers = dict(response.headers)
+    headers.pop("content-length", None)
+    return Response(b"WebAssembly.validate = () => false;\n" + body, headers=headers)
+
+uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
+""", str(app_port)]
+
+    if getattr(request, "param", None) == "python-download":
+        source = ROOT / "web/vendor/pyodide"
+        if not all(python_wasm.wasm_assets.verified(source / name, receipt)
+                   for name, receipt in python_wasm.ASSETS.items()):
+            pytest.skip("requires the pinned Pyodide files in web/vendor/pyodide")
+        app_command = [sys.executable, "-c", r"""
+import sys
+from pathlib import Path
+
+import httpx
+import uvicorn
+
+from servidor.app import app
+from servidor import python_wasm, wasm_assets
+
+# Seed an offline upstream for the real POST and disable development fallback.
+python_wasm.DEV_VENDOR = None
+source = Path(sys.argv[2])
+client = httpx.Client
+
+def upstream(request):
+    name = str(request.url).removeprefix(python_wasm.BASE_URL)
+    assert name in python_wasm.ASSETS
+    return httpx.Response(200, content=(source / name).read_bytes())
+
+wasm_assets.httpx.Client = lambda **kwargs: client(transport=httpx.MockTransport(upstream), **kwargs)
+uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
+""", str(app_port), str(source)]
+
+    if getattr(request, "param", None) in {"pdf-import", "pdf-import-no-outline"}:
+        source = verified_pdf_cache()
+        with (browser_data / "perfil.yaml").open("a", encoding="utf-8") as profile:
+            profile.write("ia: {proveedor: falso}\n")
+        app_command = [sys.executable, "-c", r"""
+import sys
+from pathlib import Path
+
+import httpx
+import uvicorn
+
+sys.path.insert(0, "tests")
+from ia_falsa import complete
+from servidor import ia, pdf_reader, wasm_assets
+from servidor.app import app
+
+ia.PROVIDERS["falso"] = complete
+ia.MODELS["falso"] = {"rapido": "fast-test", "listo": "smart-test"}
+source = Path(sys.argv[2])
+client = httpx.Client
+
+def upstream(request):
+    name = str(request.url).removeprefix(pdf_reader.BASE_URL)
+    assert name in pdf_reader.ASSETS
+    return httpx.Response(200, content=(source / name).read_bytes())
+
+wasm_assets.httpx.Client = lambda **kwargs: client(transport=httpx.MockTransport(upstream), **kwargs)
+uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
+""", str(app_port), str(source)]
+        generated = browser_data / "generated.json"
+        without_outline = request.param == "pdf-import-no-outline"
+        titles = ["Watering schedule", "Unmatched chapter"] if without_outline else ["Seeds"]
+        generated.write_text(json.dumps({
+            "titulo": "PDF test path", "descripcion": "",
+            "unidades": [{"numero": index, "titulo": title, "parte": "", "resumen": "",
+                          "practica": [], "temas": ["Seed trays"]}
+                         for index, title in enumerate(titles, 1)],
+        }))
+        env["DOJO_FALSO_RETO"] = str(generated)
+        env["DOJO_FALSO_LOG"] = str(browser_data / "ai.jsonl")
+
+    script_timeout = 300
+    capabilities = {"browserName": "safari", "timeouts": {"script": script_timeout * 1_000, "pageLoad": 120_000}}
+    if SAFARI:
+        driver_command = [SAFARIDRIVER, "--port", str(driver_port)]
+    else:
+        driver_command = [CHROMEDRIVER, f"--port={driver_port}"]
+        capabilities.update({
             "browserName": "chrome",
+            # The tests wait for their app state after navigation. Do not wait
+            # for every page resource to finish loading before checking it.
+            "pageLoadStrategy": "eager",
             "goog:chromeOptions": {"binary": CHROMIUM,
                                    "args": ["--headless", "--disable-dev-shm-usage", "--no-proxy-server", "--lang=es",
                                             # GitHub runners block Chrome's sandbox.
                                             *(["--no-sandbox"] if os.environ.get("CI") else [])],
                                    "prefs": {"intl.accept_languages": "es"}},
-            "timeouts": {"script": 120_000},
-        }}})
+        })
+
+    with ExitStack() as resources:
+        app = subprocess.Popen(app_command, cwd=ROOT, env=env)
+        resources.callback(stop, app)
+        webdriver = subprocess.Popen(driver_command)
+        resources.callback(stop, webdriver)
+        wait_http(origin + "/")
+        wait_http(driver + "/status")
+        session_info = command("/session", {"capabilities": {"alwaysMatch": capabilities}})
         session = "/session/" + session_info["sessionId"]
-        resources.callback(command, session, method="DELETE")
+        resources.callback(command, session, method="DELETE", timeout=15)
+        if SAFARI:
+            version = session_info["capabilities"].get("browserVersion", "unknown")
+            request.node.add_report_section("call", "WebDriver", f"Safari {version}")
 
         def navigate(path):
             command(session + "/url", {"url": origin + path})
@@ -119,14 +278,42 @@ def browser(tmp_path):
                     const done = args.pop();
                     (async (...args) => {
                 """ + script + """
-                    })(...args).then(value => done({ value }), error => done({ error: String(error) }));
-                """, "args": args})
+                    })(...args).then(value => done({ value }), error => done({ error: {
+                        name: error?.name ?? null,
+                        message: error?.message || String(error),
+                        stack: error?.stack ?? null,
+                    } }));
+                """, "args": args}, timeout=script_timeout + 15)
                 assert "error" not in answer, answer
                 return answer.get("value")
             finally:
                 if frame:
                     command(session + "/frame", {"id": None})
 
+        def cdp(name, **params):
+            return command(session + "/goog/cdp/execute", {"cmd": name, "params": params})
+
+        evaluate.cdp = cdp
+
+        def press_key(value, modifier=None):
+            actions = []
+            if modifier:
+                actions.append({"type": "keyDown", "value": modifier})
+            actions.extend([{"type": "keyDown", "value": value}, {"type": "keyUp", "value": value}])
+            if modifier:
+                actions.append({"type": "keyUp", "value": modifier})
+            return command(session + "/actions", {"actions": [{
+                "type": "key", "id": "keyboard", "actions": actions,
+            }]})
+
+        def resize(width, height):
+            if SAFARI:
+                command(session + "/window/rect", {"width": width, "height": height})
+            else:
+                cdp("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=1, mobile=False)
+
+        evaluate.press_key = press_key
+        evaluate.resize = resize
         yield origin, navigate, evaluate
 
 
@@ -144,6 +331,111 @@ WAIT_FOR_VIEW = """
     const editor = () => desk.querySelector(".CodeMirror").CodeMirror;
     const input = document.getElementById("mesa-entrada");
 """
+
+
+FORCE_FULL_MOTION = """
+    const forceFullMotion = () => {
+        const full = document.getElementById("animaciones-completas");
+        const canvas = document.getElementById("ambiente");
+        const state = () => JSON.stringify({
+            hidden: document.hidden,
+            reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
+            level: canvas.dataset.level,
+        });
+        if (full.disabled) throw new Error("Full motion control disabled: " + state());
+        if (!full.checked) full.click();
+        if (canvas.hidden) throw new Error("Full motion did not start: " + state());
+    };
+"""
+
+
+@pytest.mark.skipif(os.name != "posix", reason="requires a POSIX mode-600 pairing file")
+def test_settings_reveals_terminal_pairing_and_clears_it_on_close(browser, tmp_path):
+    _, navigate, evaluate = browser
+    navigate("/")
+    evaluate(WAIT_FOR_VIEW + """
+        const get = (id) => document.getElementById(id);
+        const settings = get("btn-config-ia");
+        await until(() => settings.onclick);
+        settings.click();
+        get("settings-tab-terminal").click();
+        const pairing = get("terminal-pairing");
+        const token = get("terminal-token");
+        if (!pairing.hidden || token.value) throw new Error("Token was already visible");
+        get("terminal-connect").click();
+        await until(() => !pairing.hidden);
+        if (!/^[A-Za-z0-9_-]{43}$/.test(token.value)) throw new Error("Invalid pairing token");
+        get("ia-cerrar").click();
+        await until(() => pairing.hidden && !token.value);
+    """)
+    assert (tmp_path / "data" / "terminal.json").stat().st_mode & 0o777 == 0o600
+
+
+def test_settings_tabs_remember_the_selection_and_ai_shortcut_opens_ai(browser):
+    _, navigate, evaluate = browser
+    evaluate.resize(1000, 800)
+    navigate("/#inicio")
+    evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        await until(() => !get("vista-vacia").hidden && get("btn-config-ia").onclick);
+        get("btn-config-ia").click();
+        const dialog = get("dialogo-ia");
+        const tabs = dialog.querySelector('[role="tablist"]');
+        if (!dialog.open || tabs.getAttribute("aria-orientation") !== "vertical"
+            || getComputedStyle(tabs).flexDirection !== "column") {
+            throw new Error("Settings did not open with a sidebar");
+        }
+        if (get("settings-tab-general").getAttribute("aria-selected") !== "true") {
+            throw new Error("Settings did not start in General");
+        }
+        const components = get("settings-tab-components");
+        components.click();
+        components.focus();
+        if (!get("ajustes-lenguajes").getClientRects().length
+            || get("animaciones-ajustes").getClientRects().length) {
+            throw new Error("Click did not show only Components");
+        }
+    """)
+    evaluate.press_key("\ue015")  # ArrowDown
+    evaluate("""
+        const dialog = document.getElementById("dialogo-ia");
+        const ai = document.getElementById("settings-tab-ai");
+        const visible = [...dialog.querySelectorAll('[role="tabpanel"]')].filter(panel => !panel.hidden);
+        const selected = [...dialog.querySelectorAll('[role="tab"]')].filter(tab => tab.tabIndex === 0);
+        if (ai.getAttribute("aria-selected") !== "true" || document.activeElement !== ai
+            || selected.length !== 1 || selected[0] !== ai
+            || visible.length !== 1 || visible[0].id !== ai.getAttribute("aria-controls")) {
+            throw new Error("ArrowDown did not activate and focus AI");
+        }
+        if (!(document.getElementById("ia-prioridad").compareDocumentPosition(
+            document.getElementById("ia-tarjetas")) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+            throw new Error("Provider cards precede the priority list");
+        }
+    """)
+    evaluate.press_key("\ue013")  # ArrowUp
+    evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        const components = get("settings-tab-components");
+        if (document.activeElement !== components || get("settings-panel-components").hidden) {
+            throw new Error("ArrowUp did not return to Components");
+        }
+        get("ia-cerrar").click();
+        await pause();
+        get("btn-config-ia").click();
+        if (get("settings-panel-components").hidden) throw new Error("Settings forgot the selected tab");
+        get("ia-cerrar").click();
+        await pause();
+        get("btn-bienvenida-ia").click();
+        if (!get("dialogo-ia").open || get("settings-panel-ai").hidden) {
+            throw new Error("The welcome AI shortcut did not open the AI panel");
+        }
+    """)
+    evaluate.resize(650, 800)
+    evaluate(WAIT_FOR_VIEW + """
+        const tabs = document.querySelector('#dialogo-ia [role="tablist"]');
+        await until(() => tabs.getAttribute("aria-orientation") === "horizontal");
+        if (getComputedStyle(tabs).flexDirection !== "row") throw new Error("Expected a row of tabs");
+    """)
 
 
 def test_draft_survives_reload_without_local_storage_and_can_be_reset(browser):
@@ -192,6 +484,72 @@ def test_draft_survives_reload_without_local_storage_and_can_be_reset(browser):
     assert actual == [["print(input())", "answer"], True, "", ""]
 
 
+def test_locked_challenge_lines_survive_edits_draft_and_reset(browser):
+    _, navigate, evaluate = browser
+    path = "/#reto=py-00-fix-character"
+    navigate(path)
+    check = """
+        const button = document.getElementById("btn-explicar");
+        const cm = await until(() => {
+            const cm = document.querySelector("#vista-practica .CodeMirror")?.CodeMirror;
+            return cm?.getAllMarks().length === 2 && cm;
+        });
+        const locks = () => cm.getAllMarks().map(mark => mark.find().from.line);
+        const at = (line, ch) => ({ line, ch });
+    """
+    initial, edited = evaluate(WAIT_FOR_VIEW + check + r"""
+        const initial = cm.getValue();
+        if (button.textContent !== "Explicar reto") throw new Error("Wrong explain label");
+        button.click();
+        if (!document.getElementById("dialogo-ia").open || document.getElementById("settings-panel-ai").hidden) {
+            throw new Error("The challenge AI shortcut did not open the AI panel");
+        }
+        document.getElementById("dialogo-ia").close();
+        if (document.querySelectorAll(".locked-line-icon").length !== 2) throw new Error("Missing locks");
+        cm.replaceRange("bad", at(2, 1));
+        cm.replaceRange("", at(2, 0), at(3, 0));
+        cm.replaceRange("", at(1, cm.getLine(1).length), at(2, 0));
+        cm.replaceRange("bad", at(2, cm.getLine(2).length));
+        cm.replaceRange("paste", at(0, 0), at(5, 0));
+        if (cm.getValue() !== initial) throw new Error("A locked line changed");
+        // Insert a duplicate ahead of the locked original, then undo and redo.
+        cm.replaceRange(cm.getLine(2) + "\n", at(2, 0));
+        cm.undo();
+        if (cm.getValue() !== initial || locks().join() !== "2,4") throw new Error("Undo moved the locks");
+        cm.redo();
+        if (locks().join() !== "3,5") throw new Error("Redo lost the locks");
+        cm.replaceRange(")", at(4, cm.getLine(4).length));
+        const edited = cm.getValue();
+        await until(async () => {
+            const draft = await fetch("/api/borradores/reto:py-00-fix-character").then(r => r.json());
+            return draft?.codigo === edited;
+        });
+        return [initial, edited];
+    """)
+    assert edited != initial
+    navigate("/?draft=restore#reto=py-00-fix-character")
+    assert evaluate(WAIT_FOR_VIEW + check + """
+        if (cm.getValue() !== args[0] || locks().join() !== "3,5") throw new Error("Draft restored the wrong locks");
+        document.getElementById("btn-reiniciar").click();
+        document.getElementById("dialogo-si").click();
+        await until(() => document.getElementById("dialogo").hidden);
+        return [cm.getValue(), locks(), document.querySelectorAll(".locked-line-icon").length];
+    """, edited) == [initial, [2, 4], 2]
+
+    # Drafts from before the challenge gained locks have no marker positions.
+    evaluate(r"""
+        const response = await fetch("/api/borradores/reto:py-00-fix-character", {
+            method: "PUT", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ codigo: 'print("my draft")\nprint("Go")\n' }),
+        });
+        if (!response.ok) throw new Error("Could not store the earlier draft");
+    """)
+    navigate("/?draft=legacy#reto=py-00-fix-character")
+    assert evaluate(WAIT_FOR_VIEW + check + """
+        return [cm.getValue(), locks()];
+    """) == ['print("my draft")\nprint("Ready")\nprint("Go")\n', [1, 2]]
+
+
 @pytest.mark.parametrize("card,position,title,link,model", [
     ("gemini", 0, "Gratis con tu cuenta de Google", "https://aistudio.google.com/apikey", "gemini-4-hydrogen"),
     ("groq", 1, "Gratis y rápido: Groq", "https://console.groq.com/keys", "openai/gpt-oss-20b"),
@@ -212,7 +570,8 @@ def test_free_api_cards_are_ordered_and_save_before_testing(browser, card, posit
         const fetchActual = window.fetch;
         const posts = [];
         window.fetch = async (url, options) => {
-            const path = new URL(url, location.origin).pathname;
+            const target = new URL(url, location.origin);
+            const path = target.pathname;
             if (path === "/api/ia" && options?.method === "POST") {
                 posts.push([path, JSON.parse(options.body)]);
                 // The test server keeps its data in a temporary folder.
@@ -223,7 +582,7 @@ def test_free_api_cards_are_ordered_and_save_before_testing(browser, card, posit
                 return new Response(JSON.stringify({ ...state, ia: { proveedor: name + "_api", disponible: true } }));
             }
             if (path === "/api/ia/probar" && options?.method === "POST") {
-                posts.push([path]);
+                posts.push([path, target.searchParams.get("proveedor")]);
                 return new Response(JSON.stringify({ ok: true }));
             }
             return fetchActual(url, options);
@@ -232,8 +591,7 @@ def test_free_api_cards_are_ordered_and_save_before_testing(browser, card, posit
         const card = document.getElementById("ia-tarjetas").children[position];
         const link = card.querySelector("a");
         const picker = card.querySelector("select");
-        const fallback = document.getElementById("ia-respaldo-gratis");
-        await wait(() => !fallback.disabled && picker.options.length);
+        await wait(() => !picker.disabled && picker.options.length);
         const defaultModel = picker.value;
         picker.value = model;
         picker.dispatchEvent(new Event("change"));
@@ -244,25 +602,29 @@ def test_free_api_cards_are_ordered_and_save_before_testing(browser, card, posit
         return {
             card: card.id, title: card.querySelector("h3").textContent,
             link: link.href, target: link.target, input: input.value,
-            defaultModel, fallback: fallback.checked, posts,
+            defaultModel, posts,
         };
     """, card, position, model)
     assert result == {
         "card": f"ia-tarjeta-{card}", "title": title, "link": link, "target": "_blank", "input": "",
-        "defaultModel": "openai/gpt-oss-120b" if card == "groq" else model, "fallback": True,
-        "posts": [["/api/ia", {"proveedor": card + "_api", "clave": "test-dojo-key", "modelo": model}],
-                  ["/api/ia/probar"]],
+        "defaultModel": "openai/gpt-oss-120b" if card == "groq" else model,
+        "posts": [["/api/ia", {"proveedor": card + "_api", "agregar": True, "clave": "test-dojo-key", "modelo": model}],
+                  ["/api/ia/probar", card + "_api"]],
     }
 
 
-def test_openrouter_custom_model_and_fallback_setting(browser):
+def test_openrouter_custom_model_and_keyboard_provider_priority(browser):
     _, navigate, evaluate = browser
     navigate("/")
     result = evaluate(WAIT_FOR_VIEW + """
         const get = (id) => document.getElementById(id);
         await until(() => get("btn-bienvenida-ia").onclick);
+        await fetch("/api/ia", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ proveedor: "groq_api", clave: "test-dojo-groq", agregar: true }),
+        });
         get("btn-bienvenida-ia").click();
-        await until(() => !get("ia-respaldo-gratis").disabled);
+        await until(() => !get("ia-guardar").disabled);
         const provider = get("ia-proveedor");
         provider.value = "openrouter_api";
         provider.dispatchEvent(new Event("change"));
@@ -273,21 +635,79 @@ def test_openrouter_custom_model_and_fallback_setting(browser):
         get("ia-modelo-id").value = "vendor/custom-model:free";
         get("ia-clave").value = "test-dojo-openrouter-key";
         get("form-ia").requestSubmit();
-        await until(async () => {
-            const state = await fetch("/api/ia").then(response => response.json());
-            return state.proveedor === "openrouter_api" && !get("ia-respaldo-gratis").disabled;
+        const up = await until(() => {
+            const button = get("ai-priority-openrouter_api-up");
+            return button && !button.disabled && button;
         });
-        get("ia-respaldo-gratis").click();
-        await until(async () => {
-            const state = await fetch("/api/ia").then(response => response.json());
-            return !state.respaldo_proveedor_gratis && !get("ia-respaldo-gratis").disabled;
-        });
-        get("ia-cerrar").click();
-        get("btn-bienvenida-ia").click();
-        await until(() => !get("ia-respaldo-gratis").disabled);
-        return [...before, get("ia-modelo-id").value, get("ia-respaldo-gratis").checked];
+        for (const selector of ["input", "button:first-of-type", "button:last-of-type"]) {
+            const positions = [...get("ia-prioridad").querySelectorAll(selector)]
+                .map(control => Math.round(control.getBoundingClientRect().x));
+            if (new Set(positions).size !== 1) throw new Error("Priority controls are not aligned");
+        }
+        up.focus();
+        return [...before, get("ia-modelo-id").value, document.activeElement.id, get("ia-destinatarios").textContent];
     """)
-    assert result == ["openrouter/free", "50 peticiones gratis al día", False, "vendor/custom-model:free", False]
+    assert result[:5] == ["openrouter/free", "50 peticiones gratis al día", False,
+                         "vendor/custom-model:free", "ai-priority-openrouter_api-up"]
+    assert "Groq → OpenRouter" in result[5]
+    for key in ("\ue007", " "):
+        evaluate.press_key(key)
+        focused = evaluate(WAIT_FOR_VIEW + """
+            const get = (id) => document.getElementById(id);
+            await until(() => get("ai-priority-openrouter_api-up")?.disabled
+                && document.activeElement.id === "ai-priority-openrouter_api-toggle");
+            return document.activeElement.id;
+        """)
+        assert focused == "ai-priority-openrouter_api-toggle"
+    priority = evaluate("""
+        const settings = await fetch("/api/ia").then(response => response.json());
+        return settings.prioridad;
+    """)
+    assert priority[:2] == [{"proveedor": "openrouter_api", "activo": False},
+                            {"proveedor": "groq_api", "activo": True}]
+    assert all(not entry["activo"] for entry in priority[2:])
+
+
+@pytest.mark.parametrize("browser", ["python-download"], indirect=True)
+def test_python_route_download_runs_a_challenge_and_can_remove_cache(browser, browser_data):
+    _, navigate, evaluate = browser
+    navigate("/")
+    challenge_id, output = evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        const language = get("entorno-python");
+        const offer = get("dialogo-descarga-lenguaje");
+        const status = () => fetch("/api/python-wasm").then(response => response.json());
+        await until(() => language.querySelector("button")?.textContent.includes("15,2 MB"));
+        if ((await status()).estado !== "downloadable") throw new Error("Python is already installed");
+        get("btn-probar-reto").click();
+        await until(() => offer.open);
+        if (!get("vista-practica").hidden) throw new Error("Challenge opened before consent");
+        offer.querySelector("[data-download]").click();
+        await until(() => !offer.open && !get("vista-practica").hidden && !get("btn-run").disabled);
+        if ((await status()).estado !== "available") throw new Error("Python cache missing");
+        const id = decodeURIComponent(location.hash.slice("#reto=".length));
+        get("vista-practica").querySelector(".CodeMirror").CodeMirror.setValue("print('offline')");
+        get("btn-run").click();
+        await until(() => !get("btn-run").disabled);
+        const output = get("salida-tuya").textContent;
+
+        get("btn-config-ia").click();
+        get("settings-tab-components").click();
+        const settings = get("ajustes-lenguajes");
+        const row = () => [...settings.children].find(item => item.querySelector("dt")?.textContent === "Python");
+        await until(() => row()?.textContent.includes("15,2 MB en caché"));
+        let confirm = false;
+        window.confirm = () => confirm;
+        row().querySelector("button").click();
+        if ((await status()).estado !== "available") throw new Error("Cache removed without consent");
+        confirm = true;
+        row().querySelector("button").click();
+        await until(async () => (await status()).estado === "downloadable" && get("btn-run").disabled);
+        return [id, output];
+    """)
+    assert challenge_id in cargar_retos(EXAMPLES / "retos")
+    assert "offline" in output
+    assert not (browser_data / "python-wasm").exists()
 
 
 def test_python_run_fetch_and_jedi_in_the_browser(browser):
@@ -333,12 +753,16 @@ print(input())
     """, probe,
         "import builtins, json\nprint(json.dumps(builtins._dojo_test_fetch))")
     assert result["run"]["salida"] == "normal\n", result
-    assert json.loads(result["check"]["salida"]) == {origin + "/api/rutas": "blocked", "/api/rutas": "403"}
+    outcomes = json.loads(result["check"]["salida"])
+    assert outcomes.pop("/api/rutas", None) == "403"
+    # Safari can leave the CSP-blocked fetch pending past the bounded polling window.
+    blocked = outcomes.pop(origin + "/api/rutas", "pending")
+    assert blocked == "blocked" or (SAFARI and blocked == "pending"), blocked
+    assert not outcomes, outcomes
     assert any(item["nombre"] == "append" for item in result["candidates"])
 
 
-@pytest.mark.skipif(not ejecutor.hay_aislamiento() or not shutil.which("rustc"),
-                    reason="requiere rustc y un sandbox real de bubblewrap")
+@native_rust
 def test_rust_challenge_passes_through_the_run_button(browser):
     _, navigate, evaluate = browser
     challenge = cargar_retos(EXAMPLES / "retos")["rs-02-card-allocation"]
@@ -365,11 +789,9 @@ def test_rust_challenge_passes_through_the_run_button(browser):
 
 @pytest.mark.parametrize("language, initial_output", [
     ("python", "Stage\n\nLights ready"),
-    ("rust", "A\nB"),
+    pytest.param("rust", "A\nB", marks=native_rust),
 ])
 def test_lesson_run_and_language_switch_keep_the_draft(browser, language, initial_output):
-    if language == "rust" and (not ejecutor.hay_aislamiento() or not shutil.which("rustc")):
-        pytest.skip("requiere rustc y un sandbox real de bubblewrap")
     _, navigate, evaluate = browser
     navigate("/#mapa")
     actual = evaluate(r"""
@@ -390,6 +812,7 @@ def test_lesson_run_and_language_switch_keep_the_draft(browser, language, initia
         }
         await until(() => byId("mapa-titulo").textContent ===
             (args[0] === "rust" ? "Rust desde cero" : "Python desde cero"));
+        byId("mapa-unidades").querySelector('details[data-numero="1"] summary').click();
         const read = [...byId("mapa-unidades").querySelectorAll('.unidad[data-numero="1"] button')]
             .find((button) => button.textContent.includes("Leer y practicar"));
         read.click();
@@ -448,7 +871,7 @@ def test_first_visit_welcome_and_continue_are_connected(browser):
         const ai = byId("entorno-ia").textContent;
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "?", cancelable: true }));
         const shortcuts = byId("dialogo-atajos").open;
-        byId("dialogo-atajos").querySelector("button").click();
+        byId("dialogo-atajos").querySelector('button[data-i18n="aiClose"]').click();
         await until(() => !byId("dialogo-atajos").open);
         byId("btn-probar-reto").click();
         await until(() => !byId("vista-practica").hidden);
@@ -480,6 +903,285 @@ def test_first_visit_welcome_and_continue_are_connected(browser):
     """) == "#leer=2"
 
 
+@pytest.mark.parametrize("browser_data", [False], indirect=True)
+def test_walkthrough_keyboard_skip_reopen_and_animation_persistence(browser):
+    _, navigate, evaluate = browser
+    navigate("/")
+    evaluate(WAIT_FOR_VIEW + """
+        const tour = document.getElementById("dialogo-recorrido");
+        await until(() => tour.open && tour.dataset.step === "1");
+        if (!tour.contains(document.activeElement)) throw new Error("Focus escaped tour");
+        if (document.getElementById("recorrido-idioma").hidden) throw new Error("The tour does not start with the language");
+    """)
+
+    for key in ("\ue014", "\ue012", "\ue007"):  # Right, Left, Enter
+        evaluate.press_key(key)
+    assert evaluate('return document.getElementById("dialogo-recorrido").dataset.step;') == "2"
+    evaluate.press_key("\ue004", modifier="\ue008")  # Shift+Tab
+    assert evaluate("return document.activeElement.id;") == "recorrido-siguiente"
+    evaluate.press_key("\ue004")  # Tab
+    assert evaluate("return document.activeElement.id;") == "recorrido-saltar"
+    evaluate.press_key("\ue00c")  # Escape
+    evaluate(WAIT_FOR_VIEW + """
+        await until(() => !document.getElementById("dialogo-recorrido").open);
+        const profile = await fetch("/api/perfil").then(response => response.json());
+        if (!profile.recorrido_visto) throw new Error("Escape did not save progress");
+    """)
+
+    navigate("/?reloaded")
+    evaluate(WAIT_FOR_VIEW + FORCE_FULL_MOTION + """
+        const get = id => document.getElementById(id);
+        const dialog = get("dialogo-recorrido");
+        await until(() => !get("vista-vacia").hidden);
+        if (dialog.open) throw new Error("Tour reopened after skipping");
+        forceFullMotion();
+        get("btn-atajos").click();
+        get("btn-recorrido").click();
+        if (!dialog.open || dialog.dataset.step !== "1") throw new Error("Tour did not reopen");
+        for (let i = 0; i < 5; i++) get("recorrido-siguiente").click();
+        const canvas = get("ambiente");
+        if (canvas.hidden) throw new Error("Missing live preview");
+        const raf = window.requestAnimationFrame.bind(window);
+        const cancel = window.cancelAnimationFrame.bind(window);
+        const pending = new Set();
+        let requests = 0;
+        let scheduled;
+        const nextFrame = new Promise(resolve => { scheduled = resolve; });
+        window.requestAnimationFrame = callback => {
+            requests++;
+            const id = raf(time => {
+                pending.delete(id);
+                callback(time);
+            });
+            pending.add(id);
+            scheduled();
+            return id;
+        };
+        window.cancelAnimationFrame = id => {
+            pending.delete(id);
+            cancel(id);
+        };
+        await Promise.race([
+            nextFrame,
+            new Promise((_, reject) => setTimeout(() => reject(new Error("No ambient frame")), 4000)),
+        ]);
+        Object.defineProperty(document, "hidden", {value: true, configurable: true});
+        document.dispatchEvent(new Event("visibilitychange"));
+        if (!canvas.hidden || pending.size) throw new Error("Hidden tab left a frame scheduled");
+        delete document.hidden;
+        document.dispatchEvent(new Event("visibilitychange"));
+        if (pending.size !== 1) throw new Error("Visible tab did not restart effects");
+        get("recorrido-siguiente").click();
+        await until(() => !dialog.open);
+        get("btn-config-ia").click();
+        get("settings-tab-general").click();
+        get("animaciones-ajustes").click();
+        if (!canvas.hidden || pending.size) throw new Error("Disabled motion left a frame scheduled");
+        const afterDisable = requests;
+        await new Promise(resolve => setTimeout(resolve, 120));
+        if (requests !== afterDisable) throw new Error("A deferred frame restarted disabled motion");
+        await until(async () => !(await fetch("/api/perfil").then(r => r.json())).animaciones);
+    """)
+
+    navigate("/?animations=disabled")
+    evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        await until(() => !get("vista-vacia").hidden);
+        get("btn-config-ia").click();
+        get("settings-tab-general").click();
+        const toggle = get("animaciones-ajustes");
+        if (toggle.checked || !get("ambiente").hidden || get("dialogo-recorrido").open) {
+            throw new Error("Preferences did not persist");
+        }
+        toggle.click();
+        await until(async () => (await fetch("/api/perfil").then(r => r.json())).animaciones);
+    """)
+    # WebDriver has no standard command to override the OS motion preference.
+    if not SAFARI:
+        evaluate.cdp("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
+        evaluate(WAIT_FOR_VIEW + """
+            const canvas = document.getElementById("ambiente");
+            const toggle = document.getElementById("animaciones-ajustes");
+            await until(() => toggle.disabled);
+            if (!canvas.hidden || toggle.checked) throw new Error("System motion preference did not win");
+            if (!(await fetch("/api/perfil").then(r => r.json())).animaciones) {
+                throw new Error("System preference overwrote the saved toggle");
+            }
+        """)
+    evaluate("""
+        const get = id => document.getElementById(id);
+        get("dialogo-ia").close();
+        get("btn-atajos").click();
+        get("btn-recorrido").click();
+        get("recorrido-saltar").click();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        if (get("dialogo-recorrido").open) throw new Error("Skip button did not close tour");
+    """)
+
+
+def test_logo_opens_welcome_and_history_restores_the_map(browser):
+    _, navigate, evaluate = browser
+    navigate("/#mapa")
+    evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        const logo = get("btn-inicio");
+        await until(() => !get("vista-mapa").hidden && logo.onclick);
+        if (!(logo instanceof HTMLButtonElement) || logo.getAttribute("aria-label") !== "Dojo: abrir la bienvenida") {
+            throw new Error("The logo is missing its accessible welcome action");
+        }
+        logo.click();
+        await until(() => !get("vista-vacia").hidden && !get("entorno-componentes").hidden);
+        if (location.hash !== "#inicio" || localStorage.getItem("dojo:visited") !== "yes") {
+            throw new Error("Welcome changed visit history");
+        }
+        history.back();
+        await until(() => location.hash === "#mapa" && !get("vista-mapa").hidden);
+        history.forward();
+        await until(() => location.hash === "#inicio" && !get("vista-vacia").hidden);
+    """)
+    navigate("/?reload=welcome#inicio")
+    evaluate(WAIT_FOR_VIEW + """
+        await until(() => !document.getElementById("vista-vacia").hidden);
+    """)
+
+
+def test_help_and_settings_have_distinct_controls(browser):
+    _, navigate, evaluate = browser
+    evaluate.resize(1440, 900)
+    navigate("/#mapa")
+    evaluate(WAIT_FOR_VIEW + FORCE_FULL_MOTION + """
+        const get = id => document.getElementById(id);
+        await until(() => !get("vista-mapa").hidden);
+        get("btn-atajos").click();
+        const help = get("dialogo-atajos");
+        if (!help.open || help.querySelector("h2").textContent !== "Ayuda" || help.querySelector("input, #ajustes-lenguajes")
+            || get("dialogo-recorrido").querySelector("input")) {
+            throw new Error("Help or the walkthrough contains settings");
+        }
+        help.close();
+        get("btn-config-ia").click();
+        get("settings-tab-general").click();
+        const dialog = get("dialogo-ia");
+        const settings = get("animaciones-ajustes");
+        if (dialog.querySelector("h2").textContent !== "Ajustes" || get("ajustes-lenguajes").getClientRects().length
+            || !get("buscar-actualizaciones").getClientRects().length
+            || get("settings-version").textContent !== get("version-dojo").textContent) {
+            throw new Error("General should show updates and the version while hiding Components");
+        }
+        const full = get("animaciones-completas");
+        const canvas = get("ambiente");
+        if (!dialog.open) throw new Error("Settings did not open");
+        forceFullMotion();
+        if (!settings.checked) throw new Error("Animations were not enabled in Settings");
+        settings.click();
+        if (!canvas.hidden || !full.disabled) {
+            throw new Error("Settings did not turn off all animation controls");
+        }
+        await until(() => settings.getAttribute("aria-disabled") === "false");
+        if ((await fetch("/api/perfil").then(response => response.json())).animaciones) {
+            throw new Error("Settings did not save the animation preference");
+        }
+        const branch = get("vista-mapa").querySelector(".mapa-sakura");
+        if (getComputedStyle(branch).display === "none") {
+            throw new Error("Disabling motion hid the static branch");
+        }
+    """)
+    evaluate.resize(700, 900)
+    # Only Chromium can emulate the OS preference. Check responsive CSS in both browsers.
+    if not SAFARI:
+        evaluate.cdp("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
+    evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        if (args[0]) {
+            await until(() => !get("movimiento-ajustes").hidden && get("animaciones-ajustes").disabled);
+        }
+        await until(() => getComputedStyle(get("vista-mapa").querySelector(".mapa-sakura")).display === "none");
+    """, not SAFARI)
+
+
+def test_map_and_editor_display_language_names_and_lesson_only(browser):
+    _, navigate, evaluate = browser
+    navigate("/#reto=cpp-00-hello-dojo")
+    evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        await until(() => !get("vista-practica").hidden);
+        if (get("lenguaje-editor").textContent !== "C++") throw new Error("Editor used the language id");
+        get("btn-mapa").click();
+        await until(() => !get("vista-mapa").hidden);
+        if (!get("mapa-fuente").textContent.endsWith(" · C++")) throw new Error("Map used the language id");
+        const unit = () => get("mapa-unidades").querySelector('.unidad[data-numero="13"] summary');
+        if (!unit().textContent.includes("Solo lección")) throw new Error("Missing Spanish lesson-only label");
+        const picker = get("selector-idioma");
+        picker.value = "en";
+        picker.dispatchEvent(new Event("change"));
+        await until(() => !picker.disabled && document.documentElement.lang === "en");
+        if (!unit().textContent.includes("Lesson only")) throw new Error("Missing English lesson-only label");
+    """)
+
+
+@pytest.fixture
+def book_catalog(browser_data):
+    fixtures = Path(__file__).parent / "fixtures"
+    for kind in ("rutas", "retos"):
+        shutil.copytree(fixtures / kind, browser_data / kind)
+
+
+def test_sakura_map_keeps_unit_actions_and_stops_animations_in_work_views(book_catalog, browser):
+    _, navigate, evaluate = browser
+    navigate("/#mapa")
+    evaluate(WAIT_FOR_VIEW + FORCE_FULL_MOTION + """
+        const get = id => document.getElementById(id);
+        const select = get("selector-ruta");
+        await until(() => !get("vista-mapa").hidden);
+        select.value = "python-start";
+        select.dispatchEvent(new Event("change"));
+        await until(() => get("mapa-titulo").textContent === "Python desde cero");
+        get("btn-nueva-ruta").click();
+        await until(() => !get("dialogo-ruta").hidden);
+        get("ruta-cancelar").click();
+        const unit = get("mapa-unidades").querySelector(".unidad.actual");
+        unit.querySelector("summary").click();
+        if (!unit.querySelector("details").open || !unit.querySelector(".reto-enlace")) {
+            throw new Error("Unit did not expand with its challenges");
+        }
+        const canvas = get("ambiente");
+        forceFullMotion();
+        const request = window.requestAnimationFrame.bind(window);
+        let frames = 0;
+        window.requestAnimationFrame = callback => request(time => { frames++; callback(time); });
+        const paused = async id => {
+            await until(() => !get(id).hidden);
+            await new Promise(resolve => setTimeout(resolve, 100));
+            const count = frames;
+            await new Promise(resolve => setTimeout(resolve, 100));
+            if (!canvas.hidden || frames !== count) throw new Error("Effects active in " + id);
+        };
+        get("btn-continuar").click();
+        await paused("vista-lector");
+        get("lector-mapa").click();
+        await until(() => !canvas.hidden);
+        get("mapa-retos-actuales").querySelector("button").click();
+        await paused("vista-practica");
+        const post = async (path, body) => {
+            const result = await fetch(path, {
+                method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body),
+            });
+            if (!result.ok) throw new Error("HTTP " + result.status);
+        };
+        await post("/api/intentos", {
+            reto_id: "u04-convertir-entradas", casos_ok: 0, casos_total: 1, error: "ValueError: fixture",
+        });
+        await post("/api/intentos", {reto_id: "u04-convertir-entradas", casos_ok: 1, casos_total: 1});
+        select.value = "cuaderno-python";
+        select.dispatchEvent(new Event("change"));
+        await until(() => get("mapa-titulo").textContent === "Cuaderno de práctica" && !canvas.hidden);
+        if (get("mapa-pdf-falta").hidden || !get("mapa-debiles").textContent.includes("ValueError") ||
+            !get("mapa-retos-actuales").querySelector(".mapa-chip.hecha")) {
+            throw new Error("Missing book warning, weak areas or completed challenge");
+        }
+    """)
+
+
 def test_reader_opens_epub_in_an_opaque_sandbox(browser):
     _, navigate, evaluate = browser
     fixture = epub(chapter="""<h1>Numbers</h1><h2 id="drills">Exercises</h2><p>Practice here.</p>
@@ -502,13 +1204,13 @@ def test_reader_opens_epub_in_an_opaque_sandbox(browser):
         base64.b64encode(fixture).decode(),
     )
     navigate("/?read=epub#leer=1")
-    evaluate(WAIT_FOR_VIEW + """
+    chapter_url = evaluate(WAIT_FOR_VIEW + """
         await until(() => !desk.hidden);
         const frame = document.getElementById("lector-libro-html");
         const select = document.getElementById("lector-seccion");
         const links = document.getElementById("lector-enlaces");
         await until(() => frame.src && select.options.length === 2 && !links.hidden);
-        if (!frame.hasAttribute("sandbox") || frame.getAttribute("sandbox") !== "" ||
+        if (frame.hidden || frame.getAttribute("sandbox") !== "" ||
             new URL(frame.src).hostname !== "localhost" || frame.contentDocument !== null) {
             throw new Error("Chapter frame is not in an opaque sandbox");
         }
@@ -519,10 +1221,489 @@ def test_reader_opens_epub_in_an_opaque_sandbox(browser):
         select.value = "0";
         select.dispatchEvent(new Event("change"));
         await until(() => frame.src.endsWith("#section-0"));
+        return frame.src;
     """)
+    if SAFARI:
+        # Safari WebDriver can hang when injecting a script into this scriptless frame.
+        # The parent checks the browser's isolation and navigation. Inspect the served
+        # chapter and image over HTTP without running script in the frame.
+        with urlopen(chapter_url, timeout=5) as response:
+            chapter = response.read().decode()
+        assert "<h1>Numbers</h1>" in chapter
+        assert "<script" not in chapter and "bookScript" not in chapter
+        assert 'src="../assets/0"' in chapter
+        with urlopen(urljoin(chapter_url, "../assets/0"), timeout=5) as response:
+            assert response.headers.get_content_type() == "image/png"
+        return
     actual = evaluate(WAIT_FOR_VIEW + """
         const image = await until(() => document.querySelector("img")?.naturalWidth);
         return [document.querySelector("h1").textContent, image,
                 document.documentElement.dataset.bookScript ?? null, document.scripts.length];
     """, frame="#lector-libro-html")
     assert actual == ["Numbers", 1, None, 0]
+
+
+@pytest.mark.parametrize("exnref", [pytest.param(False, id="legacy", marks=legacy_cpp), pytest.param(True, id="exnref")])
+def test_cpp_wasm_challenges_pass_through_the_run_button(cpp_cached_data, browser, request, exnref):
+    if exnref:
+        request.getfixturevalue("cpp_exnref_cached_data")
+    _, navigate, evaluate = browser
+    challenges = cargar_retos(EXAMPLES / "retos", EXAMPLES / "rutas")
+    navigate("/")
+    actual = evaluate(r"""
+        const realFetch = window.fetch.bind(window);
+        window.fetch = (input, options) => {
+            if (new URL(input, location.href).pathname === "/api/cpp-wasm") {
+                if (options?.method === "POST") throw new Error("Unexpected download");
+                return Promise.resolve(Response.json({ estado: "available", assets: args[0] }));
+            }
+            if (new URL(input, location.href).pathname === "/api/ejecutar") {
+                throw new Error("Unexpected native execution");
+            }
+            return realFetch(input, options);
+        };
+        const get = id => document.getElementById(id);
+        const run = get("btn-run");
+        const wait = async condition => {
+            const deadline = performance.now() + 35_000;
+            while (!condition()) {
+                if (performance.now() > deadline) throw new Error(get("estado-python").textContent);
+                await new Promise(resolve => setTimeout(resolve, 25));
+            }
+        };
+        await wait(() => !get("vista-vacia").hidden || !get("vista-mapa").hidden);
+        const statuses = [];
+        for (const [id, source] of args[1]) {
+            location.hash = "reto=" + id;
+            await wait(() => get("selector").value === id && !run.disabled && !get("vista-practica").hidden);
+            document.querySelector("#vista-practica .CodeMirror").CodeMirror.setValue(source);
+            const started = performance.now();
+            run.click();
+            await wait(() => get("btn-cancelar-run").hidden);
+            statuses.push({
+                status: get("estado-run").textContent + " " + get("error").textContent,
+                elapsedMs: Math.round(performance.now() - started),
+            });
+        }
+        const { crearRunner } = await import("/dist/runners/index.js");
+        let ready;
+        const loaded = new Promise(resolve => { ready = resolve; });
+        const runner = await crearRunner("cpp", (_text, state) => {
+            if (state) ready(state);
+        }, () => "es", false);
+        try {
+            if (await loaded !== "ok") throw new Error("Could not start C++ WASM");
+            const source = [
+                "#include <iostream>",
+                "static_assert(__cplusplus == 201703L);",
+                "int main() { while (std::cin.get() != 'q') {} std::cerr << \"done\\n\"; }",
+            ].join("\n");
+            const cases = await runner.correrCasos(source, [{entrada:["q"]}, {entrada:[]}, {entrada:["q"]}]);
+            const cancelled = runner.correr(source, []).then(() => null, error => error.message);
+            await new Promise(resolve => setTimeout(resolve, 100));
+            runner.cancelar();
+            return { statuses, cases, cancelled: await cancelled };
+        } finally {
+            runner.detener();
+        }
+    """, (cpp_wasm.EXNREF_RUNNER_PREFIX if exnref else cpp_wasm.RUNNER_PREFIX) + "assets/", [
+        (key, challenges[key]["solucion"]) for key in
+        ("cpp-01-ticket", "cpp-08-email-parts", "cpp-12-class-stats")
+    ])
+    for key, run in zip(("cpp-01-ticket", "cpp-08-email-parts", "cpp-12-class-stats"), actual["statuses"], strict=True):
+        count = len(challenges[key]["casos"])
+        assert f"Correcto ({count}/{count} casos)" in run["status"], (key, actual["statuses"])
+    first, timed_out, last = actual["cases"]
+    assert first == last == {"salida": "", "stderr": "done\n", "error": "", "cortada": False}
+    assert timed_out["agotado"] and "ejecución" in timed_out["error"], actual
+    assert "canceló" in actual["cancelled"]
+
+
+CPP_EXCEPTION_PROGRAMS = [
+    (r"""
+        #include <iostream>
+        #include <stdexcept>
+        int main() {
+            try { throw std::runtime_error("dojo"); }
+            catch (const std::runtime_error& e) { std::cout << "caught: " << e.what() << '\n'; }
+        }
+    """, [], "caught: dojo\n"),
+    (r"""
+        #include <iostream>
+        #include <stdexcept>
+        #include <string>
+        int main() {
+            std::string input;
+            std::cin >> input;
+            try { std::cout << std::stoi(input) << '\n'; }
+            catch (const std::invalid_argument&) { std::cout << "caught: invalid_argument\n"; }
+        }
+    """, ["invalid"], "caught: invalid_argument\n"),
+]
+
+
+@pytest.mark.parametrize(("browser", "exnref"), [
+    (None, True),
+    pytest.param("no-exnref", False, marks=legacy_cpp),
+], indirect=["browser"], ids=["exnref", "no-exnref"])
+def test_cpp_wasm_exceptions_select_profile_and_localize_errors(cpp_cached_data, browser, request, exnref):
+    if exnref:
+        request.getfixturevalue("cpp_exnref_cached_data")
+    _, navigate, evaluate = browser
+    navigate("/")
+    requests = evaluate("""
+        const [prefix] = args;
+        const requests = [];
+        const realFetch = window.fetch.bind(window);
+        window.fetch = (input, options) => {
+            const url = new URL(input, location.href);
+            if (url.pathname === "/api/cpp-wasm") {
+                if (options?.method === "POST") throw new Error("Unexpected download");
+                requests.push(url.searchParams.get("exnref"));
+                return Promise.resolve(Response.json({ estado: "available", assets: prefix + "assets/" }));
+            }
+            return realFetch(input, options);
+        };
+        const { crearRunner } = await import("/dist/runners/index.js");
+        let ready;
+        const loaded = new Promise(resolve => { ready = resolve; });
+        window.dojoCppTestRunner = await crearRunner("cpp", (_text, state) => {
+            if (state) ready(state);
+        }, () => "es", false);
+        if (await loaded !== "ok") throw new Error("Could not start C++ WASM");
+        return requests;
+    """, cpp_wasm.EXNREF_RUNNER_PREFIX if exnref else cpp_wasm.RUNNER_PREFIX)
+    assert requests == (["true"] if exnref else [None])
+
+    results = []
+    for i, (source, inputs, _) in enumerate(CPP_EXCEPTION_PROGRAMS):
+        language = ("es", "en")[i]
+        request.node.add_report_section("call", "C++ WASM", f"Starting {language} run")
+        result = evaluate("""
+            const [source, input, language, last] = args;
+            const { loadMessages, setMessages } = await import("/dist/i18n.js");
+            const runner = window.dojoCppTestRunner;
+            try {
+                setMessages(await loadMessages(language));
+                const started = performance.now();
+                return { output: await runner.correr(source, input), elapsedMs: Math.round(performance.now() - started) };
+            } finally {
+                if (last) runner.detener();
+            }
+        """, source, inputs, language, i == len(CPP_EXCEPTION_PROGRAMS) - 1)
+        request.node.add_report_section("call", "C++ WASM", f"{language}: {result['elapsedMs']} ms")
+        if exnref and result["output"]["error"]:
+            pytest.fail(f"C++ exception program ({language}, {result['elapsedMs']} ms): {result['output']!r}")
+        results.append(result["output"])
+
+    if exnref:
+        assert results == [{"salida": expected, "stderr": "", "error": "", "cortada": False}
+                           for _, _, expected in CPP_EXCEPTION_PROGRAMS]
+    else:
+        assert [result["error"] for result in results] == [
+            "Este motor no soporta excepciones de C++. Actualiza el sistema o usa Linux con g++.",
+            "This engine does not support C++ exceptions. Update your system or use Linux with g++.",
+        ]
+
+
+@pytest.fixture
+def java_cached_data(browser_data):
+    override = os.environ.get("DOJO_JAVA_WASM_TEST_CACHE")
+    source = Path(override) if override else java_wasm.cache_dir()
+    if not java_wasm.cached(source):
+        pytest.skip("requires verified Java WASM assets in the cache")
+    shutil.copytree(source, browser_data / "java-wasm" / java_wasm.VERSION)
+
+
+def test_java_wasm_challenges_pass_through_the_run_button(java_cached_data, browser):
+    _, navigate, evaluate = browser
+    ids = ("java-03-sum-two", "java-09-rectangle", "java-10-safe-divide")
+    challenges = cargar_retos(EXAMPLES / "retos", EXAMPLES / "rutas")
+    navigate("/")
+    actual = evaluate("""
+        const [assets, challenges] = args;
+        const realFetch = window.fetch.bind(window);
+        window.fetch = (input, options) => {
+            const path = new URL(input, location.href).pathname;
+            if (path === "/api/java-wasm" && !options?.method) {
+                return Promise.resolve(Response.json({ estado: "available", assets }));
+            }
+            if (path === "/api/java-wasm" || path === "/api/ejecutar") throw new Error("Expected cached WASM");
+            return realFetch(input, options);
+        };
+        const get = id => document.getElementById(id);
+        const button = get("btn-run");
+        const wait = async condition => {
+            const deadline = performance.now() + 35_000;
+            while (!condition()) {
+                if (performance.now() > deadline) throw new Error(get("estado-python").textContent);
+                await new Promise(resolve => setTimeout(resolve, 25));
+            }
+        };
+        await wait(() => !get("vista-vacia").hidden || !get("vista-mapa").hidden);
+        const statuses = [];
+        for (const [id, source] of challenges) {
+            location.hash = "reto=" + id;
+            await wait(() => get("selector").value === id && !button.disabled && !get("vista-practica").hidden);
+            document.querySelector("#vista-practica .CodeMirror").CodeMirror.setValue(source);
+            button.click();
+            await wait(() => !button.disabled);
+            statuses.push(get("estado-run").textContent + " " + get("error").textContent);
+        }
+        const { crearRunner } = await import("/dist/runners/index.js");
+        let ready;
+        const loaded = new Promise(resolve => { ready = resolve; });
+        const runner = await crearRunner("java", (_text, state) => {
+            if (state) ready(state);
+        }, () => "es", false);
+        try {
+            if (await loaded !== "ok") throw new Error("Could not start Java WASM");
+            const source = `public class Main {
+                record Line(String text) {}
+                public static void main(String[] args) {
+                    var in = new java.util.Scanner(System.in);
+                    if (!in.hasNextLine()) while (true) {}
+                    System.out.println(switch (new Line(in.nextLine())) {
+                        case Line(String text) -> text;
+                    });
+                    System.err.println("ok");
+                }
+            }`;
+            const cases = await runner.correrCasos(source, [{entrada:["ñ"]}, {entrada:[]}, {entrada:["é"]}]);
+            const compile = await runner.correr("public class Main { syntax error }", []);
+            const cancelled = runner.correr(source, []).then(() => null, error => error.message);
+            await new Promise(resolve => setTimeout(resolve, 100));
+            runner.cancelar();
+            return { statuses, cases, compile, cancelled: await cancelled };
+        } finally {
+            runner.detener();
+        }
+    """, java_wasm.RUNNER_PREFIX + "engine/dist/", [(key, challenges[key]["solucion"]) for key in ids])
+    for key, status in zip(ids, actual["statuses"], strict=True):
+        count = len(challenges[key]["casos"])
+        assert f"Correcto ({count}/{count} casos)" in status, (key, status)
+    first, timed_out, last = actual["cases"]
+    assert first == {"salida": "ñ\n", "stderr": "ok\n", "error": "", "cortada": False}
+    assert last == {**first, "salida": "é\n"}
+    assert timed_out["agotado"] and "ejecución" in timed_out["error"], actual
+    assert actual["compile"]["stderr"] and "compilación" in actual["compile"]["error"], actual
+    assert "canceló" in actual["cancelled"]
+
+
+@pytest.mark.parametrize("real_compiler", [
+    pytest.param(False, id="fixture"),
+    pytest.param(True, id="windows", marks=pytest.mark.skipif(
+        sys.platform != "win32" or os.environ.get("DOJO_TEST_RUST_WASI") != "1",
+        reason="Requires Windows and DOJO_TEST_RUST_WASI=1",
+    )),
+])
+def test_rust_wasi_download_and_run_challenge(browser, real_compiler):
+    _, navigate, evaluate = browser
+    challenge = cargar_retos(EXAMPLES / "retos", EXAMPLES / "rutas")["rs-02-card-allocation"]
+    fixture = Path(__file__).parent / "fixtures" / "rust-card-allocation.wasm"
+    wasm = None if real_compiler else base64.b64encode(fixture.read_bytes()).decode("ascii")
+    navigate("/")
+    result = evaluate("""
+        const [id, source, wasm] = args;
+        const actualFetch = window.fetch.bind(window);
+        const download = "/api/rust-wasm";
+        let consent = false;
+        let downloads = 0;
+        let prompts = 0;
+        window.confirm = text => {
+            if (!text.includes("100 MB")) throw new Error("Missing download size");
+            prompts++;
+            return consent;
+        };
+        window.fetch = async (input, options) => {
+            const path = new URL(input, location.href).pathname;
+            if (path === download && options?.method === "POST") downloads++;
+            if (path === "/api/ejecutar") throw new Error("Unexpected native runner");
+            if (wasm && path === download) {
+                if (options?.method === "POST") return Response.json({ ok: true });
+                return Response.json({ estado: downloads ? "available" : "downloadable" });
+            }
+            if (wasm && path === download + "/compile") return Response.json({ wasm });
+            return actualFetch(input, options);
+        };
+        const get = id => document.getElementById(id);
+        const wait = async (condition, timeout = 15_000) => {
+            const end = performance.now() + timeout;
+            while (!condition()) {
+                if (performance.now() > end) throw new Error(get("estado-python").textContent);
+                await new Promise(resolve => setTimeout(resolve, 25));
+            }
+        };
+        location.hash = "reto=" + id;
+        const retry = get("btn-reintentar");
+        const run = get("btn-run");
+        await wait(() => !retry.hidden && retry.textContent.includes("Descargar compilador de Rust"));
+        retry.click();
+        await wait(() => prompts === 1 && !retry.hidden);
+        if (downloads) throw new Error("Started download without consent");
+        consent = true;
+        retry.click();
+        await wait(() => !run.disabled, 150_000);
+        const editor = document.querySelector("#vista-practica .CodeMirror").CodeMirror;
+        editor.setValue(source);
+        run.click();
+        await wait(() => !run.disabled);
+        return { status: get("estado-run").textContent, error: get("error").textContent, downloads };
+    """, challenge["id"], challenge["solucion"], wasm)
+    size = len(challenge["casos"])
+    assert f"Correcto ({size}/{size} casos)" in result["status"], result
+    assert not result["error"] and result["downloads"] == 1, result
+
+
+def verified_pdf_cache():
+    from servidor import pdf_reader
+
+    source = Path(os.environ.get("DOJO_PDF_TEST_CACHE", pdf_reader.cache_dir()))
+    if not all(pdf_reader.wasm_assets.verified(source / name, receipt)
+               for name, receipt in pdf_reader.ASSETS.items()):
+        pytest.skip("PDF.js browser tests need the pinned files in DOJO_PDF_TEST_CACHE")
+    return source
+
+
+@pytest.fixture
+def pdf_cached_data(browser_data):
+    from servidor import pdf_reader
+
+    source = verified_pdf_cache()
+    target = browser_data / "pdf-reader" / pdf_reader.VERSION
+    target.mkdir(parents=True)
+    for name in pdf_reader.ASSETS:
+        with (source / name).open("rb") as asset:
+            notice = asset.read(1024)
+        assert b"Copyright 2024 Mozilla Foundation" in notice
+        assert b"Licensed under the Apache License, Version 2.0" in notice
+        shutil.copyfile(source / name, target / name)
+
+
+@pytest.mark.parametrize("outline, gap", [
+    (None, 48), ("direct", 48), ("named", 48), ("direct", 30),
+    ("password", 48), ("encrypted", 48), ("drm", 48),
+])
+def test_pdf_worker_extracts_book_in_isolated_origin(pdf_cached_data, browser, outline, gap, tmp_path):
+    from pdf_fixture import BOOKMARKS, HEADINGS, pdf_book
+    from servidor import creador_rutas, pdf_reader
+
+    origin, navigate, evaluate = browser
+    navigate("/")
+    protected = outline in {"password", "encrypted"}
+    pdf = ((ROOT / f"tests/fixtures/pdf-{outline}.pdf").read_bytes()
+           if protected else pdf_book(None if outline == "drm" else outline, gap, drm=outline == "drm"))
+    result = evaluate("""
+        const { extractPdf } = await import("/dist/pdf-reader.js");
+        try {
+            const blob = new Blob([Uint8Array.from(atob(args[0]), ch => ch.charCodeAt(0))]);
+            return JSON.parse(new TextDecoder().decode(await extractPdf(blob)));
+        } catch (error) {
+            return { error: error.message };
+        }
+    """, base64.b64encode(pdf).decode())
+    if protected or outline == "drm":
+        assert result == {"error": "Dojo no admite PDF cifrados o protegidos con DRM."}
+        return
+
+    extraction = pdf_reader.Extraction.model_validate(result)
+    assert extraction.pages == 3
+    assert creador_rutas.marcadores(extraction) == (list(zip(BOOKMARKS, (1, 2, 3))) if outline else [])
+    if outline:
+        assert [(item.title, item.page, item.depth) for item in extraction.outline if item.depth] == [
+            ("Child section", 1, 1),
+        ]
+    assert [(section["titulo"], section["pagina"]) for section in creador_rutas.secciones(extraction, 1, 3)] == (
+        list(zip(HEADINGS, (1, 2, 3))) if gap == 48 else []
+    )
+    # Compare the route inputs against the former Linux tools when installed.
+    if shutil.which("qpdf") and shutil.which("pdftotext"):
+        sample = tmp_path / "book.pdf"
+        sample.write_bytes(pdf)
+        native = json.loads(subprocess.check_output(["qpdf", "--json", "--json-key=outlines", sample]))
+        text = subprocess.check_output(["pdftotext", sample, "-"]).decode().removesuffix("\f")
+        previous = pdf_reader.Extraction.model_validate({
+            "pages": 3, "text": text,
+            "outline": [{"title": item["title"], "page": item["destpageposfrom1"], "depth": 0}
+                        for item in native["outlines"]],
+        })
+        assert creador_rutas.marcadores(extraction) == creador_rutas.marcadores(previous)
+        assert creador_rutas.secciones(extraction, 1, 3) == creador_rutas.secciones(previous, 1, 3)
+        if outline:
+            assert creador_rutas.digerir_libro(extraction) == creador_rutas.digerir_libro(previous)
+
+    runner = origin.replace("127.0.0.1", "localhost")
+    with urlopen(runner + "/dist/runner/pdf.worker.js", timeout=5) as response:
+        assert "connect-src 'none'" in response.headers["Content-Security-Policy"]
+
+
+@pytest.mark.parametrize("browser, outline", [("pdf-import", "named"), ("pdf-import-no-outline", None)],
+                         indirect=["browser"])
+def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data, outline):
+    from pdf_fixture import pdf_book
+
+    _, navigate, evaluate = browser
+    pdf = pdf_book(outline)
+    navigate("/")
+    result = evaluate(WAIT_FOR_VIEW + """
+        await until(() => document.getElementById("btn-nueva-ruta").onclick);
+        await until(() => document.getElementById("ruta-pdf-privacidad").textContent.includes("fragmentos del libro"));
+        document.getElementById("btn-nueva-ruta").click();
+        await until(() => !document.getElementById("dialogo-ruta").hidden);
+        const language = document.getElementById("ruta-lenguaje");
+        if ([...language.options].some(option => option.value === "pdf")) {
+            throw new Error("The PDF reader appeared as a programming language");
+        }
+        language.value = "";
+        const request = window.fetch.bind(window);
+        window.fetch = async (input, options) => {
+            const response = await request(input, options);
+            if (new URL(input, location.href).pathname !== "/api/rutas/libro/pdf" || !response.ok) return response;
+            const headers = new Headers(response.headers);
+            headers.set("X-Dojo-AI-Notice", encodeURIComponent("Respondió Groq."));
+            return new Response(response.body, { status: response.status, headers });
+        };
+        const upload = new DataTransfer();
+        upload.items.add(new File([Uint8Array.from(atob(args[0]), ch => ch.charCodeAt(0))], "book.pdf"));
+        const fileInput = document.getElementById("ruta-pdf");
+        fileInput.files = upload.files;
+        fileInput.dispatchEvent(new Event("change"));
+        document.getElementById("ruta-ok").click();
+        const dialog = document.getElementById("dialogo-descarga-lenguaje");
+        await until(() => dialog.open);
+        const title = dialog.querySelector("h2").textContent;
+        const beforeDownload = (await fetch("/api/rutas/pdf-test-path")).ok;
+        dialog.querySelector("[data-download]").click();
+        const route = await until(async () => {
+            const response = await fetch("/api/rutas/pdf-test-path");
+            if (response.ok) return response.json();
+            if (!document.getElementById("ruta-ok").disabled) {
+                throw new Error(document.getElementById("ruta-estado").textContent);
+            }
+        });
+        const sections = await (await fetch("/api/rutas/pdf-test-path/unidades/1/secciones")).json();
+        const get = id => document.getElementById(id);
+        if (get("aviso-ia").hidden || get("aviso-ia").textContent !== "Respondió Groq.") {
+            throw new Error("Provider notice did not appear");
+        }
+        const openPage = async (unit, page) => {
+            await until(() => !get("vista-mapa").hidden);
+            const card = document.querySelector(`details[data-numero="${unit}"]`);
+            card.open = true;
+            card.querySelector(".unidad-acciones button").click();
+            await until(() => !desk.hidden && !get("lector-pdf").hidden
+                && get("lector-pdf").getAttribute("src")?.includes("#page=" + page + "&"));
+            if (!get("lector-vacio").hidden) throw new Error("Reader reports missing material");
+        };
+        await openPage(1, args[1] ? 1 : 2);
+        if (!args[1]) {
+            get("lector-mapa").click();
+            await openPage(2, 1);
+        }
+        await until(() => get("aviso-ia").hidden);
+        return [title, beforeDownload, route.unidades.map(unit => unit.pagina), sections[0]?.titulo];
+    """, base64.b64encode(pdf).decode(), outline)
+    expected = [[1], "Seed trays"] if outline else [[2, None], "Soil preparation"]
+    assert result == ["Descargar el lector de PDF", False, *expected]
+    [stored] = (browser_data / "libros").glob("*.pdf")
+    assert stored.read_bytes() == pdf

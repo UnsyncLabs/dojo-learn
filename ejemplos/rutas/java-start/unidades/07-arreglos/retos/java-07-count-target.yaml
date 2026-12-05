@@ -62,19 +62,33 @@ enunciado:
     ```
     3
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read N and fill an array with N numbers
-          // 2. Read the number to search for
-          // 3. Walk the array and count the matches
-          // 4. Print the count
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read N and fill an array with N numbers
+            // 2. Read the number to search for
+            // 3. Walk the array and count the matches
+            // 4. Print the count
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee N y llena un arreglo con N números
+            // 2. Lee el número que vas a buscar
+            // 3. Recorre el arreglo y cuenta las coincidencias
+            // 4. Imprime el recuento
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - Lee primero todos los números del arreglo y solo después el número buscado, porque llega al final.

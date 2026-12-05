@@ -46,19 +46,33 @@ enunciado:
     ```
     5
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  int main() {
-      int age;
-      std::cin >> age;
-      // 1. Children under 12 pay 5
-      // 2. People aged 65 or more pay 6
-      // 3. Everyone else pays 10
-      // Write your code below
+    int main() {
+        int age;
+        std::cin >> age;
+        // 1. Children under 12 pay 5
+        // 2. People aged 65 or more pay 6
+        // 3. Everyone else pays 10
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    int main() {
+        int age;
+        std::cin >> age;
+        // 1. Los menores de 12 años pagan 5
+        // 2. Las personas de 65 años o más pagan 6
+        // 3. Las demás personas pagan 10
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - Hay tres casos, así que necesitas `if`, `else if` y `else`.

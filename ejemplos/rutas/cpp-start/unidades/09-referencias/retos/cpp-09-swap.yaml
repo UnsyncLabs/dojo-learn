@@ -48,23 +48,41 @@ enunciado:
     ```
     8 3
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  void swapValues(int& a, int& b) {
-      // 1. Swap a and b. You will need a third variable
-      // Write your code below
-  }
+    void swapValues(int& a, int& b) {
+        // 1. Swap a and b. You will need a third variable
+        // Write your code below
+    }
 
-  int main() {
-      // 2. Already done: read, swap and print
-      int a;
-      int b;
-      std::cin >> a >> b;
-      swapValues(a, b);
-      std::cout << a << " " << b << '\n';
-      return 0;
-  }
+    int main() {
+        // 2. Already done: read, swap and print
+        int a;
+        int b;
+        std::cin >> a >> b;
+        swapValues(a, b);
+        std::cout << a << " " << b << '\n';
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    void swapValues(int& a, int& b) {
+        // 1. Intercambia a y b. Necesitarás una tercera variable
+        // Escribe tu código aquí debajo
+    }
+
+    int main() {
+        // 2. Ya está hecho: lee, intercambia e imprime
+        int a;
+        int b;
+        std::cin >> a >> b;
+        swapValues(a, b);
+        std::cout << a << " " << b << '\n';
+        return 0;
+    }
 pistas:
   es:
   - Si haces `a = b;` primero, el valor antiguo de `a` se pierde.

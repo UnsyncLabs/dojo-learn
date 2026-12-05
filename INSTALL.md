@@ -29,15 +29,27 @@ Unsent drafts and chat may be lost when you close the desktop app. Your progress
 2. In your file manager, right-click the download and open **Properties → Permissions**. Enable **Allow executing file as program** or the equivalent option.
 3. Double-click the AppImage. If your system reports a FUSE error, install the FUSE compatibility package recommended by your distribution or use [browser mode](README.md#for-developers).
 
+## Terminal command
+
+Open **Settings → Connect terminal** in the app once.
+
+- **Windows desktop app.** Select **Install the dojo command**. This creates `dojo.cmd` in your user WindowsApps folder. The same settings let you remove it.
+- **macOS desktop app.** Install the command if Settings offers that option. Otherwise, copy the command shown in Settings and use it in place of `dojo`.
+- **Source checkout or Linux.** Follow the [browser-mode setup](README.md#for-developers) to install `dojo` in a virtual environment. For a server launched directly from a checkout with `./dojo.sh`, set `DOJO_DATOS` to the checkout's `datos` directory in the client terminal, or set both to the same data directory.
+
+Run `dojo bajar <challenge-id>` (the ID is in the exercise URL after `#reto=`), then run `dojo probar <challenge-id>` from the same parent directory. Keep the app open to download exercises. Keep it open while checking on Windows and macOS, where the command uses the available in-app runners. On Linux with Bubblewrap and `prlimit`, checking can run offline. Open Dojo and rerun a passing check to save offline progress.
+
+The app and the command share `terminal.json` in the Dojo data folder. Keep that file private.
+
 ## Rust exercises
 
-Rust exercises need Linux, a Rust compiler that supports edition 2024 (Rust 1.85 or later), a system linker, Bubblewrap and `prlimit` (from util-linux). Dojo shows what's missing on the welcome screen. On Linux, install the missing tools through your distribution. If your distribution's Rust compiler is too old, use the [official Rust installer](https://www.rust-lang.org/tools/install). Reopen Dojo after installing the tools and select **Retry** in the Rust exercise.
+On Linux, Rust exercises need a Rust compiler that supports edition 2024 (Rust 1.85 or later), a system linker, Bubblewrap and `prlimit` (from util-linux). Dojo shows what's missing on the welcome screen. On Linux, install the missing tools through your distribution. If your distribution's Rust compiler is too old, use the [official Rust installer](https://www.rust-lang.org/tools/install). Reopen Dojo after installing the tools and select **Retry** in the Rust exercise.
 
-If Rust or the sandbox is unavailable, you can still read the Rust lessons, save your progress and run the Python exercises. On Windows or macOS, use a Linux system with working Bubblewrap to run the Rust exercises.
+On Windows x64, Dojo offers the Rust compiler and WASI standard library as an on-demand download (about 100 MB). Compiling requires working Windows AppContainer isolation. Dojo runs the resulting WASI modules in its browser worker. On macOS, you can read the Rust lessons and save progress. Use Windows x64 or Linux for the Rust exercises.
 
 ## C++ and Java exercises
 
-These runners require Linux with working Bubblewrap and `prlimit` (util-linux). C++ uses g++ or clang++. Java requires a JDK 17 or newer and runs a public class named `Main`.
+On Windows and macOS, Dojo offers C++ and Java as on-demand downloads. On Linux, Dojo uses the native runners when the tools are available and offers the downloads otherwise. The native runners need Bubblewrap and `prlimit` (util-linux). C++ uses g++ or clang++. Java requires a JDK 17 or newer and runs a public class named `Main`.
 
 - On Arch, run `sudo pacman -S bubblewrap util-linux gcc jdk-openjdk`
 - On Debian/Ubuntu, run `sudo apt install bubblewrap util-linux g++ openjdk-17-jdk`
@@ -51,7 +63,7 @@ Dojo imports DRM-free EPUB, Markdown, HTML, and ZIP collections of Markdown or H
 
 ## PDF import and generated challenges
 
-PDF import needs Linux with Bubblewrap and `prlimit`, plus `qpdf` and `pdftotext` (provided by Poppler). Install the missing tools through your distribution and [connect AI](README.md#connect-ai). Generating challenges also needs AI and working isolation on Linux. The included courses are available without these extras.
+To import a PDF on Windows, macOS or Linux, [connect AI](README.md#connect-ai) and download the PDF reader (about 1.9 MB) when prompted. You can also download or remove it in Settings. Generating challenges requires AI and working isolation on Linux. The included courses are available without these extras.
 
 ## Update Dojo
 

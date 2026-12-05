@@ -61,6 +61,90 @@ def test_formato_viejo_se_lee_como_un_caso():
     assert reto["casos"] == [{"entrada": ["3"], "salida_esperada": "1\n"}]
 
 
+@pytest.mark.parametrize(("locks", "solution"), [
+    ([0], "  fixed\nlast"),
+    ([3], "  fixed\nlast"),
+    ([True], "  fixed\nlast"),
+    ([1, 1], "  fixed\nlast"),
+    (None, "  fixed\nlast"),
+    ("1", "  fixed\nlast"),
+    ([1], "fixed\nlast"),
+    ([1], "  fixed \nlast"),
+    ([1, 2], "last\n  fixed"),
+])
+def test_invalid_locked_lines(locks, solution):
+    challenge = cargar_retos(FIXTURES / "retos")["u04-convertir-entradas"]
+    with pytest.raises(ValueError, match="lineas_bloqueadas|línea bloqueada"):
+        normalizar_reto({**challenge, "codigo_inicial": "  fixed\nlast\n",
+                         "lineas_bloqueadas": locks, "solucion": solution})
+
+
+def test_locked_lines_as_exact_ordered_subsequence():
+    challenge = cargar_retos(FIXTURES / "retos")["u04-convertir-entradas"]
+    locked = normalizar_reto({**challenge, "codigo_inicial": "fixed\r\n\r\nfixed\r\n",
+                             "lineas_bloqueadas": [3, 1, 2],
+                             "solucion": "fixed\n\nextra\nfixed"})
+    assert locked["lineas_bloqueadas"] == [1, 2, 3]
+    with pytest.raises(ValueError, match="línea bloqueada 3"):
+        normalizar_reto({**locked, "solucion": "fixed\n\nextra"})
+
+
+@pytest.mark.parametrize("starter, message", [
+    ({"es": "# Explica\n"}, "mapa con en"),
+    ({"en": "# Explain\n", "es": ["# Explica"]}, "mapa con en"),
+    ({"en": "# Explain\nx = 1\n", "es": "# Explica\n\nx = 1\n"}, "mismas líneas"),
+    ({"en": "# Explain\nx = 1\n", "es": "# Explica\nx = 2\n"}, "texto de los comentarios"),
+    ({"en": 'text = """\n# literal\n"""\n', "es": 'text = """\n# cadena\n"""\n'},
+     "texto de los comentarios"),
+    ({"en": 'print("# literal")\n', "es": 'print("# cadena")\n'}, "texto de los comentarios"),
+])
+def test_invalid_localized_starter(starter, message):
+    challenge = cargar_retos(FIXTURES / "retos")["u04-convertir-entradas"]
+    with pytest.raises(ValueError, match=message):
+        normalizar_reto({**challenge, "codigo_inicial": starter})
+
+
+@pytest.mark.parametrize(("language", "literal"), [
+    ("cpp", 'R"delim( // /* " literal )delim"'),
+    ("java", '"""\n// /* " literal\n"""'),
+    ("rust", 'r#" // /* " literal "#'),
+])
+def test_compiled_localized_starter_preserves_literals(language, literal):
+    challenge = cargar_retos(FIXTURES / "retos")["u04-convertir-entradas"]
+    starter = {"en": f'{literal}; // Explain\n/* Another\n * comment */\n',
+               "es": f'{literal}; // Explica\n/* Otro\n * comentario */\n'}
+    assert normalizar_reto({**challenge, "codigo_inicial": starter},
+                           lenguaje=language)["codigo_inicial"] == starter
+    starter["es"] = starter["es"].replace("literal", "cadena")
+    with pytest.raises(ValueError, match="texto de los comentarios"):
+        normalizar_reto({**challenge, "codigo_inicial": starter}, lenguaje=language)
+
+
+def test_localized_cpp_starter_preserves_include_paths():
+    challenge = cargar_retos(FIXTURES / "retos")["u04-convertir-entradas"]
+    starter = {"en": "#include <lessons//english.h>\n", "es": "#include <lessons//spanish.h>\n"}
+    with pytest.raises(ValueError, match="texto de los comentarios"):
+        normalizar_reto({**challenge, "codigo_inicial": starter}, lenguaje="cpp")
+
+
+def test_localized_rust_starter_preserves_comment_kind():
+    challenge = cargar_retos(FIXTURES / "retos")["u04-convertir-entradas"]
+    starter = {"en": "// Explain\n", "es": "/// Explica\n"}
+    with pytest.raises(ValueError, match="texto de los comentarios"):
+        normalizar_reto({**challenge, "codigo_inicial": starter}, lenguaje="rust")
+
+
+def test_localized_starter_locks_keep_existing_draft_lines():
+    challenge = cargar_retos(FIXTURES / "retos")["u04-convertir-entradas"]
+    starter = {"en": "# Explain\nx = 1\n", "es": "# Explica\nx = 1\n"}
+    challenge = {**challenge, "codigo_inicial": starter, "solucion": "x = 1\nprint(x)\n"}
+    assert normalizar_reto({**challenge, "lineas_bloqueadas": [2]})["lineas_bloqueadas"] == [2]
+    with pytest.raises(ValueError, match="línea bloqueada 1 debe ser idéntica"):
+        normalizar_reto({**challenge, "lineas_bloqueadas": [1]})
+    with pytest.raises(ValueError, match="números de línea válidos"):
+        normalizar_reto({**challenge, "lineas_bloqueadas": [3]})
+
+
 def test_publica_quita_solucion_y_trampas():
     for reto in cargar_retos(FIXTURES / "retos").values():
         p = publica(reto)
@@ -173,18 +257,28 @@ def test_poner_paginas():
     assert [unit.get("pagina") for unit in units] == [10, 16, None]
 
 
+def test_poner_paginas_uses_page_text_for_unmatched_bookmarks():
+    titles = ["Listas", "Árboles binarios", "Riego por goteo", "Semillas", "Cosecha"]
+    units = [{"numero": index, "titulo": title} for index, title in enumerate(titles, 1)]
+    text = ("La introducción menciona listas y árboles binarios.\f"
+            "Estamos en el capítulo 2.\nÁRBOLES   BINARIOS!\nUna explicación.\f"
+            "Riego por\ngoteo\nUna explicación.\fListas\nSemillas")
+    creador_rutas.poner_paginas(units, [("Capítulo 1: Listas", 1)], text)
+    assert [unit.get("pagina") for unit in units] == [1, 2, 3, 4, None]
+
+
 def test_tipo_de_error():
     assert progreso.tipo_de_error("Traceback...\nIndexError: list index out of range") == "IndexError"
     assert progreso.tipo_de_error("Tiempo agotado (5 s)") == "tiempo agotado"
     assert progreso.tipo_de_error("") is None
 
 
-def test_secciones_con_paginas(monkeypatch):
+def test_secciones_con_paginas():
     pages = ("PLANTAS\n\nIntroducción al cultivo.\n\nRiego por goteo\nRiega las raíces.\n\n"
              "Plantas\ntexto\n\fHoras de luz\nMide la sombra.\n\nPlantas\ntexto\n"
              "\fPreparar la tierra\nAfloja el suelo.\n\nPlantas\ntexto\n")
-    monkeypatch.setattr(creador_rutas, "texto", lambda pdf, desde, hasta: pages)
-    sections = creador_rutas.secciones(Path("x.pdf"), 10, 12, "Plantas")
+    extraction = creador_rutas.pdf_reader.Extraction(pages=12, outline=[], text="\f" * 9 + pages)
+    sections = creador_rutas.secciones(extraction, 10, 12, "Plantas")
     assert [(section["titulo"], section["pagina"]) for section in sections] == [
         ("Riego por goteo", 10), ("Horas de luz", 11), ("Preparar la tierra", 12)]
     assert sections[0]["texto"].startswith("Riega las raíces.")

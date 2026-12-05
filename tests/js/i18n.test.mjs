@@ -5,14 +5,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { browserLanguage, setMessages, t } from "../../web/dist/i18n.js";
+import { browserLanguage, deskInputLabel, setMessages, t } from "../../web/dist/i18n.js";
 
 const root = new URL("../../web/", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), "utf8");
 const es = JSON.parse(read("i18n/es.json"));
 const en = JSON.parse(read("i18n/en.json"));
 const sources = ["index.html", "src/app.ts", "src/chat.ts", "src/runner/frame.ts",
-  "runner/runner.html", "src/runner/python.worker.ts", "src/runners/python.ts", "src/runners/rust.ts"];
+  "runner/runner.html", "src/runner/python.worker.ts", "src/runners/python.ts", "src/runners/rust.ts",
+  "src/runners/wasm.ts", "src/runners/frame.ts"];
 
 test("ES and EN have the same keys, placeholders, and all static translation references", () => {
   assert.deepEqual(Object.keys(es).sort(), Object.keys(en).sort());
@@ -30,7 +31,7 @@ test("ES and EN have the same keys, placeholders, and all static translation ref
 test("the HTML and app contain no hard-coded Spanish UI copy", () => {
   const html = read("index.html").replace(/<!--[\s\S]*?-->/g, "");
   const app = read("src/app.ts").replace(/^[ \t]*\/\/.*$/gm, "").replace(/\s\/\/.*$/gm, "");
-  assert.doesNotMatch(html, />\s*(?!Dojo\b|(?:ES|EN|Python|Rust|Ctrl|Enter|Esc)\s*<)[a-záéíóú¿¡]+[^<]*</iu);
+  assert.doesNotMatch(html, />\s*(?!Dojo\b|(?:ES|EN|Español|English|Python|Rust|C\+\+|Java|Ctrl|Enter|Esc)\s*<)[a-záéíóú¿¡]+[^<]*</iu);
   assert.doesNotMatch(html + app, /(?:\b(?:Pulsa|Elige|Eligiendo|Ejecutando|Cargando|Creando|Todavía|Pendiente|Hecha|Revisar|Reiniciar|Pedir pista|Ir a practicar)\b|[¿¡])/u);
 });
 
@@ -38,6 +39,19 @@ test("the HTML and app contain no hard-coded Spanish UI copy", () => {
 test("Spanish browser locales start in Spanish and other locales start in English", () => {
   for (const locale of ["es", "es-VE", "ES-MX"]) assert.equal(browserLanguage(locale), "es");
   for (const locale of ["en-US", "fr-FR", "", undefined]) assert.equal(browserLanguage(locale), "en");
+});
+
+test("the desk explains input() for Python and standard input for compiled languages", () => {
+  for (const [messages, stdinLabel] of [[es, "entrada estándar"], [en, "standard input"]]) {
+    setMessages(messages);
+    assert.match(t(deskInputLabel("python")), /input\(\)/);
+    for (const language of ["cpp", "java", "rust"]) {
+      const label = t(deskInputLabel(language));
+      assert.ok(label.includes(stdinLabel));
+      assert.doesNotMatch(label, /input\(\)/);
+    }
+    assert.match(t("deskInputHint"), /21.*Ana/);
+  }
 });
 
 test("subscription and PDF disclosures describe the data shared in both languages", () => {
@@ -56,8 +70,10 @@ test("subscription and PDF disclosures describe the data shared in both language
     assert.match(t("ai_cli_needs_appcontainer"), appContainerRequired);
     assert.equal(t("fromBook"), fromBook);
     assert.match(t("aiSubscriptionDisclosure"), subscription);
-    const disclosure = t("pdfProviderDisclosure", { provider: t("aiProvider.gemini_api") });
-    assert.match(disclosure, /^Gemini API /);
+    const providers = `${t("aiProvider.gemini_api")} → ${t("aiProvider.claude_cli")}`;
+    const disclosure = t("pdfProviderDisclosure", { providers });
+    assert.ok(disclosure.includes(providers));
+    assert.ok(t("bookExercisesDisclosure", { providers }).includes(providers));
     assert.match(disclosure, book);
   }
 });

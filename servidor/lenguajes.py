@@ -8,7 +8,7 @@ sólo hay mapa y progreso.
 
 """
 
-from servidor import compiled_client, rust_client
+from servidor import compiled_client, cpp_wasm, java_wasm, python_wasm, runner_compiled, rust_client, rust_wasm, wasm_assets
 
 LENGUAJES = {
     "python": {
@@ -16,7 +16,6 @@ LENGUAJES = {
         "extension": "py",
         "modo_editor": "python",       # modo de CodeMirror
         "runner_web": "python",        # web/src/runners/python.ts (Pyodide)
-        "disponible": True,
     },
     "rust": {
         "nombre": "Rust",
@@ -41,12 +40,56 @@ LENGUAJES = {
 
 def info(lenguaje: str | None) -> dict | None:
     language = LENGUAJES.get(lenguaje)
+    if lenguaje == "python":
+        return python_status()
     if lenguaje == "rust":
-        return {**language, "disponible": rust_client.status()["ok"]}
-    if lenguaje in compiled_client.NAMES:
-        return {**language, "disponible": compiled_client.status(lenguaje)["ok"]}
+        status = rust_client.status()
+        details = {**cache_details(rust_wasm), "installed_bytes": rust_wasm.INSTALLED_BYTES
+                   } if rust_wasm.supported() else {}
+        return {**language, **details, "disponible": status["ok"],
+                **{key: status[key] for key in ("estado", "codigo") if key in status}}
+    if lenguaje == "cpp":
+        return cpp_status()
+    if lenguaje == "java":
+        return java_status()
     return language
 
 
-def publicos() -> list[dict]:
-    return [{"id": key, **info(key)} for key in LENGUAJES]
+def publicos(exnref: bool = False) -> list[dict]:
+    return [{"id": key, **(cpp_status(exnref) if key == "cpp" else info(key))}
+            for key in LENGUAJES]
+
+
+def cache_details(toolchain, extra_download=0):
+    return {"download_bytes": sum(size for size, _ in toolchain.ASSETS.values()) + extra_download,
+            "cached_bytes": wasm_assets.cache_size(toolchain.cache_dir().parent)}
+
+
+def python_status():
+    ready = python_wasm.available()
+    return {**LENGUAJES["python"], **cache_details(python_wasm), "disponible": ready,
+            "estado": "available" if ready else "downloadable"}
+
+
+def cpp_status(exnref: bool = False):
+    language = {**LENGUAJES["cpp"], **cache_details(cpp_wasm, cpp_wasm.SDK_RECEIPT[0] if exnref else 0)}
+    if runner_compiled.cpp_compiler():
+        native = compiled_client.status("cpp")
+        if native["ok"] or native.get("busy"):
+            return {**language, "disponible": native["ok"], "estado": "native"}
+    ready = cpp_wasm.exnref_cached() if exnref else cpp_wasm.cached()
+    prefix = cpp_wasm.EXNREF_RUNNER_PREFIX if exnref else cpp_wasm.RUNNER_PREFIX
+    return {**language, "runner_web": "local-wasm", "disponible": ready,
+            "estado": "available" if ready else "downloadable",
+            "assets": prefix + "assets/"}
+
+
+def java_status():
+    language = {**LENGUAJES["java"], **cache_details(java_wasm)}
+    native = compiled_client.status("java")
+    if native["ok"] or native.get("busy"):
+        return {**language, "disponible": native["ok"], "estado": "native"}
+    ready = java_wasm.cached()
+    return {**language, "runner_web": "local-wasm", "disponible": ready,
+            "estado": "available" if ready else "downloadable",
+            "assets": java_wasm.RUNNER_PREFIX + "engine/dist/"}

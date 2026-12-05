@@ -56,7 +56,8 @@ def free_fallback_enabled(profile: dict) -> bool:
 
 
 def save_preferences(language: str | None = None, updates: bool | None = None,
-                     *, free_fallback: bool | None = None) -> dict:
+                     *, free_fallback: bool | None = None, animations: bool | None = None,
+                     walkthrough: bool | None = None) -> dict:
     if language is not None and language not in LANGUAGES:
         raise ValueError("Invalid profile language")
     with _profile_lock:
@@ -67,11 +68,16 @@ def save_preferences(language: str | None = None, updates: bool | None = None,
             profile["buscar_actualizaciones"] = updates
         if free_fallback is not None:
             profile["respaldo_proveedor_gratis"] = free_fallback
+        if animations is not None:
+            profile["animaciones"] = animations
+        if walkthrough is not None:
+            profile["recorrido_visto"] = walkthrough
         _save_profile(profile)
         return profile
 
 
-def save_ai(provider: str | None, before_replace=None, *, models=None, flash_fallback=None) -> dict:
+def save_ai(provider: str | None, before_replace=None, *, models=None, flash_fallback=None,
+            priority=None, selection=None) -> dict:
     with _profile_lock:
         profile = load_profile()
         config = profile.get("ia")
@@ -84,7 +90,7 @@ def save_ai(provider: str | None, before_replace=None, *, models=None, flash_fal
         if isinstance(previous, str) and "modelos" in config:
             by_provider.setdefault(previous, {}).setdefault("modelos", config.pop("modelos"))
         if models is not None or flash_fallback is not None:
-            selection = by_provider.setdefault(provider, {})
+            selection = by_provider.setdefault(selection or provider, {})
             if not isinstance(selection, dict):
                 raise ValueError("Invalid AI provider settings")
             if models is not None:
@@ -92,6 +98,8 @@ def save_ai(provider: str | None, before_replace=None, *, models=None, flash_fal
                 selection["modelos"] = {**(previous_models if isinstance(previous_models, dict) else {}), **models}
             if flash_fallback is not None:
                 selection["respaldo_flash"] = flash_fallback
+        if priority is not None:
+            config["prioridad"] = priority
         config["proveedor"] = provider
         profile["ia"] = config
         _save_profile(profile, before_replace)

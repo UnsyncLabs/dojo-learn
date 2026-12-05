@@ -66,20 +66,35 @@ enunciado:
     ```
     555-9876
     ```
-codigo_inicial: |
-  import java.util.HashMap;
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.HashMap;
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          HashMap<String, String> phones = new HashMap<>();
-          // 1. Read N, then each name and number with in.next(), and put them in the map
-          // 2. Read the name to look up
-          // 3. If the map contains it, print its number; otherwise print not found
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            HashMap<String, String> phones = new HashMap<>();
+            // 1. Read N, then each name and number with in.next(), and put them in the map
+            // 2. Read the name to look up
+            // 3. If the map contains it, print its number; otherwise print not found
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.HashMap;
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            HashMap<String, String> phones = new HashMap<>();
+            // 1. Lee N y después cada nombre y número con in.next(). Guárdalos en el mapa
+            // 2. Lee el nombre que vas a buscar
+            // 3. Si el mapa lo contiene, imprime su número. Si no, imprime not found
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - 'El teléfono tiene guiones, así que guárdalo como `String`: `HashMap<String, String>`.'

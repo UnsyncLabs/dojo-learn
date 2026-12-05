@@ -14,6 +14,7 @@ export type Api = <T = unknown>(path: string, options?: ApiOptions) => Promise<T
 
 export interface AIStatus {
   proveedor: string | null;
+  proveedores?: string[];
   disponible: boolean;
   motivo: string;
 }
@@ -32,6 +33,8 @@ export interface Status {
 export interface Environment {
   python: string;
   rust: string;
+  cpp: string;
+  java: string;
   ia: string;
   rust_detalle?: string;
 }
@@ -39,12 +42,16 @@ export interface Environment {
 export interface Profile {
   idioma: string;
   buscar_actualizaciones: boolean;
+  animaciones: boolean;
+  recorrido_visto: boolean;
   version: string;
   escritorio: boolean;
+  terminal_en_app: boolean;
 }
 
 export interface RouteSummary {
   id: string;
+  lenguaje: string | null;
   titulo: string;
   hechas: number;
   unidades: number;
@@ -114,6 +121,7 @@ export interface Challenge {
   tema: string;
   enunciado: string;
   codigo_inicial: string;
+  lineas_bloqueadas?: number[];
   pistas: string[];
   casos: { entrada: string[]; salida_esperada: string }[];
 }

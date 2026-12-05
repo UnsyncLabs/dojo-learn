@@ -5,10 +5,24 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { setMessages, t as message } from "../../web/dist/i18n.js";
+import { wasmDiagnostic } from "../../web/dist/runner/wasm-frame.js";
+import { wasmRequestTimeout } from "../../web/dist/runners/wasm-limits.js";
 
 setMessages(JSON.parse(readFileSync(new URL("../../web/i18n/es.json", import.meta.url), "utf8")));
 import { Runner as Python } from "../../web/dist/runners/python.js";
-import { Runner as Rust } from "../../web/dist/runners/rust.js";
+import { Runner as Rust } from "../../web/dist/runners/compiled.js";
+
+test("the frame can report the first C++ compile and all valid case timeouts", () => {
+  assert.ok(wasmRequestTimeout("cpp", 1) > 90_000 + 3_000);
+  assert.ok(wasmRequestTimeout("cpp", 16) > 90_000 + 16 * 3_000);
+  assert.equal(wasmRequestTimeout("cpp", 17), wasmRequestTimeout("cpp", 16));
+});
+
+test("unexpected Wasm errors retain their type, message and stack", () => {
+  const error = new WebAssembly.RuntimeError("unreachable");
+  assert.match(wasmDiagnostic(error), /^RuntimeError: unreachable\n/);
+  assert.ok(wasmDiagnostic(error).includes(error.stack));
+});
 
 test("Python only accepts messages from the runner iframe and rejects a load error", async (t) => {
   const events = new EventTarget();
@@ -154,10 +168,13 @@ test("Rust retries a busy probe and run silently, with three retries at most", a
   assert.equal(statuses.length, 2);
 });
 
-for (const language of ["cpp", "java"]) {
+for (const language of ["rust", "cpp", "java"]) {
   test(`${language} uses its own status and sends test cases in one request`, async (t) => {
     const requests = [];
     t.mock.method(globalThis, "fetch", async (url, options) => {
+      if (url.split("?")[0] === `/api/${language}-wasm`) return {
+        ok: true, json: async () => ({ estado: "native" }),
+      };
       if (url === "/api/estado") return {
         ok: true, json: async () => ({ comprobaciones: { [language]: { estado: "ok" } } }),
       };
@@ -179,5 +196,36 @@ for (const language of ["cpp", "java"]) {
     const results = await runner.correrCasos("source", casos);
     assert.deepEqual(requests, [{ lenguaje: language, codigo: "source", casos }]);
     assert.deepEqual(results.map((result) => result.stderr), Array(2).fill("compiler diagnostic"));
+  });
+}
+
+
+for (const language of ["rust", "cpp", "java"]) {
+  test(`${language} requests a download only after the learner gives permission`, async (t) => {
+    const { Runner } = await import(`../../web/dist/runners/${language}.js`);
+    const requests = [];
+    t.mock.method(globalThis, "fetch", async (url, options) => {
+      requests.push([url, options.method]);
+      return options.method === "POST" ? { ok: false } : {
+        ok: true, json: async () => ({ estado: "downloadable", assets: "/runner/example/" }),
+      };
+    });
+    let consent = false;
+    let prompts = 0;
+    const previousWindow = globalThis.window;
+    globalThis.window = { confirm: () => { prompts++; return consent; } };
+    t.after(() => { globalThis.window = previousWindow; });
+    for (const [retry, expected] of [[false, "downloadable"], [true, "downloadable"], [true, "mal"]]) {
+      if (expected === "mal") consent = true;
+      const runner = await new Promise((resolve) => {
+        const current = new Runner((_text, state) => {
+          if (state) resolve({ current, state });
+        }, () => "es", retry);
+      });
+      assert.equal(runner.state, expected);
+      runner.current.detener();
+    }
+    assert.equal(prompts, 2);
+    assert.deepEqual(requests.map(([, method]) => method), [undefined, undefined, undefined, "POST"]);
   });
 }

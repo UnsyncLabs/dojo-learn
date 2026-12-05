@@ -307,3 +307,22 @@ unidades:
     - output report
   prerrequisitos:
   - mapas
+- id: ide
+  orden: 13
+  titulo:
+    es: Programar fuera de Dojo
+    en: Coding outside Dojo
+  resumen:
+    es: Ejecuta y depura un programa en tu equipo y rehace un reto de la ruta.
+    en: Run and debug a program on your computer and redo a route challenge.
+  temas:
+    es:
+    - editor y terminal integrada
+    - puntos de interrupción y variables
+    - lectura de errores
+    en:
+    - editor and integrated terminal
+    - breakpoints and variables
+    - reading errors
+  prerrequisitos:
+  - proyecto

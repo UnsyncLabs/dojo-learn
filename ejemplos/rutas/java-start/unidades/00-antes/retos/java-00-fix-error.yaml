@@ -40,15 +40,26 @@ enunciado:
     Ready
     Go!
     ```
-codigo_inicial: |
-  public class Main {
-      public static void main(String[] args) {
-          // 1. Run it and read the error: which line does it name?
-          // 2. Add the missing character on that line
-          System.out.println("Ready")
-          System.out.println("Go!");
-      }
-  }
+lineas_bloqueadas: [6]
+codigo_inicial:
+  en: |
+    public class Main {
+        public static void main(String[] args) {
+            // 1. Run it and read the error: which line does it name?
+            // 2. Add the missing character on that line
+            System.out.println("Ready")
+            System.out.println("Go!");
+        }
+    }
+  es: |
+    public class Main {
+        public static void main(String[] args) {
+            // 1. Ejecuta el programa y lee el error: ¿qué línea señala?
+            // 2. Añade el carácter que falta en esa línea
+            System.out.println("Ready")
+            System.out.println("Go!");
+        }
+    }
 pistas:
   es:
   - El mensaje empieza con `Main.java:` y un número. Ese número es la línea del problema.

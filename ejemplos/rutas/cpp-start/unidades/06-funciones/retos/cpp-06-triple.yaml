@@ -46,22 +46,39 @@ enunciado:
     ```
     15
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  int triple(int n) {
-      // 1. Return n multiplied by 3
-      // Replace the line below
-      return 0;
-  }
+    int triple(int n) {
+        // 1. Return n multiplied by 3
+        // Replace the line below
+        return 0;
+    }
 
-  int main() {
-      // 2. Already done: read a number and print triple of it
-      int n;
-      std::cin >> n;
-      std::cout << triple(n) << '\n';
-      return 0;
-  }
+    int main() {
+        // 2. Already done: read a number and print triple of it
+        int n;
+        std::cin >> n;
+        std::cout << triple(n) << '\n';
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    int triple(int n) {
+        // 1. Devuelve n multiplicado por 3
+        // Sustituye la línea de abajo
+        return 0;
+    }
+
+    int main() {
+        // 2. Ya está hecho: lee un número e imprime su triple
+        int n;
+        std::cin >> n;
+        std::cout << triple(n) << '\n';
+        return 0;
+    }
 pistas:
   es:
   - Solo tienes que cambiar la línea `return 0;` de dentro de `triple`.

@@ -195,7 +195,6 @@ def test_import_and_read_epub_on_separate_origin(client, tmp_path, monkeypatch):
     def unexpected_call(*args, **kwargs):
         pytest.fail("Text book import must not invoke PDF tools or AI")
 
-    monkeypatch.setattr(ejecutor, "pdf_error", unexpected_call)
     monkeypatch.setattr(ia, "completar", unexpected_call)
     assert client.post("/api/rutas/libro?formato=epub", content=data).status_code == 403
     response = client.post("/api/rutas/libro?formato=epub&lenguaje=python", headers=ORIGIN, content=data)
@@ -254,6 +253,7 @@ def test_book_exercises_validate_traps_and_appear_in_map(client, tmp_path, monke
         return {
             "titulo": "Double the input" if is_first else "Add one",
             "tema": "Arithmetic", "enunciado": "Print the result.", "codigo_inicial": "",
+            "lineas_bloqueadas": [],
             "pistas": ["Read a line.", "Convert it to an integer."],
             "casos": [{"entrada": ["4"], "salida_esperada": "8" if is_first else "5"}],
             "solucion": double if is_first else increment,

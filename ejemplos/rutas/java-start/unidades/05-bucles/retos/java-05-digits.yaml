@@ -60,18 +60,31 @@ enunciado:
     4
     19
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read the number
-          // 2. Repeat: take the last digit, add it, count it, remove it
-          // 3. Print the count, then the sum
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read the number
+            // 2. Repeat: take the last digit, add it, count it, remove it
+            // 3. Print the count, then the sum
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee el número
+            // 2. Repite: toma el último dígito, súmalo, cuéntalo y elimínalo
+            // 3. Imprime el recuento y luego la suma
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - '`number % 10` te da la última cifra y `number / 10` la quita.'

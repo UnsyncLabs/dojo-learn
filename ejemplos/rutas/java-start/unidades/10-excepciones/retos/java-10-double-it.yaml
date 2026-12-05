@@ -54,18 +54,31 @@ enunciado:
     ```
     42
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read the whole line as text
-          // 2. Inside try: convert it with Integer.parseInt and print the double
-          // 3. In catch (NumberFormatException e): print not a number
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read the whole line as text
+            // 2. Inside try: convert it with Integer.parseInt and print the double
+            // 3. In catch (NumberFormatException e): print not a number
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee la línea completa como texto
+            // 2. Dentro de try: conviértelo con Integer.parseInt e imprime el doble
+            // 3. En catch (NumberFormatException e), imprime not a number
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - 'Lee la línea con `in.nextLine()`. No uses `nextInt()`: con `abc` el programa se caería antes de que puedas hacer nada.'

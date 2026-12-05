@@ -64,20 +64,35 @@ enunciado:
     40
     30
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read N and fill an array with N numbers
-          // 2. First pass: add up all the numbers
-          // 3. Work out the average as a double
-          // 4. Second pass: print the numbers greater than the average
-          // 5. If you printed none, print none
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read N and fill an array with N numbers
+            // 2. First pass: add up all the numbers
+            // 3. Work out the average as a double
+            // 4. Second pass: print the numbers greater than the average
+            // 5. If you printed none, print none
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee N y llena un arreglo con N números
+            // 2. Primera pasada: suma todos los números
+            // 3. Calcula el promedio como double
+            // 4. Segunda pasada: imprime los números mayores que el promedio
+            // 5. Si no imprimiste ninguno, imprime none
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - Necesitas dos recorridos. En el primero sumas; en el segundo ya conoces la media y puedes comparar.

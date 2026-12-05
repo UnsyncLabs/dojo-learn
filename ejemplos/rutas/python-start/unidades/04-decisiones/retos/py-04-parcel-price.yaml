@@ -48,11 +48,17 @@ enunciado:
     ```
     10
     ```
-codigo_inicial: |
-  # 1. Read weight and express flag
-  # 2. Find the base price for the weight
-  # 3. Apply any surcharge and print the total
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read weight and express flag
+    # 2. Find the base price for the weight
+    # 3. Apply any surcharge and print the total
+    # Write your code below
+  es: |
+    # 1. Lee el peso y el indicador de envío exprés
+    # 2. Calcula el precio base según el peso
+    # 3. Aplica el recargo si corresponde e imprime el total
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - El peso elige una sola tarifa base.

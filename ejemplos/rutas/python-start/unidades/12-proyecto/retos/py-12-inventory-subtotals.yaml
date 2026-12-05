@@ -34,11 +34,17 @@ enunciado:
     Input: (no lines)
 
     Output: (no output)
-codigo_inicial: |
-  # 1. Read all batches and separate each code and quantity
-  # 2. Add quantities by code
-  # 3. Print subtotals in first-seen order
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read all batches and separate each code and quantity
+    # 2. Add quantities by code
+    # 3. Print subtotals in first-seen order
+    # Write your code below
+  es: |
+    # 1. Lee todos los lotes y separa el código y la cantidad de cada uno
+    # 2. Suma las cantidades por código
+    # 3. Imprime los subtotales en el orden en que aparecieron por primera vez
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Una clave por producto permite reunir sus lotes en una sola cifra.

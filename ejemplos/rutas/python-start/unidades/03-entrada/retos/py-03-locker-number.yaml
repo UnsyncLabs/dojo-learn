@@ -48,10 +48,15 @@ enunciado:
     ```
     A/7
     ```
-codigo_inicial: |
-  # 1. Read the row and convert the locker number to an integer
-  # 2. Join them with a slash and print
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read the row and convert the locker number to an integer
+    # 2. Join them with a slash and print
+    # Write your code below
+  es: |
+    # 1. Lee la fila y convierte el número del casillero en un entero
+    # 2. Únelos con una barra e imprime el resultado
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - La fila es un dato textual.

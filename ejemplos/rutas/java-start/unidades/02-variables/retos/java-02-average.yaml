@@ -54,21 +54,37 @@ enunciado:
     ```
     5.0
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read the input (already done for you)
-          int a = in.nextInt();
-          int b = in.nextInt();
-          int c = in.nextInt();
-          // 2. Add the three scores
-          // 3. Divide so the result keeps its decimals, then print it
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read the input (already done for you)
+            int a = in.nextInt();
+            int b = in.nextInt();
+            int c = in.nextInt();
+            // 2. Add the three scores
+            // 3. Divide so the result keeps its decimals, then print it
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee la entrada (este paso ya está hecho)
+            int a = in.nextInt();
+            int b = in.nextInt();
+            int c = in.nextInt();
+            // 2. Suma las tres puntuaciones
+            // 3. Divide de forma que el resultado conserve los decimales e imprímelo
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - La media es la suma de las tres notas dividida entre 3.

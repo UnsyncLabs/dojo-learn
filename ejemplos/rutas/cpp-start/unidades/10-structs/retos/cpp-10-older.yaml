@@ -48,24 +48,43 @@ enunciado:
     ```
     Luis
     ```
-codigo_inicial: |
-  #include <iostream>
-  #include <string>
+codigo_inicial:
+  en: |
+    #include <iostream>
+    #include <string>
 
-  struct Person {
-      std::string name;
-      int age;
-  };
+    struct Person {
+        std::string name;
+        int age;
+    };
 
-  int main() {
-      Person a;
-      Person b;
-      // 1. Read name and age of a, then of b
-      // 2. Compare the ages and print the older name, or same age
-      // Write your code below
+    int main() {
+        Person a;
+        Person b;
+        // 1. Read name and age of a, then of b
+        // 2. Compare the ages and print the older name, or same age
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+    #include <string>
+
+    struct Person {
+        std::string name;
+        int age;
+    };
+
+    int main() {
+        Person a;
+        Person b;
+        // 1. Lee el nombre y la edad de a, y luego los de b
+        // 2. Compara las edades e imprime el nombre de la persona mayor, o same age
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - '`std::cin >> a.name >> a.age;` lee los dos datos de una línea directamente en los campos.'

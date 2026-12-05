@@ -50,22 +50,39 @@ enunciado:
     ```
     25
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      // 1. Make this method return n times n
-      static int square(int n) {
-          return 0;
-      }
+    public class Main {
+        // 1. Make this method return n times n
+        static int square(int n) {
+            return 0;
+        }
 
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 2. Read the number
-          // 3. Call square and print the result
-          // Write your code below
-      }
-  }
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 2. Read the number
+            // 3. Call square and print the result
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        // 1. Haz que este método devuelva n multiplicado por n
+        static int square(int n) {
+            return 0;
+        }
+
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 2. Lee el número
+            // 3. Llama a square e imprime el resultado
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - Cambia el `return 0;` del método por el cálculo correcto.

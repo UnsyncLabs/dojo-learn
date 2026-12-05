@@ -54,27 +54,49 @@ enunciado:
     clip
     16
     ```
-codigo_inicial: |
-  #include <iostream>
-  #include <string>
-  #include <vector>
+codigo_inicial:
+  en: |
+    #include <iostream>
+    #include <string>
+    #include <vector>
 
-  struct Product {
-      std::string name;
-      int price;
-  };
+    struct Product {
+        std::string name;
+        int price;
+    };
 
-  int main() {
-      int n;
-      std::cin >> n;
-      std::vector<Product> items;
-      // 1. Read n products (name and price) into items
-      // 2. Find the cheapest product and add up all prices
-      // 3. Print the cheapest name, then the total
-      // Write your code below
+    int main() {
+        int n;
+        std::cin >> n;
+        std::vector<Product> items;
+        // 1. Read n products (name and price) into items
+        // 2. Find the cheapest product and add up all prices
+        // 3. Print the cheapest name, then the total
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+    #include <string>
+    #include <vector>
+
+    struct Product {
+        std::string name;
+        int price;
+    };
+
+    int main() {
+        int n;
+        std::cin >> n;
+        std::vector<Product> items;
+        // 1. Lee n productos (nombre y precio) y guárdalos en items
+        // 2. Encuentra el producto más barato y suma todos los precios
+        // 3. Imprime el nombre del más barato y luego el total
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - Para leer cada producto, crea un `Product item;`, lee `item.name` e `item.price` y haz `push_back(item)`.

@@ -15,12 +15,13 @@ Rutas de la API:
 - POST /api/ayuda-libre                 Ask AI en la mesa de práctica del lector
 - POST /api/rutas/activa                cambia la ruta activa
 - POST /api/rutas/{id}/unidades/{n}     cambia el estado de una unidad
-- POST /api/rutas/libro                 importa un libro PDF, EPUB, MD, HTML o ZIP
+- POST /api/rutas/libro                 importa un libro EPUB, MD, HTML o ZIP
+- POST /api/rutas/libro/pdf             importa un PDF y su extracción
 - POST /api/rutas/ia                    crea una ruta con IA a partir de un tema
 - GET  /api/retos?ruta=ID               retos de una ruta (sin enunciado ni solución)
 - GET  /api/retos/{id}                  un reto completo, SIN solución ni trampas
 - POST /api/intentos                    guarda el resultado de un Run
-- POST /api/ayuda | /api/revisar        Ask AI y Revisar con IA
+- POST /api/ayuda | /api/explicar | /api/revisar    Tutor del reto
 - POST /api/generar                     La IA crea un reto de una unidad; se valida y se guarda
 
 Python runs in the browser on the dedicated localhost origin. Rust jobs go to
@@ -29,20 +30,27 @@ and checks Host and Origin to protect the local API.
 """
 
 import asyncio
+import base64
 import hashlib
+import hmac
 import json
 import mimetypes
 import os
 import re
 import secrets
 import shutil
+import sys
+import tarfile
 import tempfile
 from collections import defaultdict
 from contextlib import asynccontextmanager, closing
 from html import escape
 from pathlib import Path
+from threading import Event
 from typing import Literal
 from urllib.parse import quote
+
+import httpx
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -54,7 +62,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from herramientas import doctor
 from servidor import ia, compiled_client, creador_rutas, generador, lenguajes, progreso, runner_rust, rust_client, tutor
-from servidor import actualizaciones, ejecutor, i18n, libros, perfil
+from servidor import actualizaciones, cpp_wasm, ejecutor, i18n, java_wasm, libros, pdf_reader, perfil, python_wasm, rust_wasm, terminal, terminal_command, wasm_assets
 from servidor.ia import cli, conexion
 from servidor import retos as modulo_retos
 from servidor.paths import ROOT, WEB, data_dir
@@ -76,11 +84,15 @@ RUNNER_CSP = (
     "worker-src 'self'; object-src 'none'; base-uri 'none'; "
     f"frame-ancestors {APP_ORIGIN}; form-action 'none'"
 )
-# The vendored Pyodide builds JavaScript helpers with eval inside its own worker.
+# Pyodide builds JavaScript helpers with eval inside its own worker.
 # worker-src stays 'self': WebKit (the Tauri app on Linux and macOS) checks a
 # module worker's own imports against worker-src, so 'none' breaks Pyodide there
 # with "Importing a module script failed" while Chromium allows it.
 WORKER_CSP = RUNNER_CSP.replace("'wasm-unsafe-eval'", "'unsafe-eval' 'wasm-unsafe-eval'")
+PDF_WORKER_CSP = (
+    f"default-src 'none'; connect-src 'none'; script-src {RUNNER_ORIGIN}{pdf_reader.RUNNER_PREFIX}; "
+    f"worker-src {RUNNER_ORIGIN}{pdf_reader.RUNNER_PREFIX}; object-src 'none'; base-uri 'none'"
+)
 MAX_CUERPO = 100_000              # bytes de una petición normal
 MAX_DRAFT_BODY = 48 * 1024        # one fetch keepalive body fits below the browser's 64 KiB budget
 MAX_PDF = libros.MAX_UPLOAD      # libros de cualquier formato
@@ -110,6 +122,14 @@ async def lifespan(_app: FastAPI):
     RUTAS = modulo_rutas.cargar_rutas()
     RETOS = modulo_retos.cargar_retos()
     with closing(progreso.Progreso(routes=RUTAS)) as PROGRESO:
+        _app.state.terminal = terminal.Pairing.create(PUERTO)
+        _app.state.terminal_check = None
+        if terminal.Pairing.read() is not None:
+            try:
+                _app.state.terminal.save()
+            except OSError:
+                # A pairing file that cannot be updated should not block startup.
+                pass
         try:
             yield
         finally:
@@ -158,7 +178,15 @@ async def proteger(request: Request, call_next):
         if not runner_asset and not path.startswith("/vendor/"):
             return error_response(request, 403, "runner_path")
         response = await call_next(request)
-        csp = WORKER_CSP if path.startswith("/dist/runner/") and path.endswith(".worker.js") else RUNNER_CSP
+        eval_worker = path in (
+            "/dist/runner/python.worker.js", "/dist/runner/python.completar.worker.js",
+            # TeaVM generates JavaScript wrappers for its compiler imports.
+            "/dist/runner/java.compile.worker.js",
+        )
+        if path == "/dist/runner/pdf.worker.js" or path.startswith(pdf_reader.RUNNER_PREFIX):
+            csp = PDF_WORKER_CSP
+        else:
+            csp = WORKER_CSP if eval_worker else RUNNER_CSP
         response.headers["Content-Security-Policy"] = csp
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
@@ -180,10 +208,29 @@ async def proteger(request: Request, call_next):
                 pass
             if requested is not None:
                 return error_response(request, 422, "language")
-    if path == "/api/rutas/libro":
+    terminal_cli = path.startswith(terminal.TERMINAL_PATH + "/")
+    if terminal_cli or path == terminal.TERMINAL_PATH or path.startswith(terminal.BROWSER_PATH + "/"):
+        if (request.client is None or request.client.host != "127.0.0.1"
+                or "forwarded" in request.headers or "x-forwarded-for" in request.headers):
+            return error_response(request, 403, "terminal_peer")
+        if terminal_cli:
+            if origin is not None:
+                return error_response(request, 403, "origin")
+        if terminal_cli and path != terminal.TERMINAL_PATH + "/ping":
+            supplied = request.headers.get(terminal.TOKEN_HEADER, "").encode("utf-8")
+            paired = request.app.state.terminal
+            if not hmac.compare_digest(supplied, paired.token.encode("ascii")):
+                return error_response(request, 401, "terminal_token")
+    if path == "/api/rutas/libro/pdf":
+        limit = MAX_PDF + pdf_reader.MAX_JSON + pdf_reader.LENGTH_BYTES
+    elif re.fullmatch(r"/api/rutas/[^/]+/libro/extraccion", path):
+        limit = pdf_reader.MAX_JSON
+    elif path == "/api/rutas/libro":
         limit = MAX_PDF
     elif path.startswith("/api/borradores/"):
         limit = MAX_DRAFT_BODY
+    elif path.startswith(terminal.BROWSER_PATH + "/comprobar/"):
+        limit = terminal.MAX_RESULTS_BODY
     else:
         limit = MAX_CUERPO
     length = request.headers.get("content-length")
@@ -240,32 +287,42 @@ def get_profile(request: Request):
         saved = perfil.load_profile()
     except (OSError, ValueError):
         saved = {"buscar_actualizaciones": False}
-    return {"idioma": request.state.language, "buscar_actualizaciones": perfil.check_updates(saved),
+    return {**profile_preferences(saved, request.state.language),
+            "version": actualizaciones.VERSION, "escritorio": actualizaciones.desktop(),
+            "terminal_en_app": not ejecutor.hay_aislamiento()}
+
+
+def profile_preferences(saved: dict, language: str) -> dict:
+    return {"idioma": language, "buscar_actualizaciones": perfil.check_updates(saved),
             "respaldo_proveedor_gratis": perfil.free_fallback_enabled(saved),
-            "version": actualizaciones.VERSION, "escritorio": actualizaciones.desktop()}
+            "animaciones": saved.get("animaciones") is not False,
+            "recorrido_visto": saved.get("recorrido_visto") is True}
 
 
 class ProfilePreference(BaseModel):
     idioma: Literal["es", "en"] | None = None
     buscar_actualizaciones: bool | None = Field(default=None, strict=True)
     respaldo_proveedor_gratis: bool | None = Field(default=None, strict=True)
+    animaciones: bool | None = Field(default=None, strict=True)
+    recorrido_visto: bool | None = Field(default=None, strict=True)
 
 
 @app.post("/api/perfil")
 def put_profile(preference: ProfilePreference, request: Request):
     exigir_origen(request)
     if all(value is None for value in (
-        preference.idioma, preference.buscar_actualizaciones, preference.respaldo_proveedor_gratis
+        preference.idioma, preference.buscar_actualizaciones, preference.respaldo_proveedor_gratis,
+        preference.animaciones, preference.recorrido_visto,
     )):
         raise HTTPException(422, "invalid_request")
     try:
         saved = perfil.save_preferences(preference.idioma, preference.buscar_actualizaciones,
-                                        free_fallback=preference.respaldo_proveedor_gratis)
+                                        free_fallback=preference.respaldo_proveedor_gratis,
+                                        animations=preference.animaciones,
+                                        walkthrough=preference.recorrido_visto)
     except (OSError, ValueError):
         raise HTTPException(500, "profile_save")
-    return {"idioma": saved.get("idioma", request.state.language),
-            "buscar_actualizaciones": perfil.check_updates(saved),
-            "respaldo_proveedor_gratis": perfil.free_fallback_enabled(saved)}
+    return profile_preferences(saved, saved.get("idioma", request.state.language))
 
 
 @app.post("/api/actualizaciones")
@@ -324,13 +381,158 @@ def delete_draft(clave: str, request: Request):
 # ---------- Lenguajes y rutas ----------
 
 @app.get("/api/lenguajes")
-def lista_lenguajes():
-    return lenguajes.publicos()
+def lista_lenguajes(request: Request, exnref: bool = False, componentes: bool = False):
+    items = lenguajes.publicos(exnref)
+    if componentes:
+        items.append(pdf_reader.status(request.state.language))
+    return items
+
+
+@app.get("/api/python-wasm")
+def python_wasm_status():
+    return lenguajes.python_status()
+
+
+@app.post("/api/python-wasm")
+def download_python_wasm(request: Request):
+    exigir_origen(request)
+    try:
+        python_wasm.download()
+    except (httpx.HTTPError, OSError, wasm_assets.InvalidAsset):
+        raise HTTPException(502, "python_wasm_download") from None
+    return {"ok": True}
+
+
+@app.post("/api/lenguajes/{language}/eliminar")
+def remove_language_cache(request: Request, language: Literal["python", "cpp", "java", "rust", "pdf"]):
+    exigir_origen(request)
+    toolchain = {"python": python_wasm, "cpp": cpp_wasm, "java": java_wasm,
+                 "rust": rust_wasm, "pdf": pdf_reader}[language]
+    try:
+        toolchain.remove()
+    except OSError:
+        raise HTTPException(500, "language_remove") from None
+    return {"ok": True}
+
+
+@app.get(python_wasm.RUNNER_PREFIX + "{name:path}")
+def python_wasm_asset(name: str):
+    receipt = python_wasm.ASSETS.get(name)
+    if receipt is None:
+        raise HTTPException(404, "not_found")
+    root = python_wasm.cache_dir()
+    if python_wasm.DEV_VENDOR and not wasm_assets.verified(root / name, receipt):
+        root = python_wasm.DEV_VENDOR
+    return wasm_asset(root, python_wasm.ASSETS, name)
+
+
+@app.get("/api/rust-wasm")
+def rust_wasm_status():
+    if sys.platform == "linux":
+        return {"estado": "native"}
+    status = lenguajes.info("rust")
+    if status["estado"] == "unavailable":
+        raise HTTPException(503, status["codigo"])
+    return status
+
+
+@app.post("/api/rust-wasm")
+def download_rust_wasm(request: Request):
+    exigir_origen(request)
+    if not rust_wasm.supported():
+        raise HTTPException(503, "rust_platform_unavailable")
+    try:
+        rust_wasm.download()
+    except (httpx.HTTPError, OSError, tarfile.TarError, wasm_assets.InvalidAsset):
+        raise HTTPException(502, "rust_wasm_download") from None
+    return {"ok": True}
+
+
+@app.get("/api/cpp-wasm")
+def cpp_wasm_status(reintentar: bool = False, exnref: bool = False):
+    if reintentar:
+        compiled_client.invalidate_status()
+    return lenguajes.cpp_status(exnref)
+
+
+@app.post("/api/cpp-wasm")
+def download_cpp_wasm(request: Request, exnref: bool = False):
+    exigir_origen(request)
+    try:
+        cpp_wasm.download(exnref)
+    except (httpx.HTTPError, OSError, wasm_assets.InvalidAsset):
+        raise HTTPException(502, "cpp_wasm_download") from None
+    return {"ok": True}
+
+
+@app.get(cpp_wasm.RUNNER_PREFIX + "{name:path}")
+def cpp_wasm_asset(name: str):
+    return wasm_asset(cpp_wasm.cache_dir(), cpp_wasm.ASSETS, name)
+
+
+@app.get(cpp_wasm.EXNREF_RUNNER_PREFIX + "{name:path}")
+def cpp_wasm_exnref_asset(name: str):
+    if name != cpp_wasm.SYSROOT:
+        return cpp_wasm_asset(name)
+    path = cpp_wasm.exnref_cache_dir() / name
+    if not cpp_wasm.verified_exnref_sysroot(path):
+        raise HTTPException(404, "not_found")
+    return FileResponse(path, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/java-wasm")
+def java_wasm_status(reintentar: bool = False):
+    if reintentar:
+        compiled_client.invalidate_status()
+    return lenguajes.java_status()
+
+
+@app.post("/api/java-wasm")
+def download_java_wasm(request: Request):
+    exigir_origen(request)
+    try:
+        java_wasm.download()
+    except (httpx.HTTPError, OSError, wasm_assets.InvalidAsset):
+        raise HTTPException(502, "java_wasm_download") from None
+    return {"ok": True}
+
+
+@app.post("/api/pdf-reader")
+def download_pdf_reader(request: Request):
+    exigir_origen(request)
+    try:
+        pdf_reader.download()
+    except (httpx.HTTPError, OSError, wasm_assets.InvalidAsset):
+        raise HTTPException(502, "pdf_reader_download") from None
+    return {"ok": True}
+
+
+@app.get(pdf_reader.RUNNER_PREFIX + "{name:path}")
+def pdf_reader_asset(name: str):
+    return wasm_asset(pdf_reader.cache_dir(), pdf_reader.ASSETS, name)
+
+
+@app.get(java_wasm.RUNNER_PREFIX + "{name:path}")
+def java_wasm_asset(name: str):
+    return wasm_asset(java_wasm.cache_dir(), java_wasm.ASSETS, name)
+
+
+def wasm_asset(root: Path, assets: dict[str, tuple[int, str]], name: str):
+    receipt = assets.get(name)
+    path = root / name
+    if receipt is None or not wasm_assets.verified(path, receipt):
+        raise HTTPException(404, "not_found")
+    media_type = "text/javascript" if path.suffix in (".mjs", ".js") else None
+    return FileResponse(path, media_type=media_type, headers={"Cache-Control": "no-store"})
+
+
+AIProvider = Literal["anthropic_api", "openai_api", "gemini_api", "groq_api", "openrouter_api",
+                     "codex_cli", "antigravity_cli", "claude_cli"]
 
 
 class AISettings(BaseModel):
-    proveedor: Literal["anthropic_api", "openai_api", "gemini_api", "groq_api", "openrouter_api", "codex_cli",
-                       "antigravity_cli", "claude_cli"] | None
+    proveedor: AIProvider | None
+    agregar: bool = Field(default=False, strict=True)
     clave: str | None = Field(default=None, min_length=1, max_length=4096)
     modelo: str | None = None
     nivel_modelos: dict[Literal["rapido", "listo"], str] | None = None
@@ -357,7 +559,7 @@ async def configure_ai(request: Request):
         settings = AISettings.model_validate_json(body)
         preferences = await run_in_threadpool(
             ia.configure, settings.proveedor, settings.clave, model=settings.modelo,
-            models=settings.nivel_modelos, flash_fallback=settings.respaldo_flash)
+            models=settings.nivel_modelos, flash_fallback=settings.respaldo_flash, append=settings.agregar)
     except ia.ErrorIA as exc:
         raise HTTPException(422, exc.codigo) from None
     except ValueError:
@@ -367,11 +569,28 @@ async def configure_ai(request: Request):
     return {"clave_guardada": settings.clave is not None, **preferences}
 
 
-@app.post("/api/ia/probar")
-async def probe_ai(request: Request):
+class AIPriorityEntry(BaseModel):
+    proveedor: AIProvider
+    activo: bool = Field(strict=True)
+    gratis: bool = Field(default=False, strict=True)
+
+
+@app.put("/api/ia/prioridad")
+def save_ai_priority(priority: list[AIPriorityEntry], request: Request):
     exigir_origen(request)
     try:
-        model, notice = await run_in_threadpool(ia.probe, request.state.language)
+        return ia.save_priority([item.model_dump(exclude_defaults=True) for item in priority])
+    except ValueError:
+        raise HTTPException(422, "invalid_request") from None
+    except OSError:
+        raise HTTPException(500, "profile_save") from None
+
+
+@app.post("/api/ia/probar")
+async def probe_ai(request: Request, proveedor: AIProvider | None = None):
+    exigir_origen(request)
+    try:
+        model, notice = await run_in_threadpool(ia.probe, request.state.language, proveedor)
     except ia.ErrorIA as exc:
         return error_ai(request, exc)
     result: dict[str, bool | str] = {"ok": True}
@@ -427,14 +646,20 @@ def state(request: Request, reintentar: bool = False):
 
 
 @app.get("/api/entorno")
-def environment(request: Request):
+def environment(request: Request, exnref: bool = False):
     checks = doctor.report(request.state.language)["comprobaciones"]
+    rust = checks["rust"]
     return {
-        "python": "ok" if all(checks[name]["estado"] == "ok" for name in ("python", "vendor")) else "falta",
-        "rust": "ok" if checks["rust"]["estado"] == "ok" else "falta",
+        "rust": "ok" if rust["estado"] == "ok" else
+                "descargable" if rust.get("toolchain_state") == "downloadable" else "falta",
         "ia": "ok" if checks["ia"]["estado"] == "ok" else "falta",
-        **({"rust_detalle": checks["rust"]["detalle"]}
-           if checks["rust"].get("codigo") == "rust_no_sandbox" else {}),
+        # Python, C++ and Java run in WebAssembly when no isolated local runner is present.
+        **{key: "ok" if status["disponible"] else "descargable" if status.get("estado") == "downloadable" else "falta"
+           for key, status in (("python", lenguajes.python_status()), ("cpp", lenguajes.cpp_status(exnref)),
+                               ("java", lenguajes.java_status()))},
+        **({"rust_detalle": rust["detalle"]} if rust.get("codigo") in (
+            "rust_no_sandbox", "rust_macos_pending", "rust_platform_unavailable", "rust_wasm_downloadable",
+        ) else {}),
     }
 
 
@@ -448,14 +673,65 @@ class RunRequest(BaseModel):
     casos: list[RunCase] = Field(min_length=1, max_length=runner_rust.MAX_CASES)
 
 
-@app.post("/api/ejecutar")
-async def run_code(request: Request):
+async def runner_body(request: Request):
     exigir_origen(request)
+    return await bounded_body(request, MAX_CUERPO)
+
+
+async def bounded_body(request: Request, limit: int):
     body = bytearray()
     async for chunk in request.stream():
-        if len(body) + len(chunk) > MAX_CUERPO:
+        if len(body) + len(chunk) > limit:
             raise HTTPException(413, "too_large")
         body.extend(chunk)
+    return body
+
+
+def localize_outcome(outcome, language):
+    if code := outcome.get("codigo"):
+        outcome["error"] = i18n.message(code, language, exit_code=outcome.pop("returncode", None))
+
+
+class RustSource(BaseModel):
+    codigo: str = Field(max_length=runner_rust.MAX_CODE)
+
+
+@app.post("/api/rust-wasm/compile")
+async def compile_rust_wasm(request: Request):
+    body = await runner_body(request)
+    try:
+        source = RustSource.model_validate_json(body).codigo
+        if len(source.encode()) > runner_rust.MAX_CODE:
+            raise ValueError
+    except (ValidationError, ValueError):
+        raise HTTPException(422, "rust_input") from None
+
+    cancelled = Event()
+    task = asyncio.create_task(run_in_threadpool(rust_wasm.compile_code, source, cancelled=cancelled))
+    try:
+        while not task.done():
+            if await request.is_disconnected():
+                cancelled.set()
+                break
+            await asyncio.wait((task,), timeout=0.05)
+        module, failure = await asyncio.shield(task)
+    except runner_rust.Busy:
+        raise HTTPException(429, "rust_busy") from None
+    except InterruptedError:
+        return Response(status_code=204)
+    except (OSError, runner_rust.Unavailable):
+        raise HTTPException(503, "rust_wasm_unavailable") from None
+    finally:
+        cancelled.set()
+    if failure:
+        localize_outcome(failure, request.state.language)
+        return {"compilacion": failure}
+    return JSONResponse({"wasm": base64.b64encode(module).decode("ascii")}, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/ejecutar")
+async def run_code(request: Request):
+    body = await runner_body(request)
     error_prefix = "compiled"
     try:
         job = RunRequest.model_validate_json(body)
@@ -472,14 +748,16 @@ async def run_code(request: Request):
         else:
             result = await run_in_threadpool(compiled_client.execute, job.lenguaje, job.codigo, cases)
     except ejecutor.SinAislamiento:
+        if error_prefix == "rust" and sys.platform != "linux":
+            code = "rust_macos_pending" if sys.platform == "darwin" else "rust_unavailable"
+            raise HTTPException(503, code) from None
         raise HTTPException(503, f"{error_prefix}_no_sandbox")
     except runner_rust.Unavailable:
         raise HTTPException(503, f"{error_prefix}_unavailable")
     except runner_rust.Busy:
         raise HTTPException(429, f"{error_prefix}_busy")
     for outcome in result["casos"] + ([result["compilacion"]] if result["compilacion"] else []):
-        if code := outcome.get("codigo"):
-            outcome["error"] = i18n.message(code, request.state.language, exit_code=outcome.pop("returncode", None))
+        localize_outcome(outcome, request.state.language)
     return {"casos": result["casos"], "compilacion": result["compilacion"]}
 
 
@@ -660,12 +938,13 @@ def secciones_unidad(ruta: dict, numero: int) -> list[dict]:
     cache = data_dir() / "secciones" / f"{ruta['id']}-{numero}.json"
     if cache.exists():
         return json.loads(cache.read_text(encoding="utf-8"))
-    if error := ejecutor.pdf_error("pdftotext"):
-        raise HTTPException(503, error)
+    extraction = pdf_reader.read(pdf)
+    if extraction is None:
+        raise HTTPException(409, "pdf_extract_required")
     u = modulo_rutas.unidad(ruta, numero)
-    lista = creador_rutas.secciones(pdf, *rango, titulo_unidad=i18n.resolver(u["titulo"], "es")[0])
+    lista = creador_rutas.secciones(extraction, *rango, titulo_unidad=i18n.resolver(u["titulo"], "es")[0])
     cache.parent.mkdir(parents=True, exist_ok=True)
-    cache.write_text(json.dumps(lista, ensure_ascii=False), encoding="utf-8")
+    pdf_reader.write_atomic(cache, json.dumps(lista, ensure_ascii=False).encode())
     return lista
 
 
@@ -750,53 +1029,111 @@ def poner_estado(ruta_id: str, numero: int, peticion: PeticionEstado, request: R
     return {"numero": numero, "estado": peticion.estado}
 
 
+async def book_body(request: Request, limit: int, error: str) -> bytearray:
+    data = bytearray()
+    async for chunk in request.stream():
+        if len(data) + len(chunk) > limit:
+            raise HTTPException(413, error)
+        data += chunk
+    return data
+
+
+def parse_pdf_extraction(raw):
+    try:
+        return pdf_reader.parse(raw)
+    except ValueError as exc:
+        raise HTTPException(422, "pdf_extraction_invalid") from exc
+
+
+@app.post("/api/rutas/{ruta_id}/libro/extraccion")
+async def extract_saved_pdf(ruta_id: str, request: Request):
+    """Index a PDF saved by an older Dojo version without rebuilding its route."""
+    exigir_origen(request)
+    pdf = archivo_libro(buscar_ruta(ruta_id))
+    if pdf is None or pdf.suffix.lower() != ".pdf":
+        raise HTTPException(404, "book_missing")
+    raw = bytes(await book_body(request, pdf_reader.MAX_JSON, "pdf_size"))
+    await run_in_threadpool(parse_pdf_extraction, raw)
+    async with BOOK_IMPORT_LOCK:
+        if await run_in_threadpool(pdf_reader.read, pdf) is None:
+            await run_in_threadpool(pdf_reader.save, pdf, raw)
+    return {"ok": True}
+
+
 @app.post("/api/rutas/libro")
 async def ruta_desde_libro(request: Request, lenguaje: str = "", titulo: str = "", formato: str = "pdf"):
-    """Store a local book and build its route."""
+    """Store a local text book and build its route."""
     exigir_origen(request)
     if formato not in libros.FORMATS | {"pdf"}:
         raise HTTPException(422, "book_format")
     if lenguaje and lenguaje not in lenguajes.LENGUAJES:
         raise HTTPException(422, "route_create")
-    datos = bytearray()
-    async for trozo in request.stream():       # se lee con tope, por si no hay Content-Length
-        if len(datos) + len(trozo) > MAX_PDF:
-            raise HTTPException(413, "pdf_size" if formato == "pdf" else "book_limits")
-        datos += trozo
-    if formato != "pdf":
-        async with BOOK_IMPORT_LOCK:
-            try:
-                ruta = await run_in_threadpool(import_text_book, bytes(datos), formato, lenguaje or None,
-                                               titulo.strip()[:150])
-            except libros.BookError as exc:
-                raise HTTPException(422, str(exc)) from exc
-            except (OSError, ValueError):
-                raise HTTPException(422, "route_create")
-            RUTAS[ruta["id"]] = ruta
-        return {"id": ruta["id"], "titulo": ruta["titulo"], "unidades": len(ruta["unidades"])}
-    if not datos.startswith(b"%PDF-"):
+    data = await book_body(request, MAX_PDF, "pdf_size" if formato == "pdf" else "book_limits")
+    if formato == "pdf":
+        if not data.startswith(b"%PDF-"):
+            raise HTTPException(400, "pdf_invalid")
+        raise HTTPException(422, "pdf_extract_required")
+    async with BOOK_IMPORT_LOCK:
+        try:
+            ruta = await run_in_threadpool(import_text_book, bytes(data), formato, lenguaje or None,
+                                           titulo.strip()[:150])
+        except libros.BookError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        except (OSError, ValueError):
+            raise HTTPException(422, "route_create")
+        RUTAS[ruta["id"]] = ruta
+    return {"id": ruta["id"], "titulo": ruta["titulo"], "unidades": len(ruta["unidades"])}
+
+
+@app.post("/api/rutas/libro/pdf")
+async def ruta_desde_pdf(request: Request, lenguaje: str = "", titulo: str = ""):
+    """The body is a four-byte big-endian JSON length, the JSON, and the original PDF."""
+    exigir_origen(request)
+    if lenguaje and lenguaje not in lenguajes.LENGUAJES:
+        raise HTTPException(422, "route_create")
+    data = await book_body(request, MAX_PDF + pdf_reader.MAX_JSON + pdf_reader.LENGTH_BYTES, "pdf_size")
+    offset = pdf_reader.LENGTH_BYTES
+    length = int.from_bytes(data[:offset], "big")
+    if not 0 < length <= pdf_reader.MAX_JSON or offset + length >= len(data):
+        raise HTTPException(422, "pdf_extraction_invalid")
+    pdf_bytes = data[offset + length:]
+    if len(pdf_bytes) > MAX_PDF:
+        raise HTTPException(413, "pdf_size")
+    if not pdf_bytes.startswith(b"%PDF-"):
         raise HTTPException(400, "pdf_invalid")
-    if error := await run_in_threadpool(ejecutor.pdf_error, "qpdf", "pdftotext"):
-        raise HTTPException(503, error)
+    raw = bytes(data[offset:offset + length])
+    extraction = await run_in_threadpool(parse_pdf_extraction, raw)
+    if not await run_in_threadpool(extraction.has_useful_text):
+        raise HTTPException(422, "pdf_no_text")
     settings = await run_in_threadpool(ia.status)
     if not settings["disponible"]:
         reason = settings["motivo"]
         return error_ai(request, ia.ErrorIA("proveedor" if reason == "configura_modelos" else reason))
+    async with BOOK_IMPORT_LOCK:
+        try:
+            pdf, extraction = await run_in_threadpool(store_pdf, pdf_bytes, raw, extraction)
+            ruta = await run_in_threadpool(creador_rutas.desde_libro, pdf, extraction, lenguaje or None,
+                                           RUTAS, titulo.strip()[:150], idioma=request.state.language)
+        except ia.ErrorIA as exc:
+            return error_ai(request, exc)
+        except (OSError, ValueError, KeyError):
+            raise HTTPException(422, "route_create")
+        RUTAS[ruta["id"]] = ruta
+    return {"id": ruta["id"], "titulo": ruta["titulo"], "unidades": len(ruta["unidades"])}
+
+
+def store_pdf(data, raw, extraction):
     books = data_dir() / "libros"
     books.mkdir(parents=True, exist_ok=True)
-    pdf = books / f"{hashlib.sha256(datos).hexdigest()[:16]}.pdf"
-    pdf.write_bytes(datos)
-    try:
-        ruta = await run_in_threadpool(creador_rutas.desde_libro, pdf, lenguaje or None,
-                                       RUTAS, titulo.strip()[:150], idioma=request.state.language)
-    except ia.ErrorIA as e:
-        return error_ai(request, e)
-    except ejecutor.SinAislamiento:
-        raise HTTPException(503, "pdf_no_sandbox")
-    except Exception:   # PDF roto o lenguaje desconocido
-        raise HTTPException(422, "route_create")
-    RUTAS[ruta["id"]] = ruta
-    return {"id": ruta["id"], "titulo": ruta["titulo"], "unidades": len(ruta["unidades"])}
+    pdf = books / f"{hashlib.sha256(data).hexdigest()}.pdf"
+    if not pdf.is_file():
+        pdf_reader.write_atomic(pdf, data)
+    # Keep the first usable extraction for this immutable file.
+    stored = pdf_reader.read(pdf)
+    if stored is not None and stored.has_useful_text():
+        return pdf, stored
+    pdf_reader.save(pdf, raw)
+    return pdf, extraction
 
 
 def import_text_book(data: bytes, fmt: str, language: str | None, title: str) -> dict:
@@ -841,6 +1178,47 @@ async def ruta_con_ia(peticion: PeticionRutaIA, request: Request):
 
 # ---------- Retos e intentos ----------
 
+@app.post(terminal.TERMINAL_PATH)
+def pair_terminal(request: Request):
+    exigir_origen(request)
+    pairing = request.app.state.terminal
+    try:
+        pairing.save()
+    except OSError:
+        raise HTTPException(503, "terminal_unavailable") from None
+    return JSONResponse({"token": pairing.token}, headers={"Cache-Control": "no-store"})
+
+
+@app.get(terminal.BROWSER_PATH + "/comando")
+@app.post(terminal.BROWSER_PATH + "/comando")
+@app.delete(terminal.BROWSER_PATH + "/comando")
+def configure_terminal_command(request: Request):
+    if request.method != "GET":
+        exigir_origen(request)
+    try:
+        with terminal_command.COMMAND_LOCK:
+            command = terminal_command.installed_command()
+            if command is None:
+                return None
+            if request.method == "POST":
+                command.install()
+            elif request.method == "DELETE":
+                command.remove()
+            return command.status()
+    except terminal_command.CommandConflict:
+        raise HTTPException(409, "terminal_command_conflict") from None
+    except (OSError, UnicodeError):
+        raise HTTPException(503, "terminal_command_write") from None
+
+
+@app.get(terminal.TERMINAL_PATH + "/ping")
+def terminal_ping(request: Request):
+    # A stale port might belong to another process. The CLI checks this
+    # fingerprint before sending the per-process credential to that port.
+    return JSONResponse({"fingerprint": request.app.state.terminal.fingerprint},
+                        headers={"Cache-Control": "no-store"})
+
+
 @app.get("/api/retos")
 def lista_retos(request: Request, ruta: str = ""):
     aprobados = PROGRESO.aprobados()
@@ -859,6 +1237,7 @@ def lista_retos(request: Request, ruta: str = ""):
 
 
 @app.get("/api/retos/{reto_id}")
+@app.get(terminal.TERMINAL_PATH + "/retos/{reto_id}")
 def un_reto(reto_id: str, request: Request):
     reto = buscar_reto(reto_id)
     ruta = RUTAS.get(reto["ruta"])
@@ -882,10 +1261,149 @@ class PeticionIntento(BaseModel):
     error: str = Field("", max_length=MAX_TEXTO)
 
 
+class TerminalAttempt(BaseModel):
+    reto_id: str
+    fingerprint: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
+class TerminalSource(BaseModel, extra="forbid"):
+    reto_id: str = Field(min_length=1, max_length=255)
+    lenguaje: Literal["python", "cpp", "java", "rust"]
+    codigo: str = Field(max_length=runner_rust.MAX_CODE)
+
+
+class TerminalCaseResult(BaseModel, strict=True, extra="forbid"):
+    salida: str = Field(max_length=terminal.MAX_OUTPUT)
+    error: str = Field(max_length=terminal.MAX_DETAIL)
+    compilacion: bool
+
+
+class TerminalReply(BaseModel, strict=True, extra="forbid"):
+    resultados: list[TerminalCaseResult] = Field(default_factory=list, max_length=runner_rust.MAX_CASES)
+    error: str = Field(default="", max_length=terminal.MAX_DETAIL)
+
+
+def challenge_language(reto):
+    route = RUTAS.get(reto["ruta"])
+    return route["lenguaje"] if route else "python"
+
+
+@app.post(terminal.TERMINAL_PATH + "/comprobar")
+async def terminal_check(request: Request):
+    body = await bounded_body(request, MAX_CUERPO)
+    try:
+        source = TerminalSource.model_validate_json(body)
+        if len(source.codigo.encode()) > runner_rust.MAX_CODE:
+            raise ValueError
+    except (ValidationError, ValueError):
+        raise HTTPException(422, "invalid_request") from None
+    reto = buscar_reto(source.reto_id)
+    language = challenge_language(reto)
+    cases = [{"entrada": list(case["entrada"]), "salida_esperada": case["salida_esperada"]}
+             for case in reto["casos"]]
+    if (language != source.lenguaje or not 1 <= len(cases) <= runner_rust.MAX_CASES
+            or (language != "python" and any(
+                sum(len(line.encode()) + 1 for line in case["entrada"]) > runner_rust.MAX_CASE_INPUT
+                for case in cases))):
+        raise HTTPException(422, "invalid_request")
+    if request.app.state.terminal_check is not None:
+        raise HTTPException(409, "terminal_busy")
+    fingerprint = terminal.case_fingerprint(language, cases)
+    job = terminal.Check.create(language, source.codigo, cases)
+    request.app.state.terminal_check = job
+    try:
+        async with asyncio.timeout(terminal.CHECK_TIMEOUT):
+            await asyncio.wait_for(job.claimed.wait(), terminal.CLAIM_TIMEOUT)
+            # Drop abandoned requests without recording a late result.
+            while not job.result.done():
+                if await request.is_disconnected():
+                    return Response(status_code=204)
+                await asyncio.wait((job.result,), timeout=0.25)
+            if await request.is_disconnected():
+                return Response(status_code=204)
+            reply = job.result.result()
+        current = buscar_reto(source.reto_id)
+        if fingerprint != terminal.case_fingerprint(challenge_language(current), current["casos"]):
+            raise HTTPException(409, "terminal_changed")
+        if reply.error:
+            return {"error": reply.error, "resultados": [], "guardado": False}
+        outcomes = []
+        for result, case in zip(reply.resultados, cases, strict=True):
+            if result.compilacion:
+                outcomes = [("compile", result.error)]
+                break
+            detail = result.error or modulo_retos.output_difference(result.salida, case)
+            outcomes.append(("fail", detail[:terminal.MAX_DETAIL]) if detail else ("ok", ""))
+        passed = sum(kind == "ok" for kind, _ in outcomes)
+        saved = passed == len(cases)
+        if saved:
+            record_attempt(PeticionIntento(reto_id=source.reto_id, casos_ok=passed,
+                                           casos_total=len(cases)), request, current)
+        return {"resultados": outcomes, "guardado": saved}
+    except TimeoutError:
+        raise HTTPException(504, "terminal_open_app") from None
+    finally:
+        request.app.state.terminal_check = None
+
+
+@app.post(terminal.BROWSER_PATH + "/comprobar")
+async def claim_terminal_check(request: Request):
+    exigir_origen(request)
+    job = request.app.state.terminal_check
+    if job is None or job.claimed.is_set():
+        return Response(status_code=204, headers={"Cache-Control": "no-store"})
+    job.claimed.set()
+    return JSONResponse({"id": job.id, "lenguaje": job.language, "codigo": job.code,
+                         "casos": [{"entrada": case["entrada"]} for case in job.cases]},
+                        headers={"Cache-Control": "no-store"})
+
+
+@app.post(terminal.BROWSER_PATH + "/comprobar/{job_id}")
+async def complete_terminal_check(job_id: str, request: Request):
+    exigir_origen(request)
+    body = await bounded_body(request, terminal.MAX_RESULTS_BODY)
+    job = request.app.state.terminal_check
+    if job is None or job.id != job_id or not job.claimed.is_set() or job.result.done():
+        raise HTTPException(404, "not_found")
+    try:
+        reply = TerminalReply.model_validate_json(body)
+        results = reply.resultados
+        if reply.error:
+            if results:
+                raise ValueError
+        elif len(results) != len(job.cases):
+            raise ValueError
+        if any(item.compilacion for item in results) and (
+            job.language == "python" or not all(item.compilacion and item.error and not item.salida for item in results)
+        ):
+            raise ValueError
+    except (ValidationError, ValueError):
+        raise HTTPException(422, "invalid_request") from None
+    job.result.set_result(reply)
+    return {"ok": True}
+
+
+@app.post(terminal.TERMINAL_PATH + "/intentos")
+def terminal_attempt(attempt: TerminalAttempt, request: Request):
+    if not ejecutor.hay_aislamiento():
+        raise HTTPException(409, "terminal_open_app")
+    reto = buscar_reto(attempt.reto_id)
+    language = challenge_language(reto)
+    cases = reto["casos"]
+    if attempt.fingerprint != terminal.case_fingerprint(language, cases):
+        raise HTTPException(409, "terminal_changed")
+    result = PeticionIntento(reto_id=attempt.reto_id, casos_ok=len(cases), casos_total=len(cases))
+    return record_attempt(result, request, reto)
+
+
 @app.post("/api/intentos")
 def guardar_intento(peticion: PeticionIntento, request: Request):
     exigir_origen(request)
     reto = buscar_reto(peticion.reto_id)
+    return record_attempt(peticion, request, reto)
+
+
+def record_attempt(peticion: PeticionIntento, request: Request, reto: dict):
     tipo = progreso.tipo_de_error(peticion.error)
     if not tipo and peticion.casos_ok < peticion.casos_total:
         tipo = "salida distinta"
@@ -925,8 +1443,23 @@ async def ayuda(peticion: PeticionAyuda, request: Request):
     return {"pista": pista, "nivel": peticion.nivel}
 
 
-class PeticionRevisar(BaseModel):
+class PeticionReto(BaseModel):
     reto_id: str
+
+
+@app.post("/api/explicar")
+async def explicar(peticion: PeticionReto, request: Request):
+    exigir_origen(request)
+    reto = buscar_reto(peticion.reto_id)
+    prompt = tutor.prompt_explicar(reto, request.state.language)
+    try:
+        texto = await run_in_threadpool(tutor.pedir_pista, prompt, request.state.language)
+    except ia.ErrorIA as e:
+        return error_ai(request, e)
+    return {"explicacion": texto}
+
+
+class PeticionRevisar(PeticionReto):
     codigo: str
 
 
@@ -1042,3 +1575,4 @@ app.mount("/dist/runners", StaticFiles(directory=CARPETA_WEB / "dist/runners", c
 app.mount("/runner", StaticFiles(directory=CARPETA_WEB / "runner", html=True), name="runner")
 app.mount("/vendor", StaticFiles(directory=CARPETA_WEB / "vendor", check_dir=False), name="vendor")
 app.mount("/i18n", StaticFiles(directory=CARPETA_WEB / "i18n"), name="i18n")
+app.mount("/assets", StaticFiles(directory=CARPETA_WEB / "assets"), name="assets")

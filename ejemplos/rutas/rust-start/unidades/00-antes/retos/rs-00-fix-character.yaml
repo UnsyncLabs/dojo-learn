@@ -44,14 +44,24 @@ enunciado:
     Set
     Go
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Run the program and read the first error
-      // 2. Add one missing character below and run again
-      println!("Ready");
-      println!("Set")
-      println!("Go");
-  }
+lineas_bloqueadas: [4, 6]
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Run the program and read the first error
+        // 2. Add one missing character below and run again
+        println!("Ready");
+        println!("Set")
+        println!("Go");
+    }
+  es: |
+    fn main() {
+        // 1. Ejecuta el programa y lee el primer error
+        // 2. Añade el carácter que falta abajo y vuelve a ejecutar
+        println!("Ready");
+        println!("Set")
+        println!("Go");
+    }
 pistas:
   es:
   - Busca el número de línea en el primer mensaje del error.

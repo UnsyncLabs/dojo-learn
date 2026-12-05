@@ -42,16 +42,27 @@ enunciado:
     Ticket 12
     Gate B
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  int main() {
-      // 1. Print Ticket 12 and end the line
-      // 2. Print Gate B and end the line
-      // Write your code below
+    int main() {
+        // 1. Print Ticket 12 and end the line
+        // 2. Print Gate B and end the line
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    int main() {
+        // 1. Imprime Ticket 12 y termina la línea
+        // 2. Imprime Gate B y termina la línea
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - Cada línea de la salida puede ser una instrucción con `std::cout`.

@@ -56,19 +56,33 @@ enunciado:
     ```
     3
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read the whole text line with nextLine
-          // 2. Read the second line and take its first character with charAt(0)
-          // 3. Walk the text and count the matching characters
-          // 4. Print the count
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read the whole text line with nextLine
+            // 2. Read the second line and take its first character with charAt(0)
+            // 3. Walk the text and count the matching characters
+            // 4. Print the count
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee la línea de texto completa con nextLine
+            // 2. Lee la segunda línea y toma su primer carácter con charAt(0)
+            // 3. Recorre el texto y cuenta los caracteres que coinciden
+            // 4. Imprime el recuento
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - Lee las dos líneas con `nextLine()`. El carácter buscado es `line.charAt(0)` de la segunda.

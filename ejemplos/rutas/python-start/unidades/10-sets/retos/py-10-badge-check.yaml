@@ -58,11 +58,17 @@ enunciado:
     0
     0
     ```
-codigo_inicial: |
-  # 1. Read the registered codes into a set
-  # 2. Read each query
-  # 3. Print its membership result
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read the registered codes into a set
+    # 2. Read each query
+    # 3. Print its membership result
+    # Write your code below
+  es: |
+    # 1. Lee los códigos registrados y guárdalos en un conjunto
+    # 2. Lee cada consulta
+    # 3. Imprime el resultado de la comprobación de pertenencia
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Separa el registro de las consultas.

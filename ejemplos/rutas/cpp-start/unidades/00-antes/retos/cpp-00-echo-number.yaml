@@ -46,17 +46,30 @@ enunciado:
     ```
     7
     ```
-codigo_inicial: |
-  #include <iostream>
+lineas_bloqueadas: [1, 4]
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  int main() {
-      int number;
-      // 1. Read the number with std::cin >> number;
-      // 2. Print number followed by '\n'
-      // Write your code below
+    int main() {
+        int number;
+        // 1. Read the number with std::cin >> number;
+        // 2. Print number followed by '\n'
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    int main() {
+        int number;
+        // 1. Lee el número con std::cin >> number;
+        // 2. Imprime number seguido de '\n'
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - La caja `number` ya existe. Primero hay que llenarla con lo que llega de la entrada.

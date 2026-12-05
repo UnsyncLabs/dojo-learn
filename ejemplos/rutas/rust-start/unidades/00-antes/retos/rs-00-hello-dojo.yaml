@@ -40,12 +40,19 @@ enunciado:
     ```
     Hello
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Add one instruction to display a line
-      // 2. Run it and compare the spelling
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Add one instruction to display a line
+        // 2. Run it and compare the spelling
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Añade una instrucción para mostrar una línea
+        // 2. Ejecuta el programa y compara cómo se escribe el texto
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Usa `println!` para mostrar una línea.

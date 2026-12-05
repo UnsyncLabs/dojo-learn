@@ -19,7 +19,7 @@ interface CompiledReply {
 const BUSY_RETRIES = 3;
 const BUSY_DELAY_MS = 250;
 
-async function retryBusy<T>(request: () => Promise<T>, isBusy: (result: T) => boolean, signal: AbortSignal) {
+export async function retryBusy<T>(request: () => Promise<T>, isBusy: (result: T) => boolean, signal: AbortSignal) {
   signal.throwIfAborted();
   let result = await request();
   for (let retry = 0; retry < BUSY_RETRIES && isBusy(result); retry++) {
@@ -118,7 +118,7 @@ export class Runner implements LanguageRunner {
       throw new Error(data.detail || t(key, { language: names[this.language] }));
     }
     if (!response.ok) return failed(data.detail || t(this.messageKey("RunFailed"), { language: names[this.language] }));
-    if (data.compilacion) return failed(data.compilacion.error, data.compilacion);
+    if (data.compilacion) return failed(data.compilacion.error, { ...data.compilacion, compilacion: true });
     return data.casos;
   }
 

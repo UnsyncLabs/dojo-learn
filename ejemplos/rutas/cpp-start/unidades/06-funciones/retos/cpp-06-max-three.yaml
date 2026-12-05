@@ -50,25 +50,45 @@ enunciado:
     ```
     9
     ```
-codigo_inicial: |
-  #include <iostream>
+codigo_inicial:
+  en: |
+    #include <iostream>
 
-  int maxOf(int a, int b) {
-      // 1. Return the larger of a and b
-      // Replace the line below
-      return 0;
-  }
+    int maxOf(int a, int b) {
+        // 1. Return the larger of a and b
+        // Replace the line below
+        return 0;
+    }
 
-  int main() {
-      int a;
-      int b;
-      int c;
-      std::cin >> a >> b >> c;
-      // 2. Use maxOf to get the largest of a, b and c, and print it
-      // Write your code below
+    int main() {
+        int a;
+        int b;
+        int c;
+        std::cin >> a >> b >> c;
+        // 2. Use maxOf to get the largest of a, b and c, and print it
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+
+    int maxOf(int a, int b) {
+        // 1. Devuelve el mayor de a y b
+        // Sustituye la línea de abajo
+        return 0;
+    }
+
+    int main() {
+        int a;
+        int b;
+        int c;
+        std::cin >> a >> b >> c;
+        // 2. Usa maxOf para hallar el mayor de a, b y c, e imprímelo
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - Dentro de `maxOf`, un `if` compara `a` y `b` y devuelve uno de los dos.

@@ -44,13 +44,21 @@ enunciado:
 
     B
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Print the first signal
-      // 2. Print a blank line
-      // 3. Print the second signal
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Print the first signal
+        // 2. Print a blank line
+        // 3. Print the second signal
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Imprime la primera señal
+        // 2. Imprime una línea en blanco
+        // 3. Imprime la segunda señal
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Una línea puede estar vacía y aun así ocupar un lugar.

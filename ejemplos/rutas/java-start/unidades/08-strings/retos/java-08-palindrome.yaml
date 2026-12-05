@@ -50,19 +50,33 @@ enunciado:
     ```
     yes
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read the word and turn it into lowercase
-          // 2. Build the reversed word, walking from the last index to 0
-          // 3. Compare both texts with equals
-          // 4. Print yes or no
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read the word and turn it into lowercase
+            // 2. Build the reversed word, walking from the last index to 0
+            // 3. Compare both texts with equals
+            // 4. Print yes or no
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee la palabra y conviértela a minúsculas
+            // 2. Construye la palabra al revés recorriéndola desde el último índice hasta el 0
+            // 3. Compara los dos textos con equals
+            // 4. Imprime yes o no
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - Pasa la palabra a minúsculas con `toLowerCase()` antes de nada, para que `A` y `a` sean iguales.

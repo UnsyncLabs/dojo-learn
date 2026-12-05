@@ -50,17 +50,29 @@ enunciado:
     ```
     odd
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read the number
-          // 2. If it is even print even, otherwise print odd
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read the number
+            // 2. If it is even print even, otherwise print odd
+            // Write your code below
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee el número
+            // 2. Si es par, imprime even. Si es impar, imprime odd
+            // Escribe tu código aquí debajo
+        }
+    }
 pistas:
   es:
   - Un número es par si el resto de dividirlo entre 2 es 0.

@@ -46,11 +46,17 @@ enunciado:
     ```
     0
     ```
-codigo_inicial: |
-  # 1. Define a function for discount and shipping
-  # 2. Read and price each order
-  # 3. Print each cost and the total
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Define a function for discount and shipping
+    # 2. Read and price each order
+    # 3. Print each cost and the total
+    # Write your code below
+  es: |
+    # 1. Define una función para calcular el descuento y el envío
+    # 2. Lee cada pedido y calcula su precio
+    # 3. Imprime cada costo y el total
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - Una función calcula un pedido. El bucle reúne los resultados de todos.

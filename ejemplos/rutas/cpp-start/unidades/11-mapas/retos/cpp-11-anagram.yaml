@@ -48,22 +48,39 @@ enunciado:
     ```
     yes
     ```
-codigo_inicial: |
-  #include <iostream>
-  #include <map>
-  #include <string>
+codigo_inicial:
+  en: |
+    #include <iostream>
+    #include <map>
+    #include <string>
 
-  int main() {
-      std::string first;
-      std::string second;
-      std::cin >> first >> second;
-      // 1. Count each letter of first in a std::map<char, int>
-      // 2. Subtract each letter of second from the same map
-      // 3. They are anagrams only if every count ended at 0; print yes or no
-      // Write your code below
+    int main() {
+        std::string first;
+        std::string second;
+        std::cin >> first >> second;
+        // 1. Count each letter of first in a std::map<char, int>
+        // 2. Subtract each letter of second from the same map
+        // 3. They are anagrams only if every count ended at 0; print yes or no
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+    #include <map>
+    #include <string>
+
+    int main() {
+        std::string first;
+        std::string second;
+        std::cin >> first >> second;
+        // 1. Cuenta las apariciones de cada letra de first en un std::map<char, int>
+        // 2. Resta del mismo mapa la cuenta de cada letra de second
+        // 3. Son anagramas solo si todos los recuentos terminan en 0. Imprime yes o no
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - 'Una clave de un mapa puede ser un `char`: `std::map<char, int>` cuenta cuántas veces sale cada letra.'

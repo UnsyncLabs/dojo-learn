@@ -46,11 +46,17 @@ enunciado:
     ```
     OK
     ```
-codigo_inicial: |
-  # 1. Read the label
-  # 2. Check its beginning and look for a hyphen
-  # 3. Print the decision
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read the label
+    # 2. Check its beginning and look for a hyphen
+    # 3. Print the decision
+    # Write your code below
+  es: |
+    # 1. Lee la etiqueta
+    # 2. Revisa cómo comienza y busca un guion
+    # 3. Imprime la decisión
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - El prefijo y el guion son dos comprobaciones.

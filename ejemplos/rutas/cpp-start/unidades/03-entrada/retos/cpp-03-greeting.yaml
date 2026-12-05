@@ -46,18 +46,31 @@ enunciado:
     ```
     Hello, Ada Lovelace!
     ```
-codigo_inicial: |
-  #include <iostream>
-  #include <string>
+codigo_inicial:
+  en: |
+    #include <iostream>
+    #include <string>
 
-  int main() {
-      std::string name;
-      // 1. Read the whole line into name
-      // 2. Print the greeting
-      // Write your code below
+    int main() {
+        std::string name;
+        // 1. Read the whole line into name
+        // 2. Print the greeting
+        // Write your code below
 
-      return 0;
-  }
+        return 0;
+    }
+  es: |
+    #include <iostream>
+    #include <string>
+
+    int main() {
+        std::string name;
+        // 1. Lee la línea completa y guárdala en name
+        // 2. Imprime el saludo
+        // Escribe tu código aquí debajo
+
+        return 0;
+    }
 pistas:
   es:
   - El nombre puede tener espacios, así que necesitas leer la línea entera.

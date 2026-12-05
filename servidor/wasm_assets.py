@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+"""Verify and install pinned files for the browser toolchains."""
+
+import hashlib
+import os
+import shutil
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from time import monotonic
+
+import httpx
+
+
+class InvalidAsset(ValueError):
+    """A download does not match the pinned receipt."""
+
+
+def verified(path: Path, receipt: tuple[int, str]) -> bool:
+    size, digest = receipt
+    try:
+        if path.stat().st_size != size:
+            return False
+        with path.open("rb") as source:
+            return hashlib.file_digest(source, "sha256").hexdigest() == digest
+    except OSError:
+        return False
+
+
+def cache_size(root):
+    total = 0
+    for path in root.rglob("*"):
+        try:
+            if path.is_file():
+                total += path.stat().st_size
+        except FileNotFoundError:
+            continue
+    return total
+
+
+def remove_cache(root):
+    try:
+        shutil.rmtree(root)
+    except FileNotFoundError:
+        if root.exists():
+            raise
+
+
+def download(root: Path, base_url: str, assets: dict[str, tuple[int, str]], lock, *, follow_redirects=False):
+    with lock:
+        missing = [name for name, receipt in assets.items() if not verified(root / name, receipt)]
+        if not missing:
+            return
+        root.parent.mkdir(parents=True, exist_ok=True)
+        deadline = monotonic() + 120
+        with TemporaryDirectory(dir=root.parent) as stage, httpx.Client(timeout=15) as client:
+            for name in missing:
+                size, digest = assets[name]
+                target = Path(stage) / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                received = 0
+                hasher = hashlib.sha256()
+                with client.stream("GET", base_url + name, headers={"Accept-Encoding": "identity"},
+                                   follow_redirects=follow_redirects) as response:
+                    response.raise_for_status()
+                    with target.open("wb") as output:
+                        for chunk in response.iter_bytes(chunk_size=64 * 1024):
+                            received += len(chunk)
+                            if received > size or monotonic() > deadline:
+                                raise InvalidAsset(name)
+                            hasher.update(chunk)
+                            output.write(chunk)
+                if received != size or hasher.hexdigest() != digest:
+                    raise InvalidAsset(name)
+            for name in missing:
+                target = root / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                os.replace(Path(stage) / name, target)

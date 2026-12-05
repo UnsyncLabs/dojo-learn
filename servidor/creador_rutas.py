@@ -3,10 +3,7 @@
 """Crear rutas de aprendizaje: desde un libro en PDF o con la IA.
 
 Desde un libro:
-1. Se lee el índice del PDF (los marcadores o "bookmarks") con `qpdf`, y el
-   texto de cada capítulo con `pdftotext`. Los dos corren dentro de
-   bubblewrap: un PDF descargado es un archivo de fuera y no se procesa con
-   acceso al disco ni a la red.
+1. El navegador extrae los marcadores y el texto de cada página con PDF.js.
 2. De cada capítulo se saca un resumen corto: el primer párrafo y los títulos
    de sección (líneas cortas que parecen títulos). Así el proveedor no tiene que leer
    600 páginas: lee unas 2000 letras por capítulo.
@@ -19,11 +16,11 @@ Si el PDF no tiene marcadores, se le pasan al proveedor las primeras páginas (e
 índice) y se arma la ruta sólo con eso.
 """
 
-import json
 import re
+import unicodedata
 from pathlib import Path
 
-from servidor import ia, ejecutor, i18n, lenguajes, libros, perfil
+from servidor import ia, i18n, lenguajes, libros, pdf_reader, perfil
 from servidor import rutas as modulo_rutas
 from servidor.paths import data_dir
 
@@ -87,24 +84,18 @@ intereses de la persona si los da.
 
 # ---------- Leer el libro ----------
 
-def marcadores(pdf: Path) -> list[tuple[str, int]]:
+def marcadores(extraction: pdf_reader.Extraction) -> list[tuple[str, int]]:
     """Lista de (título, página) del primer nivel de marcadores del PDF."""
-    salida = ejecutor.comando_aislado(["qpdf", "--json", "--json-key=outlines", str(pdf)], [pdf])
-    try:
-        items = json.loads(salida).get("outlines", [])
-    except json.JSONDecodeError:
-        return []
-    return [(re.sub(r"\s+", " ", i.get("title") or "").strip(), i.get("destpageposfrom1"))
-            for i in items if i.get("destpageposfrom1")]
+    return [(re.sub(r"\s+", " ", item.title).strip(), item.page)
+            for item in extraction.outline if item.depth == 0]
 
 
-def paginas_totales(pdf: Path) -> int:
-    salida = ejecutor.comando_aislado(["qpdf", "--show-npages", str(pdf)], [pdf])
-    return int(salida.strip())
+def paginas_totales(extraction: pdf_reader.Extraction) -> int:
+    return extraction.pages
 
 
-def texto(pdf: Path, desde: int, hasta: int) -> str:
-    return ejecutor.comando_aislado(["pdftotext", "-f", str(desde), "-l", str(hasta), str(pdf), "-"], [pdf])
+def texto(extraction: pdf_reader.Extraction, desde: int, hasta: int) -> str:
+    return "\f".join(extraction.text.split("\f")[desde - 1:hasta])
 
 
 def titulos_de_seccion(texto_capitulo: str) -> list[str]:
@@ -123,14 +114,16 @@ def titulos_de_seccion(texto_capitulo: str) -> list[str]:
     return vistos
 
 
-def secciones(pdf: Path, desde: int, hasta: int, titulo_unidad: str = "") -> list[dict]:
+def secciones(extraction: pdf_reader.Extraction, desde: int, hasta: int, titulo_unidad: str = "") -> list[dict]:
     """Secciones de un capítulo con su página y su texto: [{titulo, pagina, texto}].
 
-    pdftotext separa las páginas con un salto de página (\\f), así se sabe en qué
+    La extracción separa las páginas con un salto de página (\\f), así se sabe en qué
     página empieza cada título. Se quitan los encabezados que se repiten en
     cada página (el título del capítulo) y las líneas de copyright.
     """
-    paginas = texto(pdf, desde, hasta).split("\f")
+    if desde > extraction.pages:
+        return []
+    paginas = texto(extraction, desde, hasta).split("\f")
     cuenta: dict[str, int] = {}
     por_pagina = []
     for i, pagina in enumerate(paginas):
@@ -167,18 +160,18 @@ def resumen_capitulo(texto_capitulo: str) -> str:
     return f"Inicio: {inicio}\nSecciones: {secciones}"[:MAX_CARACTERES_CAPITULO]
 
 
-def digerir_libro(pdf: Path) -> str:
+def digerir_libro(extraction: pdf_reader.Extraction) -> str:
     """Texto corto que describe el libro, para dárselo al proveedor."""
-    marcas = marcadores(pdf)
-    total = paginas_totales(pdf)
+    marcas = marcadores(extraction)
+    total = paginas_totales(extraction)
     if len(marcas) < 3:   # sin marcadores: el índice de las primeras páginas
-        return "El PDF no tiene marcadores. Primeras páginas (índice):\n" + texto(pdf, 1, min(30, total))[:30000]
+        return "El PDF no tiene marcadores. Primeras páginas (índice):\n" + texto(extraction, 1, min(30, total))[:30000]
     partes = []
     for i, (titulo, pagina) in enumerate(marcas):
         fin = marcas[i + 1][1] - 1 if i + 1 < len(marcas) else total
         if fin < pagina:
             continue
-        cuerpo = texto(pdf, pagina, min(fin, pagina + 60))
+        cuerpo = texto(extraction, pagina, min(fin, pagina + 60))
         partes.append(f"### {titulo} (páginas {pagina}-{fin})\n{resumen_capitulo(cuerpo)}")
     return "\n\n".join(partes)
 
@@ -197,35 +190,60 @@ def _completar(datos: dict, ruta_id: str, lenguaje: str | None, fuente: dict) ->
     return modulo_rutas.normalizar_ruta(ruta, "ruta generada")
 
 
-def poner_paginas(unidades: list[dict], marcas: list[tuple[str, int]]):
-    """Añade a cada unidad la página donde empieza, buscando su título en los marcadores.
-
-    Así el mapa puede abrir el PDF justo en el capítulo (botón «Leer»).
-    """
+def poner_paginas(unidades: list[dict], marcas: list[tuple[str, int]], texto_pdf: str = ""):
+    """Find chapter starts in the bookmarks, then in the extracted page text."""
     def simple(t):
-        return re.sub(r"[^a-z0-9]+", " ", t.lower()).strip()
+        folded = unicodedata.normalize("NFKD", t.casefold())
+        return " ".join(re.findall(r"[^\W_]+", "".join(
+            c for c in folded if not unicodedata.combining(c)
+        )))
+
+    normalized_marks = [(simple(mark), page) for mark, page in marcas]
+    missing = {}
     for u in unidades:
         titulo = simple(u["titulo"])
-        for marca, pagina in marcas:
-            m = simple(marca)
-            # "chapter 6 lists" termina con "lists"; o el número coincide ("chapter 6")
-            if titulo and (m.endswith(titulo) or re.search(rf"\b{u['numero']}\b", m) and titulo in m):
+        if not titulo:
+            continue
+        for mark, pagina in normalized_marks:
+            if (mark == titulo or mark.endswith(" " + titulo)
+                    or re.search(rf"\b{u['numero']}\b", mark) and f" {titulo} " in f" {mark} "):
                 u["pagina"] = pagina
                 break
+        else:
+            if not u.get("pagina"):
+                missing.setdefault(titulo, []).append(u)
+
+    # Prefer an entire heading to a page that merely starts with the same words.
+    page_starts = {}
+    for page, content in enumerate(texto_pdf.split("\f"), 1):
+        if not missing:
+            break
+        lines = [simple(line) for line in content.splitlines()]
+        for title in missing.keys() & set(lines):
+            for unit in missing.pop(title):
+                unit["pagina"] = page
+        start = " ".join(line for line in lines if line)
+        for title in missing:
+            if start == title or start.startswith(title + " "):
+                page_starts.setdefault(title, page)
+    for title, units in missing.items():
+        if title in page_starts:
+            for unit in units:
+                unit["pagina"] = page_starts[title]
 
 
-def desde_libro(pdf: Path, lenguaje: str | None, existentes, titulo_libro: str = "",
+def desde_libro(pdf: Path, extraction: pdf_reader.Extraction, lenguaje: str | None, existentes, titulo_libro: str = "",
                 ruta_id: str | None = None, idioma: str = "es") -> dict:
     """Lee el PDF, pide al proveedor las unidades y guarda la ruta. Devuelve la ruta."""
     if lenguaje and lenguaje not in lenguajes.LENGUAJES:
         raise ValueError(f"lenguaje desconocido {lenguaje!r}")
-    resumen = digerir_libro(pdf)
+    resumen = digerir_libro(extraction)
     prompt = (f"Libro: {titulo_libro or pdf.stem}\nLenguaje de programación: "
               f"{lenguajes.info(lenguaje)['nombre'] if lenguaje else 'ninguno'}\n\n{resumen}")
     prompt += "\n" + perfil.practice_context(perfil.load_profile())
     datos = ia.completar(prompt, PROMPT_LIBRO,
                         esquema=ESQUEMA_RUTA, nivel="listo", idioma=idioma, timeout_s=TIMEOUT_S)
-    poner_paginas(datos["unidades"], marcadores(pdf))
+    poner_paginas(datos["unidades"], marcadores(extraction), extraction.text)
     ruta_id = ruta_id or modulo_rutas.id_libre(datos["titulo"], existentes)
     ruta = _completar(datos, ruta_id, lenguaje,
                       {"tipo": "libro", "titulo": titulo_libro or datos["titulo"],

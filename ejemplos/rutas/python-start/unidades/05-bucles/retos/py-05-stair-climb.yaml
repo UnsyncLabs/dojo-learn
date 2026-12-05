@@ -46,11 +46,17 @@ enunciado:
     ```
     0
     ```
-codigo_inicial: |
-  # 1. Read the number of flights
-  # 2. Add the steps of each flight in a while loop
-  # 3. Print the total
-  # Write your code below
+codigo_inicial:
+  en: |
+    # 1. Read the number of flights
+    # 2. Add the steps of each flight in a while loop
+    # 3. Print the total
+    # Write your code below
+  es: |
+    # 1. Lee el número de tramos de escalera
+    # 2. Suma los escalones de cada tramo con un bucle while
+    # 3. Imprime el total
+    # Escribe tu código aquí debajo
 pistas:
   es:
   - La cantidad de tramos pendientes puede controlar el bucle.

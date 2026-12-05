@@ -1,6 +1,6 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
 # Escrito con Claude (Opus 5.5)
-"""Run untrusted code and PDF utilities inside bubblewrap."""
+"""Run untrusted code inside Bubblewrap."""
 
 import json
 import os
@@ -190,14 +190,6 @@ def isolation_error():
     return _probe(shutil.which("bwrap"), shutil.which("prlimit"))
 
 
-def pdf_error(*tools):
-    if isolation_error():
-        return "pdf_no_sandbox"
-    if any(not shutil.which(tool, path="/usr/bin:/bin") for tool in tools):
-        return "pdf_missing_tools"
-    return None
-
-
 def hay_aislamiento() -> bool:
     return not isolation_error()
 
@@ -230,24 +222,3 @@ def ejecutar(codigo: str, entrada: list[str]) -> Result:
         "compile_marker": PYTHON_COMPILE_MARKER,
     }).encode()
     return capture(command, data=data, timeout=TIMEOUT_S)
-
-
-def comando_aislado(argv: list[str], lectura: list[Path] = (), timeout_s: int = 120,
-                    memoria_bytes: int = 1024 * 1024 * 1024) -> str:
-    """Return text extracted by a sandboxed PDF utility."""
-    require_isolation()
-    mounts = []
-    for index, path in enumerate(lectura):
-        # Avoid overlaying system directories when the user's PDF lives there.
-        target = f"/tmp/input-{index}"
-        mounts += ["--ro-bind", str(path), target]
-        argv = [target if arg == str(path) else arg for arg in argv]
-    command = sandbox() + system_mounts() + mounts + limits(memory=memoria_bytes) + argv
-    # Book excerpts and outlines can legitimately exceed the code output budget.
-    result = capture(command, timeout=timeout_s, output_limit=16 * MIB)
-    if result.timed_out:
-        raise subprocess.TimeoutExpired(argv, timeout_s)
-    if not result.ok:
-        detail = "salida demasiado larga" if result.truncated else result.stderr[:300]
-        raise RuntimeError(f"{argv[0]} falló: {detail}")
-    return result.stdout

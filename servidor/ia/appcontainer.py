@@ -135,6 +135,7 @@ PROC_THREAD_ATTRIBUTE_JOB_LIST = 0x2000D
 # A plain AppContainer, not LPAC: LPAC also blocks the system files that cmd.exe
 # scripts and most CLIs need. The user's profile stays closed either way.
 JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000
+JOB_OBJECT_LIMIT_JOB_MEMORY = 0x0200
 JOB_OBJECT_BASIC_ACCOUNTING_INFORMATION = 1
 JOB_OBJECT_EXTENDED_LIMIT_INFORMATION = 9
 STARTF_USESTDHANDLES = 0x100
@@ -176,11 +177,13 @@ def owner_sid(path):
         local_free(descriptor)
 
 
-def permissions(path, owner, sid, rights, *, inherit=None, low=False):
+def permissions(path, owner, sid=None, rights=None, *, inherit=None, low=False):
     # Explicit ownership rights avoid the token's implicit owner WRITE_DAC.
     host_flags = "OICI" if path.is_dir() else ""
     sddl = (f"D:P(A;{host_flags};FA;;;SY)(A;{host_flags};FA;;;BA)"
-            f"(A;{host_flags};FA;;;{owner})(A;{host_flags};RC;;;OW)(A;;{rights};;;{sid})")
+            f"(A;{host_flags};FA;;;{owner})(A;{host_flags};RC;;;OW)")
+    if sid is not None:
+        sddl += f"(A;;{rights};;;{sid})"
     if inherit:
         sddl += f"(A;OICIIO;{inherit};;;{sid})"
     if low:
@@ -208,28 +211,38 @@ def copy_into_container(source, target):
 
 
 @contextmanager
-def container():
+def container(*, network=True):
     name = f"Dojo.CLI.{uuid4().hex}"
     sid, internet = P(), P()
-    checked(sid_from_string(INTERNET_CLIENT_SID, c.byref(internet)))
+    capabilities = SecurityCapabilities()
     try:
-        capability = SidAndAttributes(internet, 4)  # SE_GROUP_ENABLED
-        check_status(create_profile(name, "Dojo CLI", "Dojo CLI", c.byref(capability), 1, c.byref(sid)))
+        if network:
+            checked(sid_from_string(INTERNET_CLIENT_SID, c.byref(internet)))
+            capability = SidAndAttributes(internet, 4)  # SE_GROUP_ENABLED
+            capabilities.capabilities = c.pointer(capability)
+            capabilities.count = 1
+        check_status(create_profile(name, "Dojo sandbox", "Dojo sandbox", capabilities.capabilities,
+                                    capabilities.count, c.byref(sid)))
+        capabilities.sid = sid
         try:
-            yield SecurityCapabilities(sid, c.pointer(capability), 1, 0)
+            yield capabilities
         finally:
             free_sid(sid)
             check_status(delete_profile(name))
     finally:
-        local_free(internet)
+        if internet:
+            local_free(internet)
 
 
 @contextmanager
-def job_object():
+def job_object(memory_limit=None):
     job = checked(create_job(None, None))
     try:
         limits = JobLimits()
         limits.basic.flags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        if memory_limit is not None:
+            limits.basic.flags |= JOB_OBJECT_LIMIT_JOB_MEMORY
+            limits.job_memory = memory_limit
         checked(set_job(job, JOB_OBJECT_EXTENDED_LIMIT_INFORMATION,
                         c.byref(limits), c.sizeof(limits)))
         yield job
@@ -270,10 +283,12 @@ def launch(binary, args, cwd, env, capabilities, job, handles):
     env_block = c.create_unicode_buffer("\0".join(
         f"{key}={env[key]}" for key in sorted(env, key=str.upper)) + "\0\0")
     attrs = {
-        PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES: capabilities,
         PROC_THREAD_ATTRIBUTE_HANDLE_LIST: (P * len(handles))(*handles),
         PROC_THREAD_ATTRIBUTE_JOB_LIST: (P * 1)(job),
     }
+    # Without capabilities the process runs as the user, still inside the job.
+    if capabilities is not None:
+        attrs = {PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES: capabilities, **attrs}
     info = ProcessInfo()
     with process_attributes(attrs) as attributes:
         startup = StartupInfoEx(attributes=attributes)
@@ -287,22 +302,23 @@ def launch(binary, args, cwd, env, capabilities, job, handles):
     return info.process
 
 
-def drain(fd, output):
+def drain(fd, output, limit):
     available = D()
     if not peek_pipe(msvcrt.get_osfhandle(fd), None, 0, None, c.byref(available), None):
         if c.get_last_error() in (109, 232):  # Broken or closed pipe.
             return
         raise c.WinError()
-    if available.value > MAX_OUTPUT - len(output):
+    if available.value > limit - len(output):
         raise ErrorIA("respuesta_invalida")
     if available.value:
         output.extend(os.read(fd, available.value))
 
 
-def capture(binary, args, cwd, env, stdin, timeout, capabilities, answer, merge_errors=False):
+def capture(binary, args, cwd, env, stdin, timeout, capabilities, answer, merge_errors=False,
+            *, memory_limit=None, cancelled=None, output_limit=MAX_OUTPUT):
     deadline = monotonic() + timeout
     with ExitStack() as stack:
-        job = stack.enter_context(job_object())
+        job = stack.enter_context(job_object(memory_limit))
         # The input is finite and ready before launch. Only the sealed standard
         # handles are inherited, even when other requests launch concurrently.
         input_dir = stack.enter_context(tempfile.TemporaryDirectory(prefix="dojo-cli-input-"))
@@ -327,9 +343,11 @@ def capture(binary, args, cwd, env, stdin, timeout, capabilities, answer, merge_
         result = D()
         try:
             while True:
+                if cancelled is not None and cancelled.is_set():
+                    raise InterruptedError
                 if monotonic() >= deadline:
                     raise TimeoutError
-                drain(read_fd, output)
+                drain(read_fd, output, output_limit)
                 if answer is not None and os.fstat(answer.fileno()).st_size > MAX_OUTPUT:
                     raise ErrorIA("respuesta_invalida")
                 status = wait_handle(process, 20)
@@ -340,7 +358,7 @@ def capture(binary, args, cwd, env, stdin, timeout, capabilities, answer, merge_
                     raise c.WinError()
         finally:
             stop_job(job)
-        drain(read_fd, output)
+        drain(read_fd, output, output_limit)
         return result.value, bytes(output)
 
 

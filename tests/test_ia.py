@@ -2,6 +2,7 @@
 # Escrito con Codex (gpt-6.2-sol)
 """Offline transport, schema and subprocess coverage for the AI providers."""
 
+import asyncio
 import json
 import os
 import subprocess
@@ -59,11 +60,51 @@ def complete(schema=SCHEMA, timeout=2):
     return ia.completar("Prompt", "System", esquema=schema, nivel="rapido", idioma="en", timeout_s=timeout)
 
 
+def test_antigravity_windows_settings_accept_keyring_session(profile, monkeypatch):
+    profile("antigravity_cli")
+    monkeypatch.setattr(cli, "sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setattr(cli, "appcontainer_works", lambda: True)
+    monkeypatch.setattr(cli, "executable", lambda _: "agy.exe")
+    monkeypatch.setattr(cli, "agy_token_file", lambda: None)
+    monkeypatch.setattr(cli, "read_agy_session", lambda: b"validated session")
+    assert ia.status()["disponible"]
+
+
 def mock_transport(monkeypatch, handler):
-    client_type = httpx.Client
-    monkeypatch.setattr(rest.httpx, "Client", lambda **kwargs: client_type(
+    client_type = httpx.AsyncClient
+    monkeypatch.setattr(rest.httpx, "AsyncClient", lambda **kwargs: client_type(
         transport=httpx.MockTransport(handler), **kwargs))
-    monkeypatch.setattr(rest.time, "sleep", lambda _seconds: None)
+
+
+def test_slow_retry_leaves_time_for_next_provider(profile, monkeypatch):
+    data = profile("anthropic_api", "test-model")
+    config = yaml.safe_load((data / "perfil.yaml").read_text())
+    config["ia"]["prioridad"] = [
+        {"proveedor": "anthropic_api", "activo": True},
+        {"proveedor": "groq_api", "activo": True},
+    ]
+    (data / "perfil.yaml").write_text(yaml.safe_dump(config))
+    monkeypatch.setenv(KEY_NAMES["anthropic_api"], SECRET)
+    monkeypatch.setenv(KEY_NAMES["groq_api"], SECRET)
+
+    budgets = []
+    first_host = "api.anthropic.com"
+
+    async def respond(request):
+        budgets.append((request.url.host, request.extensions["timeout"]["read"]))
+        if request.url.host == first_host:
+            if len(budgets) == 1:
+                await asyncio.sleep(0.05)
+                return httpx.Response(503)
+            await asyncio.sleep(60)
+            pytest.fail("The stalled retry was not cancelled")
+        return httpx.Response(200, json=api_payload("groq_api", "OK", None))
+
+    mock_transport(monkeypatch, respond)
+    assert complete(schema=None, timeout=1.2) == "OK"
+    assert [host for host, _ in budgets] == [first_host, first_host, "api.groq.com"]
+    # Windows timers tick about every 15 ms, so allow a small overshoot.
+    assert 0.4 < budgets[-1][1] <= 0.65
 
 
 def api_payload(provider, result, schema):
@@ -96,7 +137,7 @@ def test_api_request_and_response(provider, schema, profile, monkeypatch):
         body = json.loads(request.content)
         assert "Write all prose in English" in request.content.decode()
         assert "Prompt" in request.content.decode()
-        assert request.extensions["timeout"]["read"] == 2
+        assert 1.9 < request.extensions["timeout"]["read"] <= 2
         if provider == "anthropic_api":
             assert request.headers["anthropic-version"] == "2023-06-01"
             assert body["model"] == "test-model"
@@ -361,6 +402,7 @@ def fake_cli(tmp_path, monkeypatch):
     monkeypatch.setenv("PATH", str(tmp_path) + os.pathsep + os.environ.get("PATH", ""))
     monkeypatch.setattr(cli, "unavailable_reason", lambda _: None)
     monkeypatch.setattr(cli, "codex_auth_file", lambda: tmp_path / "auth.json")
+    monkeypatch.setattr(cli, "agy_token_file", lambda: tmp_path / "antigravity-oauth-token")
     monkeypatch.setattr(cli, "sandbox_command", lambda _, binary, flags, env, root: [binary, *flags])
     # The fake CLIs are Python scripts, which the real sandbox would skip.
     monkeypatch.setattr(cli, "native", lambda _: True)
@@ -475,3 +517,35 @@ def test_sandboxed_cli_skips_wrapper_scripts(tmp_path, monkeypatch):
         path.write_bytes(content)
         path.chmod(0o755)
     assert cli.executable("codex_cli") == str(real)
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="The Linux sandbox mounts a single binary")
+@pytest.mark.parametrize("vendor_path,machine", [
+    ("codex/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex", "x86_64"),
+    ("codex-linux-arm64/vendor/aarch64-unknown-linux-musl/bin/codex", "aarch64"),
+    ("codex/vendor/x86_64-unknown-linux-musl/codex/codex", "x86_64"),
+])
+def test_sandboxed_codex_finds_the_native_npm_binary(tmp_path, monkeypatch, vendor_path, machine):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("PATH", str(tmp_path / "bin"))
+    monkeypatch.setenv("MISE_DATA_DIR", str(tmp_path / "mise"))
+    monkeypatch.setattr(cli.platform, "machine", lambda: machine)
+    scope = tmp_path / "lib/node_modules/@openai"
+    launcher = scope / "codex/bin/codex.js"
+    launcher.parent.mkdir(parents=True)
+    launcher.write_bytes(b"#!/usr/bin/env node\n")
+    launcher.chmod(0o755)
+    link = tmp_path / "bin/codex"
+    link.parent.mkdir()
+    link.symlink_to("../lib/node_modules/@openai/codex/bin/codex.js")
+    assert cli.executable("codex_cli") is None
+
+    binary = scope / vendor_path
+    binary.parent.mkdir(parents=True)
+    binary.write_bytes(b"\x7fELF fake binary")
+    assert cli.executable("codex_cli") is None
+    binary.chmod(0o755)
+    assert cli.executable("codex_cli") == str(binary)
+
+    binary.write_bytes(b"#!/bin/sh\n")
+    assert cli.executable("codex_cli") is None

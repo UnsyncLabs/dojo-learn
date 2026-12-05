@@ -32,7 +32,10 @@ PROVIDER_NAMES = {
     "claude_cli": "Claude", "codex_cli": "Codex", "antigravity_cli": "Antigravity",
 }
 QUOTA_ERRORS = {DAILY_QUOTA, GEMINI_DAILY_QUOTA}
-FALLBACK_ERRORS = QUOTA_ERRORS | {"limite", GEMINI_BUSY, PROVIDER_BUSY}
+FALLBACK_ERRORS = QUOTA_ERRORS | {
+    "limite", GEMINI_BUSY, PROVIDER_BUSY, "proveedor", "tiempo", "sin_proveedor", "sin_clave",
+    "ai_codex_sign_in", "ai_antigravity_sign_in", "ai_claude_sign_in",
+}
 INVALID_RESULT = (AttributeError, IndexError, KeyError, ValueError, TypeError, RecursionError)
 _config_lock = Lock()
 _request_lock = Lock()
@@ -42,7 +45,7 @@ _tested = None
 response_metadata: ContextVar[dict | None] = ContextVar("ai_response_metadata", default=None)
 
 
-def configure(provider, key=None, *, model=None, models=None, flash_fallback=None):
+def configure(provider, key=None, *, model=None, models=None, flash_fallback=None, append=False):
     global _config_revision, _tested
     if provider is not None and provider not in MODELS:
         raise ValueError("Invalid AI provider")
@@ -61,10 +64,23 @@ def configure(provider, key=None, *, model=None, models=None, flash_fallback=Non
     if reason := cli.unavailable_reason(provider):
         raise ErrorIA(reason)
     with _config_lock:
-        config = perfil.save_ai(provider, (lambda: save_key(provider, key)) if key is not None else None,
-                       models=models, flash_fallback=flash_fallback)
+        profile = perfil.load_profile()
+        config = profile.get("ia", {})
+        priority = None
+        if append or isinstance(config, dict) and "prioridad" in config:
+            priority = _priority(profile)
+            if provider is None:
+                priority = [{**item, "activo": False} for item in priority]
+            elif all(item["proveedor"] != provider for item in priority):
+                priority.append({"proveedor": provider, "activo": True})
+            provider_to_save = _first_enabled(priority)
+        else:
+            provider_to_save = provider
+        config = perfil.save_ai(provider_to_save, (lambda: save_key(provider, key)) if key is not None else None,
+                                models=models, flash_fallback=flash_fallback, priority=priority, selection=provider)
         _config_revision += 1
-        _tested = None
+        if not append or provider is None or key is not None or models is not None:
+            _tested = None
         return _model_preferences(config, provider) if provider in MODEL_OPTIONS else {}
 
 
@@ -92,6 +108,52 @@ def _model_preferences(config, provider):
     return preferences
 
 
+def _priority(profile):
+    config = profile.get("ia", {})
+    if not isinstance(config, dict):
+        raise ValueError("Invalid AI settings")
+    if "prioridad" in config:
+        return _validate_priority(config["prioridad"])
+    active = config.get("proveedor")
+    if not isinstance(active, str) or active not in PROVIDERS:
+        return []
+    priority = [{"proveedor": active, "activo": True}]
+    if perfil.free_fallback_enabled(profile) and (target := _free_target(config, active, "rapido")):
+        priority.append({"proveedor": target[0], "activo": True, "gratis": True})
+    return priority
+
+
+def _validate_priority(value):
+    if not isinstance(value, list) or len(value) > len(PROVIDERS):
+        raise ValueError("Invalid AI provider priority")
+    seen = set()
+    priority = []
+    for item in value:
+        if not isinstance(item, dict) or item.keys() - {"proveedor", "activo", "gratis"}:
+            raise ValueError("Invalid AI provider priority")
+        provider = item.get("proveedor")
+        if (not isinstance(provider, str) or provider not in PROVIDERS or provider in seen
+                or type(item.get("activo")) is not bool or type(item.get("gratis", False)) is not bool
+                or item.get("gratis") and provider not in FREE_MODELS):
+            raise ValueError("Invalid AI provider priority")
+        seen.add(provider)
+        priority.append(dict(item))
+    return priority
+
+
+def _first_enabled(priority):
+    return next((item["proveedor"] for item in priority if item["activo"]), None)
+
+
+def save_priority(value):
+    global _config_revision
+    priority = _validate_priority(value)
+    with _config_lock:
+        perfil.save_ai(_first_enabled(priority), priority=priority)
+        _config_revision += 1
+    return priority
+
+
 def model_preferences():
     with _config_lock:
         profile = perfil.load_profile()
@@ -100,15 +162,13 @@ def model_preferences():
             raise ValueError("Invalid AI settings")
         return {"proveedor": config.get("proveedor"),
                 "respaldo_proveedor_gratis": perfil.free_fallback_enabled(profile),
+                "prioridad": _priority(profile),
+                "claves_configuradas": [provider for provider in KEY_NAMES if get_key(provider)],
                 "por_proveedor": {provider: _model_preferences(config, provider) for provider in MODEL_OPTIONS}}
 
 
-def _settings(config=None):
-    provider = None
+def _settings(config, provider):
     try:
-        if config is None:
-            config = perfil.load_profile().get("ia", {})
-        provider = config.get("proveedor")
         if provider not in PROVIDERS:
             return None, {}, None, "sin_proveedor"
         if reason := cli.unavailable_reason(provider):
@@ -127,16 +187,35 @@ def _settings(config=None):
             return provider, models, None, "sin_proveedor"
         if provider == "codex_cli" and cli.codex_auth_file() is None:
             return provider, models, None, "ai_codex_sign_in"
+        if provider == "antigravity_cli" and not cli.agy_signed_in():
+            return provider, models, None, "ai_antigravity_sign_in"
         return provider, models, None, None
     except (OSError, ValueError, TypeError, AttributeError):
         return provider if isinstance(provider, str) and provider in PROVIDERS else None, {}, None, "proveedor"
 
 
+def _scheduled(profile, only=None):
+    config = profile.get("ia", {})
+    priority = _priority(profile)
+    if only is not None:
+        entry = next((item for item in priority if item["proveedor"] == only), {"proveedor": only})
+        return config, [{**entry, "activo": True}]
+    return config, [item for item in priority if item["activo"]]
+
+
 def status():
     with _config_lock:
-        provider, models, _, reason = _settings()
-    return {"proveedor": provider, "disponible": reason is None, "motivo": reason,
-            "nivel_modelos": models}
+        try:
+            config, scheduled = _scheduled(perfil.load_profile())
+        except (OSError, ValueError):
+            return {"proveedor": None, "disponible": False, "motivo": "proveedor", "nivel_modelos": {}}
+        settings = [_settings(config, item["proveedor"]) for item in scheduled]
+    fallback = settings[0] if settings else (None, {}, None, "sin_proveedor")
+    provider, models, _, reason = next((item for item in settings if item[3] is None), fallback)
+    result = {"proveedor": provider, "disponible": reason is None, "motivo": reason, "nivel_modelos": models}
+    if scheduled and (reason is None or "prioridad" in config):
+        result["proveedores"] = [item["proveedor"] for item in scheduled]
+    return result
 
 
 def completar(prompt: str, sistema: str, *, esquema: dict | None,
@@ -146,67 +225,84 @@ def completar(prompt: str, sistema: str, *, esquema: dict | None,
     return result
 
 
-def _complete(prompt, system, schema, tier, language, timeout_s):
+def _complete(prompt, system, schema, tier, language, timeout_s, *, only=None):
     if not _request_lock.acquire(blocking=False):
         raise ErrorIA("limite")
     try:
         with _config_lock:
             try:
-                profile = perfil.load_profile()
+                config, scheduled = _scheduled(perfil.load_profile(), only)
             except (OSError, ValueError):
                 raise ErrorIA("proveedor") from None
-            config = profile.get("ia", {})
-            provider, models, key, reason = _settings(config)
-        if reason is not None:
-            raise ErrorIA("proveedor" if reason == "configura_modelos" else reason)
-        model = models[tier]
-        backend = PROVIDERS[provider]
+            candidates = [(item, _settings(config, item["proveedor"])) for item in scheduled]
         system += "\n" + i18n.instruction(language)
         deadline = monotonic() + timeout_s
-        notice = None
-        try:
-            result = _validate_result(backend(prompt, system, schema, model, timeout_s, key), schema, key)
-        except ErrorIA as error:
-            flash = _provider_preferences(config, provider).get("respaldo_flash")
-            try_flash = (provider == "gemini_api" and error.codigo == GEMINI_BUSY and model != GEMINI_FLASH_MODEL
-                         and (flash is True or flash is None and model == GEMINI_FREE_MODEL))
+        first_error = None
+        ready = sum(reason is None for _, (_, _, _, reason) in candidates)
+        for index, (item, (provider, models, key, reason)) in enumerate(candidates):
+            if reason:
+                first_error = first_error or ErrorIA("proveedor" if reason == "configura_modelos" else reason)
+                continue
             remaining = deadline - monotonic()
-            if try_flash and remaining > 0:
-                try:
-                    result = _validate_result(
-                        backend(prompt, system, schema, GEMINI_FLASH_MODEL, remaining, key, retries=0), schema, key)
-                except (ErrorIA, *INVALID_RESULT):
-                    pass
-                else:
-                    notice = i18n.message(
-                        "gemini_hydrogen_fallback" if model == GEMINI_FREE_MODEL else "gemini_model_fallback",
-                        language)
-                    _announce(notice)
-                    return result, GEMINI_FLASH_MODEL, notice, provider
-            if not perfil.free_fallback_enabled(profile) or (
-                error.codigo not in FALLBACK_ERRORS and error.status not in (429, 503)
-            ):
-                raise
-            remaining = deadline - monotonic()
-            if remaining <= 0 or not (target := _free_target(config, provider, tier)):
-                raise
-            alternate, model, alternate_key = target
+            if remaining <= 0:
+                break
+            # Divide the remaining budget among ready providers. Each share includes transport retries.
+            attempt_timeout = remaining / ready
+            ready -= 1
+            model = models[tier]
+            free_only = item.get("gratis", False)
+            if free_only and model not in FREE_MODELS[provider]:
+                model = FREE_MODELS[provider][0]
             try:
-                result = _validate_result(
-                    PROVIDERS[alternate](prompt, system, schema, model, remaining, alternate_key, retries=0),
-                    schema, alternate_key)
-            except (ErrorIA, *INVALID_RESULT):
-                raise error from None
-            notice = i18n.message(
-                "free_provider_quota_fallback" if error.codigo in QUOTA_ERRORS else "free_provider_busy_fallback",
-                language, source=PROVIDER_NAMES[provider], target=PROVIDER_NAMES[alternate])
-            _announce(notice)
-            provider = alternate
-        except INVALID_RESULT:
-            raise ErrorIA("respuesta_invalida") from None
-        return result, model, notice, provider
+                result, model, notice = _try_provider(
+                    config, provider, prompt, system, schema, model, key, attempt_timeout, language, free_only)
+            except ErrorIA as error:
+                if error.codigo not in FALLBACK_ERRORS and error.status not in (429, 503):
+                    raise (first_error or error) from None
+                first_error = first_error or error
+                continue
+            if index:
+                source = PROVIDER_NAMES[scheduled[0]["proveedor"]]
+                target = PROVIDER_NAMES[provider]
+                message = "provider_fallback"
+                if first_error.codigo in QUOTA_ERRORS:
+                    message = "free_provider_quota_fallback"
+                elif first_error.codigo in {"limite", GEMINI_BUSY, PROVIDER_BUSY}:
+                    message = "free_provider_busy_fallback"
+                notice = i18n.message(message, language, source=source, target=target)
+            elif len(scheduled) > 1:
+                answered = i18n.message("provider_answered", language, target=PROVIDER_NAMES[provider])
+                notice = f"{answered} {notice}" if notice else answered
+            if notice:
+                _announce(notice)
+            return result, model, notice, provider
+        raise first_error or ErrorIA("tiempo" if candidates else "sin_proveedor")
     finally:
         _request_lock.release()
+
+
+def _try_provider(config, provider, prompt, system, schema, model, key, timeout, language, free_only):
+    backend = PROVIDERS[provider]
+    options = {"retries": 0} if free_only else {}
+    deadline = monotonic() + timeout
+    try:
+        return _validate_result(backend(prompt, system, schema, model, timeout, key, **options), schema, key), model, None
+    except ErrorIA as error:
+        flash = _provider_preferences(config, provider).get("respaldo_flash")
+        remaining = deadline - monotonic()
+        if (provider != "gemini_api" or error.codigo != GEMINI_BUSY or model == GEMINI_FLASH_MODEL
+                or not (flash is True or flash is None and model == GEMINI_FREE_MODEL) or remaining <= 0):
+            raise
+        try:
+            result = _validate_result(
+                backend(prompt, system, schema, GEMINI_FLASH_MODEL, remaining, key, retries=0), schema, key)
+        except (ErrorIA, *INVALID_RESULT):
+            raise error from None
+        notice = i18n.message(
+            "gemini_hydrogen_fallback" if model == GEMINI_FREE_MODEL else "gemini_model_fallback", language)
+        return result, GEMINI_FLASH_MODEL, notice
+    except INVALID_RESULT:
+        raise ErrorIA("respuesta_invalida") from None
 
 
 def _validate_result(result, schema, key):
@@ -236,22 +332,31 @@ def _announce(notice):
         metadata["notice"] = notice
 
 
-def probe(language):
+def probe(language, provider=None):
     global _tested
     with _config_lock:
-        provider, _, _, _ = _settings()
         revision = _config_revision
         _tested = None
-    answer, model, notice, responder = _complete("Reply OK.", "Reply only with OK.", None, "rapido", language, 20)
+        try:
+            primary = provider or _first_enabled(_priority(perfil.load_profile()))
+        except (OSError, ValueError):
+            raise ErrorIA("proveedor") from None
+    answer, model, notice, responder = _complete(
+        "Reply OK.", "Reply only with OK.", None, "rapido", language, 20, only=provider)
     if answer.upper() != "OK":
         raise ErrorIA("respuesta_invalida")
     with _config_lock:
-        if revision == _config_revision and responder == provider:
-            _tested = provider
+        if revision == _config_revision and responder == primary:
+            _tested = responder
     return model, notice
 
 
 def tested_provider():
     with _config_lock:
-        provider, _, _, reason = _settings()
-        return provider if reason is None and provider == _tested else None
+        if _tested is None:
+            return None
+        try:
+            _, _, _, reason = _settings(perfil.load_profile().get("ia", {}), _tested)
+        except (OSError, ValueError):
+            return None
+        return _tested if reason is None else None

@@ -50,19 +50,34 @@ enunciado:
     ```
     7
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+lineas_bloqueadas: [1, 5, 7]
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 1. Read the number (already done for you)
-          int number = in.nextInt();
-          // 2. Print the number
-          // Write your code below
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Read the number (already done for you)
+            int number = in.nextInt();
+            // 2. Print the number
+            // Write your code below
 
-      }
-  }
+        }
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 1. Lee el número (este paso ya está hecho)
+            int number = in.nextInt();
+            // 2. Imprime el número
+            // Escribe tu código aquí debajo
+
+        }
+    }
 pistas:
   es:
   - El número ya está guardado con el nombre `number`.

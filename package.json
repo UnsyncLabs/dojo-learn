@@ -3,11 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild \"web/src/*.ts\" \"web/src/runner/*.ts\" \"web/src/runners/*.ts\" --outbase=web/src --outdir=web/dist --format=esm --target=es2022",
+    "build": "esbuild \"web/src/*.ts\" \"web/src/runner/frame.ts\" \"web/src/runner/python*.ts\" \"web/src/runner/java.*.worker.ts\" \"web/src/runner/pdf.worker.ts\" \"web/src/runners/*.ts\" --outbase=web/src --outdir=web/dist --format=esm --target=es2022 && node herramientas/build_cpp_wasm.mjs",
     "check": "tsc --noEmit -p web",
     "test": "npm run build && node --test \"tests/js/*.test.mjs\""
   },
   "devDependencies": {
+    "@live-codes/clang-wasm": "0.3.0",
+    "@wasm-idle/llvm-core": "1.4.0",
     "esbuild": "0.28.2",
     "typescript": "5.9.3"
   }

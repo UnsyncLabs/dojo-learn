@@ -76,27 +76,49 @@ enunciado:
     denied
     balance: 80
     ```
-codigo_inicial: |
-  import java.util.Scanner;
+codigo_inicial:
+  en: |
+    import java.util.Scanner;
 
-  public class Main {
-      public static void main(String[] args) {
-          Scanner in = new Scanner(System.in);
-          // 4. Read the starting balance and create the Account
-          // 5. Read N, then each operation: a word with in.next() and a number with in.nextInt()
-          // 6. Call deposit or withdraw; print denied when withdraw fails
-          // 7. Print the final balance line
-          // Write your code below
-      }
-  }
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 4. Read the starting balance and create the Account
+            // 5. Read N, then each operation: a word with in.next() and a number with in.nextInt()
+            // 6. Call deposit or withdraw; print denied when withdraw fails
+            // 7. Print the final balance line
+            // Write your code below
+        }
+    }
 
-  class Account {
-      private int balance;
+    class Account {
+        private int balance;
 
-      // 1. Constructor that receives the starting balance
-      // 2. deposit(amount) and withdraw(amount); withdraw returns false if there is not enough
-      // 3. getBalance()
-  }
+        // 1. Constructor that receives the starting balance
+        // 2. deposit(amount) and withdraw(amount); withdraw returns false if there is not enough
+        // 3. getBalance()
+    }
+  es: |
+    import java.util.Scanner;
+
+    public class Main {
+        public static void main(String[] args) {
+            Scanner in = new Scanner(System.in);
+            // 4. Lee el saldo inicial y crea el Account
+            // 5. Lee N y luego cada operación: una palabra con in.next() y un número con in.nextInt()
+            // 6. Llama a deposit o withdraw. Si withdraw falla, imprime denied
+            // 7. Imprime la línea del saldo final
+            // Escribe tu código aquí debajo
+        }
+    }
+
+    class Account {
+        private int balance;
+
+        // 1. Constructor que recibe el saldo inicial
+        // 2. deposit(amount) y withdraw(amount). withdraw devuelve false si el saldo no alcanza
+        // 3. getBalance()
+    }
 pistas:
   es:
   - 'Lee cada operación en dos partes: `String op = in.next();` y `int amount = in.nextInt();`.'

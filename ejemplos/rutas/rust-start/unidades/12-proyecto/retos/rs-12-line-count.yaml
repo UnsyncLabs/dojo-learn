@@ -40,13 +40,21 @@ enunciado:
     ```
     0
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read lines until input ends
-      // 2. Count blank and nonblank lines
-      // 3. Print the count
-      // Write your code below
-  }
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read lines until input ends
+        // 2. Count blank and nonblank lines
+        // 3. Print the count
+        // Write your code below
+    }
+  es: |
+    fn main() {
+        // 1. Lee líneas hasta que se acabe la entrada
+        // 2. Cuenta las líneas vacías y las que tienen contenido
+        // 3. Imprime el recuento
+        // Escribe tu código aquí debajo
+    }
 pistas:
   es:
   - Trabaja con el iterador de líneas.

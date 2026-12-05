@@ -5,6 +5,7 @@ Ask AI, Revisar y Generar."""
 import json
 import os
 import shutil
+import sys
 from pathlib import Path
 from urllib.parse import unquote
 from types import SimpleNamespace
@@ -16,7 +17,7 @@ from fastapi import Request
 from fastapi.testclient import TestClient
 
 from servidor import app as modulo_app
-from servidor import actualizaciones, ia, ejecutor, generador, i18n, progreso, rutas, rust_client
+from servidor import actualizaciones, ia, ejecutor, generador, i18n, pdf_reader, progreso, rutas, rust_client, rust_wasm
 from servidor.ia import conexion, rest
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -88,6 +89,7 @@ RETO_BUENO = {
     "tema": "listas: append y pop",
     "enunciado": "1. **Crea** la lista `cola`.\n2. Imprime su largo.\n",
     "codigo_inicial": "",
+    "lineas_bloqueadas": [],
     "pistas": ["Piensa en len()", "append añade al final"],
     "solucion": "cola = []\ncola.append(int(input()))\nprint(len(cola))\nprint(cola[0] * 2)\n",
     "casos": [{"entrada": ["3"], "salida_esperada": "1\n6\n"},
@@ -136,10 +138,11 @@ def test_ai_connection_routes_require_origin_and_known_cli(cliente, monkeypatch)
     assert cliente.post(root + "/claude_cli/install").status_code == 403
     assert cliente.post(root + "/cancelar").status_code == 403
     assert cliente.post(root + "/openai_api/install", headers=ORIGEN).status_code == 422
-    assert cliente.post(root + "/antigravity_cli/login", headers=ORIGEN).status_code == 422
+    assert cliente.post(root + "/antigravity_cli/login").status_code == 403
+    assert cliente.post(root + "/antigravity_cli/login", headers=ORIGEN).status_code == 202
     assert cliente.post(root + "/codex_cli/login", headers=ORIGEN).status_code == 202
     assert cliente.post(root + "/cancelar", headers=ORIGEN).status_code == 200
-    assert actions == [("codex_cli", "login"), ("cancel",)]
+    assert actions == [("antigravity_cli", "login"), ("codex_cli", "login"), ("cancel",)]
 
 
 def test_ai_connection_uses_existing_probe_and_active_provider(cliente, monkeypatch):
@@ -259,6 +262,75 @@ def test_ayuda_nivel_invalido(cliente, ia_falsa):
     assert cliente.post("/api/ayuda", json=cuerpo, headers=ORIGEN).status_code == 422
 
 
+def test_locked_lines_are_public_without_the_solution(cliente):
+    response = cliente.get("/api/retos/py-00-fix-character")
+    assert response.is_success
+    challenge = response.json()
+    assert challenge["lineas_bloqueadas"] == [3, 5]
+    assert "solucion" not in challenge and "trampas" not in challenge
+
+
+@pytest.mark.parametrize(("challenge_id", "english", "spanish"), [
+    ("py-00-fix-character", "# 1. Run the program", "# 1. Ejecuta el programa"),
+    ("cpp-01-stairs", "// 1. Print the staircase", "// 1. Imprime la escalera"),
+    ("rs-00-fix-character", "// 1. Run the program", "// 1. Ejecuta el programa"),
+    ("java-00-fix-error", "// 1. Run it", "// 1. Ejecuta el programa"),
+])
+def test_challenge_starter_uses_the_requested_language(cliente, challenge_id, english, spanish):
+    url = f"/api/retos/{challenge_id}"
+    en = cliente.get(f"{url}?lang=en").json()
+    es = cliente.get(f"{url}?lang=es").json()
+    assert english in en["codigo_inicial"]
+    assert spanish in es["codigo_inicial"]
+    en_lines = en["codigo_inicial"].splitlines()
+    es_lines = es["codigo_inicial"].splitlines()
+    assert len(en_lines) == len(es_lines)
+    for n in en.get("lineas_bloqueadas", ()):
+        assert en_lines[n - 1] == es_lines[n - 1]
+
+
+def test_challenge_language_switch_preserves_saved_draft(cliente, monkeypatch):
+    challenge_id = "py-00-fix-character"
+    url = f"/api/retos/{challenge_id}"
+    draft_url = f"/api/borradores/reto:{challenge_id}"
+    english = cliente.get(f"{url}?lang=en").json()["codigo_inicial"]
+    draft = {"codigo": english.replace('print("Set"', 'print("Set")'), "entrada": "[2,4]"}
+    assert cliente.put(f"{draft_url}?lang=en", json=draft, headers=ORIGEN).is_success
+    assert cliente.get(f"{url}?lang=es").json()["codigo_inicial"] != english
+    spanish = cliente.get(f"{draft_url}?lang=es").json()
+    assert {key: spanish[key] for key in draft} == draft
+
+    legacy = {**modulo_app.RETOS[challenge_id], "codigo_inicial": {"en": english}}
+    monkeypatch.setitem(modulo_app.RETOS, challenge_id, legacy)
+    fallback = cliente.get(f"{url}?lang=es").json()
+    assert fallback["codigo_inicial"] == english and fallback["traduccion_faltante"]
+
+
+def test_explain_challenge_uses_hint_rules_and_sends_only_the_statement(cliente, ia_falsa):
+    url = "/api/explicar?lang=en"
+    body = {"reto_id": "py-00-fix-character", "codigo": "omit-this-learner-code"}
+    assert cliente.post(url, json=body).status_code == 403
+    assert cliente.post(url, json={"reto_id": "unknown"}, headers=ORIGEN).status_code == 404
+    assert not ia_falsa.exists()
+    response = cliente.post(url, json=body, headers=ORIGEN)
+    assert response.json() == {"explicacion": "Which list method removes an item by value?"}
+    [call] = llamadas(ia_falsa)
+    assert call["model"] == "fast-test"
+    assert "NUNCA des la solución" in call["system"]
+    assert "Write all prose in English" in call["system"]
+    assert "sin código" in call["stdin"]
+    challenge = cliente.get("/api/retos/py-00-fix-character?lang=en").json()
+    assert json.loads(call["stdin"].split("Enunciado JSON: ", 1)[1]) == challenge["enunciado"]
+    assert "omit-this-learner-code" not in call["stdin"]
+    assert "Solución de referencia" not in call["stdin"]
+
+
+def test_explain_challenge_without_provider(cliente):
+    response = cliente.post("/api/explicar?lang=en", json={"reto_id": "py-00-fix-character"}, headers=ORIGEN)
+    assert response.status_code == 502
+    assert response.json()["detail"] == "Set up AI or install the selected CLI."
+
+
 def test_ayuda_timeout(cliente, ia_falsa, monkeypatch):
     monkeypatch.setenv("DOJO_FALSO_MODO", "lento")
     monkeypatch.setattr("servidor.tutor.TIMEOUT_AYUDA_S", 1)
@@ -325,15 +397,21 @@ def test_generar_reto_valido(cliente, ia_falsa, user_data, monkeypatch, tmp_path
 
 
 @requires_bwrap
-def test_generar_reintenta_y_corrige(cliente, ia_falsa, monkeypatch, tmp_path):
-    malo = dict(RETO_BUENO, casos=[{"entrada": ["3"], "salida_esperada": "1\n7\n"}])
+@pytest.mark.parametrize(("invalid", "message"), [
+    ({"casos": [{"entrada": ["3"], "salida_esperada": "1\n7\n"}]}, "se esperaba '7'"),
+    ({"codigo_inicial": "wrong\n", "lineas_bloqueadas": [1]}, "no conserva la línea bloqueada 1"),
+])
+def test_generar_reintenta_y_corrige(cliente, ia_falsa, monkeypatch, tmp_path, invalid, message):
+    bueno = dict(RETO_BUENO, codigo_inicial="cola = []\n", lineas_bloqueadas=[1])
+    malo = {**bueno, **invalid}
     monkeypatch.setenv("DOJO_FALSO_RETO", _reto_en_archivo(tmp_path, "malo.json", malo))
-    monkeypatch.setenv("DOJO_FALSO_RETO2", _reto_en_archivo(tmp_path, "bueno.json", RETO_BUENO))
+    monkeypatch.setenv("DOJO_FALSO_RETO2", _reto_en_archivo(tmp_path, "bueno.json", bueno))
     r = cliente.post("/api/generar", json={"ruta_id": "cuaderno-python", "unidad": 6}, headers=ORIGEN)
     assert r.status_code == 200, r.text
     assert "intento 1" in r.json()["intentos_fallidos"][0]
     segunda = llamadas(ia_falsa)[1]
-    assert "NO pasó la validación" in segunda["stdin"] and "se esperaba '7'" in segunda["stdin"]
+    assert "NO pasó la validación" in segunda["stdin"] and message in segunda["stdin"]
+    assert cliente.get("/api/retos/u06-lista-de-precios").json()["lineas_bloqueadas"] == [1]
 
 
 @requires_bwrap
@@ -419,6 +497,24 @@ def test_intentos_aprobado_y_puntos_debiles(cliente):
     assert m["debiles"]["temas"][0]["fallos"] == 2
 
 
+def test_profile_animation_and_walkthrough_preferences(cliente, user_data):
+    profile_file = user_data / "perfil.yaml"
+    profile_file.write_text("idioma: en\nintereses: [jardinería]\n", encoding="utf-8")
+    defaults = cliente.get("/api/perfil").json()
+    assert defaults["animaciones"] is True
+    assert defaults["recorrido_visto"] is False
+    for field in ("animaciones", "recorrido_visto"):
+        assert cliente.post("/api/perfil", headers=ORIGEN, json={field: "false"}).status_code == 422
+        assert cliente.post("/api/perfil", json={field: False}).status_code == 403
+    assert cliente.post("/api/perfil", headers=ORIGEN, json={"animaciones": False}).is_success
+    response = cliente.post("/api/perfil", headers=ORIGEN, json={"recorrido_visto": True})
+    assert response.json()["animaciones"] is False
+    assert response.json()["recorrido_visto"] is True
+    assert modulo_app.perfil.load_profile() == {
+        "idioma": "en", "intereses": ["jardinería"], "animaciones": False, "recorrido_visto": True,
+    }
+
+
 @pytest.fixture
 def sample_book(user_data):
     book = user_data / "libros" / "cuaderno.pdf"
@@ -447,17 +543,43 @@ def test_subir_algo_que_no_es_pdf(cliente):
     assert r.status_code == 400
 
 
-def test_subir_pdf_crea_ruta(cliente, ia_falsa, user_data, monkeypatch, tmp_path):
-    monkeypatch.setattr(ejecutor, "pdf_error", lambda *_tools: None)
-    creator = modulo_app.creador_rutas
-    monkeypatch.setattr(creator, "digerir_libro", lambda pdf: "Índice de prueba")
-    monkeypatch.setattr(creator, "marcadores", lambda pdf: [("Operaciones", 3)])
+def pdf_body(pdf, extraction):
+    raw = json.dumps(extraction).encode()
+    return len(raw).to_bytes(4, "big") + raw + pdf
+
+
+@pytest.mark.parametrize(("language", "text"), [("es", " \f\t\f"), ("en", "x" * 199 + "\f\f")])
+def test_scanned_pdf_is_rejected_before_storage_or_ai(cliente, user_data, monkeypatch, language, text):
+    def unexpected(*args, **kwargs):
+        pytest.fail("PDF import reached the AI provider")
+
+    monkeypatch.setattr(modulo_app.ia, "status", unexpected)
+    monkeypatch.setattr(modulo_app.creador_rutas, "desde_libro", unexpected)
+    response = cliente.post(f"/api/rutas/libro/pdf?lang={language}", headers=ORIGEN,
+                            content=pdf_body(b"%PDF-scanned", {"pages": 3, "outline": [], "text": text}))
+    assert response.status_code == 422 and response.json()["codigo"] == "pdf_no_text"
+    assert response.json()["detail"] == i18n.message("pdf_no_text", language)
+    assert not list(user_data.glob("libros/*"))
+
+
+@pytest.mark.parametrize("outline", ["direct", None])
+def test_subir_pdf_crea_ruta(cliente, ia_falsa, user_data, monkeypatch, tmp_path, outline):
+    from pdf_fixture import pdf_book
+
+    def unexpected_tool(*args, **kwargs):
+        pytest.fail("PDF import invoked a Linux utility")
+
+    monkeypatch.setattr(ejecutor, "capture", unexpected_tool)
     route = {"titulo": "Libro X", "descripcion": "d",
              "unidades": [{"numero": 1, "titulo": "Operaciones", "temas": ["suma"], "parte": "", "resumen": "", "practica": []}]}
     monkeypatch.setenv("DOJO_FALSO_RETO", _reto_en_archivo(tmp_path, "ruta.json", route))
-    pdf = b"%PDF-1.7 fixture"
-    response = cliente.post("/api/rutas/libro?lenguaje=python&titulo=Libro%20X",
-                            content=pdf, headers=ORIGEN)
+    pdf = pdf_book(outline)
+    extraction = {
+        "pages": 3, "outline": [{"title": "Operaciones", "page": 3, "depth": 0}] if outline else [],
+        "text": "\f\fOperaciones\n" + "Sumas del capítulo. " * 12 + "\n\nMedir resultados\nPractica con números.",
+    }
+    response = cliente.post("/api/rutas/libro/pdf?lenguaje=python&titulo=Libro%20X",
+                            content=pdf_body(pdf, extraction), headers=ORIGEN)
     assert response.status_code == 200 and response.json()["id"] == "libro-x"
     [book] = (user_data / "libros").glob("*.pdf")
     assert book.read_bytes() == pdf
@@ -466,6 +588,12 @@ def test_subir_pdf_crea_ruta(cliente, ia_falsa, user_data, monkeypatch, tmp_path
     assert saved["unidades"][0]["id"] == "u01" and saved["unidades"][0]["pagina"] == 3
     assert cliente.get("/api/rutas/libro-x").json()["tiene_libro"] is True
     assert cliente.get("/api/rutas/libro-x/libro").content == pdf
+    assert cliente.get("/api/rutas/libro-x/unidades/1/secciones").json() == [
+        {"indice": 0, "titulo": "Medir resultados", "pagina": 3},
+    ]
+    [call] = llamadas(ia_falsa)
+    assert "Sumas del capítulo." in call["stdin"]
+    assert pdf_reader.read(book).model_dump() == extraction
     book.unlink()
     assert cliente.get("/api/rutas/libro-x").json()["tiene_libro"] is False
     assert cliente.get("/api/rutas/libro-x/libro").status_code == 404
@@ -501,14 +629,16 @@ SECCIONES_FALSAS = [{"titulo": "Añadir etiquetas", "pagina": 11, "texto": "Agre
 
 
 def test_secciones_del_libro_se_guardan_en_datos(cliente, monkeypatch, user_data, sample_book):
-    monkeypatch.setattr(ejecutor, "pdf_error", lambda *_tools: None)
-    def extract(pdf, first, last, titulo_unidad):
-        assert pdf == sample_book
-        assert (first, last, titulo_unidad) == (10, 16, "Colecciones")
-        return SECCIONES_FALSAS
-
-    monkeypatch.setattr(modulo_app.creador_rutas, "secciones", extract)
     url = "/api/rutas/cuaderno-python/unidades/6/secciones"
+    assert cliente.get(url).json()["codigo"] == "pdf_extract_required"
+    index_url = "/api/rutas/cuaderno-python/libro/extraccion"
+    pages = [""] * 16
+    for section in SECCIONES_FALSAS:
+        pages[section["pagina"] - 1] = section["titulo"] + "\n" + section["texto"]
+    extraction = {"pages": len(pages), "outline": [], "text": "\f".join(pages)}
+    assert cliente.post(index_url, json=extraction).status_code == 403
+    assert cliente.post(index_url, json=extraction, headers=ORIGEN).is_success
+    assert pdf_reader.read(sample_book).model_dump() == extraction
     result = cliente.get(url).json()
     assert result == [{"indice": index, "titulo": section["titulo"], "pagina": section["pagina"]}
                       for index, section in enumerate(SECCIONES_FALSAS)]
@@ -620,7 +750,7 @@ def test_runner_host_can_only_serve_its_static_assets():
         assert worker.status_code == 200
         assert worker.headers["Content-Type"].startswith("text/javascript")
         worker_csp = worker.headers["Content-Security-Policy"]
-        # WebKit checks module worker imports against worker-src (DOJO-005h3).
+        # WebKit checks module worker imports against worker-src.
         assert "worker-src 'self'" in worker_csp
         assert "'unsafe-eval' 'wasm-unsafe-eval'" in worker_csp
 
@@ -664,6 +794,8 @@ def test_rust_run_validates_origin_and_limits(cliente, monkeypatch):
 def test_compiled_registry_and_run_api(cliente, monkeypatch, language):
     client = modulo_app.compiled_client
     monkeypatch.setattr(client, "status", lambda name: {"ok": True, "codigo": "compiled_ready"})
+    if language == "cpp":
+        monkeypatch.setattr(modulo_app.lenguajes.runner_compiled, "cpp_compiler", lambda: "/usr/bin/g++")
     registry = {item["id"]: item for item in cliente.get("/api/lenguajes").json()}
     assert registry[language]["runner_web"] == language and registry[language]["disponible"]
 
@@ -696,7 +828,8 @@ def test_rust_route_readable_even_when_rustc_is_missing(cliente, monkeypatch):
         "lenguaje": "rust", "codigo": "fn main() {}", "casos": [{"entrada": []}],
     }, headers=ORIGEN)
     assert response.status_code == 503
-    assert response.json()["codigo"] == "rust_no_sandbox"
+    expected = {"linux": "rust_no_sandbox", "darwin": "rust_macos_pending"}
+    assert response.json()["codigo"] == expected.get(sys.platform, "rust_unavailable")
 
 
 def test_generar_reto_de_rust_valida_cada_programa_y_conserva_la_ruta(
@@ -782,9 +915,9 @@ def test_missing_lesson_and_metadata_fall_back_to_spanish(user_data):
 def test_requested_language_goes_to_provider(cliente, ia_falsa, user_data, monkeypatch, tmp_path):
     monkeypatch.setattr(ejecutor, "require_isolation", lambda: None)
     (user_data / "perfil.yaml").write_text("idioma: es\nintereses: [jardinería]\nia: {proveedor: falso}\n", encoding="utf-8")
-    fake = {"titulo": "Line counts", "tema": "arithmetic", "enunciado": "Print the count.",
-            "pistas": ["Use print().", "Use the test input."], **{key: RETO_BUENO[key]
-                                         for key in ("codigo_inicial", "solucion", "casos", "trampas")}}
+    fake = {**RETO_BUENO, "titulo": "Line counts", "tema": "arithmetic",
+            "codigo_inicial": "# Read the input\n",
+            "enunciado": "Print the count.", "pistas": ["Use print().", "Use the test input."]}
     monkeypatch.setenv("DOJO_FALSO_RETO", _reto_en_archivo(tmp_path, "challenge.json", fake))
     monkeypatch.setattr(generador.modulo_retos, "validar", lambda *args: [])
     assert cliente.post("/api/ayuda?lang=en", json={"reto_id": "py-01-museum-door"}, headers=ORIGEN).status_code == 200
@@ -794,6 +927,8 @@ def test_requested_language_goes_to_provider(cliente, ia_falsa, user_data, monke
                             headers=ORIGEN)
     assert response.status_code == 200, response.text
     assert modulo_app.RETOS[response.json()["id"]]["titulo"] == "Line counts"
+    generated_url = "/api/retos/" + response.json()["id"]
+    assert cliente.get(f"{generated_url}?lang=en").json()["codigo_inicial"] == "# Read the input\n"
 
     fake_route = {"titulo": "Gardening", "descripcion": "Practice with plants",
                   "unidades": [{"numero": 1, "titulo": "Seeds", "resumen": "Count seeds.", "temas": ["counting"], "parte": "", "practica": []}]}
@@ -808,6 +943,7 @@ def test_requested_language_goes_to_provider(cliente, ia_falsa, user_data, monke
     assert "Museum door" in hint["stdin"]
     assert "## Display text with print()" in free["stdin"]
     assert "Your first program" in generated["stdin"]
+    assert "escríbelos en el mismo idioma que el enunciado" in generated["system"]
 
 
 def test_ai_off_keeps_practice_available(cliente):
@@ -908,10 +1044,9 @@ def test_gemini_default_and_daily_free_quota(cliente, monkeypatch, language, mes
                             "quotaValue": "30"}],
         }]}})
 
-    client = httpx.Client
-    monkeypatch.setattr(rest.httpx, "Client", lambda **kwargs: client(
+    client = httpx.AsyncClient
+    monkeypatch.setattr(rest.httpx, "AsyncClient", lambda **kwargs: client(
         transport=httpx.MockTransport(provider), **kwargs))
-    monkeypatch.setattr(rest.time, "sleep", lambda _seconds: None)
     saved = cliente.post("/api/ia", json={"proveedor": "gemini_api", "clave": key}, headers=ORIGEN)
     assert saved.json()["clave_guardada"] is True
     assert saved.json()["modelo"] == "gemini-4-hydrogen"
@@ -948,10 +1083,9 @@ def test_gemini_overload_fallback(cliente, monkeypatch, status, error, model, en
             return httpx.Response(backup_status, json=payload)
         return httpx.Response(status, json={"error": error})
 
-    http_client = httpx.Client
-    monkeypatch.setattr(rest.httpx, "Client", lambda **kwargs: http_client(
+    http_client = httpx.AsyncClient
+    monkeypatch.setattr(rest.httpx, "AsyncClient", lambda **kwargs: http_client(
         transport=httpx.MockTransport(provider), **kwargs))
-    monkeypatch.setattr(rest.time, "sleep", lambda _seconds: None)
     configured = cliente.post("/api/ia", json={"proveedor": "gemini_api", "modelo": model,
                              "respaldo_flash": enabled}, headers=ORIGEN)
     assert configured.status_code == 200
@@ -1028,6 +1162,71 @@ def test_free_provider_fallback_notice_and_persistent_opt_out(cliente, monkeypat
     assert calls == [("gemini-4-hydrogen", 1), ("gemini-3.8-flash", 0)]
 
 
+@pytest.mark.parametrize("failure", ["sin_clave", "cupo_diario", "proveedor_saturado", "proveedor", "tiempo"])
+def test_provider_priority_migrates_and_falls_back_in_order(cliente, user_data, monkeypatch, failure):
+    root = "/api/ia"
+    for provider in ("groq_api", "gemini_api", "anthropic_api"):
+        response = cliente.post(root, json={"proveedor": provider, "clave": f"test-{provider}"}, headers=ORIGEN)
+        assert response.is_success
+    expected = [
+        {"proveedor": "anthropic_api", "activo": True},
+        {"proveedor": "groq_api", "activo": True, "gratis": True},
+    ]
+    assert cliente.get(root).json()["prioridad"] == expected
+    priority = [
+        {"proveedor": "gemini_api", "activo": False},
+        {"proveedor": "anthropic_api", "activo": True},
+        {"proveedor": "groq_api", "activo": True},
+    ]
+    assert cliente.put(root + "/prioridad", json=priority).status_code == 403
+    assert cliente.put(root + "/prioridad", json=[priority[1]] * 2, headers=ORIGEN).status_code == 422
+    assert cliente.put(root + "/prioridad", json=priority, headers=ORIGEN).json() == priority
+    assert cliente.get(root).json()["prioridad"] == priority
+    assert cliente.get("/api/estado").json()["ia"]["proveedores"] == ["anthropic_api", "groq_api"]
+
+    calls = []
+
+    def first(*args):
+        calls.append(("anthropic_api", args[4]))
+        raise ia.ErrorIA(failure)
+
+    def second(*args):
+        calls.append(("groq_api", args[4]))
+        return "OK"
+
+    monkeypatch.setitem(ia.PROVIDERS, "anthropic_api", first)
+    monkeypatch.setitem(ia.PROVIDERS, "groq_api", second)
+    monkeypatch.setitem(ia.PROVIDERS, "gemini_api", lambda *args: pytest.fail("Disabled provider was called"))
+    result = cliente.post(root + "/probar?lang=en", headers=ORIGEN)
+    assert result.json()["ok"]
+    assert "Groq answered" in unquote(result.headers["X-Dojo-AI-Notice"])
+    assert [provider for provider, _ in calls] == ["anthropic_api", "groq_api"]
+    assert 0 < calls[0][1] <= 10 < calls[1][1] <= 20
+    assert cliente.get(root).json()["prioridad"] == priority
+    assert "test-anthropic_api" not in (user_data / "perfil.yaml").read_text()
+
+    calls.clear()
+    result = cliente.post(root + "/probar?proveedor=groq_api", headers=ORIGEN)
+    assert result.json()["ok"]
+    [(provider, timeout)] = calls
+    assert provider == "groq_api" and 19 < timeout <= 20
+
+
+def test_adding_provider_keeps_migrated_order_and_saved_model(cliente):
+    root = "/api/ia"
+    assert cliente.post(root, json={"proveedor": "gemini_api", "clave": "fake-gemini"}, headers=ORIGEN).is_success
+    assert cliente.post(root, json={
+        "proveedor": "openai_api", "clave": "fake-openai", "modelo": "custom-model", "agregar": True,
+    }, headers=ORIGEN).is_success
+    settings = cliente.get(root).json()
+    assert settings["proveedor"] == "gemini_api"
+    assert settings["prioridad"] == [
+        {"proveedor": "gemini_api", "activo": True},
+        {"proveedor": "openai_api", "activo": True},
+    ]
+    assert settings["por_proveedor"]["openai_api"]["modelo"] == "custom-model"
+
+
 @pytest.mark.parametrize("language", ["es", "en"])
 def test_ai_round_trip_all_features_offline(cliente, ia_falsa, monkeypatch, tmp_path, language):
     monkeypatch.setattr(ejecutor, "require_isolation", lambda: None)
@@ -1066,14 +1265,19 @@ def test_ai_invalid_structured_output(cliente, ia_falsa, monkeypatch, tmp_path):
     assert response.json() == {"codigo": "respuesta_invalida", "detail": "AI returned an invalid response."}
 
 
-@pytest.mark.parametrize("vendor, rust, ai, expected", [
-    ("ok", "ok", "ok", {"python": "ok", "rust": "ok", "ia": "ok"}),
-    ("falta", "falta", "aviso", {"python": "falta", "rust": "falta", "ia": "falta"}),
-    ("ok", "aviso", "aviso", {"python": "ok", "rust": "falta", "ia": "falta"}),
+@pytest.mark.parametrize("python, rust, ai, expected", [
+    ("ok", "ok", "ok", {"python": "ok", "rust": "ok", "ia": "ok", "cpp": "ok", "java": "descargable"}),
+    ("falta", "falta", "aviso", {"python": "descargable", "rust": "falta", "ia": "falta", "cpp": "ok", "java": "descargable"}),
+    ("ok", "aviso", "aviso", {"python": "ok", "rust": "falta", "ia": "falta", "cpp": "ok", "java": "descargable"}),
 ])
-def test_welcome_environment_reports_only_available_components(monkeypatch, vendor, rust, ai, expected):
+def test_welcome_environment_reports_only_available_components(monkeypatch, python, rust, ai, expected):
+    monkeypatch.setattr(modulo_app.lenguajes, "cpp_status", lambda exnref=False: {"disponible": True, "estado": "native"})
+    monkeypatch.setattr(modulo_app.lenguajes, "python_status", lambda: {
+        "disponible": python == "ok", "estado": "available" if python == "ok" else "downloadable",
+    })
+    monkeypatch.setattr(modulo_app.lenguajes, "java_status", lambda: {"disponible": False, "estado": "downloadable"})
     checks = {name: {"estado": value, "detalle": "not for the welcome panel"} for name, value in (
-        ("python", "ok"), ("vendor", vendor), ("rust", rust), ("ia", ai), ("bwrap", "falta"),
+        ("python", "ok"), ("vendor", "ok"), ("rust", rust), ("ia", ai), ("bwrap", "falta"),
     )}
     monkeypatch.setattr(modulo_app.doctor, "report",
                         lambda language: {"comprobaciones": checks, "ia": {"proveedor": "falso"}})
@@ -1109,19 +1313,20 @@ def test_optional_features_report_missing_sandbox(cliente, monkeypatch, user_dat
     query = f"?lang={language}"
     state = cliente.get("/api/estado" + query).json()["comprobaciones"]
     environment = cliente.get("/api/entorno" + query).json()
-    assert state["rust"]["codigo"] == "rust_no_sandbox"
+    rust_code = {"linux": "rust_no_sandbox", "win32": "rust_wasm_downloadable",
+                 "darwin": "rust_macos_pending"}[sys.platform]
+    assert state["rust"]["codigo"] == rust_code
     assert state["cpp"]["codigo"] == state["java"]["codigo"] == "compiled_no_sandbox"
-    assert environment["rust"] == "falta"
-    assert environment["rust_detalle"] == state["rust"]["detalle"] == i18n.message("rust_no_sandbox", language)
-    assert state["pdf"]["detalle"] == i18n.message("pdf_no_sandbox", language)
+    assert environment["rust"] == ("descargable" if sys.platform == "win32" else "falta")
+    assert environment["cpp"] in ("ok", "descargable") and environment["java"] in ("ok", "descargable")
+    assert environment["rust_detalle"] == state["rust"]["detalle"] == i18n.message(rust_code, language)
+    assert state["pdf"]["detalle"] == i18n.message("pdf_reader_available", language)
     assert state["generacion"]["detalle"] == i18n.message("generation_no_sandbox", language)
 
     job = {"lenguaje": "rust", "codigo": "fn main() {}", "casos": [{"entrada": []}]}
     response = cliente.post("/api/ejecutar" + query, json=job, headers=ORIGEN)
-    assert response.status_code == 503 and response.json()["codigo"] == "rust_no_sandbox"
-    response = cliente.post("/api/rutas/libro" + query, content=b"%PDF-1.7 fixture", headers=ORIGEN)
-    assert response.status_code == 503 and response.json()["codigo"] == "pdf_no_sandbox"
-    assert not (user_data / "libros").exists()
+    assert response.status_code == 503
+    assert response.json()["codigo"] == ("rust_unavailable" if sys.platform == "win32" else rust_code)
     for route in ("python-start", "rust-start"):
         response = cliente.post("/api/generar" + query, json={"ruta_id": route, "unidad": 1}, headers=ORIGEN)
         assert response.status_code == 503 and response.json()["codigo"] == "generation_no_sandbox"
@@ -1130,12 +1335,30 @@ def test_optional_features_report_missing_sandbox(cliente, monkeypatch, user_dat
     assert cliente.get("/api/rutas/rust-start").is_success
 
 
-def test_import_reports_missing_pdf_tools_before_saving(cliente, monkeypatch, user_data):
-    monkeypatch.setattr(ejecutor, "isolation_error", lambda: "")
-    monkeypatch.setattr(ejecutor.shutil, "which", lambda *args, **kwargs: None)
-    response = cliente.post("/api/rutas/libro?lang=en", content=b"%PDF-1.7 fixture", headers=ORIGEN)
-    assert response.status_code == 503
-    assert response.json() == {"codigo": "pdf_missing_tools", "detail": i18n.message("pdf_missing_tools", "en")}
+@pytest.mark.parametrize("invalid", [
+    {"pages": True}, {"pages": "2"}, {"pages": 2}, {"pages": 2001},
+    {"outline": [{"title": "Bad", "page": 0, "depth": 0}]},
+    {"outline": [{"title": "Bad", "page": 2, "depth": 0}]},
+    {"outline": [{"title": "Bad", "page": "1", "depth": 0}]},
+    {"outline": [{"title": "Bad", "page": 1, "depth": -1}]},
+    {"outline": [{"title": "x" * 1001, "page": 1, "depth": 0}]},
+    {"outline": [{"title": "Many", "page": 1, "depth": 0}] * 2049},
+    {"outline": {}}, {"text": 1}, {"text": "x" * 8_000_001},
+])
+def test_pdf_rejects_invalid_extraction_before_saving(cliente, user_data, invalid):
+    extraction = {"pages": 1, "outline": [], "text": "", **invalid}
+    response = cliente.post("/api/rutas/libro/pdf", content=pdf_body(b"%PDF-1.7 fixture", extraction),
+                            headers=ORIGEN)
+    assert response.status_code == 422
+    assert response.json()["codigo"] == "pdf_extraction_invalid"
+    assert not (user_data / "libros").exists()
+
+
+def test_pdf_rejects_extraction_length_before_saving(cliente, user_data):
+    length = (pdf_reader.MAX_JSON + 1).to_bytes(4, "big")
+    response = cliente.post("/api/rutas/libro/pdf", content=length + b"%PDF-1.7 fixture", headers=ORIGEN)
+    assert response.status_code == 422
+    assert response.json()["codigo"] == "pdf_extraction_invalid"
     assert not (user_data / "libros").exists()
 
 
@@ -1146,3 +1369,49 @@ def test_initial_language_uses_browser_until_preference_is_saved(cliente, user_d
     assert cliente.post("/api/perfil", json={"idioma": "es"}, headers=ORIGEN).is_success
     assert cliente.get("/api/perfil?browser_lang=en").json()["idioma"] == "es"
     assert cliente.get("/api/perfil?browser_lang=es&lang=en").json()["idioma"] == "en"
+
+
+def test_rust_wasm_status_download_and_compile(cliente, monkeypatch):
+    rust = modulo_app.rust_wasm
+    ready = False
+
+    def download():
+        nonlocal ready
+        ready = True
+
+    monkeypatch.setattr(modulo_app, "sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setattr(rust_client, "sys", SimpleNamespace(platform="win32", executable=sys.executable))
+    monkeypatch.setattr(rust, "supported", lambda: True)
+    monkeypatch.setattr(rust, "cached", lambda: ready)
+    monkeypatch.setattr(rust, "download", download)
+    monkeypatch.setattr(rust, "compile_code", lambda code, **kwargs: (b"\0asm\x01\0\0\0", None))
+    endpoint = "/api/rust-wasm"
+    assert cliente.get(endpoint).json()["estado"] == "downloadable"
+    assert cliente.get("/api/entorno?lang=en").json()["rust"] == "descargable"
+    assert cliente.post(endpoint).status_code == 403
+    assert not ready
+    assert cliente.post(endpoint, headers=ORIGEN).is_success
+    assert cliente.get(endpoint).json()["estado"] == "available"
+    assert cliente.get("/api/entorno").json()["rust"] == "ok"
+    endpoint += "/compile"
+    assert cliente.post(endpoint, json={"codigo": "fn main() {}"}).status_code == 403
+    assert cliente.post(endpoint, json={"codigo": "é" * 20_001}, headers=ORIGEN).status_code == 422
+    result = cliente.post(endpoint, json={"codigo": "fn main() {}"}, headers=ORIGEN)
+    assert result.json() == {"wasm": "AGFzbQEAAAA="}
+    assert result.headers["Cache-Control"] == "no-store"
+    monkeypatch.setattr(rust, "compile_code", lambda code, **kwargs: (
+        None, {"codigo": "rust_exit", "returncode": 1, "stderr": "error: mismatched types"},
+    ))
+    result = cliente.post(endpoint + "?lang=en", json={"codigo": "bad"}, headers=ORIGEN)
+    assert result.json()["compilacion"]["error"] == "The process exited with code 1."
+    assert result.json()["compilacion"]["stderr"] == "error: mismatched types"
+
+
+def test_rust_status_on_macos(cliente, monkeypatch):
+    monkeypatch.setattr(modulo_app, "sys", SimpleNamespace(platform="darwin"))
+    monkeypatch.setattr(rust_client, "sys", SimpleNamespace(platform="darwin", executable=sys.executable))
+    monkeypatch.setattr(rust_wasm, "supported", lambda: False)
+    response = cliente.get("/api/rust-wasm?lang=en")
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Not available on macOS yet"
+    assert cliente.get("/api/entorno").json()["rust_detalle"] == "No disponible en macOS todavía"

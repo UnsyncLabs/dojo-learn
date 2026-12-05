@@ -46,13 +46,26 @@ enunciado:
     ```
     7
     ```
-codigo_inicial: |
-  fn main() {
-      // 1. Read one line of input
-      // 2. Convert the line to a whole number
-      // 3. Display that number
-      // Write your code below
-  }
+lineas_bloqueadas: [7]
+codigo_inicial:
+  en: |
+    fn main() {
+        // 1. Read one line of input
+        // 2. Convert the line to a whole number
+        // Write your code below
+
+        // 3. Display that number
+        println!("{number}");
+    }
+  es: |
+    fn main() {
+        // 1. Lee una línea de la entrada
+        // 2. Convierte la línea en un número entero
+        // Escribe tu código aquí debajo
+
+        // 3. Muestra ese número
+        println!("{number}");
+    }
 pistas:
   es:
   - Vuelve al ejemplo con entrada y localiza las líneas que leen el número.
