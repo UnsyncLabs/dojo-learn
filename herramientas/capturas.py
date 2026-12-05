@@ -3,9 +3,10 @@
 # Escrito con Claude (Opus 5.5)
 # Usage: from the repo root, with chromedriver and ffmpeg installed:
 #   .venv/bin/python herramientas/capturas.py
+# Pass --map-only to refresh just the ES and EN map screenshots.
 # Writes the README screenshots and GIF to docs/capturas/.
 # Capture real Dojo screenshots for the README (run from ~/Claude/Dojo with .venv python).
-import base64, json, os, shutil, subprocess, sys, tempfile, time
+import argparse, base64, json, os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -66,9 +67,26 @@ def session(lang):
         "timeouts": {"script": 180000}}}})["sessionId"]
 
 
+def capture_map(s, base, lang):
+    call(f"/session/{s}/url", {"url": base + f"?map={time.time_ns()}#mapa"})
+    result = js(s, """
+        const map = document.getElementById('vista-mapa');
+        const branch = map.querySelector('.mapa-sakura');
+        await until(() => !map.hidden && document.documentElement.lang === args[0] && branch?.naturalWidth);
+        if (getComputedStyle(branch).display === "none") throw new Error("Map branch is hidden");
+    """, lang)
+    if "e" in result:
+        raise RuntimeError(result["e"])
+    shot(s, f"{lang}-02-map.png")
+
+
 def main():
+    parser = argparse.ArgumentParser(description="Capture Dojo for the README")
+    parser.add_argument("--map-only", action="store_true", help="refresh just the two map screenshots")
+    map_only = parser.parse_args().map_only
     OUT.mkdir(parents=True, exist_ok=True)
-    shutil.rmtree(FRAMES, ignore_errors=True); FRAMES.mkdir(parents=True)
+    if not map_only:
+        shutil.rmtree(FRAMES, ignore_errors=True); FRAMES.mkdir(parents=True)
     driver = subprocess.Popen(["chromedriver", f"--port={DPORT}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1.5)
     try:
@@ -81,12 +99,28 @@ def main():
             try:
                 base = f"http://127.0.0.1:{PORT}/"
                 call(f"/session/{s}/url", {"url": base})
-                js(s, f"await fetch('/api/perfil?lang={lang}', {{method: 'POST', headers: {{'Content-Type': 'application/json'}}, body: JSON.stringify({{idioma: '{lang}', recorrido_visto: true}})}});")
+                setup = js(s, """
+                    const post = async (url, body) => {
+                        const response = await fetch(url, {
+                            method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body),
+                        });
+                        if (!response.ok) throw new Error(url + ": " + response.status);
+                    };
+                    await post("/api/perfil", {idioma: args[0], recorrido_visto: true, buscar_actualizaciones: false});
+                    if (args[1]) {
+                        await post("/api/rutas/activa", {ruta_id: "python-start"});
+                        await post("/api/rutas/python-start/unidades/0", {estado: "hecha"});
+                    }
+                """, lang, map_only)
+                if "e" in setup:
+                    raise RuntimeError(setup["e"])
+                if map_only:
+                    capture_map(s, base, lang)
+                    continue
                 call(f"/session/{s}/url", {"url": base}); time.sleep(3)
                 shot(s, f"{lang}-01-welcome.png")
                 run_challenge(s, "py-01-scoreboard", hint=False)   # some progress for the map
-                call(f"/session/{s}/url", {"url": base + f"?v={time.time_ns()}#mapa"}); time.sleep(2)
-                shot(s, f"{lang}-02-map.png")
+                capture_map(s, base, lang)
                 call(f"/session/{s}/url", {"url": base + f"?v={time.time_ns()}#leer=1"})
                 print(js(s, """
                     await until(() => document.querySelector('#btn-mesa-run') && !document.getElementById('btn-mesa-run').disabled, 90000);

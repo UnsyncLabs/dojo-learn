@@ -53,6 +53,10 @@ export class LanguageManager {
   constructor(private api: Api, private settings: HTMLElement, private dialog: HTMLDialogElement,
     private changed: (id?: string) => void) {}
 
+  name(id: string | null) {
+    return this.languages.find((item) => item.id === id)?.nombre ?? id ?? "";
+  }
+
   async refresh() {
     const request = ++this.request;
     const list = await this.api<LanguageStatus[]>("/api/lenguajes" + this.query).catch(() => null);

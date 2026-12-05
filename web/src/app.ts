@@ -6,7 +6,7 @@
 // - Lector: el libro a la izquierda y una mesa de práctica a la derecha, con un
 //   botón para pedir un reto nuevo sobre la sección que estás leyendo.
 // - Práctica: un reto estilo Coddy (enunciado, editor, Run, casos, IA).
-// La URL guarda dónde estás: #mapa, #leer=<unidad> o #reto=<id>.
+// La URL guarda dónde estás: #inicio, #mapa, #leer=<unidad> o #reto=<id>.
 
 import { comparar } from "./comparar.js";
 import { aHtml, enLinea } from "./markdown.js";
@@ -221,7 +221,16 @@ let environment: Environment | "error" | undefined;
 let environmentRequest = 0;
 let corriendo = false;    // hay un Run en marcha
 let currentView: View | null = null;
-const renderAmbient = ambient($("ambiente"));
+const animationNotice = $("aviso-animaciones");
+let animationNoticeShown = guardado.leer("ambient-notice") === "yes";
+const renderAmbient = ambient($("ambiente"), () => {
+  if (animationNoticeShown) return;
+  animationNoticeShown = true;
+  guardado.escribir("ambient-notice", "yes");
+  animationNotice.hidden = false;
+  animationNotice.dataset.i18n = "animationsAdapted";
+  animationNotice.textContent = t("animationsAdapted");
+});
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let animations = true;
 let runnerStatus: Parameters<RunnerStatus> = ["", ""];
@@ -237,7 +246,7 @@ function mostrarVista(nombre: View) {
   $("vista-lector").hidden = nombre !== "lector";
   syncAnimations();
 
-  for (const [view, id] of Object.entries({ mapa: "btn-mapa", practica: "btn-practicar", lector: "btn-leer" })) {
+  for (const [view, id] of Object.entries({ vacia: "btn-inicio", mapa: "btn-mapa", practica: "btn-practicar", lector: "btn-leer" })) {
     if (view === nombre) $(id).setAttribute("aria-current", "page");
     else $(id).removeAttribute("aria-current");
   }
@@ -457,6 +466,8 @@ async function retryRunner(event: MouseEvent) {
 const languageManager = new LanguageManager(api, $("ajustes-lenguajes"),
   $("dialogo-descarga-lenguaje") as HTMLDialogElement, (changed) => {
     renderEnvironment();
+    if (mapa) paintMapSource(mapa);
+    if (reto) $("lenguaje-editor").textContent = languageManager.name(reto.lenguaje);
     if (changed) {
       void refreshEnvironment();
       if (changed === lenguajeRunner) void prepararRunner(changed, false, true);
@@ -513,6 +524,17 @@ function renderWelcome() {
   $("bienvenida-sin-ia").hidden = !canTry;
   $("btn-vacia-nueva").hidden = rutas.length > 0;
   renderEnvironment();
+}
+
+function irABienvenida() {
+  viewRequest++;
+  setHash("#inicio");
+  const focus = currentView !== null;
+  document.title = "Dojo";
+  renderWelcome();
+  mostrarVista("vacia");
+  if (focus) $("bienvenida-titulo").focus();
+  void refreshEnvironment();
 }
 
 // ---------- Rutas y mapa ----------
@@ -591,14 +613,18 @@ function irAlMapa() {
   $("mapa-titulo").focus();
 }
 
-function pintarMapa(mapa: RouteMap) {
-  $("mapa-titulo").textContent = mapa.titulo;
-  $("mapa-descripcion").textContent = mapa.descripcion;
+function paintMapSource(mapa: RouteMap) {
   const f = mapa.fuente || {};
   $("mapa-fuente").textContent = (f.tipo === "libro"
     ? t("sourceBook", { title: f.titulo || mapa.titulo })
     : f.tipo === "ejemplo" ? t("sourceExample") : t("sourceAi", { topic: f.tema ? ": " + f.tema : "" }))
-    + (mapa.lenguaje ? t("sourceLanguage", { language: mapa.lenguaje }) : t("sourceNoLanguage"));
+    + (mapa.lenguaje ? t("sourceLanguage", { language: languageManager.name(mapa.lenguaje) }) : t("sourceNoLanguage"));
+}
+
+function pintarMapa(mapa: RouteMap) {
+  $("mapa-titulo").textContent = mapa.titulo;
+  $("mapa-descripcion").textContent = mapa.descripcion;
+  paintMapSource(mapa);
 
   const total = mapa.unidades.length;
   const hechas = mapa.unidades.filter((u) => u.estado === "hecha").length;
@@ -613,7 +639,7 @@ function pintarMapa(mapa: RouteMap) {
     currentIndex !== -1 && index > currentIndex && unit.estado !== "hecha");
   $("btn-continuar").hidden = !next;
   $("mapa-seguir").textContent = t("followPath");
-  $("mapa-pdf-falta").hidden = f.tipo !== "libro" || mapa.tiene_libro;
+  $("mapa-pdf-falta").hidden = mapa.fuente?.tipo !== "libro" || mapa.tiene_libro;
   $("mapa-actual").textContent = next ? `${next.numero} · ${next.titulo}` : t("routeDone");
   $("mapa-resumen-unidad").innerHTML = next?.resumen ? enLinea(next.resumen) : "";
   const currentChallenge = next?.retos.find((challenge) => !challenge.aprobado);
@@ -675,7 +701,7 @@ function tarjetaUnidad(mapa: RouteMap, u: Unit, abierta: boolean, state: string)
   div.className = `unidad ${state}`;
   div.dataset.numero = String(u.numero);
   const ok = u.retos.filter((r) => r.aprobado).length;
-  const retosTxt = mapa.con_retos ? t("challengeCount", { passed: ok, total: u.retos.length }) : "";
+  const retosTxt = u.retos.length ? t("challengeCount", { passed: ok, total: u.retos.length }) : t("lessonOnly");
   div.innerHTML = `
     <div class="unidad-num" aria-hidden="true">${u.estado === "hecha" ? "✓" : u.numero}</div>
     <details class="unidad-caja" data-numero="${u.numero}">
@@ -1180,7 +1206,7 @@ function renderChallenge(revealed = 0) {
   dif.className = "chip " + reto.dificultad;
   $("chip-capitulo").textContent = t("unitNumber", { number: reto.unidad, title: reto.unidad_titulo ? ": " + reto.unidad_titulo : "" });
   $("chip-tema").textContent = reto.tema;
-  $("lenguaje-editor").textContent = reto.lenguaje === "python" ? "Python" : reto.lenguaje;
+  $("lenguaje-editor").textContent = languageManager.name(reto.lenguaje);
   $("enunciado").innerHTML = aHtml(reto.enunciado);   // aHtml escapa el texto
 
   // Pistas: botones que se revelan de una en una.
@@ -1585,7 +1611,14 @@ for (const p of routeTabs) p.onclick = () => cambiarModoRuta(p.dataset.modo);
 
 const shortcutDialog = $("dialogo-atajos");
 const tourDialog = $("dialogo-recorrido");
-const animationToggles = [$("animaciones-ayuda"), $("animaciones-recorrido")];
+const animationLocations = ["ayuda", "recorrido", "ajustes"] as const;
+const animationToggles = animationLocations.map((location) => ({
+  input: $(`animaciones-${location}` as const),
+  reducedNotice: $("movimiento-" + location),
+  status: $("estado-animaciones-" + location),
+}));
+const animationFull = $("animaciones-completas");
+let forceFull = guardado.leer("ambient-full") === "yes";
 let savingAnimations = false;
 const updateAnimationPreference = (enabled: boolean) => api("/api/perfil", {
   metodo: "POST", cuerpo: { animaciones: enabled },
@@ -1602,24 +1635,33 @@ function syncAnimations() {
   const enabled = animations && !reduced;
   const ambientView = currentView === "vacia" || currentView === "mapa";
   document.documentElement.dataset.animaciones = String(enabled);
-  $("movimiento-ayuda").hidden = $("movimiento-recorrido").hidden = !reduced;
   $("recorrido-muestra").hidden = ambientView;
-  for (const input of animationToggles) {
+  for (const { input, reducedNotice } of animationToggles) {
+    reducedNotice.hidden = !reduced;
     input.checked = enabled;
     input.disabled = reduced;
     input.setAttribute("aria-disabled", String(reduced || savingAnimations));
   }
-  renderAmbient(enabled && ambientView);
+  animationFull.checked = forceFull;
+  animationFull.disabled = !enabled;
+  if (!enabled || forceFull) animationNotice.hidden = true;
+  renderAmbient(enabled && ambientView, forceFull);
 }
 
-for (const input of animationToggles) {
+animationFull.onchange = () => {
+  forceFull = animationFull.checked;
+  if (forceFull) guardado.escribir("ambient-full", "yes");
+  else guardado.borrar("ambient-full");
+  syncAnimations();
+};
+
+for (const { input } of animationToggles) {
   input.onchange = async () => {
     if (savingAnimations || reducedMotion.matches) {
       syncAnimations();
       return;
     }
-    const statuses = [$("estado-animaciones-ayuda"), $("estado-animaciones-recorrido")];
-    for (const status of statuses) status.textContent = "";
+    for (const { status } of animationToggles) status.textContent = "";
     const previous = animations;
     animations = input.checked;
     savingAnimations = true;
@@ -1628,7 +1670,7 @@ for (const input of animationToggles) {
       await updateAnimationPreference(animations);
     } catch (error) {
       animations = previous;
-      for (const status of statuses) status.textContent = errorMessage(error);
+      for (const { status } of animationToggles) status.textContent = errorMessage(error);
     } finally {
       savingAnimations = false;
       syncAnimations();
@@ -1878,27 +1920,26 @@ languagePicker.onchange = async () => {
 // ---------- Arranque ----------
 renderAIButtons();
 refreshAI().catch(() => {});
-const activa = await cargarRutas();
+const [activa] = await Promise.all([cargarRutas(), languageManager.refresh()]);
 if (activa) await cambiarRuta(activa, { vista: "ninguna" });
 updateNavigation();
 // Opens the view named in the URL hash: at startup and on the back and forward buttons.
 async function routeFromHash() {
   const hash = location.hash.slice(1);
-  if (activa && hash.startsWith("reto=")) {
+  if (hash === "inicio") {
+    irABienvenida();
+  } else if (rutaId && hash.startsWith("reto=")) {
     await abrirReto(decodeURIComponent(hash.slice(5)));
-  } else if (activa && hash.startsWith("leer=")) {
+  } else if (rutaId && hash.startsWith("leer=")) {
     await abrirLector(Number(hash.slice(5)));
-  } else if (activa && hash === "practicar") {
+  } else if (rutaId && hash === "practicar") {
     await irAPractica();
-  } else if (activa && (hash === "mapa" || !showWelcome({
+  } else if (rutaId && (hash === "mapa" || !showWelcome({
     map: mapa, routes: rutas, visited: guardado.leer("visited"),
   }))) {
     irAlMapa();
   } else {
-    renderWelcome();
-    mostrarVista("vacia");
-    void refreshEnvironment();
-    void languageManager.refresh();
+    irABienvenida();
   }
 }
 
@@ -1909,6 +1950,7 @@ try {
   restoringHash = false;
 }
 if (!profile.recorrido_visto) startTour($("vista-vacia").hidden ? undefined : $("bienvenida-titulo"));
+$("btn-inicio").onclick = irABienvenida;
 window.addEventListener("popstate", () => {
   restoringHash = true;
   void routeFromHash().finally(() => { restoringHash = false; });

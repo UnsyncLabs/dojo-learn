@@ -815,6 +815,92 @@ def test_walkthrough_keyboard_skip_reopen_and_animation_persistence(browser):
     """)
 
 
+def test_logo_opens_welcome_and_history_restores_the_map(browser):
+    _, navigate, evaluate = browser
+    navigate("/#mapa")
+    evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        const logo = get("btn-inicio");
+        await until(() => !get("vista-mapa").hidden && logo.onclick);
+        if (!(logo instanceof HTMLButtonElement) || logo.getAttribute("aria-label") !== "Dojo: abrir la bienvenida") {
+            throw new Error("The logo is missing its accessible welcome action");
+        }
+        logo.click();
+        await until(() => !get("vista-vacia").hidden && !get("entorno-componentes").hidden);
+        if (location.hash !== "#inicio" || localStorage.getItem("dojo:visited") !== "yes") {
+            throw new Error("Welcome changed visit history");
+        }
+        history.back();
+        await until(() => location.hash === "#mapa" && !get("vista-mapa").hidden);
+        history.forward();
+        await until(() => location.hash === "#inicio" && !get("vista-vacia").hidden);
+    """)
+    navigate("/?reload=welcome#inicio")
+    evaluate(WAIT_FOR_VIEW + """
+        await until(() => !document.getElementById("vista-vacia").hidden);
+    """)
+
+
+def test_settings_animation_toggle_syncs_with_help_and_walkthrough(browser):
+    _, navigate, evaluate = browser
+    evaluate.cdp("Emulation.setDeviceMetricsOverride", width=1440, height=900, deviceScaleFactor=1, mobile=False)
+    navigate("/#mapa")
+    evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        await until(() => !get("vista-mapa").hidden);
+        get("btn-config-ia").click();
+        const settings = get("animaciones-ajustes");
+        const help = get("animaciones-ayuda");
+        const tour = get("animaciones-recorrido");
+        const full = get("animaciones-completas");
+        const canvas = get("ambiente");
+        if (!get("dialogo-ia").open || !settings.checked || canvas.hidden) {
+            throw new Error("Animations control was not available in Settings");
+        }
+        settings.click();
+        if (help.checked || tour.checked || !canvas.hidden || !full.disabled) {
+            throw new Error("Settings did not turn off all animation controls");
+        }
+        await until(() => settings.getAttribute("aria-disabled") === "false");
+        if ((await fetch("/api/perfil").then(response => response.json())).animaciones) {
+            throw new Error("Settings did not save the animation preference");
+        }
+        const branch = get("vista-mapa").querySelector(".mapa-sakura");
+        if (getComputedStyle(branch).display === "none") {
+            throw new Error("Disabling motion hid the static branch");
+        }
+    """)
+    evaluate.cdp("Emulation.setDeviceMetricsOverride", width=700, height=900, deviceScaleFactor=1, mobile=False)
+    evaluate.cdp("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
+    evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        await until(() => !get("movimiento-ajustes").hidden && get("animaciones-ajustes").disabled);
+        if (getComputedStyle(get("vista-mapa").querySelector(".mapa-sakura")).display !== "none") {
+            throw new Error("The branch stayed visible at a narrow width");
+        }
+    """)
+
+
+def test_map_and_editor_display_language_names_and_lesson_only(browser):
+    _, navigate, evaluate = browser
+    navigate("/#reto=cpp-00-hello-dojo")
+    evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        await until(() => !get("vista-practica").hidden);
+        if (get("lenguaje-editor").textContent !== "C++") throw new Error("Editor used the language id");
+        get("btn-mapa").click();
+        await until(() => !get("vista-mapa").hidden);
+        if (!get("mapa-fuente").textContent.endsWith(" · C++")) throw new Error("Map used the language id");
+        const unit = () => get("mapa-unidades").querySelector('.unidad[data-numero="13"] summary');
+        if (!unit().textContent.includes("Solo lección")) throw new Error("Missing Spanish lesson-only label");
+        const picker = get("selector-idioma");
+        picker.value = "en";
+        picker.dispatchEvent(new Event("change"));
+        await until(() => !picker.disabled && document.documentElement.lang === "en");
+        if (!unit().textContent.includes("Lesson only")) throw new Error("Missing English lesson-only label");
+    """)
+
+
 @pytest.fixture
 def book_catalog(browser_data):
     fixtures = Path(__file__).parent / "fixtures"

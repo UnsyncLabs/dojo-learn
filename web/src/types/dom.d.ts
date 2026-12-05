@@ -27,7 +27,9 @@ export interface DojoElements {
   "dialogo-recorrido": HTMLDialogElement;
   "dialogo-ia": HTMLDialogElement;
   "ambiente": HTMLCanvasElement;
+  "animaciones-ajustes": HTMLInputElement;
   "animaciones-ayuda": HTMLInputElement;
+  "animaciones-completas": HTMLInputElement;
   "animaciones-recorrido": HTMLInputElement;
   "mapa-progreso": HTMLProgressElement;
   "editor": HTMLTextAreaElement;
