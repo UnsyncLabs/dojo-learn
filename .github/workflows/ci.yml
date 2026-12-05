@@ -136,6 +136,11 @@ jobs:
           PY
       - name: Enable Safari WebDriver
         run: sudo safaridriver --enable
+      - name: Turn off Reduce Motion on the runner
+        # The browser tests check the animations, which Dojo stops when the system asks for less motion.
+        run: |
+          defaults write com.apple.universalaccess reduceMotion -bool false || true
+          defaults read com.apple.universalaccess reduceMotion || true
       - name: Safari browser tests
         # Run serially because safaridriver permits one session per host.
         run: DOJO_TEST_BROWSER=safari python -m pytest -v -o faulthandler_timeout=300 tests/test_browser_runners.py
