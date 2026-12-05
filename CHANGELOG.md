@@ -10,6 +10,40 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.0]
+
+### Added
+
+- Rust runs on Windows: with your consent Dojo downloads the official Rust compiler and the WebAssembly standard library (about 100 MB, checked by SHA-256), compiles inside an AppContainer without network and runs the program in WebAssembly.
+- C++ and Java run on Windows and macOS: when no local compiler is found, Dojo offers a one-time download (about 30 MB for C++, 25 MB for Java), checks every file by SHA-256 and then works offline.
+- C++ exceptions (`try`/`catch`) in the WebAssembly runner on engines that support them (Safari 18.4 or later, current Edge and Chromium).
+- Each language downloads when you pick it, and Settings shows every language with its size, Download and Remove. Python is no longer inside the installer.
+- Learning paths from PDF books work on Windows and macOS: Dojo reads the PDF with PDF.js in an isolated page, downloaded once (about 1.9 MB) and checked by SHA-256.
+- `dojo bajar` and `dojo probar`: solve challenges in any editor or IDE and keep your progress in the app. On Linux the checks also run with the app closed; on Windows and macOS they run through the open app, and Settings can install the `dojo` command.
+- Unit 13 "Coding outside Dojo" in every route: install an editor, run from the terminal, use the debugger.
+- Locked starter lines in challenges, and an "Explain challenge" button that explains the statement without giving the answer.
+- Several AI providers can be switched on and ordered in Settings: when one fails (no session, quota, overload or network), Dojo tries the next and says which one answered.
+- Sign in to Antigravity (Gemini) from Dojo with the browser, without leaving the app.
+- New look: cherry blossom branch, falling petals and settling mist on the welcome screen and map, serif titles, and a simpler map focused on what to do next.
+- A short first-run walkthrough, which you can open again from the help menu.
+- Click the Dojo logo to go back to the welcome screen.
+
+### Changed
+
+- Starter code comments are in the learner's language (Spanish or English) in all 208 challenges.
+- Animations lower their detail or stop on slow graphics so the app stays smooth. They can be switched off or forced to full quality in Settings, and start off when the system asks for reduced motion.
+- Language names (C++, Java) appear on the map and editor, and units without challenges say "Lesson only".
+- qpdf and pdftotext are no longer needed on Linux.
+- Contributors can run `python herramientas/check_public.py` before pushing to catch private data.
+
+### Fixed
+
+- The Codex installer on Windows no longer fails because of a missing environment variable, and errors say which step failed.
+- The welcome screen lists every bundled route, including C++ and Java.
+- Codex installed with npm is found on Linux.
+- A browser test that sometimes timed out now waits for the page to be ready.
+- Pinned opentelemetry-api 1.45.2: version 1.46.0 broke every request in FastAPI 0.165.
+
 ## [0.3.0]
 
 ### Added
