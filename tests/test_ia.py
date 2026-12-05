@@ -103,7 +103,8 @@ def test_slow_retry_leaves_time_for_next_provider(profile, monkeypatch):
     mock_transport(monkeypatch, respond)
     assert complete(schema=None, timeout=1.2) == "OK"
     assert [host for host, _ in budgets] == [first_host, first_host, "api.groq.com"]
-    assert 0.4 < budgets[-1][1] <= 0.6
+    # Windows timers tick about every 15 ms, so allow a small overshoot.
+    assert 0.4 < budgets[-1][1] <= 0.65
 
 
 def api_payload(provider, result, schema):
