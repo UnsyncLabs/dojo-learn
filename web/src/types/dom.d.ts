@@ -80,4 +80,7 @@ export interface DojoElements {
   "selector-ruta": HTMLSelectElement;
   "terminal-connect": HTMLButtonElement;
   "terminal-token": HTMLInputElement;
+  "terminal-install": HTMLButtonElement;
+  "terminal-remove": HTMLButtonElement;
+  "terminal-command": HTMLInputElement;
 }

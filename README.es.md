@@ -55,7 +55,7 @@ Al elegir una ruta, Dojo ofrece descargar su lenguaje y muestra el tamaño antes
 La primera vez que abres Dojo, un recorrido corto te enseña las partes principales. Puedes volver a abrirlo desde **?** y activar o desactivar ahí los pétalos y la niebla.
 ## Practicar en tu editor
 
-En Linux, abre **Ajustes → Conectar terminal** en Dojo y ejecuta `dojo bajar <id-reto> [carpeta-padre]`. Abre la carpeta del reto en tu editor y ejecuta `dojo probar` desde allí, o pásale la carpeta como argumento. Dojo muestra qué casos pasan y guarda el intento si pasan todos y la app está abierta. Las mismas pruebas funcionan sin abrir la app y el comando avisa si el progreso no se pudo guardar. [Instalar el comando](INSTALL.es.md#comando-de-terminal).
+Abre **Ajustes → Conectar terminal** en Dojo y ejecuta `dojo bajar <id-reto> [carpeta-padre]`. Abre la carpeta descargada en tu editor y ejecuta `dojo probar` desde allí, o pásale la carpeta como argumento. En Linux con Bubblewrap y `prlimit`, las pruebas pueden ejecutarse sin abrir Dojo. En Windows y macOS, deja Dojo abierto para ejecutar los casos con sus ejecutores de lenguaje. Dojo guarda el progreso cuando pasan todos los casos y la app está abierta. [Instalar el comando](INSTALL.es.md#comando-de-terminal).
 
 ## Importar tu libro
 

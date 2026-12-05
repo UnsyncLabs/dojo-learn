@@ -61,12 +61,12 @@ async function run(tool: Tool, payload: RunRequest, assets: string, signal: Abor
     } catch (error) {
       signal.throwIfAborted();
       return casos.map(() => error instanceof WorkerTimeout
-        ? failure(keys + "CompileTimeout", { agotado: true }) : failure(keys + "Failed"));
+        ? failure(keys + "CompileTimeout", { agotado: true, compilacion: true }) : failure(keys + "Failed"));
     }
   }
   if ("error" in compiled) {
     const { error, stderr } = compiled;
-    return casos.map(() => failure(error, { stderr }));
+    return casos.map(() => failure(error, { stderr, compilacion: true }));
   }
 
   const results: RunResult[] = [];

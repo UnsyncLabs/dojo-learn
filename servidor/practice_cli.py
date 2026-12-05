@@ -4,9 +4,10 @@
 """Download practice files and check solutions with Dojo's isolated runners."""
 
 import json
+import re
 import shutil
 import sys
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from urllib.parse import quote
 
 import httpx
@@ -20,6 +21,8 @@ SOURCE_FILES = {
 METADATA = ".dojo.json"
 MESSAGES = {
     "pair": ("Abre Dojo y elige Ajustes > Conectar terminal.", "Open Dojo and choose Settings > Connect terminal."),
+    "open_app": ("Abre Dojo para comprobar el reto en este sistema.",
+                 "Open Dojo to check the challenge on this system."),
     "invalid": ("Los datos del reto no son válidos.", "Invalid challenge data."),
     "downloaded": ("Reto guardado en {folder}", "Challenge saved in {folder}"),
     "pass": ("Caso {number}: pasa", "Case {number}: passed"),
@@ -30,7 +33,7 @@ MESSAGES = {
 }
 
 
-def app_request(method, path, **options):
+def app_request(method, path, *, timeout=3, **options):
     pairing = terminal.Pairing.read()
     if pairing is None:
         raise ConnectionError
@@ -43,7 +46,7 @@ def app_request(method, path, **options):
         except (ValueError, httpx.RequestError) as exc:
             raise ConnectionError from exc
         response = client.request(method, terminal.TERMINAL_PATH + path,
-                                  headers={terminal.TOKEN_HEADER: pairing.token}, **options)
+                                  headers={terminal.TOKEN_HEADER: pairing.token}, timeout=timeout, **options)
         response.raise_for_status()
         return response.json()
 
@@ -72,6 +75,9 @@ def valid_case(case):
 def download(challenge_id, parent, message):
     if not valid_id(challenge_id):
         raise ValueError(message("invalid"))
+    if sys.platform == "win32" and (re.search(r'[<>:"|?*]', challenge_id)
+            or challenge_id.endswith((" ", ".")) or PureWindowsPath(challenge_id).is_reserved()):
+        raise ValueError(message("invalid"))
     public = app_request("GET", "/retos/" + quote(challenge_id, safe=""))
     challenge, language, cases = validate_metadata(public, message)
     statement, starter = public.get("enunciado"), public.get("codigo_inicial")
@@ -81,9 +87,10 @@ def download(challenge_id, parent, message):
     folder = parent / challenge
     folder.mkdir(parents=True, exist_ok=False)
     try:
-        (folder / SOURCE_FILES[language]).write_text(starter, encoding="utf-8")
-        (folder / "ENUNCIADO.md").write_text(statement, encoding="utf-8")
-        (folder / METADATA).write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        (folder / SOURCE_FILES[language]).write_text(starter, encoding="utf-8", newline="\n")
+        (folder / "ENUNCIADO.md").write_text(statement, encoding="utf-8", newline="\n")
+        (folder / METADATA).write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n",
+                                       encoding="utf-8", newline="\n")
     except OSError:
         shutil.rmtree(folder)
         raise
@@ -95,19 +102,11 @@ def check(folder, message):
     record = json.loads((folder / METADATA).read_text(encoding="utf-8"))
     challenge, language, cases = validate_metadata(record, message)
     code = (folder / SOURCE_FILES[language]).read_text(encoding="utf-8")
+    if not ejecutor.hay_aislamiento():
+        return check_in_app(challenge, language, code, message)
     outcomes = (retos.python_outcomes(code, cases) if language == "python"
                 else retos.compiled_outcomes(language, code, cases))
-    passed = 0
-    for index, (kind, detail) in enumerate(outcomes, 1):
-        if kind == "compile" and language != "python":
-            print(message("compile"), detail)
-            print(message("unsaved"), file=sys.stderr)
-            return 1
-        if kind == "ok":
-            passed += 1
-            print(message("pass", number=index))
-        else:
-            print(message("fail", number=index), detail)
+    passed = print_outcomes(outcomes, language, message)
     if passed != len(cases):
         print(message("unsaved"), file=sys.stderr)
         return 1
@@ -123,10 +122,42 @@ def check(folder, message):
     return 0
 
 
+def check_in_app(challenge, language, code, message):
+    try:
+        reply = app_request("POST", "/comprobar", timeout=terminal.CHECK_TIMEOUT + 5, json={
+            "reto_id": challenge, "lenguaje": language, "codigo": code,
+        })
+    except (ConnectionError, httpx.RequestError) as exc:
+        raise ValueError(message("open_app")) from exc
+    if reply.get("error"):
+        print(reply["error"], file=sys.stderr)
+    print_outcomes(reply["resultados"], language, message)
+    print(message("saved") if reply["guardado"] else message("unsaved"),
+          file=sys.stdout if reply["guardado"] else sys.stderr)
+    return 0 if reply["guardado"] else 1
+
+
+def print_outcomes(outcomes, language, message):
+    passed = 0
+    for index, (kind, detail) in enumerate(outcomes, 1):
+        if kind == "compile" and language != "python":
+            print(message("compile"), detail)
+            break
+        if kind == "ok":
+            passed += 1
+            print(message("pass", number=index))
+        else:
+            print(message("fail", number=index), detail)
+    return passed
+
+
 def connection_detail(exc, message):
     if isinstance(exc, httpx.HTTPStatusError):
         try:
-            detail = exc.response.json().get("detail")
+            reply = exc.response.json()
+            if reply.get("codigo") == "terminal_open_app":
+                return message("open_app")
+            detail = reply.get("detail")
         except (AttributeError, ValueError):
             detail = None
         if isinstance(detail, str):

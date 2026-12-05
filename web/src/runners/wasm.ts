@@ -105,7 +105,7 @@ export class WasmRunner implements LanguageRunner {
     }), (response) => response.status === 429, signal);
     const data: RustReply = await reply.json();
     signal.throwIfAborted();
-    if (data.compilacion) return { salida: "", ...data.compilacion };
+    if (data.compilacion) return { salida: "", ...data.compilacion, compilacion: true };
     if (!reply.ok) return { salida: "", stderr: "", cortada: false, error: data.detail || t("rustWasmFailed") };
     if (!data.wasm) throw localizedError("rustWasmFailed");
     const binary = atob(data.wasm);

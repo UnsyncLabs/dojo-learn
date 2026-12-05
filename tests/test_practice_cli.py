@@ -9,29 +9,33 @@ import socket
 import stat
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from pathlib import Path
+from time import monotonic, sleep
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from servidor import app, ejecutor, terminal
+from servidor import app, ejecutor, practice_cli, terminal, terminal_command
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = {"Origin": app.APP_ORIGIN}
 CHALLENGE = "py-00-hello-dojo"
 
 
-@pytest.mark.skipif(os.name != "posix", reason="requires a POSIX mode-600 pairing file")
 def test_terminal_auth_and_attempt(tmp_path, monkeypatch):
     monkeypatch.setenv("DOJO_DATOS", str(tmp_path))
+    monkeypatch.setattr(ejecutor, "hay_aislamiento", lambda: True)
     with TestClient(app.app, base_url=app.APP_ORIGIN, client=("127.0.0.1", 50000)) as client:
         assert client.post("/api/terminal").status_code == 403
         paired = client.post("/api/terminal", headers=ORIGIN)
         token = paired.json()["token"]
         assert paired.headers["Cache-Control"] == "no-store"
         saved = tmp_path / terminal.PAIRING_FILE
-        assert stat.S_IMODE(saved.stat().st_mode) == 0o600
+        if os.name == "posix":
+            assert stat.S_IMODE(saved.stat().st_mode) == 0o600
         assert json.loads(saved.read_text()) == {"token": token, "port": app.PUERTO}
 
         url = f"/api/terminal/retos/{CHALLENGE}"
@@ -138,3 +142,181 @@ def test_cli_download_check_and_check_offline(tmp_path, monkeypatch):
     assert offline.returncode == 0
     assert "Case 3: passed" in offline.stdout
     assert "Progress was not saved." in offline.stderr
+
+
+CHECK = terminal.TERMINAL_PATH + "/comprobar"
+BROWSER = terminal.BROWSER_PATH + "/comprobar"
+
+
+@pytest.fixture
+def browser_cli(tmp_path, monkeypatch):
+    monkeypatch.setenv("DOJO_DATOS", str(tmp_path))
+    monkeypatch.setattr(ejecutor, "hay_aislamiento", lambda: False)
+    (tmp_path / "perfil.yaml").write_text("idioma: en\n", encoding="utf-8")
+    with TestClient(app.app, base_url=app.APP_ORIGIN, client=("127.0.0.1", 50000)) as client:
+        token = client.post(terminal.TERMINAL_PATH, headers=ORIGIN).json()["token"]
+        monkeypatch.setattr(practice_cli.httpx, "Client", lambda **_: nullcontext(client))
+        yield client, {terminal.TOKEN_HEADER: token}
+
+
+def claim_job(client):
+    deadline = monotonic() + 3
+    while monotonic() < deadline:
+        response = client.post(BROWSER, headers=ORIGIN)
+        if response.status_code != 204:
+            assert response.status_code == 200
+            return response.json()
+        sleep(0.01)
+    pytest.fail("No terminal job arrived")
+
+
+def browser_result(output="", *, error="", compile=False):
+    return {"salida": output, "error": error, "compilacion": compile}
+
+
+def test_browser_endpoint_auth_validation_and_timeout(browser_cli, monkeypatch):
+    client, auth = browser_cli
+    source = {"reto_id": CHALLENGE, "lenguaje": "python", "codigo": 'print("Hello")'}
+    assert client.post(CHECK, json=source).status_code == 401
+    assert client.post(CHECK, json=source, headers={**auth, **ORIGIN}).status_code == 403
+    assert client.post(BROWSER).status_code == 403
+    assert client.post(CHECK, json={**source, "reto_id": "missing"}, headers=auth).status_code == 404
+    assert client.post(CHECK, json={**source, "lenguaje": "java"}, headers=auth).status_code == 422
+    # The limit counts UTF-8 bytes, even when the length in characters fits.
+    high = {**source, "codigo": "é" * 20_001}
+    assert client.post(CHECK, content=json.dumps(high, ensure_ascii=False).encode(), headers=auth).status_code == 422
+    assert client.post(terminal.TERMINAL_PATH + "/intentos", headers=auth,
+                       json={"reto_id": CHALLENGE, "fingerprint": "a" * 64}).status_code == 409
+    with ThreadPoolExecutor() as pool:
+        waiting = pool.submit(client.post, CHECK, headers=auth, json=source)
+        job = claim_job(client)
+        assert client.post(BROWSER, headers=ORIGIN).status_code == 204
+        assert client.post(CHECK, json=source, headers=auth).status_code == 409
+        endpoint = BROWSER + "/" + job["id"]
+        assert client.post(endpoint, json={}).status_code == 403
+        assert client.post(endpoint, headers=ORIGIN, json={"resultados": []}).status_code == 422
+        for invalid in ({"salida": "Hello", "error": "", "compilacion": 1},
+                        browser_result("a" * (terminal.MAX_OUTPUT + 1)),
+                        browser_result("", error="compiler", compile=True)):
+            results = [invalid] * len(job["casos"])
+            assert client.post(endpoint, headers=ORIGIN, json={"resultados": results}).status_code == 422
+        results = [browser_result("Hello")] * len(job["casos"])
+        assert client.post(endpoint, headers=ORIGIN, json={"resultados": results}).status_code == 200
+        assert waiting.result(timeout=5).json()["guardado"] is True
+        assert client.post(endpoint, headers=ORIGIN, json={"resultados": results}).status_code == 404
+    monkeypatch.setattr(terminal, "CLAIM_TIMEOUT", 0.02)
+    expired = client.post(CHECK, json=source, headers=auth)
+    assert expired.status_code == 504 and expired.json()["codigo"] == "terminal_open_app"
+    monkeypatch.setattr(terminal, "CHECK_TIMEOUT", 0.25)
+    monkeypatch.setattr(terminal, "CLAIM_TIMEOUT", 1)
+    with ThreadPoolExecutor() as pool:
+        waiting = pool.submit(client.post, CHECK, headers=auth, json=source)
+        job = claim_job(client)
+        assert waiting.result(timeout=5).status_code == 504
+        assert client.post(BROWSER + "/" + job["id"], headers=ORIGIN,
+                           json={"resultados": results}).status_code == 404
+
+
+def test_browser_check_rejects_results_for_changed_cases(browser_cli, monkeypatch):
+    client, auth = browser_cli
+    source = {"reto_id": CHALLENGE, "lenguaje": "python", "codigo": 'print("Hello")'}
+    with ThreadPoolExecutor() as pool:
+        waiting = pool.submit(client.post, CHECK, headers=auth, json=source)
+        job = claim_job(client)
+        monkeypatch.setitem(app.RETOS[CHALLENGE]["casos"][0], "salida_esperada", "new expected output")
+        results = [browser_result("Hello")] * len(job["casos"])
+        assert client.post(BROWSER + "/" + job["id"], headers=ORIGIN,
+                           json={"resultados": results}).status_code == 200
+        assert waiting.result(timeout=5).json()["codigo"] == "terminal_changed"
+    assert CHALLENGE not in app.PROGRESO.aprobados()
+
+
+@pytest.mark.parametrize("outcome", ["pass", "fail", "compile", "closed"])
+def test_cli_via_browser(browser_cli, tmp_path, monkeypatch, capsys, outcome):
+    from escritorio.sidecar import main
+
+    client, _ = browser_cli
+    language = "java" if outcome == "compile" else "python"
+    challenge = "java-00-first-line" if language == "java" else CHALLENGE
+    parent = tmp_path / "My editor ñ"
+    monkeypatch.setattr(sys, "argv", ["dojo-servidor", "bajar", challenge, str(parent)])
+    assert main() == 0
+    folder = parent / challenge
+    name = "Main.java" if language == "java" else "main.py"
+    code = (folder / name).read_text(encoding="utf-8")
+    assert b"\r\n" not in (folder / name).read_bytes()
+    metadata = folder / ".dojo.json"
+    record = json.loads(metadata.read_text(encoding="utf-8"))
+    record["casos"] = [{"entrada": ["forged"], "salida_esperada": "forged"}]
+    metadata.write_text(json.dumps(record), encoding="utf-8")
+    capsys.readouterr()
+    monkeypatch.setattr(sys, "argv", ["dojo-servidor", "probar", str(folder)])
+
+    if outcome == "closed":
+        terminal_file = tmp_path / terminal.PAIRING_FILE
+        terminal_file.unlink()
+        assert main() == 1
+        assert "Open Dojo to check the challenge" in capsys.readouterr().err
+        return
+
+    expected = client.get(f"/api/retos/{challenge}").json()["casos"]
+    with ThreadPoolExecutor() as pool:
+        process = pool.submit(main)
+        job = claim_job(client)
+        assert job["codigo"] == code
+        assert job["casos"] == [{"entrada": case["entrada"]} for case in expected]
+        results = [browser_result(case["salida_esperada"]) for case in expected]
+        if outcome == "fail":
+            results[0] = browser_result("forged")
+        if outcome == "compile":
+            results = [browser_result(error="missing semicolon", compile=True)] * len(expected)
+        response = client.post(BROWSER + "/" + job["id"], headers=ORIGIN, json={"resultados": results})
+        assert response.status_code == 200
+        assert process.result(timeout=5) == (0 if outcome == "pass" else 1)
+
+    stdout, stderr = capsys.readouterr()
+    assert (challenge in app.PROGRESO.aprobados()) == (outcome == "pass")
+    if outcome == "pass":
+        assert "Case 3: passed" in stdout and "Progress saved" in stdout
+    else:
+        assert "Progress was not saved" in stderr
+        assert ("Compilation failed" if outcome == "compile" else "Case 1: failed") in stdout
+
+
+def test_windows_command_install_and_remove(tmp_path):
+    local = tmp_path / "Local Data"
+    executable = local / "Dojo 100%" / "dojo-servidor.exe"
+    command = terminal_command.TerminalCommand.windows(executable, local, encoding="ascii")
+    command.install()
+    assert command.owned
+    assert command.path == local / "Microsoft" / "WindowsApps" / "dojo.cmd"
+    assert b'%LOCALAPPDATA%\\Dojo 100%%' in command.path.read_bytes()
+    command.install()
+    command.remove()
+    assert not command.path.exists()
+    command.path.write_bytes(b"@echo foreign\r\n")
+    with pytest.raises(terminal_command.CommandConflict):
+        command.install()
+    with pytest.raises(terminal_command.CommandConflict):
+        command.remove()
+    assert command.path.read_bytes() == b"@echo foreign\r\n"
+
+
+def test_macos_command_path_and_fallback(tmp_path, monkeypatch):
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "platform", "darwin")
+    executable = tmp_path / "Dojo Test.app" / "Contents" / "MacOS" / "dojo-servidor"
+    monkeypatch.setattr(sys, "executable", str(executable))
+    monkeypatch.setenv("DOJO_DESKTOP", "1")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("PATH", "/usr/bin")
+    command = terminal_command.installed_command()
+    assert command.status()["comando"] == f"'{executable}'"
+    folder = tmp_path / ".local" / "bin"
+    monkeypatch.setenv("PATH", os.pathsep.join((str(folder), "/usr/bin")))
+    command = terminal_command.installed_command()
+    if os.name == "posix":
+        command.install()
+        assert command.path.readlink() == executable
+        command.remove()
+        assert not command.path.is_symlink()

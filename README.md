@@ -56,7 +56,7 @@ The first time you open Dojo, a short walkthrough shows the main parts. You can 
 
 ## Practice in your editor
 
-On Linux, open **Settings → Connect terminal** in Dojo, then run `dojo bajar <challenge-id> [parent-folder]`. Open the new challenge folder in your editor and run `dojo probar` there, or pass that folder as an argument. Dojo shows the result of each case and saves a fully passing attempt while the app is open. The same tests run offline, and the command tells you when progress could not be saved. [Install the terminal command](INSTALL.md#terminal-command).
+Open **Settings → Connect terminal** in Dojo, then run `dojo bajar <challenge-id> [parent-folder]`. Open the downloaded folder in your editor and run `dojo probar` there, or pass that folder as an argument. On Linux with Bubblewrap and `prlimit`, the checks can run offline. On Windows and macOS, keep Dojo open to run the cases with its language runners. Dojo saves progress when all cases pass and the app is open. [Install the terminal command](INSTALL.md#terminal-command).
 
 ## Import your book
 
