@@ -263,12 +263,12 @@ def test_tipo_de_error():
     assert progreso.tipo_de_error("") is None
 
 
-def test_secciones_con_paginas(monkeypatch):
+def test_secciones_con_paginas():
     pages = ("PLANTAS\n\nIntroducción al cultivo.\n\nRiego por goteo\nRiega las raíces.\n\n"
              "Plantas\ntexto\n\fHoras de luz\nMide la sombra.\n\nPlantas\ntexto\n"
              "\fPreparar la tierra\nAfloja el suelo.\n\nPlantas\ntexto\n")
-    monkeypatch.setattr(creador_rutas, "texto", lambda pdf, desde, hasta: pages)
-    sections = creador_rutas.secciones(Path("x.pdf"), 10, 12, "Plantas")
+    extraction = creador_rutas.pdf_reader.Extraction(pages=12, outline=[], text="\f" * 9 + pages)
+    sections = creador_rutas.secciones(extraction, 10, 12, "Plantas")
     assert [(section["titulo"], section["pagina"]) for section in sections] == [
         ("Riego por goteo", 10), ("Horas de luz", 11), ("Preparar la tierra", 12)]
     assert sections[0]["texto"].startswith("Riega las raíces.")

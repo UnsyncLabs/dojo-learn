@@ -174,6 +174,44 @@ wasm_assets.httpx.Client = lambda **kwargs: client(transport=httpx.MockTransport
 uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
 """, str(app_port), str(source)]
 
+    if getattr(request, "param", None) == "pdf-import":
+        source = verified_pdf_cache()
+        with (browser_data / "perfil.yaml").open("a", encoding="utf-8") as profile:
+            profile.write("ia: {proveedor: falso}\n")
+        app_command = [sys.executable, "-c", r"""
+import sys
+from pathlib import Path
+
+import httpx
+import uvicorn
+
+sys.path.insert(0, "tests")
+from ia_falsa import complete
+from servidor import ia, pdf_reader, wasm_assets
+from servidor.app import app
+
+ia.PROVIDERS["falso"] = complete
+ia.MODELS["falso"] = {"rapido": "fast-test", "listo": "smart-test"}
+source = Path(sys.argv[2])
+client = httpx.Client
+
+def upstream(request):
+    name = str(request.url).removeprefix(pdf_reader.BASE_URL)
+    assert name in pdf_reader.ASSETS
+    return httpx.Response(200, content=(source / name).read_bytes())
+
+wasm_assets.httpx.Client = lambda **kwargs: client(transport=httpx.MockTransport(upstream), **kwargs)
+uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
+""", str(app_port), str(source)]
+        generated = browser_data / "generated.json"
+        generated.write_text(json.dumps({
+            "titulo": "PDF test path", "descripcion": "",
+            "unidades": [{"numero": 1, "titulo": "Seeds", "parte": "", "resumen": "",
+                          "practica": [], "temas": ["Seed trays"]}],
+        }))
+        env["DOJO_FALSO_RETO"] = str(generated)
+        env["DOJO_FALSO_LOG"] = str(browser_data / "ai.jsonl")
+
     with ExitStack() as resources:
         app = subprocess.Popen(app_command, cwd=ROOT, env=env)
         resources.callback(stop, app)
@@ -1220,3 +1258,124 @@ def test_rust_wasi_download_and_run_challenge(browser, real_compiler):
     size = len(challenge["casos"])
     assert f"Correcto ({size}/{size} casos)" in result["status"], result
     assert not result["error"] and result["downloads"] == 1, result
+
+
+def verified_pdf_cache():
+    from servidor import pdf_reader
+
+    source = Path(os.environ.get("DOJO_PDF_TEST_CACHE", pdf_reader.cache_dir()))
+    if not all(pdf_reader.wasm_assets.verified(source / name, receipt)
+               for name, receipt in pdf_reader.ASSETS.items()):
+        pytest.skip("PDF.js browser tests need the pinned files in DOJO_PDF_TEST_CACHE")
+    return source
+
+
+@pytest.fixture
+def pdf_cached_data(browser_data):
+    from servidor import pdf_reader
+
+    source = verified_pdf_cache()
+    target = browser_data / "pdf-reader" / pdf_reader.VERSION
+    target.mkdir(parents=True)
+    for name in pdf_reader.ASSETS:
+        shutil.copyfile(source / name, target / name)
+
+
+@pytest.mark.parametrize("outline, gap", [
+    (None, 48), ("direct", 48), ("named", 48), ("direct", 30),
+    ("password", 48), ("encrypted", 48), ("drm", 48),
+])
+def test_pdf_worker_extracts_book_in_isolated_origin(pdf_cached_data, browser, outline, gap, tmp_path):
+    from pdf_fixture import BOOKMARKS, HEADINGS, pdf_book
+    from servidor import creador_rutas, pdf_reader
+
+    origin, navigate, evaluate = browser
+    navigate("/")
+    protected = outline in {"password", "encrypted"}
+    pdf = ((ROOT / f"tests/fixtures/pdf-{outline}.pdf").read_bytes()
+           if protected else pdf_book(None if outline == "drm" else outline, gap, drm=outline == "drm"))
+    result = evaluate("""
+        const { extractPdf } = await import("/dist/pdf-reader.js");
+        try {
+            const blob = new Blob([Uint8Array.from(atob(args[0]), ch => ch.charCodeAt(0))]);
+            return JSON.parse(new TextDecoder().decode(await extractPdf(blob)));
+        } catch (error) {
+            return { error: error.message };
+        }
+    """, base64.b64encode(pdf).decode())
+    if protected or outline == "drm":
+        assert result == {"error": "Dojo no admite PDF cifrados o protegidos con DRM."}
+        return
+
+    extraction = pdf_reader.Extraction.model_validate(result)
+    assert extraction.pages == 3
+    assert creador_rutas.marcadores(extraction) == (list(zip(BOOKMARKS, (1, 2, 3))) if outline else [])
+    if outline:
+        assert [(item.title, item.page, item.depth) for item in extraction.outline if item.depth] == [
+            ("Child section", 1, 1),
+        ]
+    assert [(section["titulo"], section["pagina"]) for section in creador_rutas.secciones(extraction, 1, 3)] == (
+        list(zip(HEADINGS, (1, 2, 3))) if gap == 48 else []
+    )
+    # Compare the route inputs against the former Linux tools when installed.
+    if shutil.which("qpdf") and shutil.which("pdftotext"):
+        sample = tmp_path / "book.pdf"
+        sample.write_bytes(pdf)
+        native = json.loads(subprocess.check_output(["qpdf", "--json", "--json-key=outlines", sample]))
+        text = subprocess.check_output(["pdftotext", sample, "-"]).decode().removesuffix("\f")
+        previous = pdf_reader.Extraction.model_validate({
+            "pages": 3, "text": text,
+            "outline": [{"title": item["title"], "page": item["destpageposfrom1"], "depth": 0}
+                        for item in native["outlines"]],
+        })
+        assert creador_rutas.marcadores(extraction) == creador_rutas.marcadores(previous)
+        assert creador_rutas.secciones(extraction, 1, 3) == creador_rutas.secciones(previous, 1, 3)
+        if outline:
+            assert creador_rutas.digerir_libro(extraction) == creador_rutas.digerir_libro(previous)
+
+    runner = origin.replace("127.0.0.1", "localhost")
+    with urlopen(runner + "/dist/runner/pdf.worker.js", timeout=5) as response:
+        assert "connect-src 'none'" in response.headers["Content-Security-Policy"]
+
+
+@pytest.mark.parametrize("browser", ["pdf-import"], indirect=True)
+def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data):
+    from pdf_fixture import pdf_book
+
+    _, navigate, evaluate = browser
+    pdf = pdf_book("named")
+    navigate("/")
+    result = evaluate(WAIT_FOR_VIEW + """
+        await until(() => document.getElementById("btn-nueva-ruta").onclick);
+        await until(() => document.getElementById("ruta-pdf-privacidad").textContent.includes("fragmentos del libro"));
+        document.getElementById("btn-nueva-ruta").click();
+        await until(() => !document.getElementById("dialogo-ruta").hidden);
+        const language = document.getElementById("ruta-lenguaje");
+        if ([...language.options].some(option => option.value === "pdf")) {
+            throw new Error("The PDF reader appeared as a programming language");
+        }
+        language.value = "";
+        const upload = new DataTransfer();
+        upload.items.add(new File([Uint8Array.from(atob(args[0]), ch => ch.charCodeAt(0))], "book.pdf"));
+        const fileInput = document.getElementById("ruta-pdf");
+        fileInput.files = upload.files;
+        fileInput.dispatchEvent(new Event("change"));
+        document.getElementById("ruta-ok").click();
+        const dialog = document.getElementById("dialogo-descarga-lenguaje");
+        await until(() => dialog.open);
+        const title = dialog.querySelector("h2").textContent;
+        const beforeDownload = (await fetch("/api/rutas/pdf-test-path")).ok;
+        dialog.querySelector("[data-download]").click();
+        const route = await until(async () => {
+            const response = await fetch("/api/rutas/pdf-test-path");
+            if (response.ok) return response.json();
+            if (!document.getElementById("ruta-ok").disabled) {
+                throw new Error(document.getElementById("ruta-estado").textContent);
+            }
+        });
+        const sections = await (await fetch("/api/rutas/pdf-test-path/unidades/1/secciones")).json();
+        return [title, beforeDownload, route.unidades[0].pagina, sections[0].titulo];
+    """, base64.b64encode(pdf).decode())
+    assert result == ["Descargar el lector de PDF", False, 1, "Seed trays"]
+    [stored] = (browser_data / "libros").glob("*.pdf")
+    assert stored.read_bytes() == pdf

@@ -10,7 +10,7 @@ from pathlib import Path
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from servidor import compiled_client, ejecutor, ia, i18n, runner_rust, rust_client, seccomp
+from servidor import compiled_client, ejecutor, ia, i18n, pdf_reader, runner_rust, rust_client, seccomp
 from servidor.paths import WEB
 
 VENDOR_FILES = (
@@ -82,12 +82,6 @@ def report(language=None, *, inspect_toolchains=False):
         "Filtro adicional disponible para Rust, C++ y Java." if lib else "Falta el filtro adicional para Rust, C++ y Java.",
         install("libseccomp", "libseccomp2", "libseccomp") if linux else {})
 
-    for name, packages in (("qpdf", ("qpdf",) * 3),
-                           ("pdftotext", ("poppler", "poppler-utils", "poppler-utils"))):
-        found = shutil.which(name)
-        add(name, "ok" if found else "aviso", name + (" disponible" if found else " falta para importar PDF"),
-            install(*packages) if linux else {})
-
     cgroup = rust.get("cgroup")
     if cgroup is None and linux and not isolation:
         cgroup = bool(runner_rust.scope_prefix())
@@ -102,8 +96,6 @@ def report(language=None, *, inspect_toolchains=False):
             "sandbox": ("Bubblewrap created an isolated environment.", "Bubblewrap could not create an isolated environment."),
             "rust": ("Rust compiled and ran in isolation.", "The Rust runner is busy." if rust.get("busy") else "The Rust runner is unavailable."),
             "libseccomp": ("The additional filter for Rust, C++ and Java is available.", "The additional filter for Rust, C++ and Java is unavailable."),
-            "qpdf": ("qpdf is installed.", "qpdf is required to import PDFs."),
-            "pdftotext": ("pdftotext is installed.", "pdftotext is required to import PDFs."),
             "systemd-run": ("A systemd user scope with MemoryMax and TasksMax is available.",
                             "Compiled runners use RLIMIT_NPROC=32 per UID and RLIMIT_AS per process."),
         }
@@ -111,10 +103,9 @@ def report(language=None, *, inspect_toolchains=False):
             checks[name]["detalle"] = ok if checks[name]["estado"] == "ok" else missing
     if rust.get("codigo"):
         checks["rust"]["detalle"] = i18n.message(rust["codigo"], language)
-    pdf_error = ejecutor.pdf_error("qpdf", "pdftotext")
-    add("pdf", "aviso" if pdf_error else "ok",
-        i18n.message(pdf_error, language) if pdf_error else
-        ("PDF import is available." if language == "en" else "Importación de PDF disponible."), {})
+    pdf = pdf_reader.status(language)
+    code = "pdf_reader_ready" if pdf["disponible"] else "pdf_reader_available"
+    add("pdf", "ok" if pdf["disponible"] else "aviso", i18n.message(code, language), {}, codigo=code)
     add("generacion", "aviso" if isolation else "ok",
         i18n.message("generation_no_sandbox", language) if isolation else
         ("Challenge validation is available." if language == "en" else "Validación de retos disponible."), {})

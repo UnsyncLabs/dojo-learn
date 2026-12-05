@@ -14,11 +14,14 @@ The installer includes CodeMirror. After the learner consents, Dojo downloads Py
 
 | Component | Version | License | Upstream |
 | --- | --- | --- | --- |
+| PDF.js (pdfjs-dist legacy build, on demand) | 6.5.438 | [Apache-2.0](https://github.com/mozilla/pdf.js/blob/v6.5.438/LICENSE) | [PDF.js release](https://github.com/mozilla/pdf.js/releases/tag/v6.5.438) |
 | Pyodide | 314.0.8 | MPL-2.0 | [Pyodide](https://github.com/pyodide/pyodide) |
 | CPython (in Pyodide) | 3.14.2 | PSF-2.0 and historical notices | [CPython 3.14.2 and its license notices](https://github.com/python/cpython/blob/v3.14.2/LICENSE) |
 | CodeMirror 5 (core, Python and Rust modes, three addons and Material Darker theme) | 5.65.21 | MIT | [CodeMirror 5](https://github.com/codemirror/codemirror5) |
 | Jedi | 0.19.2 | MIT | [Jedi](https://github.com/davidhalter/jedi) |
 | Parso | 0.8.6 | MIT | [Parso](https://github.com/davidhalter/parso) |
+
+After the learner consents, Dojo downloads the unmodified PDF.js legacy modules for the PDF reader from [jsDelivr](https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/). Their sizes and SHA-256 hashes are pinned in the server.
 
 ## C++ WebAssembly pilot
 
@@ -108,7 +111,7 @@ Direct dependency versions come from [Cargo.lock](escritorio/src-tauri/Cargo.loc
 - The desktop sidecar also bundles these transitive Python packages (versions as resolved on 2026-12-02): annotated-doc 0.0.7 (MIT), annotated-types 0.8.0 (MIT), anyio 4.16.0 (MIT), certifi 2026.11.20 (MPL-2.0), click 8.5.1 (BSD-3-Clause), h11 0.16.0 (MIT), httpcore 1.0.9 (BSD-3-Clause), idna 3.20 (BSD-3-Clause), opentelemetry-api 1.45.3 (Apache-2.0), pydantic 2.14.4 (MIT), pydantic-core 2.50.5 (MIT), starlette 1.10.0 (BSD-3-Clause), typing-inspection 0.4.5 (MIT), typing-extensions 4.16.0 (PSF-2.0).
 - Pyodide is downloaded unmodified under MPL-2.0; its source code is available from the upstream link in the table above.
 - The vendor downloader copies selected runtime files. Check that distributed archives include the upstream copyright and license notices and satisfy any applicable source availability requirements.
-- AI command-line clients and the optional Linux practice and PDF tools are installed separately.
+- AI command-line clients and the optional Linux practice tools are installed separately.
 
 ## Shippori Mincho
 

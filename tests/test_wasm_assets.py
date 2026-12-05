@@ -198,3 +198,41 @@ def test_java_uses_eval_only_in_the_compiler_worker():
     assert editor.get(compiler).status_code == 403
     assert runner.get(compiler).headers["Content-Security-Policy"] == app.WORKER_CSP
     assert runner.get("/dist/runner/java.execute.worker.js").headers["Content-Security-Policy"] == app.RUNNER_CSP
+
+
+def test_pdf_reader_download_rejects_a_hash_mismatch(tmp_path, monkeypatch):
+    from servidor import pdf_reader
+
+    monkeypatch.setenv("DOJO_DATOS", str(tmp_path))
+    name = "pdf.min.mjs"
+    expected = b"verified PDF reader"
+    monkeypatch.setattr(pdf_reader, "ASSETS", {name: (len(expected), hashlib.sha256(expected).hexdigest())})
+    client_type = httpx.Client
+    payload = b"x" * len(expected)
+
+    def upstream(request):
+        assert str(request.url) == pdf_reader.BASE_URL + name
+        return httpx.Response(200, content=payload)
+
+    monkeypatch.setattr(wasm_assets.httpx, "Client", lambda **kwargs: client_type(
+        transport=httpx.MockTransport(upstream), **kwargs))
+    editor = TestClient(app.app, base_url=app.APP_ORIGIN)
+    runner = TestClient(app.app, base_url=app.RUNNER_ORIGIN)
+    asset = pdf_reader.RUNNER_PREFIX + name
+    origin = {"Origin": app.APP_ORIGIN}
+    assert all(item["id"] != "pdf" for item in editor.get("/api/lenguajes").json())
+    component = editor.get("/api/lenguajes?componentes=true").json()[-1]
+    assert component["id"] == "pdf" and component["nombre"] == "Lector de PDF"
+    assert component["estado"] == "downloadable"
+    assert editor.post("/api/pdf-reader").status_code == 403
+    assert editor.post("/api/pdf-reader", headers=origin).status_code == 502
+    assert runner.get(asset).status_code == 404
+    payload = expected
+    assert editor.post("/api/pdf-reader", headers=origin).is_success
+    assert editor.get("/api/lenguajes?componentes=true").json()[-1]["disponible"]
+    assert editor.get(asset).status_code == 403
+    response = runner.get(asset)
+    assert response.content == expected
+    assert response.headers["Content-Security-Policy"] == app.PDF_WORKER_CSP
+    assert editor.post("/api/lenguajes/pdf/eliminar", headers=origin).is_success
+    assert runner.get(asset).status_code == 404

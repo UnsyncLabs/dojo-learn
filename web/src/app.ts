@@ -18,6 +18,7 @@ import { Drafts } from "./borradores.js";
 import { LockedLines } from "./locked-lines.js";
 import { ambient } from "./ambiente.js";
 import { LanguageManager, type LanguageStatus } from "./language-manager.js";
+import { extractPdf, pdfUpload } from "./pdf-reader.js";
 import { walkthrough } from "./recorrido.js";
 import { crearCompletador, crearRunner } from "./runners/index.js";
 
@@ -70,7 +71,7 @@ const guardado = {
 // ---------- Llamadas a la API ----------
 const aiActions = new Set([
   "/api/ayuda", "/api/ayuda-libre", "/api/explicar", "/api/revisar", "/api/generar",
-  "/api/rutas/ia", "/api/rutas/libro", "/api/ia/probar",
+  "/api/rutas/ia", "/api/rutas/libro", "/api/rutas/libro/pdf", "/api/ia/probar",
 ]);
 
 async function api<T = unknown>(ruta: string,
@@ -95,8 +96,9 @@ async function api<T = unknown>(ruta: string,
     status.hidden = !status.textContent;
   }
   if (!respuesta.ok) {
-    const detail = datos as { detail?: string } | null;
-    throw new Error(detail?.detail || t("apiStatus", { status: respuesta.status }));
+    const detail = datos as { detail?: string; codigo?: string } | null;
+    throw Object.assign(new Error(detail?.detail || t("apiStatus", { status: respuesta.status })),
+      { code: detail?.codigo });
   }
   return datos as T;
 }
@@ -901,7 +903,7 @@ async function renderReading(unit: Unit, reading: Reading, restore: number | nul
       }
       linkTray.hidden = !chapter.links.length;
     } else if (reading.mode === "pdf") {
-      const sections = await api<BookSection[]>(`${base}${unit.numero}/secciones`);
+      const sections = await loadPdfSections(map.id, `${base}${unit.numero}/secciones`, reading);
       if (lector !== reading) return;
       reading.secciones = sections;
       for (const sec of sections) {
@@ -937,6 +939,22 @@ async function renderReading(unit: Unit, reading: Reading, restore: number | nul
   if (lector !== reading) return;
   for (const id of ["lector-seccion", "lector-anterior", "lector-siguiente"] as const) {
     $(id).disabled = !reading.secciones.length;
+  }
+}
+
+async function loadPdfSections(routeId: string, url: string, reading: Reading) {
+  try {
+    return await api<BookSection[]>(url);
+  } catch (error) {
+    if (!(error instanceof Error) || !("code" in error) || error.code !== "pdf_extract_required") throw error;
+    if (lector !== reading) return [];
+    if (!await languageManager.offer("pdf", () => lector === reading)) throw error;
+    const book = `/api/rutas/${encodeURIComponent(routeId)}/libro`;
+    const response = await fetch(book);
+    if (!response.ok) throw localizedError("pdfWasmFailed");
+    const extraction = await extractPdf(await response.blob());
+    await api(book + "/extraccion", { metodo: "POST", crudo: extraction, tipo: "application/json" });
+    return await api<BookSection[]>(url);
   }
 }
 
@@ -1500,6 +1518,7 @@ async function abrirNuevaRuta() {
   const select = $("ruta-lenguaje");
   select.replaceChildren(new Option(t("noLanguage"), ""));
   for (const l of lenguajes) {
+    if (l.id === "pdf") continue;
     const enabled = l.disponible || l.estado === "downloadable";
     const o = new Option(l.nombre + (enabled ? "" : t("runnerUnavailable")), l.id, false, l.id === "python");
     o.disabled = !enabled;
@@ -1537,10 +1556,16 @@ async function crearRuta(evento: SubmitEvent) {
       return;
     }
     if (formato === "pdf" && !requireAI()) return;
-    const consulta = new URLSearchParams({ lenguaje, titulo: $("ruta-titulo").value, formato });
-    peticion = () => api<{ id: string }>("/api/rutas/libro?" + consulta, {
-      metodo: "POST", crudo: archivo, tipo: "application/octet-stream",
-    });
+    const consulta = new URLSearchParams({ lenguaje, titulo: $("ruta-titulo").value });
+    peticion = async () => {
+      if (formato !== "pdf") {
+        consulta.set("formato", formato);
+        return api<{ id: string }>("/api/rutas/libro?" + consulta, { metodo: "POST", crudo: archivo });
+      }
+      if (!await languageManager.offer("pdf")) return;
+      const body = await pdfUpload(archivo);
+      return api<{ id: string }>("/api/rutas/libro/pdf?" + consulta, { metodo: "POST", crudo: body });
+    };
   } else {
     if (!requireAI()) return;
     const tema = $("ruta-tema").value.trim();
@@ -1556,6 +1581,7 @@ async function crearRuta(evento: SubmitEvent) {
   }, 1000);
   try {
     const nueva = await peticion();
+    if (!nueva) { $("ruta-estado").textContent = ""; return; }
     $("dialogo-ruta").hidden = true;
     await cargarRutas();
     await elegirRuta(nueva.id);

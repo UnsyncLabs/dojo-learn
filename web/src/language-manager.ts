@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
 // Escrito con Codex (gpt-6.2-sol)
 
-import { t } from "./i18n.js";
+import { localizedError, t } from "./i18n.js";
 import { supportsCppExceptions } from "./runners/cpp-exceptions.js";
 import type { Api } from "./types/api.js";
 
@@ -18,11 +18,12 @@ export interface LanguageStatus {
 type Action = "download" | "remove";
 type Activity = { action: Action; failed: boolean };
 
-const managed = new Set(["python", "cpp", "java", "rust"]);
+const managed = new Set(["python", "cpp", "java", "rust", "pdf"]);
 const size = (bytes: number) => new Intl.NumberFormat(document.documentElement.lang,
   { maximumFractionDigits: 1 }).format(bytes / 1_000_000);
 
 export function downloadEndpoint(id: string, exnref: boolean) {
+  if (id === "pdf") return "/api/pdf-reader";
   return managed.has(id) ? `/api/${id}-wasm${id === "cpp" && exnref ? "?exnref=true" : ""}` : undefined;
 }
 
@@ -55,7 +56,7 @@ export class LanguageManager {
 
   async refresh() {
     const request = ++this.request;
-    const list = await this.api<LanguageStatus[]>("/api/lenguajes" + this.query).catch(() => null);
+    const list = await this.api<LanguageStatus[]>("/api/lenguajes?componentes=true" + (this.query ? "&exnref=true" : "")).catch(() => null);
     if (request === this.request) {
       this.loadingFailed = list === null;
       if (list) this.languages = list;
@@ -158,6 +159,7 @@ export class LanguageManager {
     if (!id || !managed.has(id)) return true;
     const language = (await this.refresh()).find((item) => item.id === id);
     if (!isCurrent()) return false;
+    if (id === "pdf" && !language) throw localizedError("environmentFailed");
     if (!language || !downloadAction(language)) return true;
     if (this.dialog.open) return false;
     const title = this.dialog.querySelector("h2")!;
@@ -165,7 +167,7 @@ export class LanguageManager {
     const status = this.dialog.querySelector<HTMLElement>("[role=status]")!;
     const progress = this.dialog.querySelector("progress")!;
     const later = this.dialog.querySelector<HTMLButtonElement>("[data-later]")!;
-    title.textContent = t("languageRouteTitle", { language: language.nombre });
+    title.textContent = t(id === "pdf" ? "pdfDownloadTitle" : "languageRouteTitle", { language: language.nombre });
     download.textContent = downloadLabel(language);
     download.disabled = later.disabled = false;
     status.textContent = "";

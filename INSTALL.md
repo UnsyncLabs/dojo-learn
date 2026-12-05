@@ -59,7 +59,7 @@ Dojo imports DRM-free EPUB, Markdown, HTML, and ZIP collections of Markdown or H
 
 ## PDF import and generated challenges
 
-PDF import needs Linux with Bubblewrap and `prlimit`, plus `qpdf` and `pdftotext` (provided by Poppler). Install the missing tools through your distribution and [connect AI](README.md#connect-ai). Generating challenges also needs AI and working isolation on Linux. The included courses are available without these extras.
+To import a PDF on Windows, macOS or Linux, [connect AI](README.md#connect-ai) and download the PDF reader (about 1.9 MB) when prompted. You can also download or remove it in Settings. Generating challenges requires AI and working isolation on Linux. The included courses are available without these extras.
 
 ## Update Dojo
 

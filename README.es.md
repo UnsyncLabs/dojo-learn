@@ -28,7 +28,7 @@ Abre [GitHub Releases](https://github.com/UnsyncLabs/dojo-learn/releases), despl
 | macOS | `.dmg` para Apple Silicon o Intel |
 | Linux (x86-64) | `.AppImage` |
 
-Sigue la [guía de instalación](INSTALL.es.md) para abrir la app y manejar los avisos de seguridad. Para ejecutar retos de lenguajes compilados, importar PDF y generar retos hacen falta herramientas adicionales en Linux.
+Sigue la [guía de instalación](INSTALL.es.md) para abrir la app y manejar los avisos de seguridad. Para ejecutar retos con compiladores nativos y generar retos hacen falta herramientas adicionales en Linux.
 
 ## Conectar la IA
 
@@ -63,7 +63,7 @@ Elige **Nueva ruta → Desde un libro**. EPUB sin DRM, Markdown, HTML y los ZIP 
 
 Si eliges un lenguaje de programación, **Crear retos de los ejercicios del libro** en el mapa permite adaptar los ejercicios del capítulo. Dojo envía los extractos al proveedor de IA que configuraste cuando confirmas. Los ejercicios validados aparecen como **Del libro**. Los retos de práctica adicional aparecen como **Generado**. Crear retos de ambos tipos requiere Linux con Bubblewrap operativo.
 
-En Linux, importar PDF usa [herramientas PDF aisladas](INSTALL.es.md#importar-pdf-y-generar-retos) y un proveedor de IA configurado para armar la ruta a partir del índice y extractos. Los marcadores del PDF permiten saltar a los capítulos desde el mapa. Si tienes un DOCX, MOBI, AZW3 o Kindle sin DRM, conviértelo a EPUB con Calibre.
+En Windows, macOS y Linux, importar PDF usa el [lector de PDF descargable](INSTALL.es.md#importar-pdf-y-generar-retos) y un proveedor de IA configurado para armar la ruta a partir del índice y extractos. Los marcadores del PDF permiten saltar a los capítulos desde el mapa. Si tienes un DOCX, MOBI, AZW3 o Kindle sin DRM, conviértelo a EPUB con Calibre.
 
 ## Privacidad y seguridad
 

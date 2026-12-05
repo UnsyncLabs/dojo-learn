@@ -30,7 +30,7 @@ export class WorkerFrame {
   private onMessage: (event: MessageEvent<WorkerMessage | null>) => void;
   closed?: Error;
 
-  constructor(private mode: "run" | "complete" | "cpp" | "java" | "rust", onReady: () => void = () => {},
+  constructor(private mode: "run" | "complete" | "cpp" | "java" | "rust" | "pdf", onReady: () => void = () => {},
     private onFailure: (error: Error) => void = () => {}, assets?: string) {
     const compiled = mode !== "run" && mode !== "complete";
     this.frame = document.createElement("iframe");
@@ -73,7 +73,7 @@ export class WorkerFrame {
     document.body.append(this.frame);
   }
 
-  async request<T extends RequestType>(payload: WorkerProtocol[T]["request"], type: T, timeout: number) {
+  async request<T extends RequestType>(payload: WorkerProtocol[T]["request"], type: T, timeout: number, transfer: Transferable[] = []) {
     await this.ready;
     if (this.closed) throw this.closed;
     this.cancelPending(localizedError("requestReplaced"));
@@ -82,7 +82,7 @@ export class WorkerFrame {
       const timer = setTimeout(() => this.close(new RequestTimeout()), timeout);
       this.pending = { id, type, resolve: (message) => resolve(message as WorkerMessage & WorkerReply<T>), reject, timer };
       this.frame.contentWindow!.postMessage({ tipo: "peticion", payload: { ...payload, id } },
-        this.origin);
+        this.origin, transfer);
     });
   }
 
