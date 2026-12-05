@@ -840,6 +840,7 @@ def test_walkthrough_keyboard_skip_reopen_and_animation_persistence(browser):
         const tour = document.getElementById("dialogo-recorrido");
         await until(() => tour.open && tour.dataset.step === "1");
         if (!tour.contains(document.activeElement)) throw new Error("Focus escaped tour");
+        if (document.getElementById("recorrido-idioma").hidden) throw new Error("The tour does not start with the language");
     """)
 
     for key in ("\ue014", "\ue012", "\ue007"):  # Right, Left, Enter
@@ -866,7 +867,7 @@ def test_walkthrough_keyboard_skip_reopen_and_animation_persistence(browser):
         get("btn-atajos").click();
         get("btn-recorrido").click();
         if (!dialog.open || dialog.dataset.step !== "1") throw new Error("Tour did not reopen");
-        for (let i = 0; i < 4; i++) get("recorrido-siguiente").click();
+        for (let i = 0; i < 5; i++) get("recorrido-siguiente").click();
         const canvas = get("ambiente");
         if (canvas.hidden) throw new Error("Missing live preview");
         const raf = window.requestAnimationFrame.bind(window);
