@@ -2,6 +2,7 @@
 # Escrito con Codex (gpt-6.2-sol)
 """Offline transport, schema and subprocess coverage for the AI providers."""
 
+import asyncio
 import json
 import os
 import subprocess
@@ -60,10 +61,39 @@ def complete(schema=SCHEMA, timeout=2):
 
 
 def mock_transport(monkeypatch, handler):
-    client_type = httpx.Client
-    monkeypatch.setattr(rest.httpx, "Client", lambda **kwargs: client_type(
+    client_type = httpx.AsyncClient
+    monkeypatch.setattr(rest.httpx, "AsyncClient", lambda **kwargs: client_type(
         transport=httpx.MockTransport(handler), **kwargs))
-    monkeypatch.setattr(rest.time, "sleep", lambda _seconds: None)
+
+
+def test_slow_retry_leaves_time_for_next_provider(profile, monkeypatch):
+    data = profile("anthropic_api", "test-model")
+    config = yaml.safe_load((data / "perfil.yaml").read_text())
+    config["ia"]["prioridad"] = [
+        {"proveedor": "anthropic_api", "activo": True},
+        {"proveedor": "groq_api", "activo": True},
+    ]
+    (data / "perfil.yaml").write_text(yaml.safe_dump(config))
+    monkeypatch.setenv(KEY_NAMES["anthropic_api"], SECRET)
+    monkeypatch.setenv(KEY_NAMES["groq_api"], SECRET)
+
+    budgets = []
+    first_host = "api.anthropic.com"
+
+    async def respond(request):
+        budgets.append((request.url.host, request.extensions["timeout"]["read"]))
+        if request.url.host == first_host:
+            if len(budgets) == 1:
+                await asyncio.sleep(0.05)
+                return httpx.Response(503)
+            await asyncio.sleep(60)
+            pytest.fail("The stalled retry was not cancelled")
+        return httpx.Response(200, json=api_payload("groq_api", "OK", None))
+
+    mock_transport(monkeypatch, respond)
+    assert complete(schema=None, timeout=1.2) == "OK"
+    assert [host for host, _ in budgets] == [first_host, first_host, "api.groq.com"]
+    assert 0.4 < budgets[-1][1] <= 0.6
 
 
 def api_payload(provider, result, schema):
@@ -96,7 +126,7 @@ def test_api_request_and_response(provider, schema, profile, monkeypatch):
         body = json.loads(request.content)
         assert "Write all prose in English" in request.content.decode()
         assert "Prompt" in request.content.decode()
-        assert request.extensions["timeout"]["read"] == 2
+        assert 1.9 < request.extensions["timeout"]["read"] <= 2
         if provider == "anthropic_api":
             assert request.headers["anthropic-version"] == "2023-06-01"
             assert body["model"] == "test-model"

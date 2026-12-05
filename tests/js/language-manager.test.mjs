@@ -78,3 +78,33 @@ test("welcome download shows size, waits for consent, and can retry after an off
   assert.equal(details.textContent, "15.2 MB cached");
   assert.equal(details.children[0].textContent, "Remove");
 });
+
+test("the download dialog uses PDF reader copy in both languages", async (t) => {
+  globalThis.document = { createElement: element, documentElement: { lang: "en" } };
+  t.after(() => { delete globalThis.document; });
+  const dialog = new EventTarget();
+  const fields = new Map();
+  dialog.querySelector = (selector) => {
+    if (!fields.has(selector)) fields.set(selector, { dataset: {} });
+    return fields.get(selector);
+  };
+  dialog.showModal = () => { dialog.open = true; };
+
+  const manager = new LanguageManager(async () => [
+    python, { ...python, id: "pdf", nombre: "PDF" },
+  ], element(), dialog, () => {});
+
+  for (const locale of ["en", "es"]) {
+    const messages = JSON.parse(readFileSync(new URL(`../../web/i18n/${locale}.json`, import.meta.url)));
+    setMessages(messages);
+    for (const [id, key] of [["pdf", "pdfDownloadBody"], ["python", "languageRouteBody"]]) {
+      const result = manager.offer(id);
+      await new Promise(setImmediate);
+      assert.ok(dialog.open);
+      assert.equal(fields.get("[data-download-body]").textContent, messages[key]);
+      dialog.open = false;
+      dialog.dispatchEvent(new Event("close"));
+      assert.equal(await result, false);
+    }
+  }
+});

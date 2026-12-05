@@ -5,6 +5,7 @@
 import json
 import os
 import select
+import shutil
 import socket
 import stat
 import subprocess
@@ -300,6 +301,51 @@ def test_windows_command_install_and_remove(tmp_path):
     with pytest.raises(terminal_command.CommandConflict):
         command.remove()
     assert command.path.read_bytes() == b"@echo foreign\r\n"
+
+
+def test_windows_command_resolution_and_copyable_path(tmp_path, monkeypatch):
+    local = tmp_path / "Local Data"
+    command = terminal_command.TerminalCommand.windows(local / "dojo-servidor.exe", local, encoding="ascii")
+    command.install()
+    monkeypatch.setattr(terminal_command, "sys", type("Windows", (), {"platform": "win32"}))
+    monkeypatch.setenv("PATH", str(tmp_path))
+    monkeypatch.setattr(terminal_command, "windows_user_path", lambda: str(command.path.parent))
+
+    def resolve(name, *, path):
+        assert name == "dojo"
+        return str(command.path) if str(command.path.parent) in path.split(os.pathsep) else None
+
+    monkeypatch.setattr(terminal_command.shutil, "which", resolve)
+    assert command.status()["comando"] == ""
+    monkeypatch.setattr(terminal_command, "windows_user_path", lambda: "")
+    assert command.status()["comando"] == str(command.path)
+    monkeypatch.setenv("PATH", str(command.path.parent))
+    assert command.status()["comando"] == ""
+    monkeypatch.setattr(terminal_command.shutil, "which", lambda *args, **kwargs: str(local / "other/dojo.exe"))
+    assert command.status()["comando"] == str(command.path)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Requires the Windows command interpreter")
+def test_windows_command_executes_with_spaces_and_preserves_exit_code(tmp_path, monkeypatch):
+    local = tmp_path / "Local Data"
+    executable = local / "Dojo 100%" / "dojo-servidor.exe"
+    executable.parent.mkdir(parents=True)
+    shutil.copyfile(Path(os.environ["SystemRoot"]) / "System32/findstr.exe", executable)
+    command = terminal_command.TerminalCommand.windows(executable, local)
+    command.install()
+    monkeypatch.setenv("LOCALAPPDATA", str(local))
+    monkeypatch.setenv("PATH", str(command.path.parent) + os.pathsep + os.environ["PATH"])
+    assert command.status()["comando"] == ""
+    sample = tmp_path / "input with spaces.txt"
+    sample.write_text("present\n", encoding="ascii")
+
+    for query, exit_code in (("present", 0), ("missing", 1)):
+        result = subprocess.run(
+            [os.environ["COMSPEC"], "/d", "/c", "dojo", "/L", query, str(sample)],
+            capture_output=True, text=True, timeout=10, cwd=tmp_path,
+        )
+        assert result.returncode == exit_code, (result.stdout, result.stderr)
+        assert result.stdout.strip() == ("present" if exit_code == 0 else "")
 
 
 def test_macos_command_path_and_fallback(tmp_path, monkeypatch):

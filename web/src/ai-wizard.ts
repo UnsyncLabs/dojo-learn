@@ -363,9 +363,9 @@ export class AIWizard {
       card.download.hidden = !info?.download_page || installed || (Boolean(info?.installer) && !installFailed);
       card.download.textContent = t("aiDownload");
       if (info?.download_page) card.download.href = info.download_page;
-      card.login.hidden = !installed || signed;
+      card.login.hidden = !installed || (signed && provider !== "antigravity_cli");
       card.login.disabled = busy;
-      card.login.textContent = t("aiSignIn");
+      card.login.textContent = t(signed ? "aiSignInAgain" : "aiSignIn");
       card.test.hidden = !installed;
       card.test.disabled = busy || info?.session === "signed_out";
       card.test.textContent = t("aiTest");
@@ -373,7 +373,7 @@ export class AIWizard {
       card.cancel.disabled = this.pending;
       card.cancel.textContent = t("cancel");
       const help = info?.unavailable ?? (ownJob && ["running", "failed", "cancelled", "timeout"].includes(ownJob.state)
-        ? ownJob.detail ? `aiJob.install.${ownJob.detail}` : `aiJob.${ownJob.action}.${ownJob.state}`
+        ? ownJob.detail ? `aiJob.${ownJob.action}.${ownJob.detail}` : `aiJob.${ownJob.action}.${ownJob.state}`
         : info && !installed && !info.installer ? "aiManualInstall"
           : current.proveedor === provider ? "aiActive" : null);
       const messages = help ? [t(help, { code: ownJob?.exit_code ?? "" })] : [];

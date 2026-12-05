@@ -548,6 +548,20 @@ def pdf_body(pdf, extraction):
     return len(raw).to_bytes(4, "big") + raw + pdf
 
 
+@pytest.mark.parametrize(("language", "text"), [("es", " \f\t\f"), ("en", "x" * 199 + "\f\f")])
+def test_scanned_pdf_is_rejected_before_storage_or_ai(cliente, user_data, monkeypatch, language, text):
+    def unexpected(*args, **kwargs):
+        pytest.fail("PDF import reached the AI provider")
+
+    monkeypatch.setattr(modulo_app.ia, "status", unexpected)
+    monkeypatch.setattr(modulo_app.creador_rutas, "desde_libro", unexpected)
+    response = cliente.post(f"/api/rutas/libro/pdf?lang={language}", headers=ORIGEN,
+                            content=pdf_body(b"%PDF-scanned", {"pages": 3, "outline": [], "text": text}))
+    assert response.status_code == 422 and response.json()["codigo"] == "pdf_no_text"
+    assert response.json()["detail"] == i18n.message("pdf_no_text", language)
+    assert not list(user_data.glob("libros/*"))
+
+
 def test_subir_pdf_crea_ruta(cliente, ia_falsa, user_data, monkeypatch, tmp_path):
     from pdf_fixture import pdf_book
 
@@ -561,7 +575,7 @@ def test_subir_pdf_crea_ruta(cliente, ia_falsa, user_data, monkeypatch, tmp_path
     pdf = pdf_book("direct")
     extraction = {
         "pages": 3, "outline": [{"title": "Operaciones", "page": 3, "depth": 0}],
-        "text": "\f\fSumas del capítulo.\n\nMedir resultados\nPractica con números.",
+        "text": "\f\f" + "Sumas del capítulo. " * 12 + "\n\nMedir resultados\nPractica con números.",
     }
     response = cliente.post("/api/rutas/libro/pdf?lenguaje=python&titulo=Libro%20X",
                             content=pdf_body(pdf, extraction), headers=ORIGEN)
@@ -780,7 +794,7 @@ def test_compiled_registry_and_run_api(cliente, monkeypatch, language):
     client = modulo_app.compiled_client
     monkeypatch.setattr(client, "status", lambda name: {"ok": True, "codigo": "compiled_ready"})
     if language == "cpp":
-        monkeypatch.setattr(modulo_app.lenguajes.shutil, "which", lambda *args, **kwargs: "/usr/bin/g++")
+        monkeypatch.setattr(modulo_app.lenguajes.runner_compiled, "cpp_compiler", lambda: "/usr/bin/g++")
     registry = {item["id"]: item for item in cliente.get("/api/lenguajes").json()}
     assert registry[language]["runner_web"] == language and registry[language]["disponible"]
 
@@ -1029,10 +1043,9 @@ def test_gemini_default_and_daily_free_quota(cliente, monkeypatch, language, mes
                             "quotaValue": "30"}],
         }]}})
 
-    client = httpx.Client
-    monkeypatch.setattr(rest.httpx, "Client", lambda **kwargs: client(
+    client = httpx.AsyncClient
+    monkeypatch.setattr(rest.httpx, "AsyncClient", lambda **kwargs: client(
         transport=httpx.MockTransport(provider), **kwargs))
-    monkeypatch.setattr(rest.time, "sleep", lambda _seconds: None)
     saved = cliente.post("/api/ia", json={"proveedor": "gemini_api", "clave": key}, headers=ORIGEN)
     assert saved.json()["clave_guardada"] is True
     assert saved.json()["modelo"] == "gemini-4-hydrogen"
@@ -1069,10 +1082,9 @@ def test_gemini_overload_fallback(cliente, monkeypatch, status, error, model, en
             return httpx.Response(backup_status, json=payload)
         return httpx.Response(status, json={"error": error})
 
-    http_client = httpx.Client
-    monkeypatch.setattr(rest.httpx, "Client", lambda **kwargs: http_client(
+    http_client = httpx.AsyncClient
+    monkeypatch.setattr(rest.httpx, "AsyncClient", lambda **kwargs: http_client(
         transport=httpx.MockTransport(provider), **kwargs))
-    monkeypatch.setattr(rest.time, "sleep", lambda _seconds: None)
     configured = cliente.post("/api/ia", json={"proveedor": "gemini_api", "modelo": model,
                              "respaldo_flash": enabled}, headers=ORIGEN)
     assert configured.status_code == 200
@@ -1195,7 +1207,8 @@ def test_provider_priority_migrates_and_falls_back_in_order(cliente, user_data, 
     calls.clear()
     result = cliente.post(root + "/probar?proveedor=groq_api", headers=ORIGEN)
     assert result.json()["ok"]
-    assert calls == [("groq_api", 20)]
+    [(provider, timeout)] = calls
+    assert provider == "groq_api" and 19 < timeout <= 20
 
 
 def test_adding_provider_keeps_migrated_order_and_saved_model(cliente):

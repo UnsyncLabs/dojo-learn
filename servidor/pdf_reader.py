@@ -23,6 +23,7 @@ DOWNLOAD_LOCK = threading.Lock()
 MAX_PAGES = 2000
 MAX_OUTLINE = 2048
 MAX_TITLE = 1000
+MIN_USEFUL_TEXT = 200
 MAX_TEXT = 8_000_000
 MAX_JSON = 32 * 1024**2
 LENGTH_BYTES = 4
@@ -40,6 +41,15 @@ class Extraction(BaseModel):
     pages: int = Field(ge=1, le=MAX_PAGES)
     outline: list[Bookmark] = Field(max_length=MAX_OUTLINE)
     text: str = Field(max_length=MAX_TEXT)
+
+    def has_useful_text(self):
+        count = 0
+        for character in self.text:
+            if not character.isspace() and character not in "\u200b\ufeff":
+                count += 1
+                if count == MIN_USEFUL_TEXT:
+                    return True
+        return False
 
     @model_validator(mode="after")
     def check_page_ranges(self):

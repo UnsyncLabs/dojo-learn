@@ -16,7 +16,7 @@ def pdf_book(outline=None, paragraph_gap=48, drm=False):
     for i, heading in enumerate(HEADINGS):
         objects.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
                        f"/Resources << /Font << /F1 3 0 R >> >> /Contents {5 + 2 * i} 0 R >>")
-        content = (f"BT /F1 12 Tf 72 720 Td (Introduction to the chapter.) Tj "
+        content = (f"BT /F1 12 Tf 72 720 Td (Introduction to the chapter and the skills covered in each practice example.) Tj "
                    f"0 -{paragraph_gap} Td ({heading}) Tj 0 -14 Td (Read and practice the example.) Tj ET")
         objects.append(f"<< /Length {len(content)} >>\nstream\n{content}\nendstream")
     if outline:

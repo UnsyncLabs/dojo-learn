@@ -192,7 +192,10 @@ async function configureTerminalCommand(method: "GET" | "POST" | "DELETE", reque
     terminalRemove.hidden = !status?.instalado;
     terminalCommand.value = status?.comando ?? "";
     terminalCommand.closest("label")!.hidden = !status?.comando;
-    if (method !== "GET") {
+    if (status?.instalado && status.comando) {
+      terminalStatus.textContent = t("terminalUseFullPath");
+      terminalStatus.hidden = false;
+    } else if (method !== "GET") {
       terminalStatus.textContent = t(method === "POST" ? "terminalInstalled" : "terminalRemoved");
       terminalStatus.hidden = false;
     }

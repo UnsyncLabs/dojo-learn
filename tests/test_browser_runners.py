@@ -1387,6 +1387,10 @@ def pdf_cached_data(browser_data):
     target = browser_data / "pdf-reader" / pdf_reader.VERSION
     target.mkdir(parents=True)
     for name in pdf_reader.ASSETS:
+        with (source / name).open("rb") as asset:
+            notice = asset.read(1024)
+        assert b"Copyright 2024 Mozilla Foundation" in notice
+        assert b"Licensed under the Apache License, Version 2.0" in notice
         shutil.copyfile(source / name, target / name)
 
 

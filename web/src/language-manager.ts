@@ -172,6 +172,9 @@ export class LanguageManager {
     const progress = this.dialog.querySelector("progress")!;
     const later = this.dialog.querySelector<HTMLButtonElement>("[data-later]")!;
     title.textContent = t(id === "pdf" ? "pdfDownloadTitle" : "languageRouteTitle", { language: language.nombre });
+    const body = this.dialog.querySelector<HTMLElement>("[data-download-body]")!;
+    body.dataset.i18n = id === "pdf" ? "pdfDownloadBody" : "languageRouteBody";
+    body.textContent = t(body.dataset.i18n);
     download.textContent = downloadLabel(language);
     download.disabled = later.disabled = false;
     status.textContent = "";

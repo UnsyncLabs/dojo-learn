@@ -21,7 +21,8 @@ MAX_CODE = 40_000
 MAX_CASE_INPUT = 8_192
 
 # GNU ld avoids the default LLD thread pool exceeding the compiler limits.
-COMPILE_FLAGS = ("--edition", "2024", "-O", "--crate-name", "dojo", "--crate-type", "bin",
+EDITION = "2024"
+COMPILE_FLAGS = ("--edition", EDITION, "-O", "--crate-name", "dojo", "--crate-type", "bin",
                  "-C", "linker=/usr/bin/cc", "-C", "link-arg=-fuse-ld=bfd")
 HELLO = 'fn main() { println!("dojo-sandbox"); }'
 # /usr/libexec holds the GCC linker plugins on Debian and Ubuntu.
