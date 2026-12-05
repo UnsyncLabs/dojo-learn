@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Codex (gpt-6.2-sol)
+// Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
 import { errorMessage, t } from "./i18n.js";
 
 const steps = [
+  ["language", "#selector-idioma"],
   ["dojo", ".marca"],
   ["path", "#bienvenida-lista-rutas", "#selector-ruta", "#btn-nueva-ruta"],
   ["challenge", "#btn-run", "#btn-probar-reto", "#btn-practicar"],
@@ -12,7 +13,8 @@ const steps = [
   ["motion"],
 ];
 
-export function walkthrough(dialog: HTMLDialogElement, markSeen: () => Promise<void>) {
+export function walkthrough(dialog: HTMLDialogElement, markSeen: () => Promise<void>,
+  chooseLanguage: (language: string) => Promise<void>, currentLanguage: () => string) {
   const find = <T extends HTMLElement>(id: string) => dialog.querySelector<T>(id)!;
   const title = find("#recorrido-titulo");
   const spotlight = find("#recorrido-destacado");
@@ -20,6 +22,7 @@ export function walkthrough(dialog: HTMLDialogElement, markSeen: () => Promise<v
   const next = find<HTMLButtonElement>("#recorrido-siguiente");
   const skip = find<HTMLButtonElement>("#recorrido-saltar");
   const error = find("#estado-recorrido");
+  const languages = find("#recorrido-idioma");
   let index = 0;
   let saving = false;
   let focusOnClose: HTMLElement | null = null;
@@ -48,6 +51,10 @@ export function walkthrough(dialog: HTMLDialogElement, markSeen: () => Promise<v
     title.textContent = t(`walkthrough.${key}.title`);
     find("#recorrido-texto").textContent = t(`walkthrough.${key}.body`);
     find("#recorrido-animaciones").hidden = !last;
+    languages.hidden = key !== "language";
+    for (const button of languages.querySelectorAll<HTMLButtonElement>("button")) {
+      button.setAttribute("aria-pressed", String(button.dataset.idioma === currentLanguage()));
+    }
     back.hidden = index === 0;
     next.textContent = t(last ? "walkthroughStart" : "walkthroughNext");
     error.textContent = "";
@@ -77,6 +84,14 @@ export function walkthrough(dialog: HTMLDialogElement, markSeen: () => Promise<v
       index++;
       render();
     }
+  }
+
+  for (const button of languages.querySelectorAll<HTMLButtonElement>("button")) {
+    button.onclick = async () => {
+      if (saving) return;
+      await chooseLanguage(button.dataset.idioma!);
+      render();
+    };
   }
 
   back.onclick = () => {

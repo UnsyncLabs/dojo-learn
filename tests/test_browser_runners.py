@@ -12,6 +12,7 @@ import time
 from contextlib import ExitStack
 from pathlib import Path
 from urllib.error import URLError
+from urllib.parse import urljoin
 from urllib.request import Request, urlopen
 
 import pytest
@@ -33,10 +34,24 @@ def can_bind_loopback():
 
 CHROMEDRIVER = os.environ.get("DOJO_TEST_CHROMEDRIVER") or shutil.which("chromedriver")
 CHROMIUM = os.environ.get("DOJO_TEST_CHROME") or shutil.which("chromium") or shutil.which("google-chrome")
+SAFARI = os.environ.get("DOJO_TEST_BROWSER", "chromium") == "safari"
+SAFARIDRIVER = "/usr/bin/safaridriver"
 
-pytestmark = pytest.mark.skipif(
-    not can_bind_loopback() or not CHROMIUM or not CHROMEDRIVER,
-    reason="requiere puertos de loopback, Chromium y ChromeDriver",
+if SAFARI:
+    pytestmark = pytest.mark.skipif(
+        sys.platform != "darwin" or not os.access(SAFARIDRIVER, os.X_OK) or not can_bind_loopback(),
+        reason="requires macOS, safaridriver and loopback ports",
+    )
+else:
+    pytestmark = pytest.mark.skipif(
+        not can_bind_loopback() or not CHROMIUM or not CHROMEDRIVER,
+        reason="requiere puertos de loopback, Chromium y ChromeDriver",
+    )
+
+legacy_cpp = pytest.mark.skipif(SAFARI, reason="requires the legacy Chromium C++ WASM profile")
+native_rust = pytest.mark.skipif(
+    SAFARI or not ejecutor.hay_aislamiento() or not shutil.which("rustc"),
+    reason="requires rustc and a real Linux bubblewrap sandbox",
 )
 
 
@@ -72,7 +87,7 @@ def browser_data(tmp_path, request):
     data.mkdir()
     seen = "recorrido_visto: true\n" if getattr(request, "param", True) else ""
     (data / "perfil.yaml").write_text(
-        f"buscar_actualizaciones: false\n{seen}", encoding="utf-8"
+        f"idioma: es\nbuscar_actualizaciones: false\n{seen}", encoding="utf-8"
     )
     return data
 
@@ -103,6 +118,9 @@ def cpp_exnref_cached_data(cpp_cached_data, browser_data):
 
 @pytest.fixture
 def browser(browser_data, request):
+    if SAFARI and getattr(request.config, "workerinput", None) is not None:
+        pytest.fail("Safari allows a single WebDriver session. Run these tests without pytest-xdist workers.")
+
     app_port, driver_port = free_port(), free_port()
     while driver_port == app_port:
         driver_port = free_port()
@@ -112,11 +130,11 @@ def browser(browser_data, request):
     for key in ("DOJO_RETOS", "DOJO_RUTAS"):
         env.pop(key, None)
 
-    def command(path, data=None, method=None):
+    def command(path, data=None, method=None, *, timeout=150):
         body = json.dumps(data).encode() if data is not None else None
         request = Request(driver + path, data=body, method=method,
                           headers={"Content-Type": "application/json"})
-        with urlopen(request, timeout=150) as response:
+        with urlopen(request, timeout=timeout) as response:
             return json.load(response)["value"]
 
     app_command = [sys.executable, "-m", "uvicorn", "servidor.app:app",
@@ -215,14 +233,13 @@ uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
         env["DOJO_FALSO_RETO"] = str(generated)
         env["DOJO_FALSO_LOG"] = str(browser_data / "ai.jsonl")
 
-    with ExitStack() as resources:
-        app = subprocess.Popen(app_command, cwd=ROOT, env=env)
-        resources.callback(stop, app)
-        webdriver = subprocess.Popen([CHROMEDRIVER, f"--port={driver_port}"])
-        resources.callback(stop, webdriver)
-        wait_http(origin + "/")
-        wait_http(driver + "/status")
-        session_info = command("/session", {"capabilities": {"alwaysMatch": {
+    script_timeout = 300
+    capabilities = {"browserName": "safari", "timeouts": {"script": script_timeout * 1_000, "pageLoad": 120_000}}
+    if SAFARI:
+        driver_command = [SAFARIDRIVER, "--port", str(driver_port)]
+    else:
+        driver_command = [CHROMEDRIVER, f"--port={driver_port}"]
+        capabilities.update({
             "browserName": "chrome",
             # The tests wait for their app state after navigation. Do not wait
             # for every page resource to finish loading before checking it.
@@ -232,10 +249,21 @@ uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
                                             # GitHub runners block Chrome's sandbox.
                                             *(["--no-sandbox"] if os.environ.get("CI") else [])],
                                    "prefs": {"intl.accept_languages": "es"}},
-            "timeouts": {"script": 210_000, "pageLoad": 120_000},
-        }}})
+        })
+
+    with ExitStack() as resources:
+        app = subprocess.Popen(app_command, cwd=ROOT, env=env)
+        resources.callback(stop, app)
+        webdriver = subprocess.Popen(driver_command)
+        resources.callback(stop, webdriver)
+        wait_http(origin + "/")
+        wait_http(driver + "/status")
+        session_info = command("/session", {"capabilities": {"alwaysMatch": capabilities}})
         session = "/session/" + session_info["sessionId"]
-        resources.callback(command, session, method="DELETE")
+        resources.callback(command, session, method="DELETE", timeout=15)
+        if SAFARI:
+            version = session_info["capabilities"].get("browserVersion", "unknown")
+            request.node.add_report_section("call", "WebDriver", f"Safari {version}")
 
         def navigate(path):
             command(session + "/url", {"url": origin + path})
@@ -250,8 +278,12 @@ uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
                     const done = args.pop();
                     (async (...args) => {
                 """ + script + """
-                    })(...args).then(value => done({ value }), error => done({ error: String(error) }));
-                """, "args": args})
+                    })(...args).then(value => done({ value }), error => done({ error: {
+                        name: error?.name ?? null,
+                        message: error?.message || String(error),
+                        stack: error?.stack ?? null,
+                    } }));
+                """, "args": args}, timeout=script_timeout + 15)
                 assert "error" not in answer, answer
                 return answer.get("value")
             finally:
@@ -263,13 +295,25 @@ uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
 
         evaluate.cdp = cdp
 
-        def press_key(value):
+        def press_key(value, modifier=None):
+            actions = []
+            if modifier:
+                actions.append({"type": "keyDown", "value": modifier})
+            actions.extend([{"type": "keyDown", "value": value}, {"type": "keyUp", "value": value}])
+            if modifier:
+                actions.append({"type": "keyUp", "value": modifier})
             return command(session + "/actions", {"actions": [{
-                "type": "key", "id": "keyboard",
-                "actions": [{"type": "keyDown", "value": value}, {"type": "keyUp", "value": value}],
+                "type": "key", "id": "keyboard", "actions": actions,
             }]})
 
+        def resize(width, height):
+            if SAFARI:
+                command(session + "/window/rect", {"width": width, "height": height})
+            else:
+                cdp("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=1, mobile=False)
+
         evaluate.press_key = press_key
+        evaluate.resize = resize
         yield origin, navigate, evaluate
 
 
@@ -289,6 +333,22 @@ WAIT_FOR_VIEW = """
 """
 
 
+FORCE_FULL_MOTION = """
+    const forceFullMotion = () => {
+        const full = document.getElementById("animaciones-completas");
+        const canvas = document.getElementById("ambiente");
+        const state = () => JSON.stringify({
+            hidden: document.hidden,
+            reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
+            level: canvas.dataset.level,
+        });
+        if (full.disabled) throw new Error("Full motion control disabled: " + state());
+        if (!full.checked) full.click();
+        if (canvas.hidden) throw new Error("Full motion did not start: " + state());
+    };
+"""
+
+
 @pytest.mark.skipif(os.name != "posix", reason="requires a POSIX mode-600 pairing file")
 def test_settings_reveals_terminal_pairing_and_clears_it_on_close(browser, tmp_path):
     _, navigate, evaluate = browser
@@ -298,6 +358,7 @@ def test_settings_reveals_terminal_pairing_and_clears_it_on_close(browser, tmp_p
         const settings = get("btn-config-ia");
         await until(() => settings.onclick);
         settings.click();
+        get("settings-tab-terminal").click();
         const pairing = get("terminal-pairing");
         const token = get("terminal-token");
         if (!pairing.hidden || token.value) throw new Error("Token was already visible");
@@ -308,6 +369,73 @@ def test_settings_reveals_terminal_pairing_and_clears_it_on_close(browser, tmp_p
         await until(() => pairing.hidden && !token.value);
     """)
     assert (tmp_path / "data" / "terminal.json").stat().st_mode & 0o777 == 0o600
+
+
+def test_settings_tabs_remember_the_selection_and_ai_shortcut_opens_ai(browser):
+    _, navigate, evaluate = browser
+    evaluate.resize(1000, 800)
+    navigate("/#inicio")
+    evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        await until(() => !get("vista-vacia").hidden && get("btn-config-ia").onclick);
+        get("btn-config-ia").click();
+        const dialog = get("dialogo-ia");
+        const tabs = dialog.querySelector('[role="tablist"]');
+        if (!dialog.open || tabs.getAttribute("aria-orientation") !== "vertical"
+            || getComputedStyle(tabs).flexDirection !== "column") {
+            throw new Error("Settings did not open with a sidebar");
+        }
+        if (get("settings-tab-general").getAttribute("aria-selected") !== "true") {
+            throw new Error("Settings did not start in General");
+        }
+        const components = get("settings-tab-components");
+        components.click();
+        components.focus();
+        if (!get("ajustes-lenguajes").getClientRects().length
+            || get("animaciones-ajustes").getClientRects().length) {
+            throw new Error("Click did not show only Components");
+        }
+    """)
+    evaluate.press_key("\ue015")  # ArrowDown
+    evaluate("""
+        const dialog = document.getElementById("dialogo-ia");
+        const ai = document.getElementById("settings-tab-ai");
+        const visible = [...dialog.querySelectorAll('[role="tabpanel"]')].filter(panel => !panel.hidden);
+        const selected = [...dialog.querySelectorAll('[role="tab"]')].filter(tab => tab.tabIndex === 0);
+        if (ai.getAttribute("aria-selected") !== "true" || document.activeElement !== ai
+            || selected.length !== 1 || selected[0] !== ai
+            || visible.length !== 1 || visible[0].id !== ai.getAttribute("aria-controls")) {
+            throw new Error("ArrowDown did not activate and focus AI");
+        }
+        if (!(document.getElementById("ia-prioridad").compareDocumentPosition(
+            document.getElementById("ia-tarjetas")) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+            throw new Error("Provider cards precede the priority list");
+        }
+    """)
+    evaluate.press_key("\ue013")  # ArrowUp
+    evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        const components = get("settings-tab-components");
+        if (document.activeElement !== components || get("settings-panel-components").hidden) {
+            throw new Error("ArrowUp did not return to Components");
+        }
+        get("ia-cerrar").click();
+        await pause();
+        get("btn-config-ia").click();
+        if (get("settings-panel-components").hidden) throw new Error("Settings forgot the selected tab");
+        get("ia-cerrar").click();
+        await pause();
+        get("btn-bienvenida-ia").click();
+        if (!get("dialogo-ia").open || get("settings-panel-ai").hidden) {
+            throw new Error("The welcome AI shortcut did not open the AI panel");
+        }
+    """)
+    evaluate.resize(650, 800)
+    evaluate(WAIT_FOR_VIEW + """
+        const tabs = document.querySelector('#dialogo-ia [role="tablist"]');
+        await until(() => tabs.getAttribute("aria-orientation") === "horizontal");
+        if (getComputedStyle(tabs).flexDirection !== "row") throw new Error("Expected a row of tabs");
+    """)
 
 
 def test_draft_survives_reload_without_local_storage_and_can_be_reset(browser):
@@ -373,7 +501,9 @@ def test_locked_challenge_lines_survive_edits_draft_and_reset(browser):
         const initial = cm.getValue();
         if (button.textContent !== "Explicar reto") throw new Error("Wrong explain label");
         button.click();
-        if (!document.getElementById("dialogo-ia").open) throw new Error("AI setup did not open");
+        if (!document.getElementById("dialogo-ia").open || document.getElementById("settings-panel-ai").hidden) {
+            throw new Error("The challenge AI shortcut did not open the AI panel");
+        }
         document.getElementById("dialogo-ia").close();
         if (document.querySelectorAll(".locked-line-icon").length !== 2) throw new Error("Missing locks");
         cm.replaceRange("bad", at(2, 1));
@@ -562,6 +692,7 @@ def test_python_route_download_runs_a_challenge_and_can_remove_cache(browser, br
         const output = get("salida-tuya").textContent;
 
         get("btn-config-ia").click();
+        get("settings-tab-components").click();
         const settings = get("ajustes-lenguajes");
         const row = () => [...settings.children].find(item => item.querySelector("dt")?.textContent === "Python");
         await until(() => row()?.textContent.includes("15,2 MB en caché"));
@@ -622,12 +753,16 @@ print(input())
     """, probe,
         "import builtins, json\nprint(json.dumps(builtins._dojo_test_fetch))")
     assert result["run"]["salida"] == "normal\n", result
-    assert json.loads(result["check"]["salida"]) == {origin + "/api/rutas": "blocked", "/api/rutas": "403"}
+    outcomes = json.loads(result["check"]["salida"])
+    assert outcomes.pop("/api/rutas", None) == "403"
+    # Safari can leave the CSP-blocked fetch pending past the bounded polling window.
+    blocked = outcomes.pop(origin + "/api/rutas", "pending")
+    assert blocked == "blocked" or (SAFARI and blocked == "pending"), blocked
+    assert not outcomes, outcomes
     assert any(item["nombre"] == "append" for item in result["candidates"])
 
 
-@pytest.mark.skipif(not ejecutor.hay_aislamiento() or not shutil.which("rustc"),
-                    reason="requiere rustc y un sandbox real de bubblewrap")
+@native_rust
 def test_rust_challenge_passes_through_the_run_button(browser):
     _, navigate, evaluate = browser
     challenge = cargar_retos(EXAMPLES / "retos")["rs-02-card-allocation"]
@@ -654,11 +789,9 @@ def test_rust_challenge_passes_through_the_run_button(browser):
 
 @pytest.mark.parametrize("language, initial_output", [
     ("python", "Stage\n\nLights ready"),
-    ("rust", "A\nB"),
+    pytest.param("rust", "A\nB", marks=native_rust),
 ])
 def test_lesson_run_and_language_switch_keep_the_draft(browser, language, initial_output):
-    if language == "rust" and (not ejecutor.hay_aislamiento() or not shutil.which("rustc")):
-        pytest.skip("requiere rustc y un sandbox real de bubblewrap")
     _, navigate, evaluate = browser
     navigate("/#mapa")
     actual = evaluate(r"""
@@ -778,22 +911,17 @@ def test_walkthrough_keyboard_skip_reopen_and_animation_persistence(browser):
         const tour = document.getElementById("dialogo-recorrido");
         await until(() => tour.open && tour.dataset.step === "1");
         if (!tour.contains(document.activeElement)) throw new Error("Focus escaped tour");
+        if (document.getElementById("recorrido-idioma").hidden) throw new Error("The tour does not start with the language");
     """)
 
-    def key(name, code, modifiers=0):
-        for kind in ("rawKeyDown", "keyUp"):
-            evaluate.cdp("Input.dispatchKeyEvent", type=kind, key=name, code=name,
-                         windowsVirtualKeyCode=code, modifiers=modifiers)
-
-    key("ArrowRight", 39)
-    key("ArrowLeft", 37)
-    key("Enter", 13)
+    for key in ("\ue014", "\ue012", "\ue007"):  # Right, Left, Enter
+        evaluate.press_key(key)
     assert evaluate('return document.getElementById("dialogo-recorrido").dataset.step;') == "2"
-    key("Tab", 9, modifiers=8)
+    evaluate.press_key("\ue004", modifier="\ue008")  # Shift+Tab
     assert evaluate("return document.activeElement.id;") == "recorrido-siguiente"
-    key("Tab", 9)
+    evaluate.press_key("\ue004")  # Tab
     assert evaluate("return document.activeElement.id;") == "recorrido-saltar"
-    key("Escape", 27)
+    evaluate.press_key("\ue00c")  # Escape
     evaluate(WAIT_FOR_VIEW + """
         await until(() => !document.getElementById("dialogo-recorrido").open);
         const profile = await fetch("/api/perfil").then(response => response.json());
@@ -801,15 +929,16 @@ def test_walkthrough_keyboard_skip_reopen_and_animation_persistence(browser):
     """)
 
     navigate("/?reloaded")
-    evaluate(WAIT_FOR_VIEW + """
+    evaluate(WAIT_FOR_VIEW + FORCE_FULL_MOTION + """
         const get = id => document.getElementById(id);
         const dialog = get("dialogo-recorrido");
         await until(() => !get("vista-vacia").hidden);
         if (dialog.open) throw new Error("Tour reopened after skipping");
+        forceFullMotion();
         get("btn-atajos").click();
         get("btn-recorrido").click();
         if (!dialog.open || dialog.dataset.step !== "1") throw new Error("Tour did not reopen");
-        for (let i = 0; i < 4; i++) get("recorrido-siguiente").click();
+        for (let i = 0; i < 5; i++) get("recorrido-siguiente").click();
         const canvas = get("ambiente");
         if (canvas.hidden) throw new Error("Missing live preview");
         const raf = window.requestAnimationFrame.bind(window);
@@ -845,6 +974,7 @@ def test_walkthrough_keyboard_skip_reopen_and_animation_persistence(browser):
         get("recorrido-siguiente").click();
         await until(() => !dialog.open);
         get("btn-config-ia").click();
+        get("settings-tab-general").click();
         get("animaciones-ajustes").click();
         if (!canvas.hidden || pending.size) throw new Error("Disabled motion left a frame scheduled");
         const afterDisable = requests;
@@ -858,6 +988,7 @@ def test_walkthrough_keyboard_skip_reopen_and_animation_persistence(browser):
         const get = id => document.getElementById(id);
         await until(() => !get("vista-vacia").hidden);
         get("btn-config-ia").click();
+        get("settings-tab-general").click();
         const toggle = get("animaciones-ajustes");
         if (toggle.checked || !get("ambiente").hidden || get("dialogo-recorrido").open) {
             throw new Error("Preferences did not persist");
@@ -865,16 +996,18 @@ def test_walkthrough_keyboard_skip_reopen_and_animation_persistence(browser):
         toggle.click();
         await until(async () => (await fetch("/api/perfil").then(r => r.json())).animaciones);
     """)
-    evaluate.cdp("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
-    evaluate(WAIT_FOR_VIEW + """
-        const canvas = document.getElementById("ambiente");
-        const toggle = document.getElementById("animaciones-ajustes");
-        await until(() => toggle.disabled);
-        if (!canvas.hidden || toggle.checked) throw new Error("System motion preference did not win");
-        if (!(await fetch("/api/perfil").then(r => r.json())).animaciones) {
-            throw new Error("System preference overwrote the saved toggle");
-        }
-    """)
+    # WebDriver has no standard command to override the OS motion preference.
+    if not SAFARI:
+        evaluate.cdp("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
+        evaluate(WAIT_FOR_VIEW + """
+            const canvas = document.getElementById("ambiente");
+            const toggle = document.getElementById("animaciones-ajustes");
+            await until(() => toggle.disabled);
+            if (!canvas.hidden || toggle.checked) throw new Error("System motion preference did not win");
+            if (!(await fetch("/api/perfil").then(r => r.json())).animaciones) {
+                throw new Error("System preference overwrote the saved toggle");
+            }
+        """)
     evaluate("""
         const get = id => document.getElementById(id);
         get("dialogo-ia").close();
@@ -914,9 +1047,9 @@ def test_logo_opens_welcome_and_history_restores_the_map(browser):
 
 def test_help_and_settings_have_distinct_controls(browser):
     _, navigate, evaluate = browser
-    evaluate.cdp("Emulation.setDeviceMetricsOverride", width=1440, height=900, deviceScaleFactor=1, mobile=False)
+    evaluate.resize(1440, 900)
     navigate("/#mapa")
-    evaluate(WAIT_FOR_VIEW + """
+    evaluate(WAIT_FOR_VIEW + FORCE_FULL_MOTION + """
         const get = id => document.getElementById(id);
         await until(() => !get("vista-mapa").hidden);
         get("btn-atajos").click();
@@ -927,17 +1060,19 @@ def test_help_and_settings_have_distinct_controls(browser):
         }
         help.close();
         get("btn-config-ia").click();
+        get("settings-tab-general").click();
         const dialog = get("dialogo-ia");
         const settings = get("animaciones-ajustes");
-        if (dialog.querySelector("h2").textContent !== "Ajustes" || !dialog.contains(get("ajustes-lenguajes"))
-            || !dialog.contains(get("buscar-actualizaciones"))) {
-            throw new Error("Settings is missing the components or updates controls");
+        if (dialog.querySelector("h2").textContent !== "Ajustes" || get("ajustes-lenguajes").getClientRects().length
+            || !get("buscar-actualizaciones").getClientRects().length
+            || get("settings-version").textContent !== get("version-dojo").textContent) {
+            throw new Error("General should show updates and the version while hiding Components");
         }
         const full = get("animaciones-completas");
         const canvas = get("ambiente");
-        if (!get("dialogo-ia").open || !settings.checked || canvas.hidden) {
-            throw new Error("Animations control was not available in Settings");
-        }
+        if (!dialog.open) throw new Error("Settings did not open");
+        forceFullMotion();
+        if (!settings.checked) throw new Error("Animations were not enabled in Settings");
         settings.click();
         if (!canvas.hidden || !full.disabled) {
             throw new Error("Settings did not turn off all animation controls");
@@ -951,15 +1086,17 @@ def test_help_and_settings_have_distinct_controls(browser):
             throw new Error("Disabling motion hid the static branch");
         }
     """)
-    evaluate.cdp("Emulation.setDeviceMetricsOverride", width=700, height=900, deviceScaleFactor=1, mobile=False)
-    evaluate.cdp("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
+    evaluate.resize(700, 900)
+    # Only Chromium can emulate the OS preference. Check responsive CSS in both browsers.
+    if not SAFARI:
+        evaluate.cdp("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
     evaluate(WAIT_FOR_VIEW + """
         const get = id => document.getElementById(id);
-        await until(() => !get("movimiento-ajustes").hidden && get("animaciones-ajustes").disabled);
-        if (getComputedStyle(get("vista-mapa").querySelector(".mapa-sakura")).display !== "none") {
-            throw new Error("The branch stayed visible at a narrow width");
+        if (args[0]) {
+            await until(() => !get("movimiento-ajustes").hidden && get("animaciones-ajustes").disabled);
         }
-    """)
+        await until(() => getComputedStyle(get("vista-mapa").querySelector(".mapa-sakura")).display === "none");
+    """, not SAFARI)
 
 
 def test_map_and_editor_display_language_names_and_lesson_only(browser):
@@ -992,7 +1129,7 @@ def book_catalog(browser_data):
 def test_sakura_map_keeps_unit_actions_and_stops_animations_in_work_views(book_catalog, browser):
     _, navigate, evaluate = browser
     navigate("/#mapa")
-    evaluate(WAIT_FOR_VIEW + """
+    evaluate(WAIT_FOR_VIEW + FORCE_FULL_MOTION + """
         const get = id => document.getElementById(id);
         const select = get("selector-ruta");
         await until(() => !get("vista-mapa").hidden);
@@ -1008,7 +1145,7 @@ def test_sakura_map_keeps_unit_actions_and_stops_animations_in_work_views(book_c
             throw new Error("Unit did not expand with its challenges");
         }
         const canvas = get("ambiente");
-        if (canvas.hidden) throw new Error("Map effects did not start");
+        forceFullMotion();
         const request = window.requestAnimationFrame.bind(window);
         let frames = 0;
         window.requestAnimationFrame = callback => request(time => { frames++; callback(time); });
@@ -1067,13 +1204,13 @@ def test_reader_opens_epub_in_an_opaque_sandbox(browser):
         base64.b64encode(fixture).decode(),
     )
     navigate("/?read=epub#leer=1")
-    evaluate(WAIT_FOR_VIEW + """
+    chapter_url = evaluate(WAIT_FOR_VIEW + """
         await until(() => !desk.hidden);
         const frame = document.getElementById("lector-libro-html");
         const select = document.getElementById("lector-seccion");
         const links = document.getElementById("lector-enlaces");
         await until(() => frame.src && select.options.length === 2 && !links.hidden);
-        if (!frame.hasAttribute("sandbox") || frame.getAttribute("sandbox") !== "" ||
+        if (frame.hidden || frame.getAttribute("sandbox") !== "" ||
             new URL(frame.src).hostname !== "localhost" || frame.contentDocument !== null) {
             throw new Error("Chapter frame is not in an opaque sandbox");
         }
@@ -1084,7 +1221,20 @@ def test_reader_opens_epub_in_an_opaque_sandbox(browser):
         select.value = "0";
         select.dispatchEvent(new Event("change"));
         await until(() => frame.src.endsWith("#section-0"));
+        return frame.src;
     """)
+    if SAFARI:
+        # Safari WebDriver can hang when injecting a script into this scriptless frame.
+        # The parent checks the browser's isolation and navigation. Inspect the served
+        # chapter and image over HTTP without running script in the frame.
+        with urlopen(chapter_url, timeout=5) as response:
+            chapter = response.read().decode()
+        assert "<h1>Numbers</h1>" in chapter
+        assert "<script" not in chapter and "bookScript" not in chapter
+        assert 'src="../assets/0"' in chapter
+        with urlopen(urljoin(chapter_url, "../assets/0"), timeout=5) as response:
+            assert response.headers.get_content_type() == "image/png"
+        return
     actual = evaluate(WAIT_FOR_VIEW + """
         const image = await until(() => document.querySelector("img")?.naturalWidth);
         return [document.querySelector("h1").textContent, image,
@@ -1093,7 +1243,7 @@ def test_reader_opens_epub_in_an_opaque_sandbox(browser):
     assert actual == ["Numbers", 1, None, 0]
 
 
-@pytest.mark.parametrize("exnref", [False, True], ids=["legacy", "exnref"])
+@pytest.mark.parametrize("exnref", [pytest.param(False, id="legacy", marks=legacy_cpp), pytest.param(True, id="exnref")])
 def test_cpp_wasm_challenges_pass_through_the_run_button(cpp_cached_data, browser, request, exnref):
     if exnref:
         request.getfixturevalue("cpp_exnref_cached_data")
@@ -1127,9 +1277,13 @@ def test_cpp_wasm_challenges_pass_through_the_run_button(cpp_cached_data, browse
             location.hash = "reto=" + id;
             await wait(() => get("selector").value === id && !run.disabled && !get("vista-practica").hidden);
             document.querySelector("#vista-practica .CodeMirror").CodeMirror.setValue(source);
+            const started = performance.now();
             run.click();
             await wait(() => get("btn-cancelar-run").hidden);
-            statuses.push(get("estado-run").textContent + " " + get("error").textContent);
+            statuses.push({
+                status: get("estado-run").textContent + " " + get("error").textContent,
+                elapsedMs: Math.round(performance.now() - started),
+            });
         }
         const { crearRunner } = await import("/dist/runners/index.js");
         let ready;
@@ -1156,9 +1310,9 @@ def test_cpp_wasm_challenges_pass_through_the_run_button(cpp_cached_data, browse
         (key, challenges[key]["solucion"]) for key in
         ("cpp-01-ticket", "cpp-08-email-parts", "cpp-12-class-stats")
     ])
-    for key, status in zip(("cpp-01-ticket", "cpp-08-email-parts", "cpp-12-class-stats"), actual["statuses"], strict=True):
+    for key, run in zip(("cpp-01-ticket", "cpp-08-email-parts", "cpp-12-class-stats"), actual["statuses"], strict=True):
         count = len(challenges[key]["casos"])
-        assert f"Correcto ({count}/{count} casos)" in status, (key, status)
+        assert f"Correcto ({count}/{count} casos)" in run["status"], (key, actual["statuses"])
     first, timed_out, last = actual["cases"]
     assert first == last == {"salida": "", "stderr": "done\n", "error": "", "cortada": False}
     assert timed_out["agotado"] and "ejecución" in timed_out["error"], actual
@@ -1190,15 +1344,15 @@ CPP_EXCEPTION_PROGRAMS = [
 
 @pytest.mark.parametrize(("browser", "exnref"), [
     (None, True),
-    ("no-exnref", False),
+    pytest.param("no-exnref", False, marks=legacy_cpp),
 ], indirect=["browser"], ids=["exnref", "no-exnref"])
 def test_cpp_wasm_exceptions_select_profile_and_localize_errors(cpp_cached_data, browser, request, exnref):
     if exnref:
         request.getfixturevalue("cpp_exnref_cached_data")
     _, navigate, evaluate = browser
     navigate("/")
-    actual = evaluate("""
-        const [prefix, programs] = args;
+    requests = evaluate("""
+        const [prefix] = args;
         const requests = [];
         const realFetch = window.fetch.bind(window);
         window.fetch = (input, options) => {
@@ -1210,31 +1364,43 @@ def test_cpp_wasm_exceptions_select_profile_and_localize_errors(cpp_cached_data,
             }
             return realFetch(input, options);
         };
-        const { loadMessages, setMessages } = await import("/dist/i18n.js");
         const { crearRunner } = await import("/dist/runners/index.js");
         let ready;
         const loaded = new Promise(resolve => { ready = resolve; });
-        const runner = await crearRunner("cpp", (_text, state) => {
+        window.dojoCppTestRunner = await crearRunner("cpp", (_text, state) => {
             if (state) ready(state);
         }, () => "es", false);
-        try {
-            if (await loaded !== "ok") throw new Error("Could not start C++ WASM");
-            const results = [];
-            for (const [i, [source, input]] of programs.entries()) {
-                setMessages(await loadMessages(i === 0 ? "es" : "en"));
-                results.push(await runner.correr(source, input));
+        if (await loaded !== "ok") throw new Error("Could not start C++ WASM");
+        return requests;
+    """, cpp_wasm.EXNREF_RUNNER_PREFIX if exnref else cpp_wasm.RUNNER_PREFIX)
+    assert requests == (["true"] if exnref else [None])
+
+    results = []
+    for i, (source, inputs, _) in enumerate(CPP_EXCEPTION_PROGRAMS):
+        language = ("es", "en")[i]
+        request.node.add_report_section("call", "C++ WASM", f"Starting {language} run")
+        result = evaluate("""
+            const [source, input, language, last] = args;
+            const { loadMessages, setMessages } = await import("/dist/i18n.js");
+            const runner = window.dojoCppTestRunner;
+            try {
+                setMessages(await loadMessages(language));
+                const started = performance.now();
+                return { output: await runner.correr(source, input), elapsedMs: Math.round(performance.now() - started) };
+            } finally {
+                if (last) runner.detener();
             }
-            return { requests, results };
-        } finally {
-            runner.detener();
-        }
-    """, cpp_wasm.EXNREF_RUNNER_PREFIX, CPP_EXCEPTION_PROGRAMS)
-    assert actual["requests"] == (["true"] if exnref else [None])
+        """, source, inputs, language, i == len(CPP_EXCEPTION_PROGRAMS) - 1)
+        request.node.add_report_section("call", "C++ WASM", f"{language}: {result['elapsedMs']} ms")
+        if exnref and result["output"]["error"]:
+            pytest.fail(f"C++ exception program ({language}, {result['elapsedMs']} ms): {result['output']!r}")
+        results.append(result["output"])
+
     if exnref:
-        assert actual["results"] == [{"salida": expected, "stderr": "", "error": "", "cortada": False}
-                                     for _, _, expected in CPP_EXCEPTION_PROGRAMS]
+        assert results == [{"salida": expected, "stderr": "", "error": "", "cortada": False}
+                           for _, _, expected in CPP_EXCEPTION_PROGRAMS]
     else:
-        assert [result["error"] for result in actual["results"]] == [
+        assert [result["error"] for result in results] == [
             "Este motor no soporta excepciones de C++. Actualiza el sistema o usa Linux con g++.",
             "This engine does not support C++ exceptions. Update your system or use Linux with g++.",
         ]

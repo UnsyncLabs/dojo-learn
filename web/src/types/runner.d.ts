@@ -17,6 +17,7 @@ export interface RunResult {
   cortada: boolean;
   agotado?: boolean;
   compilacion?: boolean;
+  diagnostic?: string;
 }
 
 export interface LanguageRunner {

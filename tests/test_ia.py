@@ -60,6 +60,16 @@ def complete(schema=SCHEMA, timeout=2):
     return ia.completar("Prompt", "System", esquema=schema, nivel="rapido", idioma="en", timeout_s=timeout)
 
 
+def test_antigravity_windows_settings_accept_keyring_session(profile, monkeypatch):
+    profile("antigravity_cli")
+    monkeypatch.setattr(cli, "sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setattr(cli, "appcontainer_works", lambda: True)
+    monkeypatch.setattr(cli, "executable", lambda _: "agy.exe")
+    monkeypatch.setattr(cli, "agy_token_file", lambda: None)
+    monkeypatch.setattr(cli, "read_agy_session", lambda: b"validated session")
+    assert ia.status()["disponible"]
+
+
 def mock_transport(monkeypatch, handler):
     client_type = httpx.AsyncClient
     monkeypatch.setattr(rest.httpx, "AsyncClient", lambda **kwargs: client_type(
@@ -93,7 +103,8 @@ def test_slow_retry_leaves_time_for_next_provider(profile, monkeypatch):
     mock_transport(monkeypatch, respond)
     assert complete(schema=None, timeout=1.2) == "OK"
     assert [host for host, _ in budgets] == [first_host, first_host, "api.groq.com"]
-    assert 0.4 < budgets[-1][1] <= 0.6
+    # Windows timers tick about every 15 ms, so allow a small overshoot.
+    assert 0.4 < budgets[-1][1] <= 0.65
 
 
 def api_payload(provider, result, schema):

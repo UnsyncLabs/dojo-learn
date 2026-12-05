@@ -8,9 +8,11 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 from threading import Event, Lock, Thread
 from time import monotonic
+from urllib.parse import quote
 
 import httpx
 
@@ -29,7 +31,7 @@ def session_status(provider, *, binary=None, timeout=STATUS_TIMEOUT):
     if provider == "codex_cli":
         return "signed_in" if cli.codex_auth_file() else "signed_out"
     if provider == "antigravity_cli":
-        return "signed_in" if cli.agy_token_file() else "signed_out"
+        return "signed_in" if cli.agy_signed_in() else "signed_out"
     if provider not in AUTH_STATUS:
         return "unknown"
     binary = binary or cli.executable(provider)
@@ -242,6 +244,10 @@ def agy_authenticate(process, job, authenticated, finished):
 def login_agy(job, binary, root, env, deadline):
     authenticated, finished = Event(), Event()
     argv = [binary, *AUTH_LOGIN[job.provider]]
+    if sys.platform == "linux":
+        # Force file storage so the isolated CLI can reuse this session.
+        socket = quote(str(root / "no-session-bus"))
+        env = {**env, "DBUS_SESSION_BUS_ADDRESS": f"unix:path={socket}"}
     with background(argv, root, env, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as process:
         worker = Thread(target=agy_authenticate, args=(process, job, authenticated, finished), daemon=True)
         worker.start()
@@ -252,8 +258,10 @@ def login_agy(job, binary, root, env, deadline):
                     return "timeout"
                 if job.cancelled.wait(min(POLL_SECONDS, remaining)):
                     return "cancelled"
-            if authenticated.is_set() and session_status(job.provider, binary=binary) == "signed_in":
-                return "done"
+            if authenticated.is_set():
+                if session_status(job.provider, binary=binary) == "signed_in":
+                    return "done"
+                job.detail = "agy_no_session"
             return "failed"
         finally:
             stop(process)

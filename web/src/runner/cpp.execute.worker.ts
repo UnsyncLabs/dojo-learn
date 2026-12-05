@@ -3,6 +3,7 @@
 // Escrito con Codex (gpt-6.2-sol)
 
 import { executeBrowserClangArtifact } from "@wasm-idle/llvm-core/clang";
+import { wasmDiagnostic } from "./wasm-frame.js";
 
 import type { RunResult } from "../types/runner.js";
 
@@ -51,6 +52,7 @@ scope.onmessage = async ({ data }: MessageEvent<{ bytes: Uint8Array<ArrayBuffer>
       result.error = keys + "OutputLimit";
     } else {
       result.error = keys + "Exit";
+      result.diagnostic = wasmDiagnostic(error);
     }
   }
   scope.postMessage(result);

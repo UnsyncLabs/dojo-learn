@@ -1,18 +1,25 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Codex (gpt-6.2-sol)
+// Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
+import { CASE_TIMEOUT, FIRST_COMPILE_TIMEOUT, MAX_CASES, type Tool } from "../runners/wasm-limits.js";
 import type { RunRequest, RunResult, WorkerMessage } from "../types/runner.js";
 
-const COMPILE_TIMEOUT = 25_000;
-const CASE_TIMEOUT = { cpp: 3_000, java: 5_000, rust: 3_000 };
-type Tool = keyof typeof CASE_TIMEOUT;
+const COMPILE_TIMEOUT = 60_000;
+const warmed = new Set<Tool>();
+
+export function wasmDiagnostic(error: unknown): string {
+  if (!(error instanceof Error)) return String(error).slice(0, 8_192);
+  const summary = [error.name, error.message].filter(Boolean).join(": ");
+  return [summary, error.stack].filter(Boolean).join("\n").slice(0, 8_192);
+}
 
 export interface JavaClassFile {
   path: string;
   bytes: Uint8Array<ArrayBuffer>;
 }
-type CompileResult = { bytes: Uint8Array } | { classes: JavaClassFile[] } | { error: string; stderr: string };
+type CompileResult = { bytes: Uint8Array } | { classes: JavaClassFile[] } |
+  { error: string; stderr: string; diagnostic?: string };
 
 class WorkerTimeout extends Error {}
 
@@ -26,7 +33,10 @@ function request<T>(script: string, data: unknown, timeout: number, signal: Abor
     timer = setTimeout(() => reject(new WorkerTimeout()), timeout);
     signal.addEventListener("abort", cancel, { once: true });
     worker.onmessage = ({ data }) => resolve(data);
-    worker.onerror = () => reject(new Error("Compiler or execution worker failed"));
+    worker.onerror = ({ error, message, filename, lineno, colno }) => {
+      const source = filename ? ` (${filename}:${lineno}:${colno})` : "";
+      reject(error ?? new Error(`${message || `Worker failed: ${script}`}${source}`));
+    };
     worker.onmessageerror = () => reject(new Error("Compiler or execution worker response could not be read"));
     worker.postMessage(data);
   }).finally(() => {
@@ -42,7 +52,7 @@ function failure(error: string, flags: Partial<RunResult> = {}): RunResult {
 
 function validInput(codigo: string, casos: RunRequest["casos"]) {
   const encoder = new TextEncoder();
-  return encoder.encode(codigo).length <= 40_000 && casos.length <= 16 &&
+  return encoder.encode(codigo).length <= 40_000 && casos.length <= MAX_CASES &&
     casos.every(({ entrada }) => entrada.reduce((size, line) => size + encoder.encode(line).length + 1, 0) <= 8_192);
 }
 
@@ -57,16 +67,19 @@ async function run(tool: Tool, payload: RunRequest, assets: string, signal: Abor
     compiled = { bytes: wasm };
   } else {
     try {
-      compiled = await request(`./${tool}.compile.worker.js`, { codigo, assets }, COMPILE_TIMEOUT, signal);
+      const limit = warmed.has(tool) ? COMPILE_TIMEOUT : FIRST_COMPILE_TIMEOUT;
+      compiled = await request(`./${tool}.compile.worker.js`, { codigo, assets }, limit, signal);
+      warmed.add(tool);
     } catch (error) {
       signal.throwIfAborted();
       return casos.map(() => error instanceof WorkerTimeout
-        ? failure(keys + "CompileTimeout", { agotado: true, compilacion: true }) : failure(keys + "Failed"));
+        ? failure(keys + "CompileTimeout", { agotado: true, compilacion: true })
+        : failure(keys + "Failed", { compilacion: true, diagnostic: wasmDiagnostic(error) }));
     }
   }
   if ("error" in compiled) {
-    const { error, stderr } = compiled;
-    return casos.map(() => failure(error, { stderr, compilacion: true }));
+    const { error, stderr, diagnostic } = compiled;
+    return casos.map(() => failure(error, { stderr, compilacion: true, ...(diagnostic ? { diagnostic } : {}) }));
   }
 
   const results: RunResult[] = [];
@@ -77,7 +90,8 @@ async function run(tool: Tool, payload: RunRequest, assets: string, signal: Abor
     } catch (error) {
       signal.throwIfAborted();
       results.push(error instanceof WorkerTimeout
-        ? failure(keys + "CaseTimeout", { agotado: true }) : failure(keys + "Failed"));
+        ? failure(keys + "CaseTimeout", { agotado: true })
+        : failure(keys + "Failed", { diagnostic: wasmDiagnostic(error) }));
     }
   }
   return results;
@@ -120,9 +134,10 @@ export function startWasmFrame(tool: Tool, origin: string, send: (message: Worke
     const payload: RunRequest & { id: string } = event.data.payload;
     void run(tool, payload, assets, job.signal).then((resultados) => {
       if (!job.signal.aborted) send({ tipo: "resultado", id: payload.id, resultados });
-    }).catch(() => {
+    }).catch((error) => {
       if (!job.signal.aborted) {
-        send({ tipo: "resultado", id: payload.id, resultados: payload.casos.map(() => failure(keys + "Failed")) });
+        const diagnostic = wasmDiagnostic(error);
+        send({ tipo: "resultado", id: payload.id, resultados: payload.casos.map(() => failure(keys + "Failed", { diagnostic })) });
       }
     }).finally(() => {
       if (active === job) active = undefined;
