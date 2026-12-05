@@ -511,8 +511,8 @@ li.CodeMirror-hint-active .pista-firma, li.CodeMirror-hint-active .pista-icono {
 }
 
 .ai-wizard {
-  width: min(900px, calc(100% - 24px));
-  height: min(620px, 90vh);
+  width: min(1280px, calc(100% - 24px));
+  height: min(900px, 92vh);
   padding: 0;
   overflow: hidden;
 }
@@ -623,7 +623,7 @@ li.CodeMirror-hint-active .pista-firma, li.CodeMirror-hint-active .pista-icono {
 .language-list [role="status"] .btn { margin-inline-start: 8px; }
 .ai-cards {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 12px;
 }
 .ai-card {
