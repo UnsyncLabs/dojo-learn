@@ -177,11 +177,13 @@ def owner_sid(path):
         local_free(descriptor)
 
 
-def permissions(path, owner, sid, rights, *, inherit=None, low=False):
+def permissions(path, owner, sid=None, rights=None, *, inherit=None, low=False):
     # Explicit ownership rights avoid the token's implicit owner WRITE_DAC.
     host_flags = "OICI" if path.is_dir() else ""
     sddl = (f"D:P(A;{host_flags};FA;;;SY)(A;{host_flags};FA;;;BA)"
-            f"(A;{host_flags};FA;;;{owner})(A;{host_flags};RC;;;OW)(A;;{rights};;;{sid})")
+            f"(A;{host_flags};FA;;;{owner})(A;{host_flags};RC;;;OW)")
+    if sid is not None:
+        sddl += f"(A;;{rights};;;{sid})"
     if inherit:
         sddl += f"(A;OICIIO;{inherit};;;{sid})"
     if low:

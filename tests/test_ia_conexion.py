@@ -14,7 +14,9 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from servidor.ia import cli, conexion, instaladores
+from servidor.ia import cli, conexion, instaladores, llavero_windows
+
+AGY_SESSION = b'{"token":{"access_token":"test-access","refresh_token":"test-refresh"}}'
 
 FAKE_AUTH = """
 import json
@@ -22,6 +24,7 @@ import os
 from pathlib import Path
 import sys
 from time import sleep
+from urllib.parse import unquote
 
 binary = Path(__file__)
 allowed = binary.with_suffix(".allow")
@@ -32,6 +35,11 @@ if sys.argv[-1] == "status":
     sys.exit(0 if allowed.exists() else 1)
 if sys.argv[1:] == ["acp"]:
     assert not list(Path.cwd().iterdir())
+    if binary.with_suffix(".check-bus").exists():
+        address = os.environ["DBUS_SESSION_BUS_ADDRESS"]
+        assert address.startswith("unix:path=")
+        socket = Path(unquote(address.removeprefix("unix:path=")))
+        assert socket.parent == Path.cwd().parent and not socket.exists()
     init = json.loads(sys.stdin.readline())
     assert init["method"] == "initialize" and init["params"]["protocolVersion"] == 1
     methods = [] if binary.with_suffix(".incompatible").exists() else [{"id": "oauth-personal"}]
@@ -84,6 +92,7 @@ def fake_home(tmp_path, monkeypatch):
 def fake_auth(fake_home, monkeypatch):
     popen = subprocess.Popen
     monkeypatch.setattr(cli, "unavailable_reason", lambda _: None)
+    monkeypatch.setattr(cli, "read_agy_session", lambda: None)
     monkeypatch.setattr(conexion, "_job", None)
     monkeypatch.setattr(conexion, "POLL_SECONDS", 0.08)
     # The fake CLIs are Python scripts, which the real sandbox would skip.
@@ -320,6 +329,88 @@ def test_antigravity_login_requires_a_usable_token(fake_auth):
     assert conexion.start("antigravity_cli", "login")
     wait_for(lambda: conexion.status()["state"] == "failed")
     assert conexion.session_status("antigravity_cli") == "signed_out"
+    assert conexion.status()["detail"] == "agy_no_session"
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux login uses file storage")
+def test_antigravity_login_passes_unavailable_bus_to_process(fake_auth, monkeypatch):
+    monkeypatch.setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path=/unused")
+    binary = fake_auth("antigravity_cli")
+    binary.with_suffix(".check-bus").touch()
+    binary.with_suffix(".allow").touch()
+    assert conexion.start("antigravity_cli", "login")
+    wait_for(lambda: conexion.status()["state"] == "done")
+    assert os.environ["DBUS_SESSION_BUS_ADDRESS"] == "unix:path=/unused"
+
+
+@pytest.mark.parametrize(("blob", "expected"), [
+    (AGY_SESSION, AGY_SESSION),
+    (b'{"token":{"access_token":"test-access"}}', None),
+    (b'{"token":{"access_token":"test-access","refresh_token":" "}}', None),
+    (b'\xff\x00', None),
+    (AGY_SESSION[:-1] + b',"expires_in":NaN}', None),
+    (AGY_SESSION.ljust(llavero_windows.MAX_BLOB_SIZE + 1), None),
+])
+def test_antigravity_keyring_blob_validation(blob, expected):
+    assert llavero_windows.validate_blob(blob) == expected
+
+
+@pytest.mark.parametrize(("file_present", "blob", "status"), [
+    (True, None, "signed_in"),
+    (False, AGY_SESSION, "signed_in"),
+    (False, None, "signed_out"),
+])
+def test_antigravity_windows_session_status(tmp_path, monkeypatch, file_present, blob, status):
+    token = tmp_path / "antigravity-oauth-token"
+    if file_present:
+        token.touch()
+    reads = []
+
+    def read_session():
+        reads.append(True)
+        return blob
+
+    monkeypatch.setattr(cli, "sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setattr(cli, "agy_token_file", lambda: token if token.is_file() else None)
+    monkeypatch.setattr(cli, "read_agy_session", read_session)
+    assert conexion.session_status("antigravity_cli") == status
+    assert bool(reads) is not file_present
+
+
+@pytest.mark.parametrize("fail", [False, True])
+def test_antigravity_windows_stages_keyring_session(tmp_path, monkeypatch, fail):
+    sources = []
+    secured = []
+
+    def permissions(path, owner):
+        assert not list(path.iterdir())
+        assert owner == "owner"
+        secured.append(path)
+
+    def run(provider, root, binary, flags, stdin, timeout, session_source, *, output_file):
+        assert provider == "antigravity_cli"
+        assert session_source.parent == secured[0]
+        assert not session_source.is_relative_to(root)
+        assert session_source.read_bytes() == AGY_SESSION
+        sources.append(session_source)
+        if fail:
+            raise TimeoutError
+        return "response"
+
+    appcontainer = SimpleNamespace(run=run, permissions=permissions, owner_sid=lambda _: "owner")
+    monkeypatch.setitem(sys.modules, "servidor.ia.appcontainer", appcontainer)
+    monkeypatch.setattr("servidor.ia.appcontainer", appcontainer, raising=False)
+    monkeypatch.setattr(cli, "agy_token_file", lambda: None)
+    monkeypatch.setattr(cli, "read_agy_session", lambda: AGY_SESSION)
+    binary = str(tmp_path / "agy.exe")
+    build = lambda _root, prompt: ([], prompt)
+    if fail:
+        with pytest.raises(TimeoutError):
+            cli.run_windows("antigravity_cli", binary, build, "prompt", 2, None)
+    else:
+        assert cli.run_windows("antigravity_cli", binary, build, "prompt", 2, None) == "response"
+    assert not sources[0].exists()
+    assert not secured[0].exists()
 
 
 @pytest.mark.parametrize(("flag", "detail"), [
