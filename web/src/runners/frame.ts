@@ -79,7 +79,7 @@ export class WorkerFrame {
     this.cancelPending(localizedError("requestReplaced"));
     const id = crypto.randomUUID();
     return new Promise<WorkerReply<T>>((resolve, reject) => {
-      const timer = setTimeout(() => this.close(new RequestTimeout()), timeout);
+      const timer = setTimeout(() => this.close(new RequestTimeout(timeout, this.mode)), timeout);
       this.pending = { id, type, resolve: (message) => resolve(message as WorkerMessage & WorkerReply<T>), reject, timer };
       this.frame.contentWindow!.postMessage({ tipo: "peticion", payload: { ...payload, id } },
         this.origin, transfer);
@@ -113,4 +113,9 @@ export class WorkerFrame {
   }
 }
 
-export class RequestTimeout extends Error {}
+export class RequestTimeout extends Error {
+  constructor(timeout: number, mode: string) {
+    super(`The ${mode} runner did not respond within ${timeout / 1_000} seconds.`);
+    this.name = "RequestTimeout";
+  }
+}

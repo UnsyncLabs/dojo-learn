@@ -5,10 +5,24 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { setMessages, t as message } from "../../web/dist/i18n.js";
+import { wasmDiagnostic } from "../../web/dist/runner/wasm-frame.js";
+import { wasmRequestTimeout } from "../../web/dist/runners/wasm-limits.js";
 
 setMessages(JSON.parse(readFileSync(new URL("../../web/i18n/es.json", import.meta.url), "utf8")));
 import { Runner as Python } from "../../web/dist/runners/python.js";
 import { Runner as Rust } from "../../web/dist/runners/compiled.js";
+
+test("the frame can report the first C++ compile and all valid case timeouts", () => {
+  assert.ok(wasmRequestTimeout("cpp", 1) > 90_000 + 3_000);
+  assert.ok(wasmRequestTimeout("cpp", 16) > 90_000 + 16 * 3_000);
+  assert.equal(wasmRequestTimeout("cpp", 17), wasmRequestTimeout("cpp", 16));
+});
+
+test("unexpected Wasm errors retain their type, message and stack", () => {
+  const error = new WebAssembly.RuntimeError("unreachable");
+  assert.match(wasmDiagnostic(error), /^RuntimeError: unreachable\n/);
+  assert.ok(wasmDiagnostic(error).includes(error.stack));
+});
 
 test("Python only accepts messages from the runner iframe and rejects a load error", async (t) => {
   const events = new EventTarget();

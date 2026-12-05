@@ -278,7 +278,11 @@ uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
                     const done = args.pop();
                     (async (...args) => {
                 """ + script + """
-                    })(...args).then(value => done({ value }), error => done({ error: String(error) }));
+                    })(...args).then(value => done({ value }), error => done({ error: {
+                        name: error?.name ?? null,
+                        message: error?.message || String(error),
+                        stack: error?.stack ?? null,
+                    } }));
                 """, "args": args}, timeout=script_timeout + 15)
                 assert "error" not in answer, answer
                 return answer.get("value")
@@ -1292,7 +1296,7 @@ def test_cpp_wasm_exceptions_select_profile_and_localize_errors(cpp_cached_data,
         }, () => "es", false);
         if (await loaded !== "ok") throw new Error("Could not start C++ WASM");
         return requests;
-    """, cpp_wasm.EXNREF_RUNNER_PREFIX)
+    """, cpp_wasm.EXNREF_RUNNER_PREFIX if exnref else cpp_wasm.RUNNER_PREFIX)
     assert requests == (["true"] if exnref else [None])
 
     results = []
@@ -1312,6 +1316,8 @@ def test_cpp_wasm_exceptions_select_profile_and_localize_errors(cpp_cached_data,
             }
         """, source, inputs, language, i == len(CPP_EXCEPTION_PROGRAMS) - 1)
         request.node.add_report_section("call", "C++ WASM", f"{language}: {result['elapsedMs']} ms")
+        if exnref and result["output"]["error"]:
+            pytest.fail(f"C++ exception program ({language}, {result['elapsedMs']} ms): {result['output']!r}")
         results.append(result["output"])
 
     if exnref:

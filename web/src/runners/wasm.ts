@@ -5,7 +5,8 @@
 import { localizedError, t } from "../i18n.js";
 import { Runner as NativeRunner, retryBusy, type CompiledLanguage } from "./compiled.js";
 import { supportsCppExceptions } from "./cpp-exceptions.js";
-import { WorkerFrame } from "./frame.js";
+import { RequestTimeout, WorkerFrame } from "./frame.js";
+import { wasmRequestTimeout } from "./wasm-limits.js";
 
 import type { LanguageRunner, RunCase, RunResult, RunnerLanguage, RunnerState, RunnerStatus } from "../types/runner.js";
 
@@ -87,7 +88,8 @@ export class WasmRunner implements LanguageRunner {
       this.frame = new WorkerFrame(this.tool, () => {
         this.ready = true;
         this.show(keys + "Ready", "ok");
-      }, () => {
+      }, (error) => {
+        if (error instanceof RequestTimeout) console.error(error);
         this.ready = false;
         this.show(keys + "Failed", "mal");
       }, status.assets);
@@ -141,7 +143,10 @@ export class WasmRunner implements LanguageRunner {
     }
     // The frame applies separate compile and case deadlines and terminates each worker.
     const { resultados } = await this.frame.request({ codigo: wasm ? "" : codigo, casos, inputExhausted: "", wasm },
-      "resultado", this.tool === "java" ? 110_000 : 80_000);
+      "resultado", wasmRequestTimeout(this.tool, casos.length));
+    for (const diagnostic of new Set(resultados.map((result) => result.diagnostic))) {
+      if (diagnostic) console.error(`${names[this.tool]} WebAssembly:\n${diagnostic}`);
+    }
     if (resultados.some(({ error }) => error === keys + "Failed")) {
       this.ready = false;
       this.show(keys + "Failed", "mal");
