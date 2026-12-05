@@ -6,6 +6,14 @@ import { readFileSync } from "node:fs";
 import { build } from "esbuild";
 
 const packages = new URL("../node_modules/", import.meta.url);
+await build({
+  entryPoints: ["web/src/runner/wasm-frame.ts"],
+  outdir: "web/dist/runner",
+  bundle: true,
+  format: "esm",
+  target: "es2022",
+});
+
 const notices = [
   "@live-codes/clang-wasm/LICENSE",
   "@live-codes/clang-wasm/THIRD-PARTY-NOTICES.md",

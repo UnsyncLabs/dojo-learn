@@ -4,6 +4,7 @@
 
 import { CLANG_DRIVER_DEFAULT_ARGS, compilerDiagnostics, createToolchain } from "@live-codes/clang-wasm/toolchain";
 import { supportsCppExceptions } from "../runners/cpp-exceptions.js";
+import { wasmDiagnostic } from "./wasm-frame.js";
 
 const scope = self as DedicatedWorkerGlobalScope;
 const EXCEPTION_ARGS = [
@@ -40,16 +41,21 @@ scope.onmessage = async ({ data }: MessageEvent<{ codigo: string; assets: string
       maxWasmMemoryBytes: 64 * 1024 * 1024,
     }));
     if (error) {
-      const diagnostics = compilerDiagnostics(raw).join("\n") || error.message;
+      const diagnostics = compilerDiagnostics(raw).join("\n");
+      const stderr = diagnostics || error.message;
       const key = !hasExnref && /cannot use '(?:try|throw)' with exceptions disabled/.test(diagnostics)
         ? "cppWasmExceptionsUnsupported" : "cppWasmCompileFailed";
-      scope.postMessage({ error: key, stderr: diagnostics.slice(0, 64 * 1024) });
+      scope.postMessage({
+        error: key,
+        stderr: stderr.slice(0, 64 * 1024),
+        ...(!diagnostics ? { diagnostic: wasmDiagnostic(error) } : {}),
+      });
     } else {
       // Only send the WASI artifact, with no compiler filesystem or runtime.
       const bytes = result.bytes instanceof Uint8Array ? Uint8Array.from(result.bytes) : new Uint8Array(result.bytes);
       scope.postMessage({ bytes }, [bytes.buffer]);
     }
   } catch (error) {
-    scope.postMessage({ error: "cppWasmFailed", stderr: String(error) });
+    scope.postMessage({ error: "cppWasmFailed", stderr: "", diagnostic: wasmDiagnostic(error) });
   }
 };
