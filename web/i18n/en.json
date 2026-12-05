@@ -414,6 +414,8 @@
   "walkthroughNext": "Next",
   "walkthroughStart": "Start",
   "walkthroughStep": "Step {step} of {total}",
+  "walkthrough.language.title": "Language · Idioma",
+  "walkthrough.language.body": "Choose Dojo's language. You can change it any time with the selector at the top right.",
   "walkthrough.dojo.title": "Welcome to Dojo",
   "walkthrough.dojo.body": "Learn to code at your own pace with lessons and challenges you can check as you go.",
   "walkthrough.path.title": "Choose a path",

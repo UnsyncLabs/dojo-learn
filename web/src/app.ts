@@ -1698,7 +1698,7 @@ const startTour = walkthrough(tourDialog, async () => {
     await api("/api/perfil", { metodo: "POST", cuerpo: { recorrido_visto: true } });
     profile.recorrido_visto = true;
   }
-});
+}, changeLanguage, () => language ?? profile.idioma);
 
 function syncAnimations() {
   const reduced = reducedMotion.matches;
@@ -1986,8 +1986,8 @@ updateToggle.onchange = async () => {
   }
 };
 
-languagePicker.onchange = async () => {
-  const nextLanguage = languagePicker.value;
+async function changeLanguage(nextLanguage: string) {
+  if (nextLanguage === language) return;
   const status = $("estado-idioma");
   languagePicker.disabled = true;
   status.textContent = "";
@@ -2004,7 +2004,8 @@ languagePicker.onchange = async () => {
     languagePicker.value = language ?? profile.idioma;
     languagePicker.disabled = false;
   }
-};
+}
+languagePicker.onchange = () => changeLanguage(languagePicker.value);
 
 // ---------- Arranque ----------
 renderAIButtons();
