@@ -30,7 +30,7 @@ function scene(t) {
   };
   const document = new EventTarget();
   document.hidden = false;
-  document.createElement = () => ({ getContext: () => context });
+  document.createElement = () => ({ getContext: () => context, setAttribute() {} });
   const browser = new EventTarget();
   const globals = {
     document,
@@ -61,7 +61,7 @@ function scene(t) {
     cache,
     mount() {
       let stopped = false;
-      const canvas = { dataset: {}, parentElement, getContext: () => context };
+      const canvas = { dataset: {}, parentElement, getContext: () => context, after() {} };
       const render = ambient(canvas, () => { stopped = true; });
       return { canvas, render, stopped: () => stopped };
     },

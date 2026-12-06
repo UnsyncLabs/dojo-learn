@@ -58,7 +58,7 @@ button { font: inherit; }
   flex: 1; min-height: 0; display: grid; grid-template-columns: 84px minmax(0, 1fr);
 }
 .app-content { position: relative; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-#ambiente { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+#ambiente, #ambiente-petalos { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 .barra {
   display: flex; align-items: center; gap: calc(2 * var(--espacio-base));
   min-height: 64px; padding: 0 22px; border-bottom: 1px solid var(--color-edge);
@@ -320,7 +320,7 @@ button { font: inherit; }
 .vacia { flex: 1; overflow-y: auto; display: flex; }
 .rama-sakura {
   position: absolute; top: -10px; right: -20px; width: min(48vw, 640px);
-  pointer-events: none; filter: drop-shadow(0 8px 20px #0008);
+  pointer-events: none;
 }
 .mapa > .mapa-sakura {
   z-index: 0; top: -14px; right: 0; width: min(26vw, 320px); opacity: .55;
