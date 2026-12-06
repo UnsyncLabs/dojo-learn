@@ -38,7 +38,7 @@
   "cppWasmReady": "C++ disponible sin conexión (WebAssembly).",
   "cppWasmCancelled": "Se canceló la ejecución de C++.",
   "cppWasmCompileFailed": "Falló la compilación de C++.",
-  "cppWasmExceptionsUnsupported": "Aquí las excepciones de C++ (try/catch) todavía no funcionan. Usa Chrome o Edge, o la app en Windows o Linux.",
+  "cppWasmExceptionsUnsupported": "Este motor no soporta excepciones de C++. Actualiza el sistema o usa Linux con g++.",
   "cppWasmCompileTimeout": "Se agotó el tiempo de compilación de C++.",
   "cppWasmAssetStalled": "La descarga del compilador de C++ se quedó parada; vuelve a intentarlo.",
   "cppWasmCaseTimeout": "Se agotó el tiempo de ejecución de C++.",

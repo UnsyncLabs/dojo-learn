@@ -1,17 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
-
-// Safari and the macOS app (WKWebView) validate exnref, but the exception
-// toolchain stalls there after a few compiles. They use the stable profile.
-function appleWebKit(): boolean {
-  const agent = globalThis.navigator?.userAgent ?? "";
-  return /AppleWebKit/.test(agent) && /Macintosh|iPhone|iPad/.test(agent)
-    && !/Chrome|Chromium|CriOS|Edg|Firefox|FxiOS/.test(agent);
-}
+// Escrito con Codex (gpt-6.2-sol)
 
 export function supportsCppExceptions(): boolean {
-  if (appleWebKit()) return false;
   // (module (func (try_table))) uses standard Wasm EH, which legacy EH
   // engines reject even if they expose WebAssembly.Exception.
   return typeof WebAssembly === "object" && WebAssembly.validate(new Uint8Array([
