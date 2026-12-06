@@ -10,6 +10,30 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.2]
+
+### Changed
+
+- API keys for AI providers are stored in the system keyring (Windows Credential Manager, Secret Service on Linux) instead of `claves.env`. Existing keys move there on first use, only after Dojo reads them back correctly. Settings shows where each key is kept. On macOS keys stay in `claves.env` (private file) until the app is signed. Environment variables still take priority.
+- The free provider fallback is now off by default and can be switched on in Settings. Profiles that had it active in 0.4.1 keep it on.
+- Units marked Done that still have unpassed challenges show them in gold, so you can see what is left.
+
+### Fixed
+
+- Keyring access has time limits and never opens an unlock prompt. If the keyring is locked, slow or unavailable, Dojo says so, and Settings has a "Detect again" button.
+- A key saved while the keyring is locked no longer brings back the old key once the keyring unlocks: Dojo asks you to unlock it first.
+- Key changes are verified: conflicting keys are kept rather than overwritten, a failed save rolls back, and a delete that cannot be confirmed reports an error. Keys too large for the Windows Credential Manager stay in the file.
+- C++ compiler downloads go one at a time and are retried if they stop sending data, with a clear message if they still fail.
+- "Run" is translated in Spanish.
+
+### Known issues
+
+- C++ in Safari and in the macOS app can stop responding after a few compiles. On macOS, Chrome or Edge run C++ reliably.
+
+### Upgrade notes
+
+- Going back to 0.4.1 after keys moved to the keyring means entering them again (not on macOS, where they stay in the file). If you switched off the free fallback in 0.4.2, check it again in 0.4.1.
+
 ## [0.4.1]
 
 ### Fixed
