@@ -475,7 +475,7 @@ def cpp_wasm_exnref_asset(name: str):
     if name != cpp_wasm.SYSROOT:
         return cpp_wasm_asset(name)
     path = cpp_wasm.exnref_cache_dir() / name
-    if not cpp_wasm.verified_exnref_sysroot(path):
+    if not wasm_assets.verified_for_serving(path, cpp_wasm.EXNREF_SYSROOT_RECEIPT, cpp_wasm.verified_exnref_sysroot):
         raise HTTPException(404, "not_found")
     return FileResponse(path, headers={"Cache-Control": "no-store"})
 
@@ -520,7 +520,7 @@ def java_wasm_asset(name: str):
 def wasm_asset(root: Path, assets: dict[str, tuple[int, str]], name: str):
     receipt = assets.get(name)
     path = root / name
-    if receipt is None or not wasm_assets.verified(path, receipt):
+    if receipt is None or not wasm_assets.verified_for_serving(path, receipt):
         raise HTTPException(404, "not_found")
     media_type = "text/javascript" if path.suffix in (".mjs", ".js") else None
     return FileResponse(path, media_type=media_type, headers={"Cache-Control": "no-store"})

@@ -1281,7 +1281,13 @@ def test_reader_opens_epub_in_an_opaque_sandbox(browser):
     assert actual == ["Numbers", 1, None, 0]
 
 
-@pytest.mark.parametrize("exnref", [pytest.param(False, id="legacy", marks=legacy_cpp), pytest.param(True, id="exnref")])
+EXNREF_RUNS = ("exnref-1", "exnref-2", "exnref-3") if SAFARI else ("exnref",)
+
+
+@pytest.mark.parametrize("exnref", [
+    pytest.param(False, id="legacy", marks=legacy_cpp),
+    *(pytest.param(True, id=run) for run in EXNREF_RUNS),
+])
 def test_cpp_wasm_challenges_pass_through_the_run_button(cpp_cached_data, browser, request, exnref):
     if exnref:
         request.getfixturevalue("cpp_exnref_cached_data")
@@ -1381,9 +1387,9 @@ CPP_EXCEPTION_PROGRAMS = [
 
 
 @pytest.mark.parametrize(("browser", "exnref"), [
-    (None, True),
-    pytest.param("no-exnref", False, marks=legacy_cpp),
-], indirect=["browser"], ids=["exnref", "no-exnref"])
+    *(pytest.param(None, True, id=run) for run in EXNREF_RUNS),
+    pytest.param("no-exnref", False, id="no-exnref", marks=legacy_cpp),
+], indirect=["browser"])
 def test_cpp_wasm_exceptions_select_profile_and_localize_errors(cpp_cached_data, browser, request, exnref):
     if exnref:
         request.getfixturevalue("cpp_exnref_cached_data")
