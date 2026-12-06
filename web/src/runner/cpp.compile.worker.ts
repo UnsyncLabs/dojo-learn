@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
+// Escrito con Codex (gpt-6.2-sol)
 
 import { CLANG_DRIVER_DEFAULT_ARGS, compilerDiagnostics, createToolchain } from "@live-codes/clang-wasm/toolchain";
-import { BrowserClangRuntime } from "@wasm-idle/llvm-core/clang";
 import { supportsCppExceptions } from "../runners/cpp-exceptions.js";
-import { CompilerAssetStalled } from "./compiler-asset-fetch.js";
-import { proxyCompilerAssets } from "./compiler-asset-proxy.js";
+import { compilerAssetFetch, CompilerAssetStalled } from "./compiler-asset-fetch.js";
 import { wasmDiagnostic } from "./wasm-frame.js";
 
 const scope = self as DedicatedWorkerGlobalScope;
-const nativeFetch = scope.fetch.bind(scope);
 const EXCEPTION_ARGS = [
   "-fcxx-exceptions", "-fexceptions", "-exception-model=wasm", "-target-feature", "+exception-handling",
   "-mllvm", "-wasm-enable-eh", "-mllvm", "-wasm-use-legacy-eh=false",
@@ -20,9 +17,7 @@ const EXCEPTION_ARGS = [
 // compilation in this worker on every engine so both paths use the same assets.
 WebAssembly.compileStreaming = async (response) => WebAssembly.compile(await (await response).arrayBuffer());
 
-type CompileRequest = { codigo: string; assets: string; assetDeadline: number; assetPort: MessagePort };
-
-scope.onmessage = async ({ data }: MessageEvent<CompileRequest>) => {
+scope.onmessage = async ({ data }: MessageEvent<{ codigo: string; assets: string; assetDeadline: number }>) => {
   try {
     const hasExnref = supportsCppExceptions();
     const baseUrl = new URL(data.assets, location.href);
@@ -30,14 +25,7 @@ scope.onmessage = async ({ data }: MessageEvent<CompileRequest>) => {
     const exceptions = hasExnref && baseUrl.pathname !== legacyPath;
     if (!exceptions) baseUrl.pathname = legacyPath;
 
-    // The runner iframe downloads every compiler asset (see compiler-asset-proxy).
-    const assets = proxyCompilerAssets(data.assetPort, new URL("/runner/cpp-wasm/", location.href), nativeFetch);
-    scope.fetch = assets.fetch;
-    // Take clang and lld already compiled by the iframe.
-    const getModule = BrowserClangRuntime.prototype.getModule;
-    BrowserClangRuntime.prototype.getModule = function (name, progress, signal) {
-      return assets.getModule(name) ?? getModule.call(this, name, progress, signal);
-    };
+    scope.fetch = compilerAssetFetch(scope.fetch.bind(scope), baseUrl, data.assetDeadline);
     const { runtime, captureCompilerOutput } = await createToolchain({ baseUrl });
     if (exceptions) {
       // LiveCodes 0.3.0 has no link-arguments option. Keep its pinned LLD

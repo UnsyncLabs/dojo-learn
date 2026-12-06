@@ -4,14 +4,9 @@
 
 import { CASE_TIMEOUT, FIRST_COMPILE_TIMEOUT, MAX_CASES, type Tool } from "../runners/wasm-limits.js";
 import type { RunRequest, RunResult, WorkerMessage } from "../types/runner.js";
-import { compilerAssetCache, serveCompilerAssets } from "./compiler-asset-proxy.js";
 
 const COMPILE_TIMEOUT = 60_000;
 const warmed = new Set<Tool>();
-// Finished C++ compiler downloads and compiled tool modules, kept while this
-// runner iframe lives.
-const cppAssets = compilerAssetCache();
-const CPP_ASSET_ROOT = "/runner/cpp-wasm/";
 
 export function wasmDiagnostic(error: unknown): string {
   if (!(error instanceof Error)) return String(error).slice(0, 8_192);
@@ -28,8 +23,7 @@ type CompileResult = { bytes: Uint8Array } | { classes: JavaClassFile[] } |
 
 class WorkerTimeout extends Error {}
 
-function request<T>(script: string, data: unknown, timeout: number, signal: AbortSignal,
-  transfer: Transferable[] = []): Promise<T> {
+function request<T>(script: string, data: unknown, timeout: number, signal: AbortSignal): Promise<T> {
   signal.throwIfAborted();
   const worker = new Worker(new URL(script, import.meta.url), { type: "module" });
   let timer: ReturnType<typeof setTimeout>;
@@ -44,7 +38,7 @@ function request<T>(script: string, data: unknown, timeout: number, signal: Abor
       reject(error ?? new Error(`${message || `Worker failed: ${script}`}${source}`));
     };
     worker.onmessageerror = () => reject(new Error("Compiler or execution worker response could not be read"));
-    worker.postMessage(data, transfer);
+    worker.postMessage(data);
   }).finally(() => {
     clearTimeout(timer);
     signal.removeEventListener("abort", cancel);
@@ -76,18 +70,7 @@ async function run(tool: Tool, payload: RunRequest, assets: string, signal: Abor
       const limit = warmed.has(tool) ? COMPILE_TIMEOUT : FIRST_COMPILE_TIMEOUT;
       // Leave time for the worker to report a stalled asset before termination.
       const assetDeadline = Date.now() + limit - 1_000;
-      if (tool === "cpp") {
-        const channel = new MessageChannel();
-        serveCompilerAssets(channel.port1, new URL(CPP_ASSET_ROOT, location.href), assetDeadline, cppAssets);
-        try {
-          compiled = await request("./cpp.compile.worker.js", { codigo, assets, assetDeadline, assetPort: channel.port2 },
-            limit, signal, [channel.port2]);
-        } finally {
-          channel.port1.close();
-        }
-      } else {
-        compiled = await request(`./${tool}.compile.worker.js`, { codigo, assets, assetDeadline }, limit, signal);
-      }
+      compiled = await request(`./${tool}.compile.worker.js`, { codigo, assets, assetDeadline }, limit, signal);
       warmed.add(tool);
     } catch (error) {
       signal.throwIfAborted();
