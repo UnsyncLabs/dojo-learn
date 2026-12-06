@@ -39,6 +39,13 @@ export function ambient(canvas: HTMLCanvasElement, stopped: () => void) {
   if (!ctx) return (_enabled: boolean, _full: boolean) => {};
   const context = ctx;
   const area = canvas.parentElement!;
+  // Petals are small and sharp, so they get their own layer at full resolution.
+  const petalLayer = document.createElement("canvas");
+  petalLayer.id = "ambiente-petalos";
+  petalLayer.setAttribute("aria-hidden", "true");
+  petalLayer.hidden = true;
+  canvas.after(petalLayer);
+  const petalContext = petalLayer.getContext("2d") ?? context;
   // Mist D reuses the same radial gradient at different sizes and opacities.
   const sprite = document.createElement("canvas");
   sprite.width = sprite.height = 128;
@@ -88,6 +95,10 @@ export function ambient(canvas: HTMLCanvasElement, stopped: () => void) {
     canvas.width = Math.max(1, Math.ceil(width * SCALE));
     canvas.height = Math.max(1, Math.ceil(height * SCALE));
     context.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    petalLayer.width = Math.max(1, Math.ceil(width * ratio));
+    petalLayer.height = Math.max(1, Math.ceil(height * ratio));
+    petalContext.setTransform(ratio, 0, 0, ratio, 0, 0);
     bed = context.createLinearGradient(0, height * .72, 0, height);
     bed.addColorStop(0, "rgba(205,214,222,0)");
     bed.addColorStop(1, "rgba(205,214,222,.10)");
@@ -122,6 +133,8 @@ export function ambient(canvas: HTMLCanvasElement, stopped: () => void) {
     }
     ctx.globalAlpha = 1;
 
+    const petalCtx = petalContext;
+    if (petalCtx !== ctx) petalCtx.clearRect(0, 0, width, height);
     petals.forEach((p, i) => {
       p.sway += .02 * delta;
       p.x += (p.vx + Math.sin(p.sway) * .4) * delta;
@@ -133,10 +146,10 @@ export function ambient(canvas: HTMLCanvasElement, stopped: () => void) {
         p.y += dy / 90 * delta;
       }
       if (p.y > height + 20 || p.x < -20) petals[i] = newPetal(false);
-      ctx.fillStyle = PETAL_COLORS[i % 2];
-      ctx.beginPath();
-      ctx.ellipse(p.x, p.y, p.size * .55, p.size, p.angle, 0, 2 * Math.PI);
-      ctx.fill();
+      petalCtx.fillStyle = PETAL_COLORS[i % 2];
+      petalCtx.beginPath();
+      petalCtx.ellipse(p.x, p.y, p.size * .55, p.size, p.angle, 0, 2 * Math.PI);
+      petalCtx.fill();
     });
   }
 
@@ -195,7 +208,7 @@ export function ambient(canvas: HTMLCanvasElement, stopped: () => void) {
     }
     const quality = full ? 0 : level;
     const running = active && !document.hidden && quality < levels.length - 1;
-    canvas.hidden = !running;
+    canvas.hidden = petalLayer.hidden = !running;
     canvas.dataset.level = String(quality);
     if (!running || quality !== renderedLevel) {
       if (frame !== null) cancelAnimationFrame(frame);

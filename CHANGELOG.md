@@ -10,6 +10,13 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.1]
+
+### Fixed
+
+- Sakura petals are drawn at the screen's full resolution, so they are no longer pixelated on scaled displays (for example 125 % or 150 % on Windows).
+- The sakura branch no longer has a dark halo around it.
+
 ## [0.4.0]
 
 ### Added
