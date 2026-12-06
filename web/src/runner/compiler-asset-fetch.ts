@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Codex (gpt-6.2-sol)
+// Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
 export class CompilerAssetStalled extends Error {}
+
+const MIN_RETRY_MS = 1_000;
 
 export function compilerAssetFetch(fetchAsset: typeof fetch, base: URL, deadline: number, idleMs = 20_000): typeof fetch {
   let queue = Promise.resolve();
@@ -24,7 +26,9 @@ export function compilerAssetFetch(fetchAsset: typeof fetch, base: URL, deadline
           return await readAsset(fetchAsset, input, init, signal, deadline, idleMs);
         } catch (error) {
           signal?.throwIfAborted();
-          if (!(error instanceof CompilerAssetStalled) || attempt === 2 || Date.now() >= deadline) throw error;
+          // A retry needs time to download; timers can also fire a moment
+          // before the deadline, which must not start one more attempt.
+          if (!(error instanceof CompilerAssetStalled) || attempt === 2 || deadline - Date.now() < MIN_RETRY_MS) throw error;
         }
       }
     });
