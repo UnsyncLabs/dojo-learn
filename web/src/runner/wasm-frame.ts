@@ -4,12 +4,13 @@
 
 import { CASE_TIMEOUT, FIRST_COMPILE_TIMEOUT, MAX_CASES, type Tool } from "../runners/wasm-limits.js";
 import type { RunRequest, RunResult, WorkerMessage } from "../types/runner.js";
-import { serveCompilerAssets, type CompilerAsset } from "./compiler-asset-proxy.js";
+import { compilerAssetCache, serveCompilerAssets } from "./compiler-asset-proxy.js";
 
 const COMPILE_TIMEOUT = 60_000;
 const warmed = new Set<Tool>();
-// Finished C++ compiler downloads, kept while this runner iframe lives.
-const cppAssets = new Map<string, CompilerAsset>();
+// Finished C++ compiler downloads and compiled tool modules, kept while this
+// runner iframe lives.
+const cppAssets = compilerAssetCache();
 const CPP_ASSET_ROOT = "/runner/cpp-wasm/";
 
 export function wasmDiagnostic(error: unknown): string {
