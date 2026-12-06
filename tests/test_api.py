@@ -1220,7 +1220,8 @@ def test_provider_priority_migrates_and_falls_back_in_order(cliente, user_data, 
     assert result.json()["ok"]
     assert "Groq answered" in unquote(result.headers["X-Dojo-AI-Notice"])
     assert [provider for provider, _ in calls] == ["anthropic_api", "groq_api"]
-    assert 0 < calls[0][1] <= 10 < calls[1][1] <= 20
+    # Windows monotonic time can round the first budget a hair above 10 s.
+    assert 0 < calls[0][1] <= 10 + 1e-6 and 10 < calls[1][1] <= 20 + 1e-6
     assert cliente.get(root).json()["prioridad"] == priority
     assert "test-anthropic_api" not in (user_data / "perfil.yaml").read_text()
 
