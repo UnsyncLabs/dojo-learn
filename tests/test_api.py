@@ -17,7 +17,7 @@ from fastapi import Request
 from fastapi.testclient import TestClient
 
 from servidor import app as modulo_app
-from servidor import actualizaciones, ia, ejecutor, generador, i18n, pdf_reader, progreso, rutas, rust_client, rust_wasm
+from servidor import actualizaciones, ia, ejecutor, generador, i18n, pdf_reader, perfil, progreso, rutas, rust_client, rust_wasm
 from servidor.ia import conexion, rest, secrets
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -1495,3 +1495,14 @@ def test_old_profile_preserves_active_free_fallback(cliente, user_data, entry, e
     assert b"respaldo_proveedor_gratis: " + (b"true" if expected else b"false") in persisted
     assert cliente.get("/api/ia").json()["respaldo_proveedor_gratis"] is expected
     assert profile.read_bytes() == persisted
+
+
+def test_profile_migration_that_cannot_be_saved_still_loads(user_data, monkeypatch):
+    (user_data / "perfil.yaml").write_text("idioma: es\n", encoding="utf-8")
+
+    def read_only(_profile):
+        raise PermissionError("read-only")
+
+    monkeypatch.setattr(perfil, "_save_profile", read_only)
+    profile = perfil.load_profile()
+    assert profile["idioma"] == "es" and profile["respaldo_proveedor_gratis"] is False
