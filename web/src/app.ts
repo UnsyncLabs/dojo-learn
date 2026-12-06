@@ -753,14 +753,17 @@ function tarjetaUnidad(mapa: RouteMap, u: Unit, abierta: boolean, state: string)
   div.className = `unidad ${state}`;
   div.dataset.numero = String(u.numero);
   const ok = u.retos.filter((r) => r.aprobado).length;
-  const retosTxt = u.retos.length ? t("challengeCount", { passed: ok, total: u.retos.length }) : t("lessonOnly");
+  const pending = u.retos.length - ok;
+  const warn = u.estado === "hecha" && pending > 0;
+  const retosTxt = warn ? t(pending === 1 ? "challengePendingOne" : "challengePending", { count: pending })
+    : u.retos.length ? t("challengeCount", { passed: ok, total: u.retos.length }) : t("lessonOnly");
   div.innerHTML = `
     <div class="unidad-num" aria-hidden="true">${u.estado === "hecha" ? "✓" : u.numero}</div>
     <details class="unidad-caja" data-numero="${u.numero}">
       <summary class="unidad-cabeza">
         <span class="unidad-titulo">${enLinea(u.titulo)}</span>
         <span class="estado-chip ${u.estado}">${t(`status.${u.estado}`)}</span>
-        <span class="nota">${retosTxt}</span>
+        <span class="nota${warn ? " unidad-retos-pendientes" : ""}">${retosTxt}</span>
       </summary>
       <div class="unidad-cuerpo"></div>
     </details>`;

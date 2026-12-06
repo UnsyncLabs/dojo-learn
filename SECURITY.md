@@ -6,6 +6,14 @@ Escrito con Codex (gpt-6.2-sol)
 
 # Security policy
 
+## API key storage
+
+Dojo uses the operating system's credential store when it is available. On Windows this is Credential Manager. On Linux it is a desktop keyring exposed through Secret Service, such as GNOME Keyring or a compatible KWallet installation. The service name is `dojo-learn`.
+
+If the credential store cannot be used, Dojo saves keys in `claves.env` in its application data directory. The file has mode `600` on Unix. On Windows it inherits the user data directory's access controls. macOS uses the file by default until the packaged app has a stable signing identity that preserves Keychain access across updates. On first access, Dojo removes a legacy file entry only after writing it to the credential store and verifying the readback.
+
+Each API provider card in Settings shows where its saved key lives. Deleting a saved key removes it from the available credential store and the fallback file. Valid provider environment variables take precedence over saved keys.
+
 ## Reporting a vulnerability
 
 Report security issues privately through [GitHub Security Advisories](https://github.com/UnsyncLabs/dojo-learn/security/advisories/new). Include the Dojo version, operating system, affected feature and observed impact. Remove credentials and personal data from attachments. Keep vulnerability details out of public issues.

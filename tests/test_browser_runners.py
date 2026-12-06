@@ -1106,6 +1106,7 @@ def test_map_and_editor_display_language_names_and_lesson_only(browser):
         const get = id => document.getElementById(id);
         await until(() => !get("vista-practica").hidden);
         if (get("lenguaje-editor").textContent !== "C++") throw new Error("Editor used the language id");
+        if (get("btn-run").textContent.trim() !== "Ejecutar") throw new Error("Run button is not translated");
         get("btn-mapa").click();
         await until(() => !get("vista-mapa").hidden);
         if (!get("mapa-fuente").textContent.endsWith(" · C++")) throw new Error("Map used the language id");
@@ -1116,6 +1117,43 @@ def test_map_and_editor_display_language_names_and_lesson_only(browser):
         picker.dispatchEvent(new Event("change"));
         await until(() => !picker.disabled && document.documentElement.lang === "en");
         if (!unit().textContent.includes("Lesson only")) throw new Error("Missing English lesson-only label");
+    """)
+
+
+def test_manually_completed_unit_warns_about_pending_challenges(browser):
+    _, navigate, evaluate = browser
+    navigate("/#reto=py-01-museum-door")
+    evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        const unit = () => get("mapa-unidades").querySelector('.unidad[data-numero="1"]');
+        const warning = () => unit()?.querySelector(".unidad-retos-pendientes");
+        await until(() => !get("vista-practica").hidden);
+        get("btn-mapa").click();
+        await until(() => unit());
+        if (warning()) throw new Error("Incomplete unit already shows a warning");
+        unit().querySelector("summary").click();
+        const select = unit().querySelector("select");
+        const total = unit().querySelectorAll(".reto-enlace").length;
+        if (total < 2) throw new Error("The test needs a unit with multiple unpassed challenges");
+        select.value = "hecha";
+        select.dispatchEvent(new Event("change"));
+        await until(() => warning()?.textContent === `${total} retos pendientes`);
+        const gold = document.createElement("span");
+        gold.style.color = "var(--color-gold)";
+        document.body.append(gold);
+        if (!unit().classList.contains("hecha") || getComputedStyle(warning()).color !== getComputedStyle(gold).color) {
+            throw new Error("The completed unit should keep its status and show a gold warning");
+        }
+        gold.remove();
+        const picker = get("selector-idioma");
+        picker.value = "en";
+        picker.dispatchEvent(new Event("change"));
+        await until(() => warning()?.textContent === `${total} pending challenges`);
+        const response = await fetch("/api/rutas/python-start");
+        const route = await response.json();
+        if (route.unidades.find(unit => unit.numero === 1).estado !== "hecha") {
+            throw new Error("The manually selected status was not saved");
+        }
     """)
 
 

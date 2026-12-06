@@ -3,6 +3,7 @@
 # Escrito con Codex (gpt-6.2-sol)
 """Build the native, target-suffixed PyInstaller sidecar for Tauri."""
 
+import argparse
 import os
 import platform
 import subprocess
@@ -28,6 +29,10 @@ def native_target():
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check-keyring", action="store_true", help="report the frozen backend after building")
+    args = parser.parse_args()
+
     web = ROOT / "web"
     if not (web / "dist/app.js").is_file():
         raise SystemExit("Missing web/dist. Run npm ci && npm run build from the project root.")
@@ -44,6 +49,9 @@ def main():
     extension = ".exe" if sys.platform == "win32" else ""
     output = DESKTOP / "src-tauri/binaries" / f"{NAME}-{target}{extension}"
     output.parent.mkdir(parents=True, exist_ok=True)
+    keyring_args = ["--copy-metadata", "keyring", "--collect-submodules", "keyring.backends"]
+    if sys.platform == "win32":
+        keyring_args += ["--collect-submodules", "win32ctypes"]
     with TemporaryDirectory(prefix="build-", dir=output.parent) as directory:
         build = Path(directory)
         # Keeps the executable and data together for Tauri on every platform.
@@ -54,6 +62,7 @@ def main():
                 "--distpath", str(build / "dist"), "--workpath", str(build / "work"),
                 "--specpath", str(build),
                 "--copy-metadata", "dojo-learn",
+                *keyring_args,
                 "--hidden-import", "servidor.app",
                 "--hidden-import", "uvicorn.logging",
                 "--hidden-import", "uvicorn.lifespan.on",
@@ -77,6 +86,21 @@ def main():
             check=True,
         )
         built = build / "dist" / f"{NAME}{extension}"
+        if args.check_keyring:
+            report = subprocess.check_output([str(built), "--keyring-backend"], text=True, timeout=60).strip()
+            print(report)
+            expected = {
+                "win32": {"keyring backend: keyring.backends.Windows.WinVaultKeyring; storage: keyring"},
+                "darwin": {"keyring backend: keyring.backends.macOS.Keyring; storage: file"},
+                "linux": {
+                    "keyring backend: keyring.backends.SecretService.Keyring; storage: keyring",
+                    "keyring backend: keyring.backends.libsecret.Keyring; storage: keyring",
+                    "keyring backend: keyring.backends.chainer.ChainerBackend; storage: keyring",
+                    "keyring backend: keyring.backends.fail.Keyring; storage: file",
+                },
+            }
+            if report not in expected[sys.platform]:
+                raise SystemExit("Unexpected packaged keyring backend or storage policy.")
         # Keep the last complete sidecar if the build fails.
         os.replace(built, output)
     print(output.relative_to(ROOT))

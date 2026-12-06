@@ -569,6 +569,17 @@ async def configure_ai(request: Request):
     return {"clave_guardada": settings.clave is not None, **preferences}
 
 
+@app.delete("/api/ia/claves/{provider}", status_code=204)
+def delete_ai_key(provider: AIProvider, request: Request):
+    exigir_origen(request)
+    try:
+        ia.remove_key(provider)
+    except ValueError:
+        raise HTTPException(422, "invalid_request") from None
+    except OSError:
+        raise HTTPException(500, "profile_save") from None
+
+
 class AIPriorityEntry(BaseModel):
     proveedor: AIProvider
     activo: bool = Field(strict=True)
