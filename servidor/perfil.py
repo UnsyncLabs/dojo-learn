@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex (gpt-6.2-sol)
+# Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 """Load optional preferences for practice and route prompts."""
 
 import os
@@ -46,7 +46,10 @@ def _load_profile() -> dict:
             isinstance(item, dict) and item.get("activo") is True and item.get("gratis") is True
             and isinstance(item.get("proveedor"), str) and item["proveedor"] in FREE_MODELS for item in priority
         )
-        _save_profile(profile)
+        try:
+            _save_profile(profile)
+        except OSError:
+            pass  # Keep the migrated value in memory; a later save writes it.
     return profile
 
 

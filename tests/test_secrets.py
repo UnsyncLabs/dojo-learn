@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex (gpt-6.2-sol)
+# Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
 import os
 import stat
@@ -322,3 +322,29 @@ def test_data_directories_have_separate_services(key_storage, monkeypatch):
     assert len(backend.keys) == 2
     monkeypatch.setenv("DOJO_DATOS", str(path.parent))
     assert secrets.get_key(PROVIDER) == VALUE
+
+
+def test_new_key_is_not_saved_over_an_unreachable_keyring_entry(key_storage):
+    # The old keyring entry would win once the keyring answers again.
+    path, backend, keyring = key_storage
+    assert secrets.save_key(PROVIDER, "old-key") == "keyring"
+    native = keyring.get_keyring
+    keyring.get_keyring = lambda: None
+    secrets.refresh_keyring()
+    with pytest.raises(secrets.KeyringUnavailable):
+        secrets.save_key(PROVIDER, "new-key")
+    assert not path.exists()
+    keyring.get_keyring = native
+    secrets.refresh_keyring()
+    assert secrets.save_key(PROVIDER, "new-key") == "keyring"
+    assert secrets.key_snapshot((PROVIDER,))[0][PROVIDER] == secrets.StoredKey("new-key", "keyring")
+
+
+def test_key_saved_to_file_removes_the_old_keyring_entry(key_storage, monkeypatch):
+    path, backend, _ = key_storage
+    assert secrets.save_key(PROVIDER, "old-key") == "keyring"
+    monkeypatch.setattr(secrets, "_fits_keyring", lambda _value: False)
+    assert secrets.save_key(PROVIDER, "new-key") == "file"
+    assert backend.keys == {}
+    secrets.refresh_keyring()
+    assert secrets.stored_key(PROVIDER) == ("new-key", "file")

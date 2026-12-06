@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex (gpt-6.2-sol)
+# Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 """Store provider keys in the OS keyring or a private dotenv file."""
 
 import logging
@@ -607,13 +607,14 @@ def save_key(provider, value):
             if _save_in_keyring(session, backend, service, provider, value, keys):
                 session.cache[provider] = StoredKey(value, "keyring")
                 return "keyring"
+        if service is not None and sys.platform != "darwin":
+            # An older key left in the keyring would win over the file once
+            # the keyring answers again. Remove it before saving to the file.
+            if backend is None:
+                raise KeyringUnavailable("Cannot remove the previous system keyring entry.")
+            _remove_verified(session, backend, service, provider)
         keys[name] = value
         _write_keys(keys)
-        if backend is not None and service is not None:
-            try:
-                _remove_verified(session, backend, service, provider)
-            except KeyringUnavailable:
-                logger.warning("Could not remove the old system keyring entry after saving to file.")
         session.cache[provider] = StoredKey(value, "file")
         return "file"
 
