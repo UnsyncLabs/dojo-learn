@@ -48,7 +48,8 @@ else:
         reason="requiere puertos de loopback, Chromium y ChromeDriver",
     )
 
-legacy_cpp = pytest.mark.skipif(SAFARI, reason="requires the legacy Chromium C++ WASM profile")
+# Safari and WKWebView use the stable C++ profile, without exceptions.
+exnref_cpp = pytest.mark.skipif(SAFARI, reason="Safari uses the C++ profile without exceptions")
 native_rust = pytest.mark.skipif(
     SAFARI or not ejecutor.hay_aislamiento() or not shutil.which("rustc"),
     reason="requires rustc and a real Linux bubblewrap sandbox",
@@ -1281,12 +1282,11 @@ def test_reader_opens_epub_in_an_opaque_sandbox(browser):
     assert actual == ["Numbers", 1, None, 0]
 
 
-EXNREF_RUNS = ("exnref-1", "exnref-2", "exnref-3") if SAFARI else ("exnref",)
 
 
 @pytest.mark.parametrize("exnref", [
-    pytest.param(False, id="legacy", marks=legacy_cpp),
-    *(pytest.param(True, id=run) for run in EXNREF_RUNS),
+    pytest.param(False, id="legacy"),
+    pytest.param(True, id="exnref", marks=exnref_cpp),
 ])
 def test_cpp_wasm_challenges_pass_through_the_run_button(cpp_cached_data, browser, request, exnref):
     if exnref:
@@ -1387,8 +1387,8 @@ CPP_EXCEPTION_PROGRAMS = [
 
 
 @pytest.mark.parametrize(("browser", "exnref"), [
-    *(pytest.param(None, True, id=run) for run in EXNREF_RUNS),
-    pytest.param("no-exnref", False, id="no-exnref", marks=legacy_cpp),
+    pytest.param(None, True, id="exnref", marks=exnref_cpp),
+    pytest.param(None if SAFARI else "no-exnref", False, id="no-exnref"),
 ], indirect=["browser"])
 def test_cpp_wasm_exceptions_select_profile_and_localize_errors(cpp_cached_data, browser, request, exnref):
     if exnref:
@@ -1445,8 +1445,8 @@ def test_cpp_wasm_exceptions_select_profile_and_localize_errors(cpp_cached_data,
                            for _, _, expected in CPP_EXCEPTION_PROGRAMS]
     else:
         assert [result["error"] for result in results] == [
-            "Este motor no soporta excepciones de C++. Actualiza el sistema o usa Linux con g++.",
-            "This engine does not support C++ exceptions. Update your system or use Linux with g++.",
+            "Aquí las excepciones de C++ (try/catch) todavía no funcionan. Usa Chrome o Edge, o la app en Windows o Linux.",
+            "C++ exceptions (try/catch) do not work here yet. Use Chrome or Edge, or the app on Windows or Linux.",
         ]
 
 
