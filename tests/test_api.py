@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 
 from servidor import app as modulo_app
 from servidor import actualizaciones, ia, ejecutor, generador, i18n, pdf_reader, progreso, rutas, rust_client, rust_wasm
-from servidor.ia import conexion, rest
+from servidor.ia import conexion, rest, secrets
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -102,6 +102,7 @@ requires_bwrap = pytest.mark.skipif(not ejecutor.hay_aislamiento(), reason="bubb
 
 @pytest.fixture
 def user_data(tmp_path, monkeypatch):
+    monkeypatch.setattr(secrets, "_keyring_backend", lambda: None)
     data = tmp_path / "data"
     monkeypatch.setenv("DOJO_DATOS", str(data))
     monkeypatch.delenv("DOJO_RETOS", raising=False)
@@ -962,6 +963,7 @@ def test_ai_configuration_protects_keys(cliente, user_data, monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     response = cliente.post("/api/ia", json={"proveedor": "anthropic_api", "clave": key}, headers=ORIGEN)
     assert response.json()["clave_guardada"] is True
+    assert response.json()["clave_almacenamiento"] == "file"
     assert key not in response.text
     assert key not in (user_data / "perfil.yaml").read_text()
     stored = user_data / "claves.env"
@@ -975,6 +977,12 @@ def test_ai_configuration_protects_keys(cliente, user_data, monkeypatch):
     assert cliente.post("/api/ia", json={"proveedor": None}, headers=ORIGEN).status_code == 200
     assert cliente.get("/api/estado").json()["ia"]["proveedor"] is None
     assert stored.exists()
+    assert cliente.get("/api/ia").json()["claves_almacenamiento"] == {"anthropic_api": "file"}
+    url = "/api/ia/claves/anthropic_api"
+    assert cliente.delete(url).status_code == 403
+    assert cliente.delete(url, headers=ORIGEN).status_code == 204
+    assert key not in stored.read_text()
+    assert cliente.get("/api/ia").json()["claves_almacenamiento"] == {}
 
 
 def test_api_model_settings_are_per_provider_and_probe_uses_the_saved_model(cliente, monkeypatch, user_data):
@@ -1127,7 +1135,8 @@ def test_gemini_fallback_notice_on_tutor_response(cliente, monkeypatch):
 def test_free_provider_fallback_notice_and_persistent_opt_out(cliente, monkeypatch):
     for provider, key in (("groq_api", "fallback-groq-key"), ("gemini_api", "active-gemini-key")):
         assert cliente.post("/api/ia", json={"proveedor": provider, "clave": key}, headers=ORIGEN).is_success
-    assert cliente.get("/api/ia").json()["respaldo_proveedor_gratis"] is True
+    assert cliente.get("/api/ia").json()["respaldo_proveedor_gratis"] is False
+    assert cliente.get("/api/perfil").json()["respaldo_proveedor_gratis"] is False
 
     calls = []
 
@@ -1142,6 +1151,15 @@ def test_free_provider_fallback_notice_and_persistent_opt_out(cliente, monkeypat
 
     monkeypatch.setitem(ia.PROVIDERS, "gemini_api", gemini)
     monkeypatch.setitem(ia.PROVIDERS, "groq_api", groq)
+    result = cliente.post("/api/ia/probar", headers=ORIGEN)
+    assert result.json()["codigo"] == "gemini_saturado"
+    assert calls == [("gemini-4-hydrogen", 1), ("gemini-3.8-flash", 0)]
+    calls.clear()
+
+    assert cliente.post("/api/perfil", json={"respaldo_proveedor_gratis": True}, headers=ORIGEN).is_success
+    settings = cliente.get("/api/ia").json()
+    assert settings["respaldo_proveedor_gratis"] is True
+    assert cliente.put("/api/ia/prioridad", json=settings["prioridad"], headers=ORIGEN).is_success
     result = cliente.post("/api/ia/probar?lang=es", headers=ORIGEN)
     message = "Gemini estaba saturado; respondió Groq"
     assert result.json() == {"ok": True, "modelo": "openai/gpt-oss-120b", "aviso": message}
@@ -1168,6 +1186,7 @@ def test_provider_priority_migrates_and_falls_back_in_order(cliente, user_data, 
     for provider in ("groq_api", "gemini_api", "anthropic_api"):
         response = cliente.post(root, json={"proveedor": provider, "clave": f"test-{provider}"}, headers=ORIGEN)
         assert response.is_success
+    assert cliente.post("/api/perfil", json={"respaldo_proveedor_gratis": True}, headers=ORIGEN).is_success
     expected = [
         {"proveedor": "anthropic_api", "activo": True},
         {"proveedor": "groq_api", "activo": True, "gratis": True},

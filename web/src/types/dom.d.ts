@@ -43,6 +43,7 @@ export interface DojoElements {
   "ia-modelo-id": HTMLInputElement;
   "ia-modelo-id-gemini": HTMLInputElement;
   "ia-respaldo": HTMLInputElement;
+  "ia-respaldo-gratis": HTMLInputElement;
   "ia-respaldo-gemini": HTMLInputElement;
   "ia-apagar": HTMLButtonElement;
   "ia-clave": HTMLInputElement;
@@ -52,6 +53,9 @@ export interface DojoElements {
   "ia-guardar": HTMLButtonElement;
   "ia-guardar-gemini": HTMLButtonElement;
   "ia-guardar-groq": HTMLButtonElement;
+  "ia-borrar-api": HTMLButtonElement;
+  "ia-borrar-gemini": HTMLButtonElement;
+  "ia-borrar-groq": HTMLButtonElement;
   "ia-probar": HTMLButtonElement;
   "ia-proveedor": HTMLSelectElement;
   "ia-tarjeta": HTMLTemplateElement;

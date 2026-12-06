@@ -27,6 +27,13 @@ def main():
         else:
             os.environ["LD_LIBRARY_PATH"] = original
 
+    if sys.argv[1:] == ["--keyring-backend"]:
+        from servidor.ia.secrets import keyring_diagnostic
+
+        backend, location = keyring_diagnostic()
+        print(f"keyring backend: {backend}; storage: {location}")
+        return 0
+
     workers = {"servidor.runner_rust": runner_rust.main, "servidor.runner_compiled": runner_compiled.main}
     if sys.argv[1:2] == ["-m"] and len(sys.argv) >= 3 and sys.argv[2] in workers:
         # In a frozen build sys.executable reruns this entry, even in a scope.

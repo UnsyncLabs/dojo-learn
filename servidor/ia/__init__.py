@@ -14,7 +14,7 @@ from servidor.ia import anthropic_api, antigravity_cli, claude_cli, cli, codex_c
 from servidor.ia.errors import DAILY_QUOTA, GEMINI_BUSY, GEMINI_DAILY_QUOTA, PROVIDER_BUSY, ErrorIA
 from servidor.ia.modelos import FREE_MODELS, GEMINI_FLASH_MODEL, GEMINI_FREE_MODEL, MODELS, MODEL_OPTIONS, valid_model
 from servidor.ia.schema import validate
-from servidor.ia.secrets import KEY_NAMES, get_key, read_keys, save_key, valid_key
+from servidor.ia.secrets import KEY_NAMES, delete_key, get_key, key_status, save_key, stored_key, valid_key
 
 PROVIDERS = {
     "anthropic_api": anthropic_api.complete,
@@ -76,12 +76,29 @@ def configure(provider, key=None, *, model=None, models=None, flash_fallback=Non
             provider_to_save = _first_enabled(priority)
         else:
             provider_to_save = provider
-        config = perfil.save_ai(provider_to_save, (lambda: save_key(provider, key)) if key is not None else None,
+        saved_key = {}
+
+        def persist_key():
+            saved_key["clave_almacenamiento"] = save_key(provider, key)
+
+        config = perfil.save_ai(provider_to_save, persist_key if key is not None else None,
                                 models=models, flash_fallback=flash_fallback, priority=priority, selection=provider)
         _config_revision += 1
         if not append or provider is None or key is not None or models is not None:
             _tested = None
-        return _model_preferences(config, provider) if provider in MODEL_OPTIONS else {}
+        if provider in MODEL_OPTIONS:
+            saved_key.update(_model_preferences(config, provider))
+        return saved_key
+
+
+def remove_key(provider):
+    global _config_revision, _tested
+    if provider not in KEY_NAMES:
+        raise ValueError("Invalid API provider")
+    with _config_lock:
+        delete_key(provider)
+        _config_revision += 1
+        _tested = None
 
 
 def _provider_preferences(config, provider):
@@ -113,13 +130,17 @@ def _priority(profile):
     if not isinstance(config, dict):
         raise ValueError("Invalid AI settings")
     if "prioridad" in config:
-        return _validate_priority(config["prioridad"])
-    active = config.get("proveedor")
-    if not isinstance(active, str) or active not in PROVIDERS:
-        return []
-    priority = [{"proveedor": active, "activo": True}]
-    if perfil.free_fallback_enabled(profile) and (target := _free_target(config, active, "rapido")):
-        priority.append({"proveedor": target[0], "activo": True, "gratis": True})
+        priority = _validate_priority(config["prioridad"])
+    else:
+        active = config.get("proveedor")
+        priority = [{"proveedor": active, "activo": True}] if isinstance(active, str) and active in PROVIDERS else []
+    if (perfil.free_fallback_enabled(profile) and _first_enabled(priority)
+            and not any(item.get("gratis") for item in priority)):
+        listed = {item["proveedor"] for item in priority}
+        target = next((provider for provider in FREE_MODELS
+                       if provider not in listed and stored_key(provider)[0]), None)
+        if target:
+            priority.append({"proveedor": target, "activo": True, "gratis": True})
     return priority
 
 
@@ -160,10 +181,12 @@ def model_preferences():
         config = profile.get("ia", {})
         if not isinstance(config, dict):
             raise ValueError("Invalid AI settings")
+        statuses = {provider: key_status(provider) for provider in KEY_NAMES}
         return {"proveedor": config.get("proveedor"),
                 "respaldo_proveedor_gratis": perfil.free_fallback_enabled(profile),
                 "prioridad": _priority(profile),
-                "claves_configuradas": [provider for provider in KEY_NAMES if get_key(provider)],
+                "claves_configuradas": [provider for provider, (configured, _) in statuses.items() if configured],
+                "claves_almacenamiento": {provider: location for provider, (_, location) in statuses.items() if location},
                 "por_proveedor": {provider: _model_preferences(config, provider) for provider in MODEL_OPTIONS}}
 
 
@@ -200,7 +223,8 @@ def _scheduled(profile, only=None):
     if only is not None:
         entry = next((item for item in priority if item["proveedor"] == only), {"proveedor": only})
         return config, [{**entry, "activo": True}]
-    return config, [item for item in priority if item["activo"]]
+    free_fallback = perfil.free_fallback_enabled(profile)
+    return config, [item for item in priority if item["activo"] and (free_fallback or not item.get("gratis"))]
 
 
 def status():
@@ -312,21 +336,6 @@ def _validate_result(result, schema, key):
     return result
 
 
-def _free_target(config, active, tier):
-    try:
-        keys = read_keys()
-    except OSError:
-        return None
-    for provider, options in FREE_MODELS.items():
-        key = keys.get(KEY_NAMES[provider])
-        if provider == active or not key:
-            continue
-        models = _provider_preferences(config, provider).get("modelos")
-        model = models.get(tier) if isinstance(models, dict) else None
-        return provider, model if model in options else options[0], key
-    return None
-
-
 def _announce(notice):
     if (metadata := response_metadata.get()) is not None:
         metadata["notice"] = notice
@@ -338,7 +347,7 @@ def probe(language, provider=None):
         revision = _config_revision
         _tested = None
         try:
-            primary = provider or _first_enabled(_priority(perfil.load_profile()))
+            primary = provider or _first_enabled(_scheduled(perfil.load_profile())[1])
         except (OSError, ValueError):
             raise ErrorIA("proveedor") from None
     answer, model, notice, responder = _complete(

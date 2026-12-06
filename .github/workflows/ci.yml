@@ -50,6 +50,11 @@ jobs:
         run: |
           dojo --help
           python -c "from herramientas.doctor import report; from servidor.paths import EXAMPLES, WEB; import servidor.app; assert (WEB / 'dist' / 'runner' / 'python.worker.js').is_file(); assert report()['comprobaciones']['vendor']['estado'] == 'ok'; assert (EXAMPLES / 'rutas' / 'python-start' / 'ruta.yaml').is_file()"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check keyring in the packaged sidecar
+        run: |
+          python -m pip install "PyInstaller==6.22.3"
+          python escritorio/construir_sidecar.py --check-keyring
       - uses: actions/setup-java@v5
         if: runner.os == 'Linux'
         with:

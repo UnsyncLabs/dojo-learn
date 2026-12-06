@@ -14,8 +14,8 @@ import httpx
 import pytest
 import yaml
 
-from servidor import ia
-from servidor.ia import cli, rest
+from servidor import ia, perfil
+from servidor.ia import cli, rest, secrets
 from servidor.ia.secrets import KEY_NAMES
 
 SECRET = "private-test-credential-never-log"
@@ -40,6 +40,7 @@ CHAT_URLS = {
 
 @pytest.fixture
 def profile(tmp_path, monkeypatch):
+    monkeypatch.setattr(secrets, "_keyring_backend", lambda: None)
     monkeypatch.setenv("DOJO_DATOS", str(tmp_path / "data"))
     data = tmp_path / "data"
     data.mkdir()
@@ -248,6 +249,7 @@ def test_free_provider_fallback_is_single_and_uses_only_free_models(
     alternate, configured_model, backup_model, success, profile, monkeypatch
 ):
     profile(None)
+    perfil.save_preferences(free_fallback=True)
     if alternate:
         ia.configure(alternate, "backup-key", model=configured_model)
     if alternate == "groq_api":

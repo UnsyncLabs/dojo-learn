@@ -52,7 +52,7 @@ def check_updates(profile: dict) -> bool:
 
 
 def free_fallback_enabled(profile: dict) -> bool:
-    return profile.get("respaldo_proveedor_gratis") is not False
+    return profile.get("respaldo_proveedor_gratis") is True
 
 
 def save_preferences(language: str | None = None, updates: bool | None = None,
