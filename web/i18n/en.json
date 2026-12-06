@@ -40,6 +40,7 @@
   "cppWasmCompileFailed": "C++ compilation failed.",
   "cppWasmExceptionsUnsupported": "This engine does not support C++ exceptions. Update your system or use Linux with g++.",
   "cppWasmCompileTimeout": "C++ compilation timed out.",
+  "cppWasmAssetStalled": "The C++ compiler download stalled. Try again.",
   "cppWasmCaseTimeout": "The C++ program timed out.",
   "cppWasmOutputLimit": "The C++ program exceeded the output limit.",
   "cppWasmInputLimit": "The C++ source or test input exceeds the limit.",

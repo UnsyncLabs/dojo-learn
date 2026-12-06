@@ -68,7 +68,9 @@ async function run(tool: Tool, payload: RunRequest, assets: string, signal: Abor
   } else {
     try {
       const limit = warmed.has(tool) ? COMPILE_TIMEOUT : FIRST_COMPILE_TIMEOUT;
-      compiled = await request(`./${tool}.compile.worker.js`, { codigo, assets }, limit, signal);
+      // Leave time for the worker to report a stalled asset before termination.
+      const assetDeadline = Date.now() + limit - 1_000;
+      compiled = await request(`./${tool}.compile.worker.js`, { codigo, assets, assetDeadline }, limit, signal);
       warmed.add(tool);
     } catch (error) {
       signal.throwIfAborted();

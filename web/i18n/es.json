@@ -40,6 +40,7 @@
   "cppWasmCompileFailed": "Falló la compilación de C++.",
   "cppWasmExceptionsUnsupported": "Este motor no soporta excepciones de C++. Actualiza el sistema o usa Linux con g++.",
   "cppWasmCompileTimeout": "Se agotó el tiempo de compilación de C++.",
+  "cppWasmAssetStalled": "La descarga del compilador de C++ se quedó parada; vuelve a intentarlo.",
   "cppWasmCaseTimeout": "Se agotó el tiempo de ejecución de C++.",
   "cppWasmOutputLimit": "El programa de C++ superó el límite de salida.",
   "cppWasmInputLimit": "El código fuente o la entrada de prueba de C++ supera el límite.",
