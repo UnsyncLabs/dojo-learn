@@ -161,7 +161,7 @@ def test_ai_connection_uses_existing_probe_and_active_provider(cliente, monkeypa
 
 def test_saved_codex_profile_is_inactive_without_windows_isolation(cliente, user_data, monkeypatch):
     profile = user_data / "perfil.yaml"
-    saved = "ia: {proveedor: codex_cli}\n"
+    saved = "ia: {proveedor: codex_cli}\nrespaldo_proveedor_gratis: false\n"
     profile.write_text(saved, encoding="utf-8")
     monkeypatch.setattr(ia.cli, "sys", SimpleNamespace(platform="win32"))
     monkeypatch.setattr(ia.cli, "appcontainer_works", lambda: False)
@@ -513,6 +513,7 @@ def test_profile_animation_and_walkthrough_preferences(cliente, user_data):
     assert response.json()["recorrido_visto"] is True
     assert modulo_app.perfil.load_profile() == {
         "idioma": "en", "intereses": ["jardinería"], "animaciones": False, "recorrido_visto": True,
+        "respaldo_proveedor_gratis": False,
     }
 
 
@@ -884,7 +885,9 @@ def test_language_override_and_saved_profile(cliente, user_data):
     assert cliente.post("/api/perfil", json={"idioma": "en"}).json()["codigo"] == "origin"
     assert cliente.post("/api/perfil", json={"idioma": "fr"}, headers=ORIGEN).status_code == 422
     assert cliente.post("/api/perfil", json={"idioma": "en"}, headers=ORIGEN).json()["idioma"] == "en"
-    assert modulo_app.perfil.load_profile() == {"idioma": "en", "intereses": ["jardinería"], "otro": 5}
+    assert modulo_app.perfil.load_profile() == {
+        "idioma": "en", "intereses": ["jardinería"], "otro": 5, "respaldo_proveedor_gratis": False,
+    }
     assert cliente.get("/api/rutas/python-start").json()["titulo"] == english["titulo"]
     assert cliente.get("/api/retos/missing").json() == {
         "codigo": "challenge_missing", "detail": "Challenge not found.",
@@ -1435,3 +1438,60 @@ def test_rust_status_on_macos(cliente, monkeypatch):
     assert response.status_code == 503
     assert response.json()["detail"] == "Not available on macOS yet"
     assert cliente.get("/api/entorno").json()["rust_detalle"] == "No disponible en macOS todavía"
+
+
+def test_ai_key_lookup_is_cached_and_responses_hide_values(cliente, user_data, monkeypatch):
+    secret = "fixture-secret-never-returned"
+    provider = "groq_api"
+    calls = []
+
+    class Backend:
+        def get_password(self, _service, account):
+            calls.append(account)
+            assert not ia._config_lock.locked() and not ia._request_lock.locked()
+            return secret if account == provider else None
+
+    secrets._service(user_data, create=True)
+    monkeypatch.setattr(secrets, "_keyring_backend", Backend)
+    for _ in range(2):
+        response = cliente.get("/api/ia")
+        assert response.status_code == 200 and secret not in response.text
+        assert response.json()["claves_almacenamiento"] == {provider: "keyring"}
+    assert sorted(calls) == sorted(secrets.KEY_NAMES)
+    calls.clear()
+    assert cliente.post("/api/ia/redetectar").status_code == 403
+    assert cliente.post("/api/ia/redetectar", headers=ORIGEN).is_success
+    assert sorted(calls) == sorted(secrets.KEY_NAMES)
+
+
+def test_ai_key_delete_returns_localized_503_when_storage_is_unreachable(cliente, user_data):
+    secrets._service(user_data, create=True)
+    path = user_data / "claves.env"
+    original = "GROQ_API_KEY=fixture-key\n"
+    path.write_text(original, encoding="utf-8")
+    path.chmod(0o600)
+    response = cliente.delete("/api/ia/claves/groq_api?lang=en", headers=ORIGEN)
+    if sys.platform == "darwin":
+        assert response.status_code == 204
+    else:
+        assert response.status_code == 503
+        assert response.json() == {
+            "codigo": "ai_keyring_delete",
+            "detail": "Could not delete from the system keyring. Unlock it and try again.",
+        }
+        assert path.read_text(encoding="utf-8") == original
+
+
+@pytest.mark.parametrize(("entry", "expected"), [
+    ("{proveedor: groq_api, activo: true, gratis: true}", True),
+    ("{proveedor: groq_api, activo: false, gratis: true}", False),
+    ("{proveedor: groq_api, activo: true}", False),
+])
+def test_old_profile_preserves_active_free_fallback(cliente, user_data, entry, expected):
+    profile = user_data / "perfil.yaml"
+    profile.write_text(f"ia:\n  prioridad:\n    - {entry}\n", encoding="utf-8")
+    assert cliente.get("/api/perfil").json()["respaldo_proveedor_gratis"] is expected
+    persisted = profile.read_bytes()
+    assert b"respaldo_proveedor_gratis: " + (b"true" if expected else b"false") in persisted
+    assert cliente.get("/api/ia").json()["respaldo_proveedor_gratis"] is expected
+    assert profile.read_bytes() == persisted

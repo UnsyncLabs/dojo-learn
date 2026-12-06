@@ -27,6 +27,16 @@ def main():
         else:
             os.environ["LD_LIBRARY_PATH"] = original
 
+    if sys.argv[1:] == ["--keyring-selftest"]:
+        from servidor.ia.secrets import keyring_selftest
+
+        try:
+            location = keyring_selftest()
+        except (OSError, RuntimeError):
+            raise SystemExit("keyring self-test failed") from None
+        print(f"keyring self-test: {location}")
+        return 0
+
     if sys.argv[1:] == ["--keyring-backend"]:
         from servidor.ia.secrets import keyring_diagnostic
 

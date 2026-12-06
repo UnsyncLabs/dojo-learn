@@ -543,8 +543,17 @@ class AISettings(BaseModel):
 def get_ai_settings():
     try:
         return ia.model_preferences()
+    except ia.KeyFileError:
+        raise HTTPException(500, "ai_key_file_read") from None
     except (OSError, ValueError, TypeError):
         raise HTTPException(500, "profile_read") from None
+
+
+@app.post("/api/ia/redetectar")
+def redetect_ai_keyring(request: Request):
+    exigir_origen(request)
+    ia.refresh_keyring()
+    return get_ai_settings()
 
 
 @app.post("/api/ia")
@@ -564,6 +573,10 @@ async def configure_ai(request: Request):
         raise HTTPException(422, exc.codigo) from None
     except ValueError:
         raise HTTPException(422, "invalid_request") from None
+    except ia.KeyFileError:
+        raise HTTPException(500, "ai_key_file_read") from None
+    except ia.KeyringUnavailable:
+        raise HTTPException(503, "ai_keyring_save") from None
     except OSError:
         raise HTTPException(500, "profile_save") from None
     return {"clave_guardada": settings.clave is not None, **preferences}
@@ -576,6 +589,10 @@ def delete_ai_key(provider: AIProvider, request: Request):
         ia.remove_key(provider)
     except ValueError:
         raise HTTPException(422, "invalid_request") from None
+    except ia.KeyringUnavailable:
+        raise HTTPException(503, "ai_keyring_delete") from None
+    except ia.KeyFileError:
+        raise HTTPException(500, "ai_key_file_read") from None
     except OSError:
         raise HTTPException(500, "profile_save") from None
 

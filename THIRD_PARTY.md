@@ -81,7 +81,10 @@ a required system DLL, Dojo reports that the isolated compiler could not start.
 
 ## Python packages
 
-These are the direct requirements in [pyproject.toml](pyproject.toml). The desktop build uses PyInstaller to package the server and a native Python interpreter.
+These are the direct requirements in [pyproject.toml](pyproject.toml) and the
+keyring dependency versions used by the desktop build. The desktop build uses
+PyInstaller to package the server and a native Python interpreter. See the
+[sidecar constraints](escritorio/sidecar-constraints.txt) for runtime pins.
 
 | Component | Version | License | Upstream |
 | --- | --- | --- | --- |
@@ -89,6 +92,21 @@ These are the direct requirements in [pyproject.toml](pyproject.toml). The deskt
 | Uvicorn | 0.54.0 | BSD-3-Clause | [Uvicorn](https://github.com/Kludex/uvicorn) |
 | PyYAML | 6.0.4 | MIT | [PyYAML](https://github.com/yaml/pyyaml) |
 | HTTPX | 0.28.1 | BSD-3-Clause | [HTTPX](https://github.com/encode/httpx) |
+| keyring | 25.6.0 | MIT | [Upstream](https://github.com/jaraco/keyring) |
+| SecretStorage (Linux) | 3.4.0 | BSD-3-Clause | [Upstream](https://github.com/mitya57/secretstorage) |
+| Jeepney (Linux) | 0.9.0 | MIT | [Upstream](https://gitlab.com/takluyver/jeepney) |
+| cryptography (Linux) | 51.0.1 | Apache-2.0 OR BSD-3-Clause | [Upstream](https://github.com/pyca/cryptography) |
+| cffi (Linux) | 2.1.1 | MIT-0 | [Upstream](https://github.com/python-cffi/cffi) |
+| pycparser (Linux) | 3.12 | BSD-3-Clause | [Upstream](https://github.com/eliben/pycparser) |
+| pywin32-ctypes (Windows) | 0.2.3 | BSD-3-Clause | [Upstream](https://github.com/enthought/pywin32-ctypes) |
+| jaraco.classes | 3.4.0 | MIT | [Upstream](https://github.com/jaraco/jaraco.classes) |
+| jaraco.context | 6.1.2 | MIT | [Upstream](https://github.com/jaraco/jaraco.context) |
+| jaraco.functools | 4.6.0 | MIT | [Upstream](https://github.com/jaraco/jaraco.functools) |
+| more-itertools | 11.2.1 | MIT | [Upstream](https://github.com/more-itertools/more-itertools) |
+| backports.tarfile (Python 3.11) | 1.2.0 | MIT | [Upstream](https://github.com/jaraco/backports.tarfile) |
+| importlib-metadata (Python 3.11) | 10.2.0 | Apache-2.0 | [Upstream](https://github.com/python/importlib_metadata) |
+| zipp (Python 3.11) | 4.1.2 | MIT | [Upstream](https://github.com/jaraco/zipp) |
+| Colorama (Windows) | 0.4.6 | BSD-3-Clause | [Upstream](https://github.com/tartley/colorama) |
 | pytest (tests) | 9.2.0 | MIT | [pytest](https://github.com/pytest-dev/pytest) |
 | setuptools (build only, not shipped) | 77 or later, resolved at build time | MIT | [setuptools](https://github.com/pypa/setuptools) |
 | PyInstaller (desktop build) | 6.22.3 | GPL-2.0-or-later with the PyInstaller bootloader exception, which allows distributing the packaged program under its own license | [PyInstaller](https://github.com/pyinstaller/pyinstaller) |
@@ -108,7 +126,7 @@ Direct dependency versions come from [Cargo.lock](escritorio/src-tauri/Cargo.loc
 
 ## Distribution
 
-- The desktop sidecar also bundles these transitive Python packages (versions as resolved on 2026-12-02): annotated-doc 0.0.7 (MIT), annotated-types 0.8.0 (MIT), anyio 4.16.0 (MIT), certifi 2026.11.20 (MPL-2.0), click 8.5.1 (BSD-3-Clause), h11 0.16.0 (MIT), httpcore 1.0.9 (BSD-3-Clause), idna 3.20 (BSD-3-Clause), opentelemetry-api 1.45.2 (Apache-2.0), pydantic 2.14.4 (MIT), pydantic-core 2.50.5 (MIT), starlette 1.10.0 (BSD-3-Clause), typing-inspection 0.4.5 (MIT), typing-extensions 4.16.0 (PSF-2.0).
+- The desktop sidecar also bundles these transitive Python packages (versions pinned for the build): annotated-doc 0.0.7 (MIT), annotated-types 0.8.0 (MIT), anyio 4.16.0 (MIT), certifi 2026.11.20 (MPL-2.0), click 8.5.1 (BSD-3-Clause), h11 0.16.0 (MIT), httpcore 1.0.9 (BSD-3-Clause), idna 3.20 (BSD-3-Clause), opentelemetry-api 1.45.2 (Apache-2.0), pydantic 2.14.4 (MIT), pydantic-core 2.50.5 (MIT), starlette 1.10.0 (BSD-3-Clause), typing-inspection 0.4.5 (MIT), typing-extensions 4.16.0 (PSF-2.0).
 - Pyodide is downloaded unmodified under MPL-2.0; its source code is available from the upstream link in the table above.
 - The vendor downloader copies selected runtime files. Check that distributed archives include the upstream copyright and license notices and satisfy any applicable source availability requirements.
 - AI command-line clients and the optional Linux practice tools are installed separately.

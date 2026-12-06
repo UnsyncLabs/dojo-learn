@@ -4,7 +4,7 @@
 
 import os
 import tempfile
-from threading import Lock
+from threading import RLock
 
 import yaml
 
@@ -13,7 +13,15 @@ from servidor.i18n import LANGUAGES
 from servidor.paths import data_dir
 
 
+_profile_lock = RLock()
+
+
 def load_profile() -> dict:
+    with _profile_lock:
+        return _load_profile()
+
+
+def _load_profile() -> dict:
     try:
         content = (data_dir() / "perfil.yaml").read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -23,12 +31,22 @@ def load_profile() -> dict:
     except yaml.YAMLError:
         raise ValueError("Invalid perfil.yaml") from None
     if profile is None:
-        return {}
+        profile = {}
     if not isinstance(profile, dict):
         raise ValueError("perfil.yaml debe contener un mapa")
     interests = profile.get("intereses", [])
     if not isinstance(interests, list) or any(not isinstance(item, str) for item in interests):
         raise ValueError("intereses debe ser una lista de textos en perfil.yaml")
+    if "respaldo_proveedor_gratis" not in profile:
+        from servidor.ia.modelos import FREE_MODELS
+
+        config = profile.get("ia")
+        priority = config.get("prioridad") if isinstance(config, dict) else None
+        profile["respaldo_proveedor_gratis"] = isinstance(priority, list) and any(
+            isinstance(item, dict) and item.get("activo") is True and item.get("gratis") is True
+            and isinstance(item.get("proveedor"), str) and item["proveedor"] in FREE_MODELS for item in priority
+        )
+        _save_profile(profile)
     return profile
 
 
@@ -37,9 +55,6 @@ def practice_context(profile: dict) -> str:
     if interests:
         return f"Varía los contextos de práctica según estos intereses: {interests}."
     return "Varía los contextos de práctica con temas neutros como compras, notas o clima."
-
-
-_profile_lock = Lock()
 
 
 def language(default="es") -> str:
@@ -107,6 +122,7 @@ def save_ai(provider: str | None, before_replace=None, *, models=None, flash_fal
 
 
 def _save_profile(profile, before_replace=None):
+    profile.setdefault("respaldo_proveedor_gratis", False)
     root = data_dir()
     root.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=root, delete=False) as stream:

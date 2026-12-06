@@ -120,6 +120,8 @@
   "aiNotNeeded": "No install needed",
   "aiKeyOption": "Uses an API key",
   "aiKeyReady": "Key available",
+  "aiKeyringLocked": "The system keyring is locked. Unlock it and select Detect again.",
+  "aiKeyringConflict": "Two different keys are saved. Save the key again to choose which one to use.",
   "aiKeyStorage.keyring": "Saved in the system keyring",
   "aiKeyStorage.file": "Saved in a local file",
   "aiDeleteKey": "Delete key",

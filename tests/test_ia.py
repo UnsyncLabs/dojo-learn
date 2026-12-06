@@ -333,14 +333,15 @@ def test_schema_validation(value):
 
 
 @pytest.mark.skipif(os.name == "nt", reason="requires POSIX file mode bits")
-def test_insecure_credentials_are_ignored(profile, monkeypatch, caplog):
+def test_insecure_credentials_are_reported(profile, monkeypatch):
     data = profile("anthropic_api")
     path = data / "claves.env"
     path.write_text(f"ANTHROPIC_API_KEY={SECRET}\n")
     path.chmod(0o644)
-    assert ia.status()["motivo"] == "sin_clave"
-    assert "expected mode 600" in caplog.text and SECRET not in caplog.text
-    with pytest.raises(ia.ErrorIA, match="sin_clave"):
+    assert ia.status()["motivo"] == "proveedor"
+    with pytest.raises(secrets.KeyFileError, match="claves.env"):
+        ia.model_preferences()
+    with pytest.raises(ia.ErrorIA, match="proveedor"):
         complete()
     path.chmod(0o600)
     assert ia.status()["disponible"]
