@@ -301,6 +301,7 @@ button { font: inherit; }
 .unidad-cabeza::-webkit-details-marker { display: none; }
 .unidad-titulo { font-size: 14px; font-weight: 600; flex: 1; overflow-wrap: anywhere; }
 .unidad-cabeza .nota { font-size: 12px; }
+.unidad-cabeza .unidad-retos-pendientes { color: var(--color-gold); }
 .unidad-cuerpo { margin-top: 8px; }
 .unidad-cuerpo p { margin: 0 0 8px; color: var(--color-muted); }
 .temas { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }

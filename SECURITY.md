@@ -6,6 +6,38 @@ Escrito con Codex (gpt-6.2-sol)
 
 # Security policy
 
+## API key storage
+
+Dojo uses Credential Manager on Windows and the desktop's Secret Service on
+Linux. GNOME Keyring and KWallet installations that expose Secret Service are
+supported. The service name is `dojo-learn:<id>`. Each data directory retains
+its own random ID in `keyring-id`. Preserve that file when moving the data
+directory so Dojo can still find its keyring entries.
+
+Dojo checks whether the Linux collection or item is locked without requesting
+an unlock. A blocked or unresponsive store stays unavailable until you select
+**Detect again** in Settings. To use a locked store, unlock it in your desktop
+keyring application first. Settings also shows where each provider key is saved.
+Valid provider environment variables take precedence over saved keys.
+
+When the credential store is unavailable, Dojo can save keys in `claves.env`.
+The file has mode `600` on Unix. Dojo writes new Windows copies with a protected
+access list for the current user. Legacy Windows files can also grant access
+to the local administrators group and SYSTEM. Dojo reports unreadable files or
+unsafe permissions before changing the file. Windows credential entries use
+local-machine persistence. Keys above Credential Manager's 2560-byte UTF-16
+limit stay in the local file. macOS uses the file until the packaged app has
+a stable signing identity that preserves access after updates.
+
+On first access, Dojo removes a legacy file entry after verifying that the
+same key is in the credential store. If both stores contain different keys,
+Dojo keeps both, uses the keyring value, and asks you to save your chosen key
+again. If it cannot verify a requested deletion from the system keyring, it
+leaves the file intact and reports the error in Settings.
+
+If you downgrade to Dojo 0.4.1, re-enter any keys that moved to the keyring.
+That version reads the local file and cannot see the migrated credentials.
+
 ## Reporting a vulnerability
 
 Report security issues privately through [GitHub Security Advisories](https://github.com/UnsyncLabs/dojo-learn/security/advisories/new). Include the Dojo version, operating system, affected feature and observed impact. Remove credentials and personal data from attachments. Keep vulnerability details out of public issues.

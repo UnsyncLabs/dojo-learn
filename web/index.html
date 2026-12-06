@@ -460,6 +460,9 @@
             <button type="button" id="ia-apagar" class="btn" data-i18n="aiNone"></button>
           </div>
           <p id="ia-destinatarios" role="status"></p>
+          <label class="settings-toggle"><input id="ia-respaldo-gratis" type="checkbox" disabled>
+            <span data-i18n="aiFreeFallback"></span>
+          </label>
           <ol id="ia-prioridad"></ol>
         </section>
         <h3 data-i18n="aiSettings"></h3>
@@ -491,6 +494,7 @@
                   <p class="ai-card-help" data-i18n="aiGeminiData"></p>
                   <div class="ai-card-actions">
                     <button id="ia-guardar-gemini" type="submit" class="btn btn-run" data-i18n="aiGeminiSaveTest"></button>
+                    <button id="ia-borrar-gemini" type="button" class="btn" data-i18n="aiDeleteKey" hidden></button>
                   </div>
                   <p id="ia-gemini-activo" class="ai-card-help ai-card-ok" hidden></p>
                   <p id="ia-estado-gemini" class="ai-card-help" role="status"></p>
@@ -517,6 +521,7 @@
                   <p class="ai-card-help" data-i18n="aiGroqData"></p>
                   <div class="ai-card-actions">
                     <button id="ia-guardar-groq" type="submit" class="btn btn-run" data-i18n="aiGeminiSaveTest"></button>
+                    <button id="ia-borrar-groq" type="button" class="btn" data-i18n="aiDeleteKey" hidden></button>
                   </div>
                   <p id="ia-groq-activo" class="ai-card-help ai-card-ok" hidden></p>
                   <p id="ia-estado-groq" class="ai-card-help" role="status"></p>
@@ -552,9 +557,11 @@
                 <input id="ia-respaldo" type="checkbox"> <span data-i18n="aiFlashFallback"></span>
               </label>
               <p class="ai-card-help" data-i18n="aiDisclosure"></p>
+              <p id="ia-api-almacenamiento" class="ai-card-help ai-card-ok" hidden></p>
               <div class="ai-card-actions">
                 <button type="submit" id="ia-guardar" class="btn" data-i18n="aiSave"></button>
                 <button type="button" id="ia-probar" class="btn btn-run" data-i18n="aiTest"></button>
+                <button type="button" id="ia-borrar-api" class="btn" data-i18n="aiDeleteKey" hidden></button>
               </div>
             </form>
           </section>

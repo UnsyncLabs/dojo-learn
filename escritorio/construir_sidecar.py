@@ -3,12 +3,17 @@
 # Escrito con Codex (gpt-6.2-sol)
 """Build the native, target-suffixed PyInstaller sidecar for Tauri."""
 
+import argparse
+import json
 import os
 import platform
 import subprocess
 import sys
+from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import monotonic, sleep
+from urllib.request import urlopen
 
 DESKTOP = Path(__file__).resolve().parent
 ROOT = DESKTOP.parent
@@ -27,7 +32,66 @@ def native_target():
     return host
 
 
+def check_locked_keyring(built):
+    import secretstorage
+    from servidor.launcher import HOST
+
+    # CI runs this in a disposable Secret Service session.
+    with closing(secretstorage.dbus_init()) as connection:
+        secretstorage.Collection(connection).lock()
+
+    with TemporaryDirectory() as data:
+        output_path = Path(data) / "sidecar.log"
+        with output_path.open("wb") as output:
+            with subprocess.Popen([str(built), "--no-browser", "--port", "0"],
+                                  env={**os.environ, "DOJO_DATOS": data},
+                                  stdout=output, stderr=output) as server:
+                try:
+                    deadline = monotonic() + 25
+                    while monotonic() < deadline and server.poll() is None:
+                        # Read via a separate file descriptor so the sidecar's
+                        # writes do not share this process's seek position.
+                        if port := server_port(output_path):
+                            with urlopen(f"http://{HOST}:{port}/api/ia", timeout=5) as response:
+                                if json.load(response)["llavero_estado"] != "locked":
+                                    raise RuntimeError("The sidecar did not report a locked keyring.")
+                            print("keyring server check: locked")
+                            return
+                        sleep(0.05)
+                    raise RuntimeError("The sidecar did not start with the keyring locked.")
+                finally:
+                    if server.poll() is None:
+                        server.terminate()
+                        try:
+                            server.wait(timeout=5)
+                        except subprocess.TimeoutExpired:
+                            server.kill()
+
+
+def server_port(output_path):
+    for line in output_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if line.startswith("DOJO_PORT="):
+            port = line.removeprefix("DOJO_PORT=")
+            if port.isdecimal():
+                return int(port)
+    return None
+
+
+def check_keyring(built):
+    result = subprocess.check_output([str(built), "--keyring-selftest"], text=True, timeout=45).strip()
+    print(result)
+    location = "file" if sys.platform == "darwin" else "keyring"
+    if result != f"keyring self-test: {location}":
+        raise SystemExit("Unexpected packaged keyring storage policy.")
+    if sys.platform == "linux":
+        check_locked_keyring(built)
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check-keyring", action="store_true", help="test the system keyring after building")
+    args = parser.parse_args()
+
     web = ROOT / "web"
     if not (web / "dist/app.js").is_file():
         raise SystemExit("Missing web/dist. Run npm ci && npm run build from the project root.")
@@ -44,6 +108,9 @@ def main():
     extension = ".exe" if sys.platform == "win32" else ""
     output = DESKTOP / "src-tauri/binaries" / f"{NAME}-{target}{extension}"
     output.parent.mkdir(parents=True, exist_ok=True)
+    keyring_args = ["--copy-metadata", "keyring", "--collect-submodules", "keyring.backends"]
+    if sys.platform == "win32":
+        keyring_args += ["--collect-submodules", "win32ctypes"]
     with TemporaryDirectory(prefix="build-", dir=output.parent) as directory:
         build = Path(directory)
         # Keeps the executable and data together for Tauri on every platform.
@@ -54,6 +121,7 @@ def main():
                 "--distpath", str(build / "dist"), "--workpath", str(build / "work"),
                 "--specpath", str(build),
                 "--copy-metadata", "dojo-learn",
+                *keyring_args,
                 "--hidden-import", "servidor.app",
                 "--hidden-import", "uvicorn.logging",
                 "--hidden-import", "uvicorn.lifespan.on",
@@ -77,6 +145,8 @@ def main():
             check=True,
         )
         built = build / "dist" / f"{NAME}{extension}"
+        if args.check_keyring:
+            check_keyring(built)
         # Keep the last complete sidecar if the build fails.
         os.replace(built, output)
     print(output.relative_to(ROOT))

@@ -102,6 +102,53 @@ def test_native_is_preferred_even_with_cached_wasm(monkeypatch, language, toolch
     assert wasm["runner_web"] == "local-wasm" and wasm["estado"] == "available" and wasm["disponible"]
 
 
+@pytest.mark.parametrize("exnref", [False, True])
+def test_asset_requests_reuse_verification_until_the_file_changes(tmp_path, monkeypatch, exnref):
+    monkeypatch.setenv("DOJO_DATOS", str(tmp_path))
+    name = cpp_wasm.SYSROOT
+    original = b"sysroot"
+    changed = b"corrupt"
+    receipt = (len(original), hashlib.sha256(original).hexdigest())
+    if exnref:
+        root, prefix = cpp_wasm.exnref_cache_dir(), cpp_wasm.EXNREF_RUNNER_PREFIX
+        monkeypatch.setattr(cpp_wasm, "EXNREF_SYSROOT_RECEIPT", receipt)
+        original, changed = gzip.compress(original), gzip.compress(changed)
+        digest_method = "sha256"
+    else:
+        root, prefix = cpp_wasm.cache_dir(), cpp_wasm.RUNNER_PREFIX
+        monkeypatch.setattr(cpp_wasm, "ASSETS", {name: receipt})
+        digest_method = "file_digest"
+
+    digest = getattr(hashlib, digest_method)
+    hashes = []
+
+    def count_digest(*args, **kwargs):
+        hashes.append(1)
+        return digest(*args, **kwargs)
+
+    monkeypatch.setattr(hashlib, digest_method, count_digest)
+    path = root / name
+    path.parent.mkdir(parents=True)
+    path.write_bytes(original)
+    runner = TestClient(app.app, base_url=app.RUNNER_ORIGIN)
+    assert runner.get(prefix + name).content == original
+    assert runner.get(prefix + name).content == original
+    assert len(hashes) == 1
+
+    # Keep the file size and change only its contents and timestamps.
+    assert len(changed) == len(original)
+    path.write_bytes(changed)
+    assert runner.get(prefix + name).status_code == 404
+    assert runner.get(prefix + name).status_code == 404
+    assert len(hashes) == 2
+
+    path.unlink()
+    assert runner.get(prefix + name).status_code == 404
+    path.write_bytes(original)
+    assert runner.get(prefix + name).content == original
+    assert len(hashes) == 3
+
+
 def test_cpp_exception_profile_reuses_cache_and_verifies_both_archives(tmp_path, monkeypatch):
     def archive(files):
         buffer = io.BytesIO()

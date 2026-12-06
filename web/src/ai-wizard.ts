@@ -75,6 +75,10 @@ interface AISettings {
   por_proveedor: Record<string, ModelPreferences>;
   prioridad: PriorityEntry[];
   claves_configuradas: string[];
+  claves_almacenamiento: Record<string, "keyring" | "file" | undefined>;
+  claves_conflicto: string[];
+  llavero_estado: "ready" | "locked" | "unavailable" | "file";
+  respaldo_proveedor_gratis: boolean;
 }
 
 interface PriorityEntry {
@@ -91,7 +95,8 @@ export function aiRecipients(status: AIStatus) {
   return providerNames(status.proveedores ?? (status.proveedor ? [status.proveedor] : []));
 }
 
-export function priorityRows(entries: PriorityEntry[], busy: boolean, change: (index: number, action: string) => void) {
+export function priorityRows(entries: PriorityEntry[], busy: boolean, change: (index: number, action: string) => void,
+  freeFallback = false) {
   return entries.map((entry, index) => {
     const row = document.createElement("li");
     const controls = document.createElement("div");
@@ -100,8 +105,9 @@ export function priorityRows(entries: PriorityEntry[], busy: boolean, change: (i
     const enabled = document.createElement("input");
     enabled.type = "checkbox";
     enabled.id = `ai-priority-${entry.proveedor}-toggle`;
-    enabled.checked = entry.activo;
-    enabled.disabled = busy;
+    const suspended = entry.gratis && !freeFallback;
+    enabled.checked = entry.activo && !suspended;
+    enabled.disabled = busy || Boolean(suspended);
     enabled.onchange = () => change(index, "toggle");
     const provider = document.createElement("span");
     provider.textContent = entry.gratis ? t("aiPriorityFree", { name }) : name;
@@ -212,6 +218,7 @@ export class AIWizard {
   private key = byId("ia-clave");
   private order = byId("ia-prioridad");
   private recipients = byId("ia-destinatarios");
+  private freeFallback = byId("ia-respaldo-gratis");
   private settings: AISettings | null = null;
   private apiModel = new ModelPicker("");
   private freeModels = { gemini: new ModelPicker("-gemini"), groq: new ModelPicker("-groq") };
@@ -228,6 +235,7 @@ export class AIWizard {
   private loading = false;
   private loadAgain = false;
   private detectAgain = false;
+  private refreshKeyringAgain = false;
   private timer?: ReturnType<typeof setTimeout>;
 
   constructor(private api: Api, private current: () => AIStatus, private refresh: () => Promise<void>) {
@@ -273,7 +281,7 @@ export class AIWizard {
       this.actionCard = undefined;
       this.settings = null;
       this.modelPreferences = null;
-      this.load(true);
+      this.load(true, true);
     };
     this.dialog.onclose = () => {
       clearTimeout(this.timer);
@@ -294,7 +302,17 @@ export class AIWizard {
         event.preventDefault();
         this.use(`${card}_api`, true, card);
       };
+      byId(`ia-borrar-${card}`).onclick = () => this.removeKey(`${card}_api`, card);
     }
+    byId("ia-borrar-api").onclick = () => this.removeKey(this.provider.value);
+    this.freeFallback.onchange = () => {
+      const enabled = this.freeFallback.checked;
+      void this.act(async () => {
+        await this.api("/api/perfil", { metodo: "POST", cuerpo: { respaldo_proveedor_gratis: enabled } });
+        this.settings = null;
+        await this.refresh();
+      });
+    };
     byId("ia-apagar").onclick = () => this.use(null, false);
   }
 
@@ -324,18 +342,24 @@ export class AIWizard {
     if (this.modelPreferences) this.apiModel.load(this.provider.value, this.modelPreferences[this.provider.value]);
   }
 
-  async load(detect = false) {
+  async load(detect = false, refreshKeyring = false) {
     if (this.loading) {
       this.loadAgain = true;
       this.detectAgain ||= detect;
+      this.refreshKeyringAgain ||= refreshKeyring;
       return;
     }
     clearTimeout(this.timer);
     this.loading = true;
     this.render();
     try {
+      if (refreshKeyring) {
+        this.settings = await this.api<AISettings>("/api/ia/redetectar", { metodo: "POST" });
+        await this.refresh();
+      } else if (!this.settings) {
+        this.settings = await this.api<AISettings>("/api/ia");
+      }
       const { job, tested } = await this.api<ConnectionStatus>(base);
-      if (!this.settings) this.settings = await this.api<AISettings>("/api/ia");
       if (!this.modelPreferences) {
         this.modelPreferences = this.settings.por_proveedor;
         this.loadApiModel();
@@ -360,8 +384,10 @@ export class AIWizard {
         if (this.loadAgain) {
           const detectAgain = this.detectAgain;
           this.loadAgain = false;
+          const refreshKeyringAgain = this.refreshKeyringAgain;
           this.detectAgain = false;
-          this.load(detectAgain);
+          this.refreshKeyringAgain = false;
+          this.load(detectAgain, refreshKeyringAgain);
         } else if (this.job?.state === "running") {
           this.timer = setTimeout(() => this.load(), 2000);
         }
@@ -424,8 +450,11 @@ export class AIWizard {
       const active = Boolean(this.settings?.claves_configuradas.includes(provider));
       const status = byId(`ia-${card}-activo`);
       const key = byId(`ia-clave-${card}`);
+      const location = this.renderKeyStorage(provider, status, byId(`ia-borrar-${card}`), busy);
       status.hidden = !active;
-      status.textContent = active ? t("aiFreeConnected", { provider: card === "gemini" ? "Gemini" : "Groq" }) : "";
+      if (active && !location) {
+        status.textContent = t("aiFreeConnected", { provider: card === "gemini" ? "Gemini" : "Groq" });
+      }
       key.required = !active;
       key.placeholder = active ? t("aiGeminiKeySaved") : "";
       key.disabled = busy;
@@ -434,6 +463,7 @@ export class AIWizard {
     }
 
     const apiActive = Boolean(this.settings?.claves_configuradas.includes(this.provider.value));
+    this.renderKeyStorage(this.provider.value, byId("ia-api-almacenamiento"), byId("ia-borrar-api"), busy);
     const apiTested = this.tested === this.provider.value;
     steps(byId("ia-api-pasos"), [
       ["aiStepInstalled", "aiNotNeeded", true],
@@ -450,13 +480,20 @@ export class AIWizard {
     byId("ia-probar").disabled ||= modelDisabled;
     byId("ia-apagar").disabled ||= !this.settings?.prioridad.some(entry => entry.activo);
     const priority = this.priorityEntries();
-    const disclosed = providerNames(priority.filter(entry => entry.activo).map(entry => entry.proveedor));
+    const freeFallback = this.settings?.respaldo_proveedor_gratis === true;
+    this.freeFallback.checked = freeFallback;
+    this.freeFallback.disabled = busy || this.loading || !this.settings;
+    const disclosed = providerNames(priority.filter(entry => entry.activo && (freeFallback || !entry.gratis))
+      .map(entry => entry.proveedor));
     this.order.replaceChildren(...priorityRows(priority, busy || this.loading, (index, action) => {
       void this.changePriority(priority, index, action);
-    }));
+    }, freeFallback));
     this.recipients.textContent = t(disclosed ? "aiPriorityDisclosure" : "aiPriorityEmpty", { providers: disclosed });
     const message = this.notice?.error || t(this.notice?.key || current.motivo || "ai_ready");
-    const footerText = this.actionCard && this.notice ? "" : message;
+    const footer = [];
+    if (!this.actionCard || !this.notice) footer.push(message);
+    if (this.settings?.llavero_estado === "locked") footer.push(t("aiKeyringLocked"));
+    const footerText = footer.join(" ");
     if (this.message.textContent !== footerText) this.message.textContent = footerText;
     for (const card of freeCards) {
       const status = byId(`ia-estado-${card}`);
@@ -465,7 +502,27 @@ export class AIWizard {
     }
   }
 
-  private priorityEntries() {
+  private renderKeyStorage(provider: string, status: HTMLElement, button: HTMLButtonElement, busy: boolean) {
+    const location = this.settings?.claves_almacenamiento[provider];
+    const messages = location ? [t(`aiKeyStorage.${location}`)] : [];
+    if (this.settings?.claves_conflicto.includes(provider)) messages.push(t("aiKeyringConflict"));
+    status.textContent = messages.join(" ");
+    status.hidden = button.hidden = !location;
+    button.disabled = busy;
+    return location;
+  }
+
+  private removeKey(provider: string, card?: FreeCard) {
+    if (!window.confirm(t("aiDeleteKeyConfirm", { provider: t(`aiProvider.${provider}`) }))) return;
+    return this.act(async () => {
+      await this.api(`/api/ia/claves/${encodeURIComponent(provider)}`, { metodo: "DELETE" });
+      this.settings = null;
+      this.tested = null;
+      await this.refresh();
+    }, undefined, card);
+  }
+
+  private priorityEntries(): PriorityEntry[] {
     if (!this.settings) return [];
     const active = this.settings.prioridad;
     const connected = [

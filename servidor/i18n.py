@@ -104,6 +104,18 @@ ERRORS = {
     "compiled_compile": {"es": "El código no compiló.", "en": "The code did not compile."},
     "java_class_name": {"es": "La clase pública de Java debe llamarse Main.", "en": "The public Java class must be named Main."},
     "profile_read": {"es": "No se pudo leer el perfil.", "en": "Could not read the profile."},
+    "ai_key_file_read": {
+        "es": "No se pudo leer claves.env de forma segura. Revisa sus permisos antes de continuar.",
+        "en": "Could not safely read claves.env. Check its permissions before continuing.",
+    },
+    "ai_keyring_save": {
+        "es": "No se pudo confirmar el guardado en el llavero del sistema. Pulsa Volver a detectar e inténtalo de nuevo.",
+        "en": "Could not confirm the save in the system keyring. Select Detect again and retry.",
+    },
+    "ai_keyring_delete": {
+        "es": "No se pudo borrar del llavero del sistema; desbloquéalo y vuelve a intentarlo.",
+        "en": "Could not delete from the system keyring. Unlock it and try again.",
+    },
     "profile_save": {"es": "No se pudo guardar el perfil.", "en": "Could not save the profile."},
     "invalid_request": {"es": "Petición inválida.", "en": "Invalid request."},
     "ai_connection_busy": {"es": "Hay una conexión de IA en curso.", "en": "An AI connection is already in progress."},

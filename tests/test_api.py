@@ -17,8 +17,8 @@ from fastapi import Request
 from fastapi.testclient import TestClient
 
 from servidor import app as modulo_app
-from servidor import actualizaciones, ia, ejecutor, generador, i18n, pdf_reader, progreso, rutas, rust_client, rust_wasm
-from servidor.ia import conexion, rest
+from servidor import actualizaciones, ia, ejecutor, generador, i18n, pdf_reader, perfil, progreso, rutas, rust_client, rust_wasm
+from servidor.ia import conexion, rest, secrets
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -102,6 +102,7 @@ requires_bwrap = pytest.mark.skipif(not ejecutor.hay_aislamiento(), reason="bubb
 
 @pytest.fixture
 def user_data(tmp_path, monkeypatch):
+    monkeypatch.setattr(secrets, "_keyring_backend", lambda: None)
     data = tmp_path / "data"
     monkeypatch.setenv("DOJO_DATOS", str(data))
     monkeypatch.delenv("DOJO_RETOS", raising=False)
@@ -160,7 +161,7 @@ def test_ai_connection_uses_existing_probe_and_active_provider(cliente, monkeypa
 
 def test_saved_codex_profile_is_inactive_without_windows_isolation(cliente, user_data, monkeypatch):
     profile = user_data / "perfil.yaml"
-    saved = "ia: {proveedor: codex_cli}\n"
+    saved = "ia: {proveedor: codex_cli}\nrespaldo_proveedor_gratis: false\n"
     profile.write_text(saved, encoding="utf-8")
     monkeypatch.setattr(ia.cli, "sys", SimpleNamespace(platform="win32"))
     monkeypatch.setattr(ia.cli, "appcontainer_works", lambda: False)
@@ -512,6 +513,7 @@ def test_profile_animation_and_walkthrough_preferences(cliente, user_data):
     assert response.json()["recorrido_visto"] is True
     assert modulo_app.perfil.load_profile() == {
         "idioma": "en", "intereses": ["jardinería"], "animaciones": False, "recorrido_visto": True,
+        "respaldo_proveedor_gratis": False,
     }
 
 
@@ -883,7 +885,9 @@ def test_language_override_and_saved_profile(cliente, user_data):
     assert cliente.post("/api/perfil", json={"idioma": "en"}).json()["codigo"] == "origin"
     assert cliente.post("/api/perfil", json={"idioma": "fr"}, headers=ORIGEN).status_code == 422
     assert cliente.post("/api/perfil", json={"idioma": "en"}, headers=ORIGEN).json()["idioma"] == "en"
-    assert modulo_app.perfil.load_profile() == {"idioma": "en", "intereses": ["jardinería"], "otro": 5}
+    assert modulo_app.perfil.load_profile() == {
+        "idioma": "en", "intereses": ["jardinería"], "otro": 5, "respaldo_proveedor_gratis": False,
+    }
     assert cliente.get("/api/rutas/python-start").json()["titulo"] == english["titulo"]
     assert cliente.get("/api/retos/missing").json() == {
         "codigo": "challenge_missing", "detail": "Challenge not found.",
@@ -962,6 +966,7 @@ def test_ai_configuration_protects_keys(cliente, user_data, monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     response = cliente.post("/api/ia", json={"proveedor": "anthropic_api", "clave": key}, headers=ORIGEN)
     assert response.json()["clave_guardada"] is True
+    assert response.json()["clave_almacenamiento"] == "file"
     assert key not in response.text
     assert key not in (user_data / "perfil.yaml").read_text()
     stored = user_data / "claves.env"
@@ -975,6 +980,12 @@ def test_ai_configuration_protects_keys(cliente, user_data, monkeypatch):
     assert cliente.post("/api/ia", json={"proveedor": None}, headers=ORIGEN).status_code == 200
     assert cliente.get("/api/estado").json()["ia"]["proveedor"] is None
     assert stored.exists()
+    assert cliente.get("/api/ia").json()["claves_almacenamiento"] == {"anthropic_api": "file"}
+    url = "/api/ia/claves/anthropic_api"
+    assert cliente.delete(url).status_code == 403
+    assert cliente.delete(url, headers=ORIGEN).status_code == 204
+    assert key not in stored.read_text()
+    assert cliente.get("/api/ia").json()["claves_almacenamiento"] == {}
 
 
 def test_api_model_settings_are_per_provider_and_probe_uses_the_saved_model(cliente, monkeypatch, user_data):
@@ -1127,7 +1138,8 @@ def test_gemini_fallback_notice_on_tutor_response(cliente, monkeypatch):
 def test_free_provider_fallback_notice_and_persistent_opt_out(cliente, monkeypatch):
     for provider, key in (("groq_api", "fallback-groq-key"), ("gemini_api", "active-gemini-key")):
         assert cliente.post("/api/ia", json={"proveedor": provider, "clave": key}, headers=ORIGEN).is_success
-    assert cliente.get("/api/ia").json()["respaldo_proveedor_gratis"] is True
+    assert cliente.get("/api/ia").json()["respaldo_proveedor_gratis"] is False
+    assert cliente.get("/api/perfil").json()["respaldo_proveedor_gratis"] is False
 
     calls = []
 
@@ -1142,6 +1154,15 @@ def test_free_provider_fallback_notice_and_persistent_opt_out(cliente, monkeypat
 
     monkeypatch.setitem(ia.PROVIDERS, "gemini_api", gemini)
     monkeypatch.setitem(ia.PROVIDERS, "groq_api", groq)
+    result = cliente.post("/api/ia/probar", headers=ORIGEN)
+    assert result.json()["codigo"] == "gemini_saturado"
+    assert calls == [("gemini-4-hydrogen", 1), ("gemini-3.8-flash", 0)]
+    calls.clear()
+
+    assert cliente.post("/api/perfil", json={"respaldo_proveedor_gratis": True}, headers=ORIGEN).is_success
+    settings = cliente.get("/api/ia").json()
+    assert settings["respaldo_proveedor_gratis"] is True
+    assert cliente.put("/api/ia/prioridad", json=settings["prioridad"], headers=ORIGEN).is_success
     result = cliente.post("/api/ia/probar?lang=es", headers=ORIGEN)
     message = "Gemini estaba saturado; respondió Groq"
     assert result.json() == {"ok": True, "modelo": "openai/gpt-oss-120b", "aviso": message}
@@ -1168,6 +1189,7 @@ def test_provider_priority_migrates_and_falls_back_in_order(cliente, user_data, 
     for provider in ("groq_api", "gemini_api", "anthropic_api"):
         response = cliente.post(root, json={"proveedor": provider, "clave": f"test-{provider}"}, headers=ORIGEN)
         assert response.is_success
+    assert cliente.post("/api/perfil", json={"respaldo_proveedor_gratis": True}, headers=ORIGEN).is_success
     expected = [
         {"proveedor": "anthropic_api", "activo": True},
         {"proveedor": "groq_api", "activo": True, "gratis": True},
@@ -1201,7 +1223,8 @@ def test_provider_priority_migrates_and_falls_back_in_order(cliente, user_data, 
     assert result.json()["ok"]
     assert "Groq answered" in unquote(result.headers["X-Dojo-AI-Notice"])
     assert [provider for provider, _ in calls] == ["anthropic_api", "groq_api"]
-    assert 0 < calls[0][1] <= 10 < calls[1][1] <= 20
+    # Windows monotonic time can round the first budget a hair above 10 s.
+    assert 0 < calls[0][1] <= 10 + 1e-6 and 10 < calls[1][1] <= 20 + 1e-6
     assert cliente.get(root).json()["prioridad"] == priority
     assert "test-anthropic_api" not in (user_data / "perfil.yaml").read_text()
 
@@ -1415,3 +1438,71 @@ def test_rust_status_on_macos(cliente, monkeypatch):
     assert response.status_code == 503
     assert response.json()["detail"] == "Not available on macOS yet"
     assert cliente.get("/api/entorno").json()["rust_detalle"] == "No disponible en macOS todavía"
+
+
+def test_ai_key_lookup_is_cached_and_responses_hide_values(cliente, user_data, monkeypatch):
+    secret = "fixture-secret-never-returned"
+    provider = "groq_api"
+    calls = []
+
+    class Backend:
+        def get_password(self, _service, account):
+            calls.append(account)
+            assert not ia._config_lock.locked() and not ia._request_lock.locked()
+            return secret if account == provider else None
+
+    secrets._service(user_data, create=True)
+    monkeypatch.setattr(secrets, "_keyring_backend", Backend)
+    for _ in range(2):
+        response = cliente.get("/api/ia")
+        assert response.status_code == 200 and secret not in response.text
+        assert response.json()["claves_almacenamiento"] == {provider: "keyring"}
+    assert sorted(calls) == sorted(secrets.KEY_NAMES)
+    calls.clear()
+    assert cliente.post("/api/ia/redetectar").status_code == 403
+    assert cliente.post("/api/ia/redetectar", headers=ORIGEN).is_success
+    assert sorted(calls) == sorted(secrets.KEY_NAMES)
+
+
+def test_ai_key_delete_returns_localized_503_when_storage_is_unreachable(cliente, user_data):
+    secrets._service(user_data, create=True)
+    path = user_data / "claves.env"
+    original = "GROQ_API_KEY=fixture-key\n"
+    path.write_text(original, encoding="utf-8")
+    path.chmod(0o600)
+    response = cliente.delete("/api/ia/claves/groq_api?lang=en", headers=ORIGEN)
+    if sys.platform == "darwin":
+        assert response.status_code == 204
+    else:
+        assert response.status_code == 503
+        assert response.json() == {
+            "codigo": "ai_keyring_delete",
+            "detail": "Could not delete from the system keyring. Unlock it and try again.",
+        }
+        assert path.read_text(encoding="utf-8") == original
+
+
+@pytest.mark.parametrize(("entry", "expected"), [
+    ("{proveedor: groq_api, activo: true, gratis: true}", True),
+    ("{proveedor: groq_api, activo: false, gratis: true}", False),
+    ("{proveedor: groq_api, activo: true}", False),
+])
+def test_old_profile_preserves_active_free_fallback(cliente, user_data, entry, expected):
+    profile = user_data / "perfil.yaml"
+    profile.write_text(f"ia:\n  prioridad:\n    - {entry}\n", encoding="utf-8")
+    assert cliente.get("/api/perfil").json()["respaldo_proveedor_gratis"] is expected
+    persisted = profile.read_bytes()
+    assert b"respaldo_proveedor_gratis: " + (b"true" if expected else b"false") in persisted
+    assert cliente.get("/api/ia").json()["respaldo_proveedor_gratis"] is expected
+    assert profile.read_bytes() == persisted
+
+
+def test_profile_migration_that_cannot_be_saved_still_loads(user_data, monkeypatch):
+    (user_data / "perfil.yaml").write_text("idioma: es\n", encoding="utf-8")
+
+    def read_only(_profile):
+        raise PermissionError("read-only")
+
+    monkeypatch.setattr(perfil, "_save_profile", read_only)
+    profile = perfil.load_profile()
+    assert profile["idioma"] == "es" and profile["respaldo_proveedor_gratis"] is False

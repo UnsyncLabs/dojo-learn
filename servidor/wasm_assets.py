@@ -6,11 +6,16 @@
 import hashlib
 import os
 import shutil
+from functools import lru_cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Lock
 from time import monotonic
 
 import httpx
+
+
+_verification_lock = Lock()
 
 
 class InvalidAsset(ValueError):
@@ -24,6 +29,24 @@ def verified(path: Path, receipt: tuple[int, str]) -> bool:
             return False
         with path.open("rb") as source:
             return hashlib.file_digest(source, "sha256").hexdigest() == digest
+    except OSError:
+        return False
+
+
+def _file_stamp(path: Path):
+    stat = path.stat()
+    return stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_dev, stat.st_ino
+
+
+@lru_cache(maxsize=128)
+def _verified_at_stamp(path, receipt, stamp, verify):
+    return verify(path, receipt) and stamp == _file_stamp(path)
+
+
+def verified_for_serving(path, receipt, verify=verified):
+    try:
+        with _verification_lock:
+            return _verified_at_stamp(path, receipt, _file_stamp(path), verify)
     except OSError:
         return False
 

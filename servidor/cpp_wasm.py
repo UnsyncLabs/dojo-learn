@@ -60,8 +60,8 @@ def exnref_cache_dir():
     return cache_dir().with_name(EXNREF_VERSION)
 
 
-def verified_exnref_sysroot(path: Path) -> bool:
-    size, digest = EXNREF_SYSROOT_RECEIPT
+def verified_exnref_sysroot(path: Path, receipt: tuple[int, str] | None = None) -> bool:
+    size, digest = EXNREF_SYSROOT_RECEIPT if receipt is None else receipt
     try:
         with gzip.open(path, "rb") as source:
             remaining = size

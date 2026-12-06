@@ -44,12 +44,44 @@ jobs:
           DOJO_VENDOR_PYTHON: python
         run: bash herramientas/descargar_vendor.sh
       - name: Install
-        run: python -m pip install ".[test]"
+        run: python -m pip install -c escritorio/sidecar-constraints.txt ".[test]"
       - name: Check installed package
         working-directory: ${{ runner.temp }}
         run: |
           dojo --help
           python -c "from herramientas.doctor import report; from servidor.paths import EXAMPLES, WEB; import servidor.app; assert (WEB / 'dist' / 'runner' / 'python.worker.js').is_file(); assert report()['comprobaciones']['vendor']['estado'] == 'ok'; assert (EXAMPLES / 'rutas' / 'python-start' / 'ruta.yaml').is_file()"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install sidecar dependencies
+        run: python -m pip install -c escritorio/sidecar-constraints.txt "PyInstaller==6.22.3"
+      - name: Check keyring in the packaged sidecar
+        if: runner.os != 'Linux'
+        run: python escritorio/construir_sidecar.py --check-keyring
+      - name: Check unlocked and locked Secret Service in the packaged sidecar
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dbus gnome-keyring
+          export XDG_DATA_HOME="$(mktemp -d)"
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          export GNOME_KEYRING_CONTROL="$XDG_RUNTIME_DIR/keyring"
+          dbus-run-session -- bash -euo pipefail <<'KEYRING'
+          printf '%s' 'disposable-ci-keyring-password' | gnome-keyring-daemon --unlock --components=secrets
+          gnome-keyring-daemon --start --components=secrets
+          python - <<'PY'
+          from contextlib import closing
+
+          import secretstorage
+          from secretstorage.util import DBusAddressWrapper, SS_PATH, SS_PREFIX
+
+          with closing(secretstorage.dbus_init()) as connection:
+              login = secretstorage.Collection(connection, "/org/freedesktop/secrets/collection/login")
+              service = DBusAddressWrapper(SS_PATH, SS_PREFIX + "Service", connection)
+              service.call("SetAlias", "so", "default", login.collection_path)
+              assert not login.is_locked()
+          PY
+          python escritorio/construir_sidecar.py --check-keyring
+          KEYRING
       - uses: actions/setup-java@v5
         if: runner.os == 'Linux'
         with:

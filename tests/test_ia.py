@@ -14,8 +14,8 @@ import httpx
 import pytest
 import yaml
 
-from servidor import ia
-from servidor.ia import cli, rest
+from servidor import ia, perfil
+from servidor.ia import cli, rest, secrets
 from servidor.ia.secrets import KEY_NAMES
 
 SECRET = "private-test-credential-never-log"
@@ -40,6 +40,7 @@ CHAT_URLS = {
 
 @pytest.fixture
 def profile(tmp_path, monkeypatch):
+    monkeypatch.setattr(secrets, "_keyring_backend", lambda: None)
     monkeypatch.setenv("DOJO_DATOS", str(tmp_path / "data"))
     data = tmp_path / "data"
     data.mkdir()
@@ -248,6 +249,7 @@ def test_free_provider_fallback_is_single_and_uses_only_free_models(
     alternate, configured_model, backup_model, success, profile, monkeypatch
 ):
     profile(None)
+    perfil.save_preferences(free_fallback=True)
     if alternate:
         ia.configure(alternate, "backup-key", model=configured_model)
     if alternate == "groq_api":
@@ -331,14 +333,15 @@ def test_schema_validation(value):
 
 
 @pytest.mark.skipif(os.name == "nt", reason="requires POSIX file mode bits")
-def test_insecure_credentials_are_ignored(profile, monkeypatch, caplog):
+def test_insecure_credentials_are_reported(profile, monkeypatch):
     data = profile("anthropic_api")
     path = data / "claves.env"
     path.write_text(f"ANTHROPIC_API_KEY={SECRET}\n")
     path.chmod(0o644)
-    assert ia.status()["motivo"] == "sin_clave"
-    assert "expected mode 600" in caplog.text and SECRET not in caplog.text
-    with pytest.raises(ia.ErrorIA, match="sin_clave"):
+    assert ia.status()["motivo"] == "proveedor"
+    with pytest.raises(secrets.KeyFileError, match="claves.env"):
+        ia.model_preferences()
+    with pytest.raises(ia.ErrorIA, match="proveedor"):
         complete()
     path.chmod(0o600)
     assert ia.status()["disponible"]
