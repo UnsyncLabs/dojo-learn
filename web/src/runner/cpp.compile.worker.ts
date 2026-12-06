@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Codex (gpt-6.2-sol)
+// Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
 import { CLANG_DRIVER_DEFAULT_ARGS, compilerDiagnostics, createToolchain } from "@live-codes/clang-wasm/toolchain";
 import { supportsCppExceptions } from "../runners/cpp-exceptions.js";
-import { compilerAssetFetch, CompilerAssetStalled } from "./compiler-asset-fetch.js";
+import { CompilerAssetStalled } from "./compiler-asset-fetch.js";
+import { proxyCompilerAssets } from "./compiler-asset-proxy.js";
 import { wasmDiagnostic } from "./wasm-frame.js";
 
 const scope = self as DedicatedWorkerGlobalScope;
+const nativeFetch = scope.fetch.bind(scope);
 const EXCEPTION_ARGS = [
   "-fcxx-exceptions", "-fexceptions", "-exception-model=wasm", "-target-feature", "+exception-handling",
   "-mllvm", "-wasm-enable-eh", "-mllvm", "-wasm-use-legacy-eh=false",
@@ -17,7 +19,9 @@ const EXCEPTION_ARGS = [
 // compilation in this worker on every engine so both paths use the same assets.
 WebAssembly.compileStreaming = async (response) => WebAssembly.compile(await (await response).arrayBuffer());
 
-scope.onmessage = async ({ data }: MessageEvent<{ codigo: string; assets: string; assetDeadline: number }>) => {
+type CompileRequest = { codigo: string; assets: string; assetDeadline: number; assetPort: MessagePort };
+
+scope.onmessage = async ({ data }: MessageEvent<CompileRequest>) => {
   try {
     const hasExnref = supportsCppExceptions();
     const baseUrl = new URL(data.assets, location.href);
@@ -25,7 +29,8 @@ scope.onmessage = async ({ data }: MessageEvent<{ codigo: string; assets: string
     const exceptions = hasExnref && baseUrl.pathname !== legacyPath;
     if (!exceptions) baseUrl.pathname = legacyPath;
 
-    scope.fetch = compilerAssetFetch(scope.fetch.bind(scope), baseUrl, data.assetDeadline);
+    // The runner iframe downloads every compiler asset (see compiler-asset-proxy).
+    scope.fetch = proxyCompilerAssets(data.assetPort, new URL("/runner/cpp-wasm/", location.href), nativeFetch);
     const { runtime, captureCompilerOutput } = await createToolchain({ baseUrl });
     if (exceptions) {
       // LiveCodes 0.3.0 has no link-arguments option. Keep its pinned LLD
