@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import test from "node:test";
 import { compilerAssetFetch, CompilerAssetStalled } from "../../web/dist/runner/compiler-asset-fetch.js";
-import { proxyCompilerAssets, serveCompilerAssets } from "../../web/dist/runner/compiler-asset-proxy.js";
+import { compilerAssetCache, proxyCompilerAssets, serveCompilerAssets } from "../../web/dist/runner/compiler-asset-proxy.js";
 
 const base = new URL("https://runner.example/runner/cpp-wasm/0.3.0/assets/");
 const clang = new URL("bin/clang.wasm.gz", base);
@@ -124,7 +124,7 @@ test("the C++ worker reports the localized key when a runtime asset stalls", { t
       ? new Response(runtimeManifest) : new Response(new ReadableStream());
     const channel = new MessageChannel();
     const assetDeadline = Date.now() + 50;
-    serveCompilerAssets(channel.port1, new URL("/runner/cpp-wasm/", base), assetDeadline, new Map(), iframeFetch);
+    serveCompilerAssets(channel.port1, new URL("/runner/cpp-wasm/", base), assetDeadline, compilerAssetCache(), iframeFetch);
     let message;
     globalThis.postMessage = (value) => { message = value; };
     await import("../../web/dist/runner/cpp.compile.worker.js");
@@ -183,13 +183,13 @@ test("the iframe serves compiler assets to the worker and keeps only finished do
   const channel = new MessageChannel();
   const root = new URL("/runner/cpp-wasm/", base);
   const requested = [];
-  const cache = new Map();
+  const cache = compilerAssetCache();
   try {
     serveCompilerAssets(channel.port1, root, Date.now() + 4_000, cache, async (input) => {
       requested.push(String(input));
       return String(input) === clang.href ? new Response(bytes) : new Response("missing", { status: 404 });
     });
-    const workerFetch = proxyCompilerAssets(channel.port2, root, async () => { throw new Error("direct fetch"); });
+    const { fetch: workerFetch, getModule } = proxyCompilerAssets(channel.port2, root, async () => { throw new Error("direct fetch"); });
 
     for (let i = 0; i < 2; i++) {
       const response = await workerFetch(clang.href);
@@ -200,7 +200,23 @@ test("the iframe serves compiler assets to the worker and keeps only finished do
     assert.equal((await workerFetch(sysroot)).status, 404);
     assert.equal((await workerFetch(sysroot)).status, 404);
     assert.deepEqual(requested, [clang.href, sysroot.href, sysroot.href]);
-    assert.deepEqual([...cache.keys()], [clang.href]);
+    assert.deepEqual([...cache.files.keys()], [clang.href]);
+
+    // Tool modules are compiled once by the iframe and shared with later workers.
+    assert.equal(getModule("https://runner.example/elsewhere/tool.wasm"), undefined);
+    const tiny = new URL("bin/tiny.wasm", base);
+    const wasm = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]);
+    const served = compilerAssetCache();
+    const second = new MessageChannel();
+    let downloads = 0;
+    serveCompilerAssets(second.port1, root, Date.now() + 4_000, served, async () => { downloads++; return new Response(wasm); });
+    for (let i = 0; i < 2; i++) {
+      const proxy = proxyCompilerAssets(second.port2, root, fetch);
+      assert.ok(await proxy.getModule(tiny.href) instanceof WebAssembly.Module);
+    }
+    assert.equal(downloads, 1);
+    second.port1.close();
+    second.port2.close();
 
     // Other origins and paths never reach the iframe.
     await assert.rejects(workerFetch("https://runner.example/api/secret"), /direct fetch/);

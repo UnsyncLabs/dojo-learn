@@ -3,6 +3,7 @@
 // Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
 import { CLANG_DRIVER_DEFAULT_ARGS, compilerDiagnostics, createToolchain } from "@live-codes/clang-wasm/toolchain";
+import { BrowserClangRuntime } from "@wasm-idle/llvm-core/clang";
 import { supportsCppExceptions } from "../runners/cpp-exceptions.js";
 import { CompilerAssetStalled } from "./compiler-asset-fetch.js";
 import { proxyCompilerAssets } from "./compiler-asset-proxy.js";
@@ -30,7 +31,13 @@ scope.onmessage = async ({ data }: MessageEvent<CompileRequest>) => {
     if (!exceptions) baseUrl.pathname = legacyPath;
 
     // The runner iframe downloads every compiler asset (see compiler-asset-proxy).
-    scope.fetch = proxyCompilerAssets(data.assetPort, new URL("/runner/cpp-wasm/", location.href), nativeFetch);
+    const assets = proxyCompilerAssets(data.assetPort, new URL("/runner/cpp-wasm/", location.href), nativeFetch);
+    scope.fetch = assets.fetch;
+    // Take clang and lld already compiled by the iframe.
+    const getModule = BrowserClangRuntime.prototype.getModule;
+    BrowserClangRuntime.prototype.getModule = function (name, progress, signal) {
+      return assets.getModule(name) ?? getModule.call(this, name, progress, signal);
+    };
     const { runtime, captureCompilerOutput } = await createToolchain({ baseUrl });
     if (exceptions) {
       // LiveCodes 0.3.0 has no link-arguments option. Keep its pinned LLD
