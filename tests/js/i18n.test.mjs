@@ -1,5 +1,5 @@
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Codex (gpt-6.2-sol)
+// Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -11,7 +11,7 @@ const root = new URL("../../web/", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), "utf8");
 const es = JSON.parse(read("i18n/es.json"));
 const en = JSON.parse(read("i18n/en.json"));
-const sources = ["index.html", "src/app.ts", "src/chat.ts", "src/runner/frame.ts",
+const sources = ["index.html", "src/app.ts", "src/chat.ts", "src/consola.ts", "src/runner/frame.ts",
   "runner/runner.html", "src/runner/python.worker.ts", "src/runners/python.ts", "src/runners/rust.ts",
   "src/runners/wasm.ts", "src/runners/frame.ts"];
 

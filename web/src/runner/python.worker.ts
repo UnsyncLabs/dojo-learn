@@ -9,7 +9,7 @@
 
 import type { Pyodide } from "../types/pyodide.js";
 import { loadPython } from "./python-loader.js";
-import type { RunRequest, RunResult } from "../types/runner.js";
+import type { ConsoleRequest, ConsoleResult, RunRequest, RunResult } from "../types/runner.js";
 
 // Código Python que prepara cada ejecución: captura print(), sustituye
 // input() y recorta el traceback para que sólo muestre líneas del alumno.
@@ -59,6 +59,67 @@ def _dojo_run(codigo, entrada, input_exhausted):
         "error": error,
         "cortada": salida.cortada,
     })
+
+# Consola interactiva (>>>): la clase Console de Pyodide decide si una línea
+# está completa, guarda las variables entre líneas y devuelve el valor de la
+# última expresión. Su espacio de nombres es aparte del de _dojo_run.
+_consola = None
+
+def _dojo_consola_reiniciar():
+    global _consola
+    from pyodide.console import Console
+    class _Consola(Console):
+        async def runcode(self, source, code):
+            try:
+                return await super().runcode(source, code)
+            except SystemExit:
+                # exit() no debe cerrar Pyodide: en la consola no hace nada.
+                return None
+    _consola = _Consola({"__name__": "__main__", "__builtins__": builtins}, filename="<console>")
+
+def _dojo_consola_error(e):
+    # Sólo los marcos escritos en la consola, como en la terminal.
+    te = traceback.TracebackException.from_exception(e)
+    te.stack = traceback.StackSummary.from_list([f for f in te.stack if f.filename == "<console>"])
+    return "".join(te.format())
+
+async def _dojo_consola(linea, sin_input):
+    if _consola is None:
+        _dojo_consola_reiniciar()
+    def _input(prompt=""):
+        # El worker no puede esperar al teclado sin bloquear la página.
+        raise RuntimeError(sin_input)
+    salida, errores = _Salida(), io.StringIO()
+    antes = sys.stdout, sys.stderr, builtins.input
+    sys.stdout, sys.stderr, builtins.input = salida, errores, _input
+    valor = error = ""
+    try:
+        futuro = _consola.push(linea)
+        estado = futuro.syntax_check
+        if estado == "syntax-error":
+            futuro.exception()  # marca la excepción como leída
+            error = futuro.formatted_error
+        elif estado == "complete":
+            try:
+                resultado = await futuro
+            except BaseException as e:
+                error = _dojo_consola_error(e)
+            else:
+                if resultado is not None:
+                    _consola.globals["_"] = resultado
+                    valor = repr(resultado)
+    finally:
+        sys.stdout, sys.stderr, builtins.input = antes
+    if len(valor) > LIMITE:
+        valor, salida.cortada = valor[:LIMITE], True
+    return json.dumps({
+        "estado": {"complete": "completo", "incomplete": "incompleto"}.get(estado, "error_sintaxis"),
+        "salida": salida.getvalue(),
+        "stderr": errores.getvalue(),
+        "valor": valor,
+        "error": error,
+        "cortada": salida.cortada,
+    })
 `;
 
 let pyodide: Pyodide | null = null;
@@ -71,11 +132,29 @@ const carga = loadPython()
   })
   .catch((e) => postMessage({ tipo: "fallo_carga", mensaje: String(e) }));
 
+async function consola(data: ConsoleRequest & { id: string }) {
+  if (data.reiniciar) {
+    pyodide!.runPython("_dojo_consola_reiniciar()");
+    postMessage({ tipo: "consola", id: data.id, resultado: null });
+    return;
+  }
+  const ejecutar = pyodide!.globals.get("_dojo_consola");
+  try {
+    const resultado: ConsoleResult = JSON.parse(await ejecutar(data.linea ?? "", data.sinInput));
+    postMessage({ tipo: "consola", id: data.id, resultado });
+  } finally {
+    ejecutar.destroy();
+  }
+}
+
+// Mensaje de la consola: { id, linea, sinInput } o { id, reiniciar: true }
+// Respuesta: { tipo: "consola", id, resultado: { estado, salida, stderr, valor, error, cortada } | null }
 // Mensaje: { id, codigo, casos: [{ entrada: [...] }, ...] }
 // Respuesta: { tipo: "resultado", id, resultados: [{ salida, stderr, error, cortada }, ...] }
-self.onmessage = async ({ data }: MessageEvent<RunRequest & { id: string }>) => {
+self.onmessage = async ({ data }: MessageEvent<(RunRequest | ConsoleRequest) & { id: string }>) => {
   await carga;
   if (!pyodide) return;
+  if (!("codigo" in data)) return consola(data);
   const ejecutar = pyodide.globals.get("_dojo_run");
   const resultados: RunResult[] = [];
   try {

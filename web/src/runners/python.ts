@@ -6,7 +6,7 @@
 import { localizedError, t } from "../i18n.js";
 import { RequestTimeout, WorkerFrame } from "./frame.js";
 
-import type { LanguageRunner, RunResult, RunnerStatus } from "../types/runner.js";
+import type { ConsoleResult, LanguageRunner, RunResult, RunnerStatus } from "../types/runner.js";
 
 export const TIMEOUT_MS = 5000;
 export const TIMEOUT_COMPLETAR_MS = 4000;
@@ -44,6 +44,23 @@ export class Runner implements LanguageRunner {
       return { salida: "", stderr: "", cortada: false, agotado: true,
         error: t("pythonTimeout", { seconds: TIMEOUT_MS / 1000 }) };
     }
+  }
+
+  // One line of the interactive console. A line that runs out of time
+  // replaces the worker, so the console's variables are gone.
+  async consola(linea: string): Promise<ConsoleResult> {
+    try {
+      const { resultado } = await this.bridge.request({ linea, sinInput: t("consoleNoInput") }, "consola", TIMEOUT_MS);
+      return resultado!;
+    } catch (error) {
+      if (!(error instanceof RequestTimeout)) throw error;
+      return { estado: "completo", salida: "", stderr: "", valor: "", cortada: false, reiniciada: true,
+        error: t("consoleTimeout", { seconds: TIMEOUT_MS / 1000 }) };
+    }
+  }
+
+  async reiniciarConsola() {
+    await this.bridge.request({ reiniciar: true, sinInput: "" }, "consola", TIMEOUT_MS);
   }
 
   detener() {

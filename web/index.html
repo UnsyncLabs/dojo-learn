@@ -127,11 +127,18 @@
 
           <div class="editor-cabecera">
             <span class="lenguaje" data-i18n="practiceDesk"></span>
+            <div id="mesa-modos" class="pestanas mesa-modos" role="tablist" data-i18n-aria-label="deskModes" hidden>
+              <button type="button" id="mesa-modo-programa" class="pestana activa" role="tab" aria-selected="true"
+                      aria-controls="mesa-programa" data-i18n="deskProgram"></button>
+              <button type="button" id="mesa-modo-consola" class="pestana" role="tab" aria-selected="false"
+                      aria-controls="mesa-consola" tabindex="-1" data-i18n="deskConsole"></button>
+            </div>
             <details class="editor-ajustes">
               <summary class="btn btn-pequeno" data-i18n-aria-label="editorSettings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-settings"/></svg></summary>
               <button id="btn-mesa-autocompletar" class="btn btn-pequeno btn-interruptor" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-spark"/></svg><span data-i18n="autocomplete"></span></button>
             </details>
           </div>
+          <div id="mesa-programa" class="mesa-modo" role="tabpanel" aria-labelledby="mesa-modo-programa">
           <div class="mesa-editor"><textarea id="editor-mesa"></textarea></div>
           <label class="mesa-etiqueta"><span id="mesa-entrada-etiqueta" data-i18n="deskInput"></span>
             <textarea id="mesa-entrada" rows="2" spellcheck="false" data-i18n-placeholder="deskInputHint"></textarea>
@@ -146,6 +153,19 @@
           <pre id="mesa-error" class="error" hidden></pre>
           <div class="etiqueta" data-i18n="output"></div>
           <pre id="mesa-salida" class="salida mesa-salida"></pre>
+          </div>
+          <div id="mesa-consola" class="mesa-modo" role="tabpanel" aria-labelledby="mesa-modo-consola" hidden>
+            <div id="consola-registro" class="salida consola-registro" role="log" aria-live="polite"></div>
+            <div class="consola-linea">
+              <span id="consola-prompt" class="consola-prompt" aria-hidden="true">&gt;&gt;&gt;</span>
+              <textarea id="consola-entrada" rows="1" spellcheck="false" autocapitalize="off"
+                        data-i18n-aria-label="deskConsoleInput" data-i18n-placeholder="deskConsoleHint"></textarea>
+            </div>
+            <div class="mesa-botones">
+              <button type="button" id="btn-consola-limpiar" class="btn" data-i18n="consoleClear" data-i18n-title="consoleClearHint"></button>
+              <button type="button" id="btn-consola-reiniciar" class="btn" data-i18n="consoleRestart" data-i18n-title="consoleRestartHint"></button>
+            </div>
+          </div>
 
           <div class="mesa-chat">
             <div class="mesa-chat-cabecera">
