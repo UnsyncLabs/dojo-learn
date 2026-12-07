@@ -1,9 +1,9 @@
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Codex (gpt-6.2-sol)
+// Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
-import type { CompletionRequest, RunRequest, PdfResult, WorkerMessage } from "../types/runner.js";
+import type { CompletionRequest, ConsoleRequest, RunRequest, PdfResult, WorkerMessage } from "../types/runner.js";
 
-type FrameRequest = { tipo: "peticion"; payload: (RunRequest | CompletionRequest) & { id: string } };
+type FrameRequest = { tipo: "peticion"; payload: (RunRequest | CompletionRequest | ConsoleRequest) & { id: string } };
 
 const appOrigin = new URL(location.href);
 appOrigin.hostname = "127.0.0.1";

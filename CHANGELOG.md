@@ -10,6 +10,14 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Python console in the practice desk. A new Console tab next to Program works like the `>>>` interpreter in a terminal: type an expression to see its value without `print()`, variables stay between lines, blocks such as `def` and `for` continue with `...`, and the arrow keys recall earlier lines. Clear empties the screen and Restart also forgets the variables. Each line has the same 5 second limit as Run. `input()` is not available in the console yet.
+
+### Changed
+
+- The input box under the editor now says it holds data for `input()`, one value per line, and is not a place for code.
+
 ### Fixed
 
 - C++ in Safari and in the macOS app no longer stops responding after a compile. The cause was a WebKit bug (326046): releasing a stream reader could deadlock with the garbage collector, which froze the compiler worker right after clang was unpacked. Dojo's workers no longer release readers they have finished with. The Java workers use the same workaround.

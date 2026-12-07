@@ -21,6 +21,7 @@ import { LanguageManager, type LanguageStatus } from "./language-manager.js";
 import { extractPdf, pdfUpload } from "./pdf-reader.js";
 import { walkthrough } from "./recorrido.js";
 import { crearCompletador, crearRunner } from "./runners/index.js";
+import { InteractiveConsole, type ConsoleBackend } from "./consola.js";
 import { pollTerminalCheck, runCases } from "./terminal-check.js";
 
 import type {
@@ -432,9 +433,56 @@ for (const button of autocompleteButtons) {
   };
 }
 
+// ---------- Consola interactiva de Python (>>>) ----------
+// Sólo el runner de Python tiene consola; los demás lenguajes no la muestran.
+function consoleBackend(): ConsoleBackend | null {
+  if (lenguajeRunner !== "python" || !runner?.listo || !("consola" in runner)) return null;
+  return runner as LanguageRunner & ConsoleBackend;
+}
+
+let consolaCorriendo = false;
+const consola = new InteractiveConsole($("consola-registro"), $("consola-entrada"), $("consola-prompt"),
+  consoleBackend, (running) => {
+    consolaCorriendo = running;
+    corriendo = running;
+    updateRunControls();
+  }, () => corriendo && !consolaCorriendo);
+
+function setDeskMode(mode: "programa" | "consola") {
+  for (const [name, tab] of [["programa", $("mesa-modo-programa")], ["consola", $("mesa-modo-consola")]] as const) {
+    const active = name === mode;
+    tab.classList.toggle("activa", active);
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+  }
+  $("mesa-programa").hidden = mode !== "programa";
+  $("mesa-consola").hidden = mode !== "consola";
+  if (mode === "programa") editorMesa.refresh();
+}
+
+for (const [mode, id] of [["programa", "mesa-modo-programa"], ["consola", "mesa-modo-consola"]] as const) {
+  $(id).onclick = () => {
+    setDeskMode(mode);
+    if (mode === "consola") $("consola-entrada").focus();
+  };
+}
+$("mesa-modos").addEventListener("keydown", (event) => {
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  event.preventDefault();
+  const next = $("mesa-modo-programa").getAttribute("aria-selected") === "true" ? "consola" : "programa";
+  setDeskMode(next);
+  $(next === "consola" ? "mesa-modo-consola" : "mesa-modo-programa").focus();
+});
+$("btn-consola-limpiar").onclick = () => {
+  consola.clear();
+  $("consola-entrada").focus();
+};
+$("btn-consola-reiniciar").onclick = () => void consola.restart();
+
 // ---------- Runner del lenguaje ----------
 function updateRunControls() {
   for (const id of ["btn-run", "btn-mesa-run"] as const) $(id).disabled = !runner?.listo || corriendo;
+  consola.refresh();
   for (const id of ["btn-reintentar", "btn-mesa-reintentar"] as const) {
     const downloadable = runnerStatus[1] === "downloadable";
     $(id).hidden = !lenguajeRunner || (!downloadable && runnerStatus[1] !== "mal");
@@ -470,6 +518,8 @@ function prepararRunner(lenguaje: string | null, retry = false, reload = retry) 
   editorMesa.setOption("mode", mode);
   setRunnerStatus("", "");
   for (const button of autocompleteButtons) button.closest("details")!.hidden = lenguaje !== "python";
+  $("mesa-modos").hidden = lenguaje !== "python";
+  if (lenguaje !== "python") setDeskMode("programa");
   runnerPending = lenguaje ? loadRunner(lenguaje, version, retry) : undefined;
   return runnerPending;
 }
@@ -1673,7 +1723,7 @@ async function crearRuta(evento: SubmitEvent) {
 
 // ---------- Pestañas, botones y diálogos ----------
 const routeTabs = document.querySelectorAll<HTMLButtonElement>(".pestana-ruta");
-const practiceTabs = document.querySelectorAll<HTMLButtonElement>(".pestana");
+const practiceTabs = document.querySelectorAll<HTMLButtonElement>(".pestana[data-panel]");
 const practicePanels = document.querySelectorAll<HTMLElement>(".panel");
 
 function mostrarPanel(id: string | undefined) {

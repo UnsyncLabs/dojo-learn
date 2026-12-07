@@ -763,6 +763,121 @@ print(input())
 
 
 @native_rust
+def test_python_console_keeps_variables_and_matches_the_terminal(browser):
+    _, navigate, evaluate = browser
+    navigate("/")
+    result = evaluate(r"""
+        const { Runner } = await import("/dist/runners/python.js");
+        const runner = new Runner(() => {});
+        const lines = [
+            "int(7.7)", "int(7.7) + 1", "x = 5", "x * 2", "_", "print('hola')", "'hola'",
+            "def f(a):", "    return a * 3", "", "f(2)", "1/0", "input()", "exit()", "x",
+        ];
+        try {
+            await runner.promesaListo;
+            const console = [];
+            for (const line of lines) {
+                const r = await runner.consola(line);
+                console.push([r.estado, r.salida, r.valor, r.error.trim().split("\n").at(-1) || ""]);
+            }
+            const program = await runner.correr("print(x)", []);
+            const stillThere = (await runner.consola("x")).valor;
+            await runner.reiniciarConsola();
+            const afterRestart = (await runner.consola("x")).error.trim().split("\n").at(-1);
+            await runner.consola("y = 1");
+            const open = (await runner.consola("while True: pass")).estado;
+            const timeout = await runner.consola("");
+            await runner.promesaListo;
+            const afterTimeout = (await runner.consola("y")).error.trim().split("\n").at(-1);
+            return { console, program: program.error.trim().split("\n").at(-1), stillThere, afterRestart,
+                open, timeout: timeout.reiniciada === true, afterTimeout };
+        } finally {
+            runner.detener();
+        }
+    """)
+    no_input = "RuntimeError: input() no funciona en la consola. Usa la pestaña Programa y escribe los datos en su caja."
+    assert result == {
+        "console": [
+            ["completo", "", "7", ""],
+            ["completo", "", "8", ""],
+            ["completo", "", "", ""],
+            ["completo", "", "10", ""],
+            ["completo", "", "10", ""],
+            ["completo", "hola\n", "", ""],
+            ["completo", "", "'hola'", ""],
+            ["incompleto", "", "", ""],
+            ["incompleto", "", "", ""],
+            ["completo", "", "", ""],
+            ["completo", "", "6", ""],
+            ["completo", "", "", "ZeroDivisionError: division by zero"],
+            ["completo", "", "", no_input],
+            ["completo", "", "", ""],
+            ["completo", "", "5", ""],
+        ],
+        "program": "NameError: name 'x' is not defined",
+        "stillThere": "5",
+        "afterRestart": "NameError: name 'x' is not defined",
+        "open": "incompleto",
+        "timeout": True,
+        "afterTimeout": "NameError: name 'y' is not defined",
+    }
+
+
+def test_python_console_tab_in_the_practice_desk(browser):
+    _, navigate, evaluate = browser
+    navigate("/#mapa")
+    actual = evaluate(r"""
+        const until = async (predicate) => {
+            const deadline = Date.now() + 45_000;
+            while (!predicate()) {
+                if (Date.now() > deadline) throw new Error("Timeout: " + document.title);
+                await new Promise(resolve => setTimeout(resolve, 40));
+            }
+        };
+        const byId = (id) => document.getElementById(id);
+        const routeSelect = byId("selector-ruta");
+        await until(() => !byId("vista-mapa").hidden);
+        if (routeSelect.value !== "python-start") {
+            routeSelect.value = "python-start";
+            routeSelect.dispatchEvent(new Event("change"));
+        }
+        await until(() => byId("mapa-titulo").textContent === "Python desde cero");
+        byId("mapa-unidades").querySelector('details[data-numero="1"] summary').click();
+        [...byId("mapa-unidades").querySelectorAll('.unidad[data-numero="1"] button')]
+            .find((button) => button.textContent.includes("Leer y practicar")).click();
+        await until(() => !byId("vista-lector").hidden && !byId("btn-mesa-run").disabled);
+        const tabsShown = !byId("mesa-modos").hidden;
+        byId("mesa-modo-consola").click();
+        const input = byId("consola-entrada");
+        const log = byId("consola-registro");
+        const switched = byId("mesa-programa").hidden && !byId("mesa-consola").hidden;
+        await until(() => !input.disabled);
+        const enter = () => input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+        input.value = "int(7.7)\nfor i in range(2):\n    print(i)\n";
+        enter();
+        await until(() => !input.disabled && log.textContent.endsWith("1\n"));
+        const text = log.textContent;
+        input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+        const recalled = input.value;
+        input.value = "";
+        byId("btn-consola-limpiar").click();
+        const cleared = log.textContent === "";
+        byId("mesa-modo-programa").click();
+        return { tabsShown, switched, text, recalled, cleared,
+            back: !byId("mesa-programa").hidden && byId("mesa-consola").hidden,
+            label: byId("mesa-entrada-etiqueta").textContent };
+    """)
+    assert actual == {
+        "tabsShown": True,
+        "switched": True,
+        "text": ">>> int(7.7)\n7\n>>> for i in range(2):\n...     print(i)\n... \n0\n1\n",
+        "recalled": "    print(i)",
+        "cleared": True,
+        "back": True,
+        "label": "Datos para input(), uno por línea (no es código)",
+    }
+
+
 def test_rust_challenge_passes_through_the_run_button(browser):
     _, navigate, evaluate = browser
     challenge = cargar_retos(EXAMPLES / "retos")["rs-02-card-allocation"]
