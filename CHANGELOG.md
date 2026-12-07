@@ -1,7 +1,7 @@
 <!--
 SPDX-License-Identifier: MIT
 Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-Escrito con Codex (gpt-6.2-sol)
+Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 -->
 
 # Changelog
@@ -9,6 +9,10 @@ Escrito con Codex (gpt-6.2-sol)
 This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Dojo uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Fixed
+
+- C++ in Safari and in the macOS app no longer stops responding after a compile. The cause was a WebKit bug (326046): releasing a stream reader could deadlock with the garbage collector, which froze the compiler worker right after clang was unpacked. Dojo's workers no longer release readers they have finished with. Java and the PDF reader use the same workaround.
 
 ## [0.4.2]
 

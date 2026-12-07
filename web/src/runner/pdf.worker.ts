@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Codex (gpt-6.2-sol)
+// Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
 import type { PdfBookmark, PdfExtraction, PdfFailure } from "../types/runner.js";
+import { skipReaderRelease } from "./webkit-streams.js";
+
+skipReaderRelease();
 
 type Destination = string | [number | { num: number; gen: number }, ...unknown[]] | null;
 type Outline = { title: string; dest: Destination; items: Outline[] };

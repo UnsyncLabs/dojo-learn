@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Codex (gpt-6.2-sol)
+// Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
 import type { JavaClassFile } from "./wasm-frame.js";
+import { skipReaderRelease } from "./webkit-streams.js";
+
+skipReaderRelease();
 
 interface Javac {
   compile(files: { path: string; text: string }[]): {

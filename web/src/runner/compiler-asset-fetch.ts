@@ -75,8 +75,9 @@ async function readAsset(fetchAsset: typeof fetch, input: RequestInfo | URL, ini
         }
       }
     } finally {
+      // No releaseLock(): it can hang WebKit (see webkit-streams.ts). The
+      // body is fully read and dropped with its reader.
       controller.signal.removeEventListener("abort", cancel);
-      reader.releaseLock();
     }
     const { status, statusText, headers } = response;
     const buffered = new Response(new Blob(chunks), { status, statusText, headers });
