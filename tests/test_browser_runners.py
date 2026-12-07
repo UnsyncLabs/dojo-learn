@@ -762,7 +762,6 @@ print(input())
     assert any(item["nombre"] == "append" for item in result["candidates"])
 
 
-@native_rust
 def test_python_console_keeps_variables_and_matches_the_terminal(browser):
     _, navigate, evaluate = browser
     navigate("/")
@@ -878,6 +877,7 @@ def test_python_console_tab_in_the_practice_desk(browser):
     }
 
 
+@native_rust
 def test_rust_challenge_passes_through_the_run_button(browser):
     _, navigate, evaluate = browser
     challenge = cargar_retos(EXAMPLES / "retos")["rs-02-card-allocation"]
