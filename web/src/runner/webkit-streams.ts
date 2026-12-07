@@ -11,7 +11,8 @@
 // The workers only release a reader once they are done with its stream, so
 // skipping the release changes nothing for them: the reader and its stream
 // are dropped together. Other browsers get the same behaviour, which keeps
-// every engine on the same path.
+// every engine on the same path. The PDF worker cannot import this module:
+// its strict CSP only allows scripts from the PDF reader folder.
 export function skipReaderRelease(scope: typeof globalThis = globalThis) {
   const prototype = scope.ReadableStreamDefaultReader?.prototype;
   if (!prototype) return;
