@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Codex (gpt-6.2-sol)
+// Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
 export type RunnerState = "" | "ok" | "mal" | "downloadable";
 export type RunnerStatus = (text: string, state: RunnerState, translate?: () => string) => void;
@@ -42,6 +42,23 @@ export interface RunRequest {
   wasm?: Uint8Array;
 }
 
+// One line typed in the interactive console, or a request to clear its variables.
+export interface ConsoleRequest {
+  linea?: string;
+  reiniciar?: boolean;
+  sinInput: string;
+}
+
+export interface ConsoleResult {
+  estado: "completo" | "incompleto" | "error_sintaxis";
+  salida: string;
+  stderr: string;
+  valor: string;
+  error: string;
+  cortada: boolean;
+  reiniciada?: boolean;
+}
+
 export interface CompletionRequest {
   codigo: string;
   linea: number;
@@ -57,9 +74,10 @@ export interface WorkerProtocol {
   pdf: { request: { bytes: ArrayBuffer }; response: PdfResult };
   resultado: { request: RunRequest; response: { resultados: RunResult[] } };
   completado: { request: CompletionRequest; response: { lista: Completion[] } };
+  consola: { request: ConsoleRequest; response: { resultado: ConsoleResult | null } };
 }
 
 export type RequestType = keyof WorkerProtocol;
 export type WorkerReply<T extends RequestType> = { tipo: T; id: string } & WorkerProtocol[T]["response"];
 export type WorkerStatus = { tipo: "listo" } | { tipo: "fallo_carga"; mensaje?: string };
-export type WorkerMessage = WorkerStatus | WorkerReply<"resultado"> | WorkerReply<"completado"> | WorkerReply<"pdf">;
+export type WorkerMessage = WorkerStatus | WorkerReply<"resultado"> | WorkerReply<"completado"> | WorkerReply<"consola"> | WorkerReply<"pdf">;

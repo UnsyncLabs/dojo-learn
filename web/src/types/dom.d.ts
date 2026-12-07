@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Codex (gpt-6.2-sol)
+// Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
 // Controls in index.html used through the ID lookup helpers.
 export interface DojoElements {
@@ -17,6 +17,11 @@ export interface DojoElements {
   "btn-mapa": HTMLButtonElement;
   "btn-mesa-reintentar": HTMLButtonElement;
   "btn-mesa-run": HTMLButtonElement;
+  "btn-consola-limpiar": HTMLButtonElement;
+  "btn-consola-reiniciar": HTMLButtonElement;
+  "consola-entrada": HTMLTextAreaElement;
+  "mesa-modo-programa": HTMLButtonElement;
+  "mesa-modo-consola": HTMLButtonElement;
   "btn-practicar": HTMLButtonElement;
   "btn-reintentar": HTMLButtonElement;
   "btn-reto-seccion": HTMLButtonElement;
