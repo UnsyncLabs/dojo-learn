@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Codex (gpt-6.2-sol)
+// Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
 import type { RunResult } from "../types/runner.js";
 import type { JavaClassFile } from "./wasm-frame.js";
+import { skipReaderRelease } from "./webkit-streams.js";
+
+skipReaderRelease();
 
 interface JVM {
   run(options: { classes: JavaClassFile[]; mainClass: string; stdin: string; outputLimit: number }): Promise<{

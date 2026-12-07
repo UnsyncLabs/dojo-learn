@@ -18,6 +18,10 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The input box under the editor now says it holds data for `input()`, one value per line, and is not a place for code.
 
+### Fixed
+
+- C++ in Safari and in the macOS app no longer stops responding after a compile. The cause was a WebKit bug (326046): releasing a stream reader could deadlock with the garbage collector, which froze the compiler worker right after clang was unpacked. Dojo's workers no longer release readers they have finished with. The Java workers use the same workaround.
+
 ## [0.4.2]
 
 ### Changed
