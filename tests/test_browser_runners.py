@@ -11,7 +11,7 @@ import sys
 import time
 from contextlib import ExitStack
 from pathlib import Path
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin
 from urllib.request import Request, urlopen
 
@@ -276,7 +276,11 @@ uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
         resources.callback(stop, webdriver)
         wait_http(origin + "/")
         wait_http(driver + "/status")
-        session_info = command("/session", {"capabilities": {"alwaysMatch": capabilities}})
+        try:
+            session_info = command("/session", {"capabilities": {"alwaysMatch": capabilities}})
+        except HTTPError as error:
+            # Show the driver's reason (for example "session not created") instead of a bare 500.
+            raise RuntimeError(f"WebDriver could not start a session: {error.read().decode(errors='replace')}") from None
         session = "/session/" + session_info["sessionId"]
         resources.callback(command, session, method="DELETE", timeout=15)
         if WEBKIT:

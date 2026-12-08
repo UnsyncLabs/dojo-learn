@@ -217,7 +217,7 @@ jobs:
       - name: Install WebKitGTK, its WebDriver and runner dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y webkit2gtk-driver libwebkit2gtk-4.1-0 xvfb bubblewrap g++
+          sudo apt-get install -y webkit2gtk-driver libwebkit2gtk-4.1-0 xvfb dbus bubblewrap g++
           minibrowser="$(find /usr/lib -path '*webkit2gtk-4.1/MiniBrowser' -type f | head -n 1)"
           echo "MiniBrowser: ${minibrowser:-not found}"
           WebKitWebDriver --version || true
@@ -241,4 +241,5 @@ jobs:
                   print(f"DOJO_{name}_TEST_CACHE={component.cache_dir()}", file=env)
           PY
       - name: WebKitGTK browser tests
-        run: DOJO_TEST_BROWSER=webkitgtk xvfb-run -a python -m pytest -v -o faulthandler_timeout=300 tests/test_browser_runners.py
+        # MiniBrowser expects a D-Bus session as on a desktop.
+        run: DOJO_TEST_BROWSER=webkitgtk xvfb-run -a dbus-run-session -- python -m pytest -v -o faulthandler_timeout=300 tests/test_browser_runners.py
