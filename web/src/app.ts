@@ -19,6 +19,7 @@ import { LockedLines } from "./locked-lines.js";
 import { ambient } from "./ambiente.js";
 import { LanguageManager, type LanguageStatus } from "./language-manager.js";
 import { extractPdf, pdfUpload } from "./pdf-reader.js";
+import { PdfViewHost } from "./pdf-view-host.js";
 import { walkthrough } from "./recorrido.js";
 import { crearCompletador, crearRunner } from "./runners/index.js";
 import { InteractiveConsole, type ConsoleBackend } from "./consola.js";
@@ -52,6 +53,7 @@ interface Reading {
   oldKey: string;
   mode?: "pdf" | "book" | "lesson" | "empty";
   chapterUrl?: string;
+  viewer?: boolean;
   ultimo?: { entrada: string; salida: string; error: string };
 }
 
@@ -1001,7 +1003,11 @@ async function renderReading(unit: Unit, reading: Reading, restore: number | nul
   $("lector-titulo").textContent = `${unit.numero}. ${unit.titulo}`;
   select.replaceChildren();
   article.replaceChildren();
-  frame.hidden = reading.mode !== "pdf";
+  // Dojo's own viewer when the PDF reader is installed; the browser's otherwise.
+  reading.viewer = reading.mode === "pdf" && languageManager.ready("pdf");
+  frame.hidden = reading.mode !== "pdf" || reading.viewer;
+  $("lector-pdf-visor").hidden = !reading.viewer;
+  if (!reading.viewer) pdfViewer.close();
   bookFrame.hidden = reading.mode !== "book";
   linkTray.hidden = true;
   $("lector-lista-enlaces").replaceChildren();
@@ -1020,9 +1026,14 @@ async function renderReading(unit: Unit, reading: Reading, restore: number | nul
   for (const id of ["lector-seccion", "lector-anterior", "lector-siguiente"] as const) $(id).disabled = true;
   if (frame.hidden) frame.removeAttribute("src");
   if (reading.mode === "pdf") {
-    const page = unit.pagina ?? 1;
-    if (restore === null || !frame.getAttribute("src")) frame.src = urlLibro(map.id, page);
-    select.append(new Option(t("chapterStart", { page }), ""));
+    const start = unit.pagina ?? 1;
+    const page = savedPdfPage(map.id, unit.numero) ?? start;
+    if (reading.viewer) {
+      if (restore === null) showPdf(map.id, page, reading);
+    } else if (restore === null || !frame.getAttribute("src")) {
+      frame.src = urlLibro(map.id, page);
+    }
+    select.append(new Option(t("chapterStart", { page: start }), ""));
     if (unit.pagina) status.textContent = t("readingSections");
   } else if (reading.mode === "lesson" || reading.mode === "book") {
     select.append(new Option(t("lessonStart"), ""));
@@ -1109,6 +1120,48 @@ function urlLibro(routeId: string, pagina: number) {
   return `/api/rutas/${encodeURIComponent(routeId)}/libro?p=${pagina}#page=${pagina}&navpanes=0`;
 }
 
+const pdfViewer = new PdfViewHost($("lector-pdf-visor"));
+const pdfPageKey = (routeId: string, unit: number) => `pdf-pagina:${routeId}:${unit}`;
+
+function savedPdfPage(routeId: string, unit: number) {
+  const page = Number(guardado.leer(pdfPageKey(routeId, unit)));
+  return Number.isInteger(page) && page >= 1 ? page : null;
+}
+
+function showPdf(routeId: string, page: number, reading: Reading) {
+  pdfViewer.show(routeId, page, {
+    menos: t("pdfZoomOut"), mas: t("pdfZoomIn"), ancho: t("pdfFitWidth"), pagina: t("pdfPage"), paginas: t("book"),
+  }).catch(() => {
+    // The viewer failed (for example a PDF.js it cannot load): use the browser's.
+    if (lector !== reading) return;
+    reading.viewer = false;
+    pdfViewer.close();
+    $("lector-pdf-visor").hidden = true;
+    $("lector-pdf").hidden = false;
+    $("lector-pdf").src = urlLibro(routeId, page);
+  });
+}
+
+function goToPdfPage(page: number) {
+  if (!lector || !rutaId) return;
+  if (lector.viewer) pdfViewer.go(page);
+  else $("lector-pdf").src = urlLibro(rutaId, page);
+}
+
+// The viewer reports the page on screen: remember it for this chapter and
+// select the section the learner is reading.
+pdfViewer.onPage = (page) => {
+  const reading = lector;
+  if (!reading || reading.mode !== "pdf" || !rutaId) return;
+  guardado.escribir(pdfPageKey(rutaId, reading.unidad), String(page));
+  let indice: number | null = null;
+  for (const [position, section] of reading.secciones.entries()) {
+    if ("pagina" in section && section.pagina !== null && section.pagina <= page) indice = section.indice ?? position;
+  }
+  reading.indice = indice;
+  $("lector-seccion").value = indice === null ? "" : String(indice);
+};
+
 function irASeccion(indice: number) {
   if (!lector) return;
   const sec = lector.secciones[indice];
@@ -1118,7 +1171,7 @@ function irASeccion(indice: number) {
   if ("heading" in sec) sec.heading.scrollIntoView({ block: "start" });
   else if (lector.mode === "book" && lector.chapterUrl) {
     $("lector-libro-html").src = lector.chapterUrl + "#section-" + sec.indice;
-  } else if (rutaId && sec.pagina !== null) $("lector-pdf").src = urlLibro(rutaId, sec.pagina);
+  } else if (sec.pagina !== null) goToPdfPage(sec.pagina);
 }
 
 function moverSeccion(paso: number) {
@@ -1863,7 +1916,7 @@ $("lector-seccion").onchange = () => {
       $("lector-libro-html").src = reading.chapterUrl + "#chapter-start";
     } else if (mapa && reading.mode === "pdf") {
       const page = mapa.unidades.find((unit) => unit.numero === reading.unidad)?.pagina;
-      $("lector-pdf").src = urlLibro(mapa.id, page ?? 1);
+      goToPdfPage(page ?? 1);
     }
   } else {
     irASeccion(Number(value));

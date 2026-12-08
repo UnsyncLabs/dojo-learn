@@ -1,0 +1,332 @@
+// SPDX-License-Identifier: MIT
+// Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+// Escrito con Claude (Opus 5.5)
+
+// Book PDF viewer. It runs on the runner origin, apart from the app, and draws
+// the pages with PDF.js. Unlike the browser's own viewer it can open at any
+// page in every engine (WebView2 ignored #page=N) and it tells the app which
+// page is on screen, so the app can reopen a chapter where the learner was.
+// Only the pages near the screen are drawn, which keeps memory low.
+
+import type { PdfViewMessage, PdfViewRequest } from "../types/runner.js";
+
+type Viewport = { width: number; height: number; scale: number };
+type RenderTask = { promise: Promise<void>; cancel(): void };
+type PdfPage = {
+  getViewport(options: { scale: number }): Viewport;
+  render(options: { canvasContext: CanvasRenderingContext2D; viewport: Viewport; transform?: number[] }): RenderTask;
+  streamTextContent(): ReadableStream<unknown>;
+  cleanup(): void;
+};
+type PdfDocument = { numPages: number; getPage(page: number): Promise<PdfPage>; destroy(): Promise<void> };
+type LoadingTask = { promise: Promise<PdfDocument>; destroy(): Promise<void> };
+type TextLayer = { render(): Promise<void>; cancel(): void };
+type PdfModule = {
+  GlobalWorkerOptions: { workerPort: Worker | null };
+  getDocument(options: Record<string, unknown>): LoadingTask;
+  TextLayer: new (options: { textContentSource: unknown; container: HTMLElement; viewport: Viewport }) => TextLayer;
+};
+type Drawn = { task?: RenderTask; text?: TextLayer };
+
+const ROOT = "/runner/pdf-reader/";
+const MAX_PAGES = 2000;
+const KEEP = 6;                  // pages kept drawn besides the visible ones
+const MAX_PIXELS = 12_000_000;   // per canvas, so a big zoom does not exhaust memory
+const MAX_RATIO = 2;
+const GAP = 12;
+const ZOOMS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+
+const app = new URL(location.href);
+app.hostname = "127.0.0.1";
+const send = (message: PdfViewMessage) => parent.postMessage(message, app.origin);
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const pagesBox = $("paginas");
+const pageInput = $<HTMLInputElement>("pagina");
+
+let pdfjs: PdfModule | null = null;
+let doc: PdfDocument | null = null;
+let loading: LoadingTask | null = null;
+let base = { width: 612, height: 792 };
+let zoom = 1;
+let fitWidth = true;
+let slots: HTMLDivElement[] = [];
+let current = 1;
+let reported = 0;
+let generation = 0;
+let queue: Promise<void> = Promise.resolve();
+const drawn = new Map<number, Drawn>();
+const visible = new Set<number>();
+
+const observer = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    const page = Number((entry.target as HTMLElement).dataset.n);
+    if (entry.isIntersecting) {
+      visible.add(page);
+      schedule(page);
+    } else {
+      visible.delete(page);
+    }
+  }
+  trim();
+}, { root: pagesBox, rootMargin: "50% 0px" });
+
+async function loadModule() {
+  if (pdfjs) return pdfjs;
+  const module: PdfModule = await import(ROOT + "pdf.min.mjs");
+  module.GlobalWorkerOptions.workerPort = new Worker(ROOT + "pdf.worker.min.mjs", { type: "module" });
+  pdfjs = module;
+  return module;
+}
+
+function scale() {
+  if (!fitWidth) return zoom;
+  return Math.max(0.25, (pagesBox.clientWidth - 2 * GAP) / base.width);
+}
+
+function sizeSlot(slot: HTMLDivElement, factor: number) {
+  const width = Number(slot.dataset.w) || base.width;
+  const height = Number(slot.dataset.h) || base.height;
+  slot.style.width = `${Math.floor(width * factor)}px`;
+  slot.style.height = `${Math.floor(height * factor)}px`;
+}
+
+function release(page: number) {
+  const item = drawn.get(page);
+  if (!item) return;
+  drawn.delete(page);
+  item.task?.cancel();
+  item.text?.cancel();
+  const slot = slots[page - 1];
+  for (const canvas of slot?.querySelectorAll("canvas") ?? []) {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+  slot?.replaceChildren();
+}
+
+// Keep the visible pages and the few nearest to the current one.
+function trim() {
+  const extra = [...drawn.keys()].filter((page) => !visible.has(page))
+    .sort((a, b) => Math.abs(b - current) - Math.abs(a - current));
+  while (extra.length > KEEP) release(extra.shift()!);
+}
+
+function schedule(page: number) {
+  if (drawn.has(page) || !doc) return;
+  const item: Drawn = {};
+  drawn.set(page, item);
+  const run = generation;
+  queue = queue.then(() => draw(page, item, run)).catch(() => {
+    if (drawn.get(page) === item) drawn.delete(page);
+  });
+}
+
+async function draw(page: number, item: Drawn, run: number) {
+  // Pages that scrolled away while waiting are drawn later, if they return.
+  if (!doc || !pdfjs || run !== generation || drawn.get(page) !== item) return;
+  if (!visible.has(page)) {
+    drawn.delete(page);
+    return;
+  }
+  const pdfPage = await doc.getPage(page);
+  const slot = slots[page - 1];
+  const natural = pdfPage.getViewport({ scale: 1 });
+  const factor = scale();
+  if (slot.dataset.w !== String(natural.width) || slot.dataset.h !== String(natural.height)) {
+    slot.dataset.w = String(natural.width);
+    slot.dataset.h = String(natural.height);
+    sizeSlot(slot, factor);
+  }
+  const viewport = pdfPage.getViewport({ scale: factor });
+  const ratio = Math.min(window.devicePixelRatio || 1, MAX_RATIO,
+    Math.sqrt(MAX_PIXELS / Math.max(1, viewport.width * viewport.height)));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.floor(viewport.width * ratio);
+  canvas.height = Math.floor(viewport.height * ratio);
+  const context = canvas.getContext("2d", { alpha: false });
+  if (!context) throw new Error("canvas");
+  item.task = pdfPage.render({
+    canvasContext: context, viewport, transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0],
+  });
+  try {
+    await item.task.promise;
+  } catch (error) {
+    canvas.width = 0;
+    if (drawn.get(page) === item) drawn.delete(page);
+    if ((error as Error)?.name === "RenderingCancelledException") return;
+    throw error;
+  }
+  if (drawn.get(page) !== item || run !== generation) {
+    canvas.width = 0;
+    return;
+  }
+  slot.style.setProperty("--scale-factor", String(factor));
+  const layer = document.createElement("div");
+  layer.className = "textLayer";
+  slot.replaceChildren(canvas, layer);
+  item.text = new pdfjs.TextLayer({ textContentSource: pdfPage.streamTextContent(), container: layer, viewport });
+  await item.text.render().catch(() => {});
+  pdfPage.cleanup();
+}
+
+function redraw() {
+  generation++;
+  for (const page of [...drawn.keys()]) release(page);
+  const factor = scale();
+  for (const slot of slots) sizeSlot(slot, factor);
+  $("zoom").textContent = `${Math.round(factor * 100)}%`;
+  for (const page of visible) schedule(page);
+}
+
+function pageTop(page: number) {
+  return slots[page - 1].offsetTop - GAP;
+}
+
+function goTo(page: number) {
+  if (!slots.length) return;
+  const target = Math.min(Math.max(1, Math.round(page) || 1), slots.length);
+  pagesBox.scrollTop = pageTop(target);
+  setCurrent(target);
+}
+
+// The current page is the last one whose top is above a third of the view.
+function pageOnScreen() {
+  const line = pagesBox.scrollTop + pagesBox.clientHeight / 3;
+  let low = 1;
+  let high = slots.length;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (pageTop(middle) <= line) low = middle;
+    else high = middle - 1;
+  }
+  return low;
+}
+
+let reportTimer: ReturnType<typeof setTimeout> | undefined;
+function setCurrent(page: number) {
+  current = page;
+  if (document.activeElement !== pageInput) pageInput.value = String(page);
+  clearTimeout(reportTimer);
+  reportTimer = setTimeout(() => {
+    if (current !== reported) {
+      reported = current;
+      send({ tipo: "pagina", pagina: current });
+    }
+  }, 250);
+}
+
+let scrollFrame = 0;
+pagesBox.addEventListener("scroll", () => {
+  if (scrollFrame || !slots.length) return;
+  scrollFrame = requestAnimationFrame(() => {
+    scrollFrame = 0;
+    setCurrent(pageOnScreen());
+  });
+}, { passive: true });
+
+function setZoom(direction: number) {
+  const now = scale();
+  const next = direction > 0 ? ZOOMS.find((value) => value > now + 0.001) : [...ZOOMS].reverse().find((value) => value < now - 0.001);
+  if (next === undefined) return;
+  const page = current;
+  fitWidth = false;
+  zoom = next;
+  redraw();
+  goTo(page);
+}
+
+$("menos").onclick = () => setZoom(-1);
+$("mas").onclick = () => setZoom(1);
+$("ancho").onclick = () => {
+  const page = current;
+  fitWidth = true;
+  redraw();
+  goTo(page);
+};
+pageInput.onchange = () => goTo(Number(pageInput.value));
+pageInput.onkeydown = (event) => {
+  if (event.key === "Enter") pageInput.blur();
+};
+document.addEventListener("keydown", (event: KeyboardEvent) => {
+  if (!(event.ctrlKey || event.metaKey)) return;
+  if (event.key === "+" || event.key === "=") setZoom(1);
+  else if (event.key === "-") setZoom(-1);
+  else return;
+  event.preventDefault();
+});
+
+let lastWidth = 0;
+new ResizeObserver(() => {
+  const width = pagesBox.clientWidth;
+  if (!fitWidth || !slots.length || Math.abs(width - lastWidth) < 2) return;
+  lastWidth = width;
+  const page = current;
+  redraw();
+  goTo(page);
+}).observe(pagesBox);
+
+async function open(bytes: ArrayBuffer, page: number, labels: Record<string, string>) {
+  for (const [id, text] of Object.entries(labels)) {
+    const element = document.getElementById(id);
+    if (element) {
+      element.title = text;
+      element.setAttribute("aria-label", text);
+    }
+  }
+  generation++;
+  for (const old of [...drawn.keys()]) release(old);
+  observer.disconnect();
+  visible.clear();
+  slots = [];
+  pagesBox.replaceChildren();
+  await loading?.destroy().catch(() => {});
+  doc = null;
+  const module = await loadModule();
+  loading = module.getDocument({
+    data: new Uint8Array(bytes),
+    disableWorkerRendering: true,
+    isEvalSupported: false,
+    useWasm: false,
+    useWorkerFetch: false,
+    enableXfa: false,
+  });
+  const opened = await loading.promise;
+  if (opened.numPages < 1 || opened.numPages > MAX_PAGES) throw new Error("pdfLimits");
+  doc = opened;
+  const first = await opened.getPage(1);
+  const natural = first.getViewport({ scale: 1 });
+  base = { width: natural.width, height: natural.height };
+  const fragment = document.createDocumentFragment();
+  for (let number = 1; number <= opened.numPages; number++) {
+    const slot = document.createElement("div");
+    slot.className = "pagina";
+    slot.dataset.n = String(number);
+    fragment.append(slot);
+    slots.push(slot);
+  }
+  pagesBox.append(fragment);
+  $("barra").hidden = false;
+  pageInput.max = String(opened.numPages);
+  $("total").textContent = `/ ${opened.numPages}`;
+  lastWidth = pagesBox.clientWidth;
+  reported = 0;
+  redraw();
+  for (const slot of slots) observer.observe(slot);
+  goTo(page);
+  send({ tipo: "abierto", paginas: opened.numPages });
+}
+
+window.addEventListener("message", (event: MessageEvent<PdfViewRequest | null>) => {
+  if (event.origin !== app.origin || event.source !== parent) return;
+  const message = event.data;
+  if (message?.tipo === "abrir" && message.bytes instanceof ArrayBuffer) {
+    open(message.bytes, message.pagina, message.etiquetas ?? {}).catch((error) => {
+      send({ tipo: "error", codigo: (error as Error)?.message === "pdfLimits" ? "pdfLimits" : "pdfViewFailed" });
+    });
+  } else if (message?.tipo === "ir" && Number.isFinite(message.pagina)) {
+    reported = 0;  // the app asked: confirm the page even if it did not change
+    goTo(message.pagina);
+  }
+});
+
+if (parent !== window) send({ tipo: "listo" });
