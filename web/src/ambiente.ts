@@ -34,6 +34,8 @@ function savedLevel(size: string) {
   return undefined;
 }
 
+const RESIZE_SETTLE_MS = 150;
+
 export function ambient(canvas: HTMLCanvasElement, stopped: () => void) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return (_enabled: boolean, _full: boolean) => {};
@@ -226,9 +228,15 @@ export function ambient(canvas: HTMLCanvasElement, stopped: () => void) {
     if (active && !document.hidden && quality === levels.length - 1) stopped();
   }
 
+  // While a window is being dragged or tiled, the canvases stretch with CSS and
+  // are rebuilt once it settles, instead of reallocating them on every frame.
+  let settle: ReturnType<typeof setTimeout> | undefined;
   new ResizeObserver(() => {
     sync();
-    if (!canvas.hidden && (width !== area.clientWidth || height !== area.clientHeight)) resize();
+    clearTimeout(settle);
+    settle = setTimeout(() => {
+      if (!canvas.hidden && (width !== area.clientWidth || height !== area.clientHeight)) resize();
+    }, RESIZE_SETTLE_MS);
   }).observe(area);
   window.addEventListener("resize", sync);
   document.addEventListener("visibilitychange", sync);
