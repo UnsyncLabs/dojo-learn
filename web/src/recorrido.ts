@@ -109,7 +109,10 @@ export function walkthrough(dialog: HTMLDialogElement, markSeen: () => Promise<v
     focusOnClose?.focus();
   });
   dialog.addEventListener("keydown", (event) => {
-    switch (event.key) {
+    // WebKitGTK reports Shift+Tab (GTK's ISO_Left_Tab) as key "Unidentified"
+    // with code "Tab", so the Linux app needs the code to see it.
+    const key = event.code === "Tab" ? "Tab" : event.key;
+    switch (key) {
       case "ArrowLeft":
         event.preventDefault();
         back.click();

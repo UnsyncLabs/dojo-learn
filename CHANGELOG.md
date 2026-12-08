@@ -12,7 +12,7 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- In the Linux app, Shift+Tab in the welcome tour could leave the keyboard focus on the tour window instead of its last button. The tour now keeps Tab and Shift+Tab on its buttons wherever the focus starts.
+- In the Linux app, Shift+Tab in the welcome tour left the keyboard focus on the tour window instead of its last button. WebKitGTK reports Shift+Tab with an unidentified key name, so the tour did not see it; it now reads the physical key.
 
 ## [0.4.3]
 
