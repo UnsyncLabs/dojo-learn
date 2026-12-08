@@ -61,7 +61,7 @@ jobs:
         shell: bash
         run: |
           sudo apt-get update
-          sudo apt-get install -y dbus gnome-keyring
+          sudo apt-get install -y --no-install-recommends dbus gnome-keyring
           export XDG_DATA_HOME="$(mktemp -d)"
           export XDG_RUNTIME_DIR="$(mktemp -d)"
           export GNOME_KEYRING_CONTROL="$XDG_RUNTIME_DIR/keyring"
@@ -91,7 +91,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y bubblewrap g++
+          sudo apt-get install -y --no-install-recommends bubblewrap g++
       - name: Download the pinned PDF reader for browser tests
         shell: bash
         run: |
