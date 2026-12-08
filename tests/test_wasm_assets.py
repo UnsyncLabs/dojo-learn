@@ -2,6 +2,7 @@
 # Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
 # Escrito con Codex (gpt-6.2-sol)
 
+import shutil
 import gzip
 import hashlib
 import io
@@ -292,3 +293,21 @@ def test_pdf_reader_license_link_matches_the_downloaded_version():
     inventory = (Path(__file__).resolve().parents[1] / "THIRD_PARTY.md").read_text(encoding="utf-8")
     assert f"[Apache-2.0](https://github.com/mozilla/pdf.js/blob/v{pdf_reader.VERSION}/LICENSE)" in inventory
     assert f"`pdf-reader/{pdf_reader.VERSION}/`" in inventory
+
+
+def test_cache_size_survives_a_folder_removed_mid_walk(tmp_path, monkeypatch):
+    (tmp_path / "keep").mkdir()
+    (tmp_path / "keep" / "a.bin").write_bytes(b"abc")
+    (tmp_path / "gone").mkdir()
+    (tmp_path / "gone" / "b.bin").write_bytes(b"defg")
+    real_walk = wasm_assets.os.walk
+
+    def walk_and_remove(root):
+        for folder, dirs, files in real_walk(root):
+            yield folder, dirs, files
+            if folder == str(tmp_path):
+                shutil.rmtree(tmp_path / "gone")
+
+    monkeypatch.setattr(wasm_assets.os, "walk", walk_and_remove)
+    assert wasm_assets.cache_size(tmp_path) == 3
+    assert wasm_assets.cache_size(tmp_path / "missing") == 0

@@ -10,6 +10,10 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Removing a downloaded language could make the next status check fail with a server error if it ran while the files were being deleted. The size count now skips folders that disappear.
+
 ## [0.4.3]
 
 ### Added
