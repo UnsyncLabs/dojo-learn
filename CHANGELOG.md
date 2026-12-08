@@ -10,8 +10,20 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- The Python console is also on the challenge screen, as a Console tab next to Result and AI, so you can try how an expression prints before you run the tests. It is the same console as in the practice desk: the lines, history and variables follow you between Read and Practice.
+
+### Changed
+
+- Comments in the editor are easier to read. The theme's dark grey had about 2.3:1 contrast on the editor background; the new grey has about 5.6:1 and still reads quieter than code.
+- The AI settings remember a successful connection test after Dojo restarts, so a working provider no longer shows "Tested: No" when you open them again. The mark is tied to the key that passed: a different key, or any change to the provider, clears it.
+- Clearer labels on the challenge screen: the button next to the challenge list says "New AI challenge", the fixed hints are "Challenge hints", and the AI tab's button says "Ask AI for a hint".
+- The console's Restart button is now called Restart console, so it is not confused with the editor's Reset.
+
 ### Fixed
 
+- In the Linux app, Shift+Tab in the welcome tour left the keyboard focus on the tour window instead of its last button. WebKitGTK reports Shift+Tab with an unidentified key name, so the tour did not see it; it now reads the physical key.
 - Removing a downloaded language could make the next status check fail with a server error if it ran while the files were being deleted. The size count now skips folders that disappear.
 
 ## [0.4.3]
