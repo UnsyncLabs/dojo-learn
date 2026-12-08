@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex (gpt-6.2-sol)
+# Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
 name: CI
 # Branches run once through their pull request; main runs again after a merge.
@@ -176,3 +176,69 @@ jobs:
       - name: Safari browser tests
         # Run serially because safaridriver permits one session per host.
         run: DOJO_TEST_BROWSER=safari python -m pytest -v -o faulthandler_timeout=300 tests/test_browser_runners.py
+
+  webkitgtk:
+    # WebKitGTK is the engine of the Linux desktop app (Tauri). MiniBrowser
+    # runs the same engine, driven by WebKitWebDriver under a virtual display.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    # Informational until the first runs show which tests WebKitGTK passes.
+    continue-on-error: true
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v7
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: core.autocrlf
+          GIT_CONFIG_VALUE_0: "false"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Check and build the web
+        run: |
+          npm ci
+          npm run check
+          npm run build
+      - name: Prepare local browser libraries
+        shell: bash
+        env:
+          DOJO_VENDOR_PYTHON: python
+        run: bash herramientas/descargar_vendor.sh
+      - name: Install
+        run: python -m pip install ".[test]"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install WebKitGTK, its WebDriver and runner dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y webkit2gtk-driver libwebkit2gtk-4.1-0 xvfb bubblewrap g++
+          minibrowser="$(find /usr/lib -path '*webkit2gtk-4.1/MiniBrowser' -type f | head -n 1)"
+          echo "MiniBrowser: ${minibrowser:-not found}"
+          WebKitWebDriver --version || true
+          dpkg-query -W libwebkit2gtk-4.1-0 webkit2gtk-driver
+          if [ -n "$minibrowser" ]; then echo "DOJO_TEST_MINIBROWSER=$minibrowser" >> "$GITHUB_ENV"; fi
+      - name: Download the pinned PDF reader and WASM toolchains
+        shell: bash
+        env:
+          DOJO_DATOS: ${{ runner.temp }}/webkitgtk-assets
+        run: |
+          python - <<'PY'
+          import os
+
+          from servidor import cpp_wasm, java_wasm, pdf_reader
+
+          cpp_wasm.download(exnref=True)
+          java_wasm.download()
+          pdf_reader.download()
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              for name, component in (("CPP_WASM", cpp_wasm), ("JAVA_WASM", java_wasm), ("PDF", pdf_reader)):
+                  print(f"DOJO_{name}_TEST_CACHE={component.cache_dir()}", file=env)
+          PY
+      - name: WebKitGTK browser tests
+        run: DOJO_TEST_BROWSER=webkitgtk xvfb-run -a python -m pytest -v -o faulthandler_timeout=300 tests/test_browser_runners.py
