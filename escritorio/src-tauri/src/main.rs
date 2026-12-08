@@ -159,7 +159,8 @@ fn serve(
         Ok(ServerEvent::Ready(port)) => {
             allowed_port.store(port, Ordering::Release);
             navigate(&app, format!("http://{APP_HOST}:{port}/").parse().unwrap());
-            updates::schedule(app.clone(), port, events);
+            // Experimental GTK 4 branch: never replace this build with the official GTK 3 release.
+            let _ = (updates::schedule, events);
             if !matches!(incoming.recv(), Ok(ServerEvent::Stop)) {
                 allowed_port.store(0, Ordering::Release);
                 navigate(&app, error_url());
