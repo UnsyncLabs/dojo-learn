@@ -250,11 +250,12 @@ uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
         driver_command = [SAFARIDRIVER, "--port", str(driver_port)]
     elif WEBKITGTK:
         driver_command = [WEBKITDRIVER, f"--port={driver_port}"]
-        capabilities.update({
-            "browserName": "MiniBrowser",
-            "pageLoadStrategy": "eager",
-            "webkitgtk:browserOptions": {"binary": MINIBROWSER, "args": []} if MINIBROWSER else {},
-        })
+        # WebKitWebDriver matches browserName against the browser it launches;
+        # leave it out and name MiniBrowser through its own options instead.
+        capabilities.pop("browserName")
+        capabilities["pageLoadStrategy"] = "eager"
+        if MINIBROWSER:
+            capabilities["webkitgtk:browserOptions"] = {"binary": MINIBROWSER, "args": ["--automation"]}
     else:
         driver_command = [CHROMEDRIVER, f"--port={driver_port}"]
         capabilities.update({
