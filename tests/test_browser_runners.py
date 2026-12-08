@@ -11,7 +11,7 @@ import sys
 import time
 from contextlib import ExitStack
 from pathlib import Path
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin
 from urllib.request import Request, urlopen
 
@@ -34,13 +34,24 @@ def can_bind_loopback():
 
 CHROMEDRIVER = os.environ.get("DOJO_TEST_CHROMEDRIVER") or shutil.which("chromedriver")
 CHROMIUM = os.environ.get("DOJO_TEST_CHROME") or shutil.which("chromium") or shutil.which("google-chrome")
-SAFARI = os.environ.get("DOJO_TEST_BROWSER", "chromium") == "safari"
+BROWSER = os.environ.get("DOJO_TEST_BROWSER", "chromium")
+SAFARI = BROWSER == "safari"
 SAFARIDRIVER = "/usr/bin/safaridriver"
+# WebKitGTK is the engine of the Linux desktop app. Its WebDriver starts MiniBrowser.
+WEBKITGTK = BROWSER == "webkitgtk"
+WEBKITDRIVER = os.environ.get("DOJO_TEST_WEBKITDRIVER") or shutil.which("WebKitWebDriver")
+MINIBROWSER = os.environ.get("DOJO_TEST_MINIBROWSER")
+WEBKIT = SAFARI or WEBKITGTK
 
 if SAFARI:
     pytestmark = pytest.mark.skipif(
         sys.platform != "darwin" or not os.access(SAFARIDRIVER, os.X_OK) or not can_bind_loopback(),
         reason="requires macOS, safaridriver and loopback ports",
+    )
+elif WEBKITGTK:
+    pytestmark = pytest.mark.skipif(
+        not sys.platform.startswith("linux") or not WEBKITDRIVER or not can_bind_loopback(),
+        reason="requires Linux, WebKitWebDriver and loopback ports",
     )
 else:
     pytestmark = pytest.mark.skipif(
@@ -48,7 +59,7 @@ else:
         reason="requiere puertos de loopback, Chromium y ChromeDriver",
     )
 
-legacy_cpp = pytest.mark.skipif(SAFARI, reason="requires the legacy Chromium C++ WASM profile")
+legacy_cpp = pytest.mark.skipif(WEBKIT, reason="requires the legacy Chromium C++ WASM profile")
 native_rust = pytest.mark.skipif(
     SAFARI or not ejecutor.hay_aislamiento() or not shutil.which("rustc"),
     reason="requires rustc and a real Linux bubblewrap sandbox",
@@ -237,6 +248,14 @@ uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
     capabilities = {"browserName": "safari", "timeouts": {"script": script_timeout * 1_000, "pageLoad": 120_000}}
     if SAFARI:
         driver_command = [SAFARIDRIVER, "--port", str(driver_port)]
+    elif WEBKITGTK:
+        driver_command = [WEBKITDRIVER, f"--port={driver_port}"]
+        # WebKitWebDriver matches browserName against the browser it launches;
+        # leave it out and name MiniBrowser through its own options instead.
+        capabilities.pop("browserName")
+        capabilities["pageLoadStrategy"] = "eager"
+        if MINIBROWSER:
+            capabilities["webkitgtk:browserOptions"] = {"binary": MINIBROWSER, "args": ["--automation"]}
     else:
         driver_command = [CHROMEDRIVER, f"--port={driver_port}"]
         capabilities.update({
@@ -258,12 +277,16 @@ uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
         resources.callback(stop, webdriver)
         wait_http(origin + "/")
         wait_http(driver + "/status")
-        session_info = command("/session", {"capabilities": {"alwaysMatch": capabilities}})
+        try:
+            session_info = command("/session", {"capabilities": {"alwaysMatch": capabilities}})
+        except HTTPError as error:
+            # Show the driver's reason (for example "session not created") instead of a bare 500.
+            raise RuntimeError(f"WebDriver could not start a session: {error.read().decode(errors='replace')}") from None
         session = "/session/" + session_info["sessionId"]
         resources.callback(command, session, method="DELETE", timeout=15)
-        if SAFARI:
+        if WEBKIT:
             version = session_info["capabilities"].get("browserVersion", "unknown")
-            request.node.add_report_section("call", "WebDriver", f"Safari {version}")
+            request.node.add_report_section("call", "WebDriver", f"{BROWSER} {version}")
 
         def navigate(path):
             command(session + "/url", {"url": origin + path})
@@ -307,7 +330,7 @@ uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
             }]})
 
         def resize(width, height):
-            if SAFARI:
+            if WEBKIT:
                 command(session + "/window/rect", {"width": width, "height": height})
             else:
                 cdp("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=1, mobile=False)
@@ -757,7 +780,7 @@ print(input())
     assert outcomes.pop("/api/rutas", None) == "403"
     # Safari can leave the CSP-blocked fetch pending past the bounded polling window.
     blocked = outcomes.pop(origin + "/api/rutas", "pending")
-    assert blocked == "blocked" or (SAFARI and blocked == "pending"), blocked
+    assert blocked == "blocked" or (WEBKIT and blocked == "pending"), blocked
     assert not outcomes, outcomes
     assert any(item["nombre"] == "append" for item in result["candidates"])
 
@@ -1099,8 +1122,14 @@ def test_walkthrough_keyboard_skip_reopen_and_animation_persistence(browser):
     for key in ("\ue014", "\ue012", "\ue007"):  # Right, Left, Enter
         evaluate.press_key(key)
     assert evaluate('return document.getElementById("dialogo-recorrido").dataset.step;') == "2"
+    evaluate("""
+        window._dojoKeys = [];
+        document.addEventListener("keydown", (event) => window._dojoKeys.push(
+            [event.key, event.code, event.shiftKey, document.activeElement.id || document.activeElement.tagName]), true);
+    """)
     evaluate.press_key("\ue004", modifier="\ue008")  # Shift+Tab
-    assert evaluate("return document.activeElement.id;") == "recorrido-siguiente"
+    focused = evaluate("return [document.activeElement.id, window._dojoKeys];")
+    assert focused[0] == "recorrido-siguiente", focused
     evaluate.press_key("\ue004")  # Tab
     assert evaluate("return document.activeElement.id;") == "recorrido-saltar"
     evaluate.press_key("\ue00c")  # Escape
@@ -1179,7 +1208,7 @@ def test_walkthrough_keyboard_skip_reopen_and_animation_persistence(browser):
         await until(async () => (await fetch("/api/perfil").then(r => r.json())).animaciones);
     """)
     # WebDriver has no standard command to override the OS motion preference.
-    if not SAFARI:
+    if not WEBKIT:
         evaluate.cdp("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
         evaluate(WAIT_FOR_VIEW + """
             const canvas = document.getElementById("ambiente");
@@ -1269,8 +1298,8 @@ def test_help_and_settings_have_distinct_controls(browser):
         }
     """)
     evaluate.resize(700, 900)
-    # Only Chromium can emulate the OS preference. Check responsive CSS in both browsers.
-    if not SAFARI:
+    # Only Chromium can emulate the OS preference. Check responsive CSS in every browser.
+    if not WEBKIT:
         evaluate.cdp("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
     evaluate(WAIT_FOR_VIEW + """
         const get = id => document.getElementById(id);
@@ -1278,7 +1307,7 @@ def test_help_and_settings_have_distinct_controls(browser):
             await until(() => !get("movimiento-ajustes").hidden && get("animaciones-ajustes").disabled);
         }
         await until(() => getComputedStyle(get("vista-mapa").querySelector(".mapa-sakura")).display === "none");
-    """, not SAFARI)
+    """, not WEBKIT)
 
 
 def test_map_and_editor_display_language_names_and_lesson_only(browser):
@@ -1443,7 +1472,7 @@ def test_reader_opens_epub_in_an_opaque_sandbox(browser):
         await until(() => frame.src.endsWith("#section-0"));
         return frame.src;
     """)
-    if SAFARI:
+    if WEBKIT:
         # Safari WebDriver can hang when injecting a script into this scriptless frame.
         # The parent checks the browser's isolation and navigation. Inspect the served
         # chapter and image over HTTP without running script in the frame.
