@@ -877,6 +877,73 @@ def test_python_console_tab_in_the_practice_desk(browser):
     }
 
 
+def test_python_console_follows_the_learner_into_practice(browser):
+    _, navigate, evaluate = browser
+    navigate("/#mapa")
+    actual = evaluate(r"""
+        const until = async (predicate) => {
+            const deadline = Date.now() + 45_000;
+            while (!predicate()) {
+                if (Date.now() > deadline) throw new Error("Timeout: " + document.title);
+                await new Promise(resolve => setTimeout(resolve, 40));
+            }
+        };
+        const byId = (id) => document.getElementById(id);
+        const routeSelect = byId("selector-ruta");
+        await until(() => !byId("vista-mapa").hidden);
+        if (routeSelect.value !== "python-start") {
+            routeSelect.value = "python-start";
+            routeSelect.dispatchEvent(new Event("change"));
+        }
+        await until(() => byId("mapa-titulo").textContent === "Python desde cero");
+        byId("mapa-unidades").querySelector('details[data-numero="1"] summary').click();
+        [...byId("mapa-unidades").querySelectorAll('.unidad[data-numero="1"] button')]
+            .find((button) => button.textContent.includes("Leer y practicar")).click();
+        await until(() => !byId("vista-lector").hidden && !byId("btn-mesa-run").disabled);
+        const input = byId("consola-entrada");
+        const log = byId("consola-registro");
+        const enter = () => input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+        byId("mesa-modo-consola").click();
+        await until(() => !input.disabled);
+        input.value = "x = 5";
+        enter();
+        await until(() => !input.disabled && log.textContent.includes(">>> x = 5"));
+
+        byId("lector-retos").querySelector(".reto-enlace").click();
+        await until(() => !byId("vista-practica").hidden && !byId("btn-run").disabled);
+        const tab = byId("pestana-consola");
+        const tabShown = !tab.hidden;
+        tab.click();
+        const inPractice = byId("panel-consola").contains(log) && !byId("panel-consola").hidden
+            && byId("panel-resultado").hidden;
+        const focused = document.activeElement === input;
+        const kept = log.textContent;
+        input.value = "x * 2";
+        enter();
+        await until(() => !input.disabled && log.textContent.endsWith("10\n"));
+        const practiceLog = log.textContent;
+        byId("btn-run").click();
+        await until(() => !byId("btn-run").disabled && !byId("panel-resultado").hidden);
+        const runShowsResult = byId("panel-consola").hidden;
+
+        byId("btn-leer").click();
+        await until(() => !byId("vista-lector").hidden);
+        return { tabShown, inPractice, focused, kept, practiceLog, runShowsResult,
+            backInRead: byId("mesa-consola").contains(log) && log.textContent === practiceLog,
+            copies: document.querySelectorAll("#consola-registro").length };
+    """)
+    assert actual == {
+        "tabShown": True,
+        "inPractice": True,
+        "focused": True,
+        "kept": ">>> x = 5\n",
+        "practiceLog": ">>> x = 5\n>>> x * 2\n10\n",
+        "runShowsResult": True,
+        "backInRead": True,
+        "copies": 1,
+    }
+
+
 @native_rust
 def test_rust_challenge_passes_through_the_run_button(browser):
     _, navigate, evaluate = browser

@@ -10,6 +10,14 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- The Python console is also on the challenge screen, as a Console tab next to Result and AI, so you can try how an expression prints before you run the tests. It is the same console as in the practice desk: the lines, history and variables follow you between Read and Practice.
+
+### Changed
+
+- The console's Restart button is now called Restart console, so it is not confused with the editor's Reset.
+
 ## [0.4.3]
 
 ### Added

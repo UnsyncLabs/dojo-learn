@@ -476,7 +476,7 @@
   "deskConsoleEmpty": "Consola de Python, como en la terminal: escribe una expresión y verás su valor sin print(). Las variables se mantienen entre líneas. Flechas arriba y abajo: líneas anteriores. Ctrl+L: limpiar.",
   "consoleClear": "Limpiar",
   "consoleClearHint": "Borra lo que se ve. Las variables se mantienen.",
-  "consoleRestart": "Reiniciar",
+  "consoleRestart": "Reiniciar consola",
   "consoleRestartHint": "Borra lo que se ve y todas las variables.",
   "consoleRestarted": "La consola se reinició: se perdieron las variables.",
   "consoleRestartedByUser": "Consola reiniciada.",
