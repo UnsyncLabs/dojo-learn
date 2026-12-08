@@ -6,7 +6,7 @@
 
 import { localizedError, t } from "../i18n.js";
 
-import type { RequestType, WorkerMessage, WorkerProtocol, WorkerReply } from "../types/runner.js";
+import type { InputRequest, RequestType, WorkerMessage, WorkerProtocol, WorkerReply } from "../types/runner.js";
 
 const LOAD_TIMEOUT_MS = 45_000;
 
@@ -16,6 +16,8 @@ interface PendingRequest {
   resolve: (message: WorkerMessage) => void;
   reject: (error: Error) => void;
   timer: ReturnType<typeof setTimeout>;
+  timeout: number;
+  onInput?: (message: InputRequest) => void;
 }
 
 export class WorkerFrame {
@@ -60,6 +62,10 @@ export class WorkerFrame {
       } else if (message?.tipo === "fallo_carga") {
         const detail = typeof message.mensaje === "string" ? message.mensaje : "";
         this.close(localizedError(compiled ? mode + "WasmFailed" : "pythonLoadFailed", { detail }));
+      } else if (this.pending && message?.tipo === "entrada" && message.id === this.pending.id) {
+        // The worker waits for the learner: no time limit until the next line arrives.
+        clearTimeout(this.pending.timer);
+        this.pending.onInput?.(message);
       } else if (this.pending && message?.tipo === this.pending.type && message.id === this.pending.id) {
         const pending = this.pending;
         this.pending = null;
@@ -73,17 +79,27 @@ export class WorkerFrame {
     document.body.append(this.frame);
   }
 
-  async request<T extends RequestType>(payload: WorkerProtocol[T]["request"], type: T, timeout: number, transfer: Transferable[] = []) {
+  async request<T extends RequestType>(payload: WorkerProtocol[T]["request"], type: T, timeout: number,
+    transfer: Transferable[] = [], onInput?: (message: InputRequest) => void) {
     await this.ready;
     if (this.closed) throw this.closed;
     this.cancelPending(localizedError("requestReplaced"));
     const id = crypto.randomUUID();
     return new Promise<WorkerReply<T>>((resolve, reject) => {
       const timer = setTimeout(() => this.close(new RequestTimeout(timeout, this.mode)), timeout);
-      this.pending = { id, type, resolve: (message) => resolve(message as WorkerMessage & WorkerReply<T>), reject, timer };
+      this.pending = { id, type, resolve: (message) => resolve(message as WorkerMessage & WorkerReply<T>), reject, timer,
+        timeout, onInput };
       this.frame.contentWindow!.postMessage({ tipo: "peticion", payload: { ...payload, id } },
         this.origin, transfer);
     });
+  }
+
+  // The learner answered input(): the program runs again under the time limit.
+  resumeTimer() {
+    const pending = this.pending;
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pending.timer = setTimeout(() => this.close(new RequestTimeout(pending.timeout, this.mode)), pending.timeout);
   }
 
   cancel(error = localizedError(this.mode + "WasmCancelled")) {

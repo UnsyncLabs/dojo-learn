@@ -152,7 +152,14 @@
           </div>
           <pre id="mesa-error" class="error" hidden></pre>
           <div class="etiqueta" data-i18n="output"></div>
-          <pre id="mesa-salida" class="salida mesa-salida"></pre>
+          <div class="mesa-terminal">
+            <pre id="mesa-salida" class="salida mesa-salida"></pre>
+            <form id="mesa-stdin" class="mesa-stdin" hidden>
+              <span class="consola-prompt" aria-hidden="true">›</span>
+              <input id="mesa-stdin-linea" type="text" autocomplete="off" spellcheck="false" maxlength="10000"
+                     data-i18n-aria-label="deskStdinLine" data-i18n-placeholder="deskStdinLineHint">
+            </form>
+          </div>
           </div>
           <div id="mesa-consola" class="mesa-modo" role="tabpanel" aria-labelledby="mesa-modo-consola" hidden>
             <div id="consola-registro" class="salida consola-registro" role="log" aria-live="polite"></div>
@@ -559,6 +566,7 @@
                   <option value="openai_api" data-i18n="aiProvider.openai_api"></option>
                   <option value="gemini_api" data-i18n="aiProvider.gemini_api"></option>
                   <option value="openrouter_api" data-i18n="aiProvider.openrouter_api"></option>
+                  <option value="local_api" data-i18n="aiProvider.local_api"></option>
                 </select>
               </label>
               <div id="ia-local-opcion" hidden>
@@ -576,7 +584,6 @@
               </label>
               <label><span data-i18n="aiModel"></span>
                 <select id="ia-modelo"></select>
-                  <option value="local_api" data-i18n="aiProvider.local_api"></option>
               </label>
               <label id="ia-modelo-otro" hidden><span data-i18n="aiModelId"></span>
                 <input id="ia-modelo-id" type="text" autocomplete="off" spellcheck="false"

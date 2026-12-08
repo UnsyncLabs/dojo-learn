@@ -53,6 +53,7 @@ export interface DojoElements {
   "ia-apagar": HTMLButtonElement;
   "ia-clave": HTMLInputElement;
   "ia-url-local": HTMLInputElement;
+  "mesa-stdin-linea": HTMLInputElement;
   "ia-local-buscar": HTMLButtonElement;
   "ia-clave-gemini": HTMLInputElement;
   "ia-clave-groq": HTMLInputElement;

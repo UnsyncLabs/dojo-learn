@@ -21,6 +21,7 @@ Rutas de la API:
 - GET  /api/retos?ruta=ID               retos de una ruta (sin enunciado ni solución)
 - GET  /api/retos/{id}                  un reto completo, SIN solución ni trampas
 - POST /api/intentos                    guarda el resultado de un Run
+- POST/DELETE /api/stdin[/token] | GET /runner/stdin/token   input() interactivo de la Mesa
 - POST /api/ayuda | /api/explicar | /api/revisar    Tutor del reto
 - POST /api/generar                     La IA crea un reto de una unidad; se valida y se guarda
 
@@ -67,6 +68,7 @@ from servidor.ia import cli, conexion, local_api
 from servidor import retos as modulo_retos
 from servidor.paths import ROOT, WEB, data_dir
 from servidor import rutas as modulo_rutas
+from servidor import stdin as modulo_stdin
 
 PUERTO = int(os.environ.get("DOJO_PUERTO", "8810"))   # otro puerto para pruebas aparte
 APP_HOST = f"127.0.0.1:{PUERTO}"
@@ -537,9 +539,9 @@ class AISettings(BaseModel):
     modelo: str | None = None
     nivel_modelos: dict[Literal["rapido", "listo"], str] | None = None
     respaldo_flash: bool | None = Field(default=None, strict=True)
-
-
     url: str | None = Field(default=None, min_length=1, max_length=300)
+
+
 @app.get("/api/ia")
 def get_ai_settings():
     try:
@@ -584,8 +586,6 @@ async def configure_ai(request: Request):
     return {"clave_guardada": settings.clave is not None, **preferences}
 
 
-@app.delete("/api/ia/claves/{provider}", status_code=204)
-def delete_ai_key(provider: AIProvider, request: Request):
 class LocalAIServer(BaseModel):
     url: str = Field(min_length=1, max_length=300)
 
@@ -601,6 +601,8 @@ async def local_ai_models(server: LocalAIServer, request: Request):
         raise HTTPException(502, exc.codigo) from None
 
 
+@app.delete("/api/ia/claves/{provider}", status_code=204)
+def delete_ai_key(provider: AIProvider, request: Request):
     exigir_origen(request)
     try:
         ia.remove_key(provider)
@@ -1588,6 +1590,40 @@ async def generar(peticion: PeticionGenerar, request: Request):
     RETOS[reto["id"]] = reto
     return {"id": reto["id"], "titulo": reto["titulo"], "intentos_fallidos": [i18n.message("attempt_failed", request.state.language, number=i)
                                  for i in range(1, len(notas) + 1)]}
+
+
+class StdinLine(BaseModel):
+    linea: str = Field(max_length=modulo_stdin.MAX_LINE)
+
+
+@app.post("/api/stdin")
+def open_stdin(request: Request):
+    exigir_origen(request)
+    return {"token": modulo_stdin.open_session()}
+
+
+@app.post("/api/stdin/{token}", status_code=204)
+def send_stdin(token: str, line: StdinLine, request: Request):
+    exigir_origen(request)
+    if not modulo_stdin.send(token, line.linea):
+        raise HTTPException(404, "not_found")
+
+
+@app.delete("/api/stdin/{token}", status_code=204)
+def close_stdin(token: str, request: Request):
+    exigir_origen(request)
+    modulo_stdin.close(token)
+
+
+# The Python worker waits here, on the runner origin, for the next input() line.
+@app.get("/runner/stdin/{token}")
+async def wait_stdin(token: str):
+    line = await modulo_stdin.wait_line(token)
+    if line is False:
+        return Response(status_code=204, headers={"Cache-Control": "no-store"})
+    if line is None:
+        return Response(status_code=410, headers={"Cache-Control": "no-store"})
+    return Response(line, media_type="text/plain; charset=utf-8", headers={"Cache-Control": "no-store"})
 
 
 # Serve only the public assets from a checkout, where web/src also exists.

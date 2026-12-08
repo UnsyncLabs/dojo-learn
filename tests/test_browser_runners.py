@@ -873,7 +873,7 @@ def test_python_console_tab_in_the_practice_desk(browser):
         "recalled": "    print(i)",
         "cleared": True,
         "back": True,
-        "label": "Datos para input(), uno por línea (no es código)",
+        "label": "Datos para input(), uno por línea (opcional: si faltan, se te pedirán al ejecutar)",
     }
 
 

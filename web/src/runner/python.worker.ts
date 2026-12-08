@@ -11,6 +11,23 @@ import type { Pyodide } from "../types/pyodide.js";
 import { loadPython } from "./python-loader.js";
 import type { ConsoleRequest, ConsoleResult, RunRequest, RunResult } from "../types/runner.js";
 
+// Interactive input(): send the output so far, then block on a synchronous
+// request until the page posts the learner's line. null means EOF.
+function leerLinea(id: string, token: string, salida: string): string | null {
+  postMessage({ tipo: "entrada", id, salida });
+  for (;;) {
+    const peticion = new XMLHttpRequest();
+    try {
+      peticion.open("GET", `/runner/stdin/${encodeURIComponent(token)}`, false);
+      peticion.send();
+    } catch {
+      return null;
+    }
+    if (peticion.status === 200) return peticion.responseText;
+    if (peticion.status !== 204) return null;
+  }
+}
+
 // Código Python que prepara cada ejecución: captura print(), sustituye
 // input() y recorta el traceback para que sólo muestre líneas del alumno.
 const PREPARACION = `
@@ -26,12 +43,27 @@ class _Salida(io.StringIO):
             self.cortada = True
         return super().write(s)
 
-def _dojo_run(codigo, entrada, input_exhausted):
+def _dojo_run(codigo, entrada, input_exhausted, leer=None):
     entrada = list(entrada)
+    enviado = 0
     def _input(prompt=""):
-        if not entrada:
+        nonlocal enviado
+        if entrada:
+            valor = entrada.pop(0)
+            if leer is not None:  # interactive: show it as if it had been typed
+                salida.write(str(prompt) + valor + "\\n")
+            return valor
+        if leer is None:
             raise EOFError(input_exhausted)
-        return entrada.pop(0)
+        # Interactive: show the prompt like a terminal and wait for the page.
+        salida.write(str(prompt))
+        texto = salida.getvalue()
+        linea = leer(texto[enviado:])
+        if linea is None:
+            raise EOFError(input_exhausted)
+        salida.write(linea + "\\n")  # the page already shows the typed line
+        enviado = len(salida.getvalue())
+        return linea
     salida, errores = _Salida(), io.StringIO()
     antes = sys.stdout, sys.stderr, builtins.input
     sys.stdout, sys.stderr, builtins.input = salida, errores, _input
@@ -161,7 +193,9 @@ self.onmessage = async ({ data }: MessageEvent<(RunRequest | ConsoleRequest) & {
     for (const caso of data.casos) {
       const entrada = pyodide.toPy(caso.entrada || []);
       try {
-        resultados.push(JSON.parse(ejecutar(data.codigo, entrada, data.inputExhausted || "")));
+        const token = data.stdin;
+        const leer = token ? (salida: string) => leerLinea(data.id, token, salida) : undefined;
+        resultados.push(JSON.parse(ejecutar(data.codigo, entrada, data.inputExhausted || "", leer)));
       } finally {
         entrada.destroy();
       }

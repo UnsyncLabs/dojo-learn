@@ -10,7 +10,7 @@ type PyCallable<Args extends unknown[]> = PyProxy & ((...args: Args) => string);
 
 export interface Pyodide {
   globals: {
-    get(name: "_dojo_run"): PyCallable<[string, PyProxy, string]>;
+    get(name: "_dojo_run"): PyCallable<[string, PyProxy, string, ((salida: string) => string | null)?]>;
     get(name: "_dojo_completar"): PyCallable<[string, number, number]>;
     get(name: "_dojo_consola"): PyProxy & ((linea: string, sinInput: string) => Promise<string>);
   };

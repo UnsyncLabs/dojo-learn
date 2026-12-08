@@ -39,7 +39,7 @@ function setHash(hash: string) {
   if (restoringHash) history.replaceState(null, "", hash);
   else history.pushState(null, "", hash);
 }
-import type { Completador } from "./runners/python.js";
+import type { Completador, Runner as PythonRunner } from "./runners/python.js";
 
 type View = "vacia" | "mapa" | "practica" | "lector";
 type Result = RunResult & { comparacion: ReturnType<typeof comparar> };
@@ -1130,6 +1130,10 @@ function pintarRetosLector() {
   }
 }
 
+function interactive(item: LanguageRunner): item is PythonRunner {
+  return "correrInteractivo" in item;
+}
+
 async function ejecutarMesa() {
   if (!runner || !runner.listo || corriendo || !lector) return;
   corriendo = true;
@@ -1139,8 +1143,22 @@ async function ejecutarMesa() {
   const active = runner;
   const reading = lector;
   const entrada = $("mesa-entrada").value.split("\n").filter((l, i, todo) => l !== "" || i < todo.length - 1);
+  const salida = $("mesa-salida");
+  // Python asks for the missing input() lines in a terminal line below the output.
+  let primera = true;
+  const esperar = (texto: string) => {
+    if (runner !== active || lector !== reading) return;
+    if (primera) salida.textContent = "";
+    primera = false;
+    salida.textContent += texto;
+    $("mesa-stdin").hidden = false;
+    salida.scrollTop = salida.scrollHeight;
+    $("mesa-stdin-linea").focus();
+  };
   try {
-    const r = await active.correr(editorMesa.getValue(), entrada);
+    const r = interactive(active)
+      ? await active.correrInteractivo(editorMesa.getValue(), entrada, esperar)
+      : await active.correr(editorMesa.getValue(), entrada);
     if (runner !== active || lector !== reading) return;
     lector.ultimo = { entrada: entrada.join(", "), salida: r.salida, error: (r.stderr || "") + (r.error || "") };
     $("mesa-salida").textContent = r.salida || t("noStdout");
@@ -1153,10 +1171,24 @@ async function ejecutarMesa() {
       $("mesa-error").hidden = false;
     }
   } finally {
+    $("mesa-stdin").hidden = true;
     corriendo = false;
     updateRunControls();
   }
 }
+
+$("mesa-stdin").onsubmit = (event) => {
+  event.preventDefault();
+  const input = $("mesa-stdin-linea");
+  const linea = input.value;
+  input.value = "";
+  $("mesa-stdin").hidden = true;
+  const salida = $("mesa-salida");
+  salida.textContent += linea + "\n";
+  if (runner && interactive(runner)) {
+    void runner.enviarLinea(linea).catch(() => runner?.cancelar?.());
+  }
+};
 
 // Chat de la mesa: la IA ve la sección elegida, el código y la última salida.
 const chatMesa = new Chat({
