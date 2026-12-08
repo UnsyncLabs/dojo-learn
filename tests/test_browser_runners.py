@@ -1055,8 +1055,14 @@ def test_walkthrough_keyboard_skip_reopen_and_animation_persistence(browser):
     for key in ("\ue014", "\ue012", "\ue007"):  # Right, Left, Enter
         evaluate.press_key(key)
     assert evaluate('return document.getElementById("dialogo-recorrido").dataset.step;') == "2"
+    evaluate("""
+        window._dojoKeys = [];
+        document.addEventListener("keydown", (event) => window._dojoKeys.push(
+            [event.key, event.code, event.shiftKey, document.activeElement.id || document.activeElement.tagName]), true);
+    """)
     evaluate.press_key("\ue004", modifier="\ue008")  # Shift+Tab
-    assert evaluate("return document.activeElement.id;") == "recorrido-siguiente"
+    focused = evaluate("return [document.activeElement.id, window._dojoKeys];")
+    assert focused[0] == "recorrido-siguiente", focused
     evaluate.press_key("\ue004")  # Tab
     assert evaluate("return document.activeElement.id;") == "recorrido-saltar"
     evaluate.press_key("\ue00c")  # Escape
