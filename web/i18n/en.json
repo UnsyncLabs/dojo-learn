@@ -476,7 +476,7 @@
   "deskConsoleEmpty": "Python console, like in a terminal: type an expression to see its value without print(). Variables stay between lines. Up and down arrows: previous lines. Ctrl+L: clear.",
   "consoleClear": "Clear",
   "consoleClearHint": "Clears the screen. Variables are kept.",
-  "consoleRestart": "Restart",
+  "consoleRestart": "Restart console",
   "consoleRestartHint": "Clears the screen and all variables.",
   "consoleRestarted": "The console restarted: its variables are gone.",
   "consoleRestartedByUser": "Console restarted.",
