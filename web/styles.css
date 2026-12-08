@@ -773,3 +773,6 @@ li.CodeMirror-hint-active .pista-firma, li.CodeMirror-hint-active .pista-icono {
 @media (height < 760px) and (width >= 700px) {
   .bienvenida-contenido { padding-block: 32px; }
 }
+
+/* Editor comments: the theme's #545454 is about 2.3:1 on our background. This grey is about 5.6:1 (WCAG asks 4.5:1) and still reads quieter than code. */
+.cm-s-material-darker span.cm-comment { color: #8b929a; }

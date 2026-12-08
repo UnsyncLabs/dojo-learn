@@ -1,7 +1,8 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex (gpt-6.2-sol)
+# Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 """Provider selection and the shared text/structured completion contract."""
 
+import hashlib
 import re
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -93,6 +94,7 @@ def configure(provider, key=None, *, model=None, models=None, flash_fallback=Non
             _config_revision += 1
             if not append or provider is None or key is not None or models is not None:
                 _tested = None
+                perfil.save_tested(None)
         if provider in MODEL_OPTIONS:
             saved_key.update(_model_preferences(config, provider))
         return saved_key
@@ -107,6 +109,7 @@ def remove_key(provider):
         with _config_lock:
             _config_revision += 1
             _tested = None
+            perfil.save_tested(None)
 
 
 def _provider_preferences(config, provider):
@@ -386,6 +389,7 @@ def probe(language, provider=None):
     with _config_lock:
         revision = _config_revision
         _tested = None
+        perfil.save_tested(None)
     try:
         primary = provider or _first_enabled(_request_settings()[1])
     except (OSError, ValueError):
@@ -397,12 +401,38 @@ def probe(language, provider=None):
     with _config_lock:
         if revision == _config_revision and responder == primary:
             _tested = responder
+            try:
+                perfil.save_tested({"proveedor": responder, "clave": _key_fingerprint(responder)})
+            except (OSError, ValueError):
+                pass
     return model, notice
+
+
+# A short hash of the key that passed the test. A key changed outside Dojo
+# (another value in the keyring or the environment) no longer matches, so an
+# old "tested" mark is not shown for a key nobody has tried.
+def _key_fingerprint(provider):
+    if provider not in KEY_NAMES:
+        return ""
+    value = environment_key(provider) or key_snapshot((provider,))[0][provider].value or ""
+    return hashlib.sha256(value.encode()).hexdigest()[:16]
+
+
+def _saved_tested():
+    try:
+        record = perfil.saved_tested()
+        if record is None or not isinstance(provider := record.get("proveedor"), str) or provider not in MODELS:
+            return None
+        return provider if record.get("clave") == _key_fingerprint(provider) else None
+    except (OSError, ValueError):
+        return None
 
 
 def tested_provider():
     with _config_lock:
         tested = _tested
+    if tested is None:
+        tested = _saved_tested()
     if tested is None:
         return None
     try:
