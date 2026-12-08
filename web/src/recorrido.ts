@@ -128,10 +128,13 @@ export function walkthrough(dialog: HTMLDialogElement, markSeen: () => Promise<v
         const controls = [...dialog.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled)")]
           .filter((element) => element.getClientRects().length);
         const first = controls[0], last = controls.at(-1);
-        if (event.shiftKey && (document.activeElement === first || document.activeElement === title)) {
+        // Focus can sit on the title, or in WebKit on the dialog itself. From
+        // anything that is not a control, Shift+Tab goes to the last control.
+        const onControl = controls.includes(document.activeElement as HTMLElement);
+        if (event.shiftKey && (document.activeElement === first || !onControl)) {
           event.preventDefault();
           last?.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
+        } else if (!event.shiftKey && (document.activeElement === last || !onControl)) {
           event.preventDefault();
           first?.focus();
         }

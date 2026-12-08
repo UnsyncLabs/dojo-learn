@@ -10,6 +10,10 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- In the Linux app, Shift+Tab in the welcome tour could leave the keyboard focus on the tour window instead of its last button. The tour now keeps Tab and Shift+Tab on its buttons wherever the focus starts.
+
 ## [0.4.3]
 
 ### Added
