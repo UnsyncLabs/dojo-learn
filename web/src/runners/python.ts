@@ -1,4 +1,5 @@
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
+// Copyright (C) 2026 Yadiel Abner Rodríguez Jorge
 // Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 //
 // The iframe and its workers use the dedicated localhost origin.

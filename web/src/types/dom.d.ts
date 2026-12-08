@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+// Copyright (C) 2026 Yadiel Abner Rodríguez Jorge
 // Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
 // Controls in index.html used through the ID lookup helpers.

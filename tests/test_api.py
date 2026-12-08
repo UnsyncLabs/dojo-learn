@@ -1506,3 +1506,26 @@ def test_profile_migration_that_cannot_be_saved_still_loads(user_data, monkeypat
     monkeypatch.setattr(perfil, "_save_profile", read_only)
     profile = perfil.load_profile()
     assert profile["idioma"] == "es" and profile["respaldo_proveedor_gratis"] is False
+
+
+def test_typed_line_reaches_a_waiting_input(cliente):
+    # The page posts on the app origin while the worker waits on the runner
+    # origin: the line must reach the waiting request through the server.
+    import threading
+    import time
+    token = cliente.post("/api/stdin", headers=ORIGEN).json()["token"]
+    answer = {}
+
+    def wait():
+        started = time.monotonic()
+        response = cliente.get(f"/runner/stdin/{token}", headers={"Host": modulo_app.RUNNER_HOST})
+        answer.update(status=response.status_code, text=response.text, seconds=time.monotonic() - started)
+
+    waiter = threading.Thread(target=wait)
+    waiter.start()
+    time.sleep(0.3)
+    assert cliente.post(f"/api/stdin/{token}", json={"linea": "30"}, headers=ORIGEN).status_code == 204
+    waiter.join(10)
+    assert answer["status"] == 200 and answer["text"] == "30", answer
+    assert answer["seconds"] < 3, answer
+    assert cliente.delete(f"/api/stdin/{token}", headers=ORIGEN).status_code == 204

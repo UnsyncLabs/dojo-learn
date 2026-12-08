@@ -1,4 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Copyright (C) 2026 Yadiel Abner Rodríguez Jorge
 # Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 """Servidor del Dojo (FastAPI): plataforma local de aprendizaje con rutas y retos.
 
@@ -1602,15 +1603,16 @@ def open_stdin(request: Request):
     return {"token": modulo_stdin.open_session()}
 
 
+# async: the stdin queues are asyncio objects and must only be touched from the event loop.
 @app.post("/api/stdin/{token}", status_code=204)
-def send_stdin(token: str, line: StdinLine, request: Request):
+async def send_stdin(token: str, line: StdinLine, request: Request):
     exigir_origen(request)
     if not modulo_stdin.send(token, line.linea):
         raise HTTPException(404, "not_found")
 
 
 @app.delete("/api/stdin/{token}", status_code=204)
-def close_stdin(token: str, request: Request):
+async def close_stdin(token: str, request: Request):
     exigir_origen(request)
     modulo_stdin.close(token)
 
