@@ -11,6 +11,8 @@ GROQ_MODELS = ("openai/gpt-oss-120b", "openai/gpt-oss-20b")  # console.groq.com/
 OPENROUTER_FREE_MODEL = "openrouter/free"  # openrouter.ai/openrouter/free, 2026-12-03
 MODEL_PATTERN = r"[A-Za-z0-9._/-]{1,100}"
 OPENROUTER_MODEL_PATTERN = r"[A-Za-z0-9._/-]+(?::[A-Za-z0-9_-]+)?"
+# Ollama tags (qwen2.5-coder:7b) and LM Studio IDs (vendor/model@q4_k_m).
+LOCAL_MODEL_PATTERN = r"[A-Za-z0-9._/-]+(?::[A-Za-z0-9._-]+)?(?:@[A-Za-z0-9._-]+)?"
 
 FREE_MODELS = {
     "groq_api": GROQ_MODELS,
@@ -27,15 +29,17 @@ MODELS = {
     "codex_cli": {"rapido": None, "listo": None},
     "antigravity_cli": {"rapido": None, "listo": None},
     "claude_cli": {"rapido": None, "listo": None},
+    "local_api": {"rapido": None, "listo": None},
 }
 
 MODEL_OPTIONS = {
     **FREE_MODELS,
     "anthropic_api": tuple(MODELS["anthropic_api"].values()),
     "openai_api": (),
+    "local_api": (),
 }
 
 
 def valid_model(model, provider):
-    pattern = OPENROUTER_MODEL_PATTERN if provider == "openrouter_api" else MODEL_PATTERN
+    pattern = {"openrouter_api": OPENROUTER_MODEL_PATTERN, "local_api": LOCAL_MODEL_PATTERN}.get(provider, MODEL_PATTERN)
     return isinstance(model, str) and len(model) <= 100 and re.fullmatch(pattern, model) is not None

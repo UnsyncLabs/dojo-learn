@@ -561,11 +561,22 @@
                   <option value="openrouter_api" data-i18n="aiProvider.openrouter_api"></option>
                 </select>
               </label>
-              <label><span data-i18n="aiKey"></span>
+              <div id="ia-local-opcion" hidden>
+                <label><span data-i18n="aiLocalUrl"></span>
+                  <input id="ia-url-local" type="url" autocomplete="off" spellcheck="false" maxlength="300"
+                         placeholder="http://127.0.0.1:11434/v1">
+                </label>
+                <p class="ai-card-help" data-i18n="aiLocalHelp"></p>
+                <div class="ai-card-actions">
+                  <button type="button" id="ia-local-buscar" class="btn" data-i18n="aiLocalFind"></button>
+                </div>
+              </div>
+              <label id="ia-clave-opcion"><span data-i18n="aiKey"></span>
                 <input id="ia-clave" type="password" autocomplete="off" maxlength="4096">
               </label>
               <label><span data-i18n="aiModel"></span>
                 <select id="ia-modelo"></select>
+                  <option value="local_api" data-i18n="aiProvider.local_api"></option>
               </label>
               <label id="ia-modelo-otro" hidden><span data-i18n="aiModelId"></span>
                 <input id="ia-modelo-id" type="text" autocomplete="off" spellcheck="false"

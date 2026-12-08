@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex (gpt-6.2-sol)
+# Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 """Provider selection and the shared text/structured completion contract."""
 
 import re
@@ -11,7 +11,7 @@ from time import monotonic
 from typing import Literal
 
 from servidor import i18n, perfil
-from servidor.ia import anthropic_api, antigravity_cli, claude_cli, cli, codex_cli, gemini_api, openai_api, rest
+from servidor.ia import anthropic_api, antigravity_cli, claude_cli, cli, codex_cli, gemini_api, local_api, openai_api, rest
 from servidor.ia.errors import DAILY_QUOTA, GEMINI_BUSY, GEMINI_DAILY_QUOTA, PROVIDER_BUSY, ErrorIA
 from servidor.ia.modelos import FREE_MODELS, GEMINI_FLASH_MODEL, GEMINI_FREE_MODEL, MODELS, MODEL_OPTIONS, valid_model
 from servidor.ia.schema import validate
@@ -29,11 +29,13 @@ PROVIDERS = {
     "codex_cli": codex_cli.complete,
     "antigravity_cli": antigravity_cli.complete,
     "claude_cli": claude_cli.complete,
+    "local_api": local_api.complete,
 }
 PROVIDER_NAMES = {
     "groq_api": "Groq", "gemini_api": "Gemini", "openrouter_api": "OpenRouter",
     "anthropic_api": "Anthropic", "openai_api": "OpenAI",
     "claude_cli": "Claude", "codex_cli": "Codex", "antigravity_cli": "Antigravity",
+    "local_api": "IA local",
 }
 QUOTA_ERRORS = {DAILY_QUOTA, GEMINI_DAILY_QUOTA}
 FALLBACK_ERRORS = QUOTA_ERRORS | {
@@ -51,7 +53,7 @@ _tested = None
 response_metadata: ContextVar[dict | None] = ContextVar("ai_response_metadata", default=None)
 
 
-def configure(provider, key=None, *, model=None, models=None, flash_fallback=None, append=False):
+def configure(provider, key=None, *, model=None, models=None, flash_fallback=None, append=False, url=None):
     global _config_revision, _tested
     if provider is not None and provider not in MODELS:
         raise ValueError("Invalid AI provider")
@@ -67,6 +69,8 @@ def configure(provider, key=None, *, model=None, models=None, flash_fallback=Non
         raise ValueError("Invalid AI model")
     if flash_fallback is not None and (provider != "gemini_api" or not isinstance(flash_fallback, bool)):
         raise ValueError("Invalid fallback setting")
+    if url is not None and (provider != "local_api" or not local_api.valid_url(url)):
+        raise ValueError("Invalid local AI URL")
     if reason := cli.unavailable_reason(provider):
         raise ErrorIA(reason)
     with _config_update_lock:
@@ -88,10 +92,11 @@ def configure(provider, key=None, *, model=None, models=None, flash_fallback=Non
             saved_key["clave_almacenamiento"] = save_key(provider, key)
 
         config = perfil.save_ai(provider_to_save, persist_key if key is not None else None,
-                                models=models, flash_fallback=flash_fallback, priority=priority, selection=provider)
+                                models=models, flash_fallback=flash_fallback, priority=priority, selection=provider,
+                                url=url)
         with _config_lock:
             _config_revision += 1
-            if not append or provider is None or key is not None or models is not None:
+            if not append or provider is None or key is not None or models is not None or url is not None:
                 _tested = None
         if provider in MODEL_OPTIONS:
             saved_key.update(_model_preferences(config, provider))
@@ -130,6 +135,9 @@ def _model_preferences(config, provider):
     preferences = {"modelo": models["rapido"], "nivel_modelos": models, "opciones": MODEL_OPTIONS[provider]}
     if provider == "gemini_api":
         preferences["respaldo_flash"] = _provider_preferences(config, provider).get("respaldo_flash")
+    if provider == "local_api":
+        url = _provider_preferences(config, provider).get("url")
+        preferences["url"] = url if local_api.valid_url(url) else local_api.DEFAULT_URL
     return preferences
 
 
@@ -212,6 +220,8 @@ def _settings(config, provider, keys):
         if any(model is not None and not (valid_model(model, provider) or isinstance(model, str)
                and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}", model)) for model in models.values()):
             return provider, {}, None, "configura_modelos"
+        if provider == "local_api":
+            return provider, models, None, None if all(models.values()) else "configura_modelos"
         if provider in KEY_NAMES:
             if not all(models.values()):
                 return provider, models, None, "configura_modelos"
@@ -392,7 +402,8 @@ def probe(language, provider=None):
         raise ErrorIA("proveedor") from None
     answer, model, notice, responder = _complete(
         "Reply OK.", "Reply only with OK.", None, "rapido", language, 20, only=provider)
-    if answer.upper() != "OK":
+    # Small local models often add a period: "OK."
+    if answer.strip().rstrip(".!").upper() != "OK":
         raise ErrorIA("respuesta_invalida")
     with _config_lock:
         if revision == _config_revision and responder == primary:

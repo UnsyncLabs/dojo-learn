@@ -69,6 +69,7 @@ interface ModelPreferences {
   opciones: string[];
   nivel_modelos: { rapido: string | null; listo: string | null };
   respaldo_flash?: boolean | null;
+  url?: string;
 }
 
 interface AISettings {
@@ -169,7 +170,8 @@ class ModelPicker {
     if (this.input) {
       this.input.value = this.select.value ? "" : this.savedModel;
       this.input.pattern = provider === "openrouter_api" ? "[A-Za-z0-9._\\/\\-]+(?::[A-Za-z0-9_\\-]+)?"
-        : "[A-Za-z0-9._\\/\\-]{1,100}";
+        : provider === "local_api" ? "[A-Za-z0-9._\\/\\-]+(?::[A-Za-z0-9._\\-]+)?(?:@[A-Za-z0-9._\\-]+)?"
+          : "[A-Za-z0-9._\\/\\-]{1,100}";
     }
     this.render();
   }
@@ -221,6 +223,8 @@ export class AIWizard {
   private freeFallback = byId("ia-respaldo-gratis");
   private settings: AISettings | null = null;
   private apiModel = new ModelPicker("");
+  private localUrl = byId("ia-url-local");
+  private localModels: string[] = [];
   private freeModels = { gemini: new ModelPicker("-gemini"), groq: new ModelPicker("-groq") };
   private modelPreferences: AISettings["por_proveedor"] | null = null;
   private message = byId("ia-estado");
@@ -292,6 +296,7 @@ export class AIWizard {
       this.key.value = "";
       this.loadApiModel();
       this.render();
+      if (this.provider.value === "local_api" && !this.localModels.length) void this.findLocalModels();
     };
     byId("form-ia").onsubmit = (event) => {
       event.preventDefault();
@@ -305,6 +310,8 @@ export class AIWizard {
       byId(`ia-borrar-${card}`).onclick = () => this.removeKey(`${card}_api`, card);
     }
     byId("ia-borrar-api").onclick = () => this.removeKey(this.provider.value);
+    byId("ia-local-buscar").onclick = () => void this.findLocalModels();
+    byId("ia-probar").onclick = () => this.use(this.provider.value, true);
     this.freeFallback.onchange = () => {
       const enabled = this.freeFallback.checked;
       void this.act(async () => {
@@ -339,7 +346,38 @@ export class AIWizard {
   }
 
   private loadApiModel() {
-    if (this.modelPreferences) this.apiModel.load(this.provider.value, this.modelPreferences[this.provider.value]);
+    if (!this.modelPreferences) return;
+    const provider = this.provider.value;
+    const preferences = this.modelPreferences[provider];
+    if (provider !== "local_api") {
+      this.apiModel.load(provider, preferences);
+      return;
+    }
+    if (!this.localUrl.value) this.localUrl.value = preferences.url ?? "";
+    // The local server's own list, plus the saved model if it is not there yet.
+    const saved = preferences.modelo;
+    const options = saved && !this.localModels.includes(saved) ? [saved, ...this.localModels] : this.localModels;
+    this.apiModel.load(provider, { ...preferences, opciones: options });
+  }
+
+  private findLocalModels() {
+    const url = this.localUrl.value.trim();
+    if (!this.localUrl.reportValidity() || !url) return;
+    return this.act(async () => {
+      try {
+        const { modelos } = await this.api<{ modelos: string[] }>("/api/ia/local/modelos", {
+          metodo: "POST", cuerpo: { url },
+        });
+        this.localModels = modelos;
+      } catch {
+        this.localModels = [];
+        this.notice = { key: "aiLocalUnreachable" };
+        return;
+      }
+      this.loadApiModel();
+      this.notice = this.localModels.length
+        ? { error: t("aiLocalFound", { count: this.localModels.length }) } : { key: "aiLocalNone" };
+    }, "aiTesting");
   }
 
   async load(detect = false, refreshKeyring = false) {
@@ -462,12 +500,16 @@ export class AIWizard {
       this.freeModels[card].render(modelDisabled);
     }
 
-    const apiActive = Boolean(this.settings?.claves_configuradas.includes(this.provider.value));
+    const local = this.provider.value === "local_api";
+    byId("ia-local-opcion").hidden = !local;
+    byId("ia-clave-opcion").hidden = local;
+    this.localUrl.disabled = byId("ia-local-buscar").disabled = busy;
+    const apiActive = local || Boolean(this.settings?.claves_configuradas.includes(this.provider.value));
     this.renderKeyStorage(this.provider.value, byId("ia-api-almacenamiento"), byId("ia-borrar-api"), busy);
     const apiTested = this.tested === this.provider.value;
     steps(byId("ia-api-pasos"), [
       ["aiStepInstalled", "aiNotNeeded", true],
-      ["aiStepSignedIn", apiActive ? "aiKeyReady" : "aiKeyOption", apiActive],
+      ["aiStepSignedIn", local ? "aiNotNeeded" : apiActive ? "aiKeyReady" : "aiKeyOption", apiActive],
       ["aiStepTested", apiTested ? "aiYes" : "aiNo", apiTested],
     ]);
     for (const id of [
@@ -620,14 +662,17 @@ export class AIWizard {
       this.render();
       return;
     }
-    const key = subscription ? "" : input.value.trim();
+    const local = provider === "local_api";
+    const url = local ? this.localUrl.value.trim() : "";
+    if (local && (!this.localUrl.reportValidity() || !url)) return;
+    const key = subscription || local ? "" : input.value.trim();
     input.value = "";
     return this.act(async () => {
       const test = async () => this.api<{ modelo?: string; aviso?: string }>(
         `/api/ia/probar?proveedor=${encodeURIComponent(provider!)}`, { metodo: "POST" });
       const tested = subscription && probe ? await test() : null;
       const saved = await this.api<ModelPreferences>("/api/ia", {
-        metodo: "POST", cuerpo: { proveedor: provider, agregar: true, ...(key && { clave: key }), ...model },
+        metodo: "POST", cuerpo: { proveedor: provider, agregar: true, ...(key && { clave: key }), ...(url && { url }), ...model },
       });
       if (isApi && this.modelPreferences) {
         this.modelPreferences[provider] = saved;

@@ -6,7 +6,7 @@ Rutas de la API:
 - GET  /api/lenguajes                   lenguajes con retos y disponibilidad
 - GET  /api/estado                      diagnóstico de dependencias y estado de IA
 - GET  /api/entorno                     estado resumido para la bienvenida
-- GET/POST /api/ia | POST /api/ia/probar  configurar IA y probar el proveedor
+- GET/POST /api/ia | POST /api/ia/probar | POST /api/ia/local/modelos  configurar IA, probarla y listar modelos locales
 - POST /api/ejecutar                    ejecutar un trabajo compilado aislado
 - GET  /api/rutas                       rutas de aprendizaje y cuál está activa
 - GET  /api/rutas/{id}                  mapa: unidades con estado, retos y progreso
@@ -63,7 +63,7 @@ from pydantic import BaseModel, Field, ValidationError
 from herramientas import doctor
 from servidor import ia, compiled_client, creador_rutas, generador, lenguajes, progreso, runner_rust, rust_client, tutor
 from servidor import actualizaciones, cpp_wasm, ejecutor, i18n, java_wasm, libros, pdf_reader, perfil, python_wasm, rust_wasm, terminal, terminal_command, wasm_assets
-from servidor.ia import cli, conexion
+from servidor.ia import cli, conexion, local_api
 from servidor import retos as modulo_retos
 from servidor.paths import ROOT, WEB, data_dir
 from servidor import rutas as modulo_rutas
@@ -527,7 +527,7 @@ def wasm_asset(root: Path, assets: dict[str, tuple[int, str]], name: str):
 
 
 AIProvider = Literal["anthropic_api", "openai_api", "gemini_api", "groq_api", "openrouter_api",
-                     "codex_cli", "antigravity_cli", "claude_cli"]
+                     "codex_cli", "antigravity_cli", "claude_cli", "local_api"]
 
 
 class AISettings(BaseModel):
@@ -539,6 +539,7 @@ class AISettings(BaseModel):
     respaldo_flash: bool | None = Field(default=None, strict=True)
 
 
+    url: str | None = Field(default=None, min_length=1, max_length=300)
 @app.get("/api/ia")
 def get_ai_settings():
     try:
@@ -568,7 +569,8 @@ async def configure_ai(request: Request):
         settings = AISettings.model_validate_json(body)
         preferences = await run_in_threadpool(
             ia.configure, settings.proveedor, settings.clave, model=settings.modelo,
-            models=settings.nivel_modelos, flash_fallback=settings.respaldo_flash, append=settings.agregar)
+            models=settings.nivel_modelos, flash_fallback=settings.respaldo_flash, append=settings.agregar,
+            url=settings.url)
     except ia.ErrorIA as exc:
         raise HTTPException(422, exc.codigo) from None
     except ValueError:
@@ -584,6 +586,21 @@ async def configure_ai(request: Request):
 
 @app.delete("/api/ia/claves/{provider}", status_code=204)
 def delete_ai_key(provider: AIProvider, request: Request):
+class LocalAIServer(BaseModel):
+    url: str = Field(min_length=1, max_length=300)
+
+
+@app.post("/api/ia/local/modelos")
+async def local_ai_models(server: LocalAIServer, request: Request):
+    exigir_origen(request)
+    try:
+        return {"modelos": await run_in_threadpool(local_api.list_models, server.url)}
+    except ValueError:
+        raise HTTPException(422, "invalid_request") from None
+    except ia.ErrorIA as exc:
+        raise HTTPException(502, exc.codigo) from None
+
+
     exigir_origen(request)
     try:
         ia.remove_key(provider)

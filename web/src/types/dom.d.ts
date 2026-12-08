@@ -52,6 +52,8 @@ export interface DojoElements {
   "ia-respaldo-gemini": HTMLInputElement;
   "ia-apagar": HTMLButtonElement;
   "ia-clave": HTMLInputElement;
+  "ia-url-local": HTMLInputElement;
+  "ia-local-buscar": HTMLButtonElement;
   "ia-clave-gemini": HTMLInputElement;
   "ia-clave-groq": HTMLInputElement;
   "ia-detectar": HTMLButtonElement;

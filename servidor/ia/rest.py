@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex (gpt-6.2-sol)
+# Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 """Shared transport with one retry and sanitized errors."""
 
 import asyncio
@@ -10,6 +10,8 @@ from servidor.ia.errors import ErrorIA
 
 
 def contains_secret(value, key):
+    if not key:
+        return False  # Local servers may run without a key.
     if isinstance(value, str):
         return key in value
     if isinstance(value, dict):

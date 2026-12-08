@@ -95,7 +95,7 @@ def save_preferences(language: str | None = None, updates: bool | None = None,
 
 
 def save_ai(provider: str | None, before_replace=None, *, models=None, flash_fallback=None,
-            priority=None, selection=None) -> dict:
+            priority=None, selection=None, url=None) -> dict:
     with _profile_lock:
         profile = load_profile()
         config = profile.get("ia")
@@ -107,7 +107,7 @@ def save_ai(provider: str | None, before_replace=None, *, models=None, flash_fal
         previous = config.get("proveedor")
         if isinstance(previous, str) and "modelos" in config:
             by_provider.setdefault(previous, {}).setdefault("modelos", config.pop("modelos"))
-        if models is not None or flash_fallback is not None:
+        if models is not None or flash_fallback is not None or url is not None:
             selection = by_provider.setdefault(selection or provider, {})
             if not isinstance(selection, dict):
                 raise ValueError("Invalid AI provider settings")
@@ -116,6 +116,8 @@ def save_ai(provider: str | None, before_replace=None, *, models=None, flash_fal
                 selection["modelos"] = {**(previous_models if isinstance(previous_models, dict) else {}), **models}
             if flash_fallback is not None:
                 selection["respaldo_flash"] = flash_fallback
+            if url is not None:
+                selection["url"] = url
         if priority is not None:
             config["prioridad"] = priority
         config["proveedor"] = provider
