@@ -434,7 +434,13 @@ class Progreso:
         parametros = [x for prefijo in excluir for x in (len(prefijo), prefijo)]
         filas = self._ejecutar(f"SELECT clave, valor FROM almacen WHERE {condiciones} AND length(valor) <= ?",
                                (*parametros, largo_maximo))
-        return {f["clave"]: f["valor"] for f in filas}
+        result, total = {}, 0
+        for fila in filas:
+            total += len(fila["valor"])
+            if total > 200_000:
+                break
+            result[fila["clave"]] = fila["valor"]
+        return result
 
     def valor(self, clave: str) -> str | None:
         filas = self._ejecutar("SELECT valor FROM almacen WHERE clave = ?", (clave,))

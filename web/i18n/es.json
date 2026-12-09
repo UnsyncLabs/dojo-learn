@@ -567,5 +567,6 @@
   "cardFromHighlightTitle": "Crear una tarjeta de repaso con este pasaje",
   "cardFromHighlightDone": "Tarjeta creada; está en Repasar, en el mapa.",
   "writingCard": "Escribiendo la tarjeta…",
-  "loading": "Cargando…"
+  "loading": "Cargando…",
+  "chatHistoryUnavailable": "No se pudo cargar esta conversación. Lo que escribas ahora no se guardará hasta que se pueda leer."
 }

@@ -116,12 +116,15 @@ export class Chat {
       if (added) this.guardar();
       this.pintar();
     };
-    const attempt = (left: number) => {
+    let failures = 0;
+    const attempt = () => {
       store.load(clave).then((text) => done(parse(text)), () => {
-        if (left > 0 && this.clave === clave && !this.cargado) setTimeout(() => attempt(left - 1), 2000);
+        if (this.clave !== clave || this.cargado) return;
+        if (++failures === 3) this.aviso(t("chatHistoryUnavailable"));
+        setTimeout(attempt, failures < 3 ? 2000 : 15000);
       });
     };
-    attempt(3);
+    attempt();
   }
 
   guardar() {
@@ -165,6 +168,15 @@ export class Chat {
     else cuerpo.textContent = m.texto;
     div.append(cuerpo);
     return div;
+  }
+
+  // A note under the conversation (not saved).
+  aviso(texto: string) {
+    const note = document.createElement("p");
+    note.className = "nota chat-aviso";
+    note.textContent = texto;
+    this.lista.append(note);
+    this.bajar();
   }
 
   bajar() {
