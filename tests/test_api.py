@@ -1789,6 +1789,8 @@ def test_page_storage_round_trip_and_checks(cliente):
     assert cliente.get(url).json() == {"valor": '[{"rol":"alumno","texto":"hola"}]'}
     assert cliente.put("/api/almacen/visited", json={"valor": "yes"}, headers=ORIGEN).status_code == 204
     # Preferences come in one go; chats are fetched one by one.
+    assert cliente.put("/api/almacen/grande-pref", json={"valor": "x" * 5000}, headers=ORIGEN).status_code == 204
+    # Preferences at start are small; large values and chats are fetched one by one.
     assert cliente.get("/api/almacen").json() == {"valores": {"visited": "yes"}}
     assert cliente.put("/api/almacen/mal clave", json={"valor": "x"}, headers=ORIGEN).status_code == 422
     assert cliente.put("/api/almacen/grande", json={"valor": "x" * 90_001}, headers=ORIGEN).status_code == 422
@@ -1834,6 +1836,13 @@ def test_spaced_review_cards_from_exercises_questions_and_highlights(cliente, ia
     answer = f"/api/tarjetas/{first['tarjeta']['id']}/respuesta"
     assert cliente.post(answer, json={"nota": 5}, headers=ORIGEN).status_code == 422
     assert cliente.post(answer, json={"nota": 3}, headers=ORIGEN).status_code == 200
+    # Answered already (another tab, a double click): not due, so it is refused.
+    assert cliente.post(answer, json={"nota": 1}, headers=ORIGEN).json()["codigo"] == "card_not_due"
+    assert cliente.post("/api/tarjetas/nope/respuesta", json={"nota": 3}, headers=ORIGEN).status_code == 404
+    scalar = {**exercise, "tipo": "opciones", "opciones": 3, "correcta": 0}
+    assert cliente.post(url, json={"ejercicio": scalar}, headers=ORIGEN).status_code == 422
+    both = {"ejercicio": exercise, "frente": "a", "reverso": "b"}
+    assert cliente.post(url, json=both, headers=ORIGEN).status_code == 422
     after = cliente.get(f"/api/rutas/{route}/repaso").json()
     assert after["pendientes"] == 2 and after["proxima"] is not None
     assert cliente.delete(f"/api/tarjetas/{question['tarjeta']['id']}", headers=ORIGEN).status_code == 204

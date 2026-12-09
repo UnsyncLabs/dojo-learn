@@ -26,6 +26,7 @@ DECAY = -0.5
 FACTOR = 0.9 ** (1 / DECAY) - 1      # 19/81: with it, the interval at 90 % equals the stability
 AGAIN_MINUTES = 10
 MAX_DAYS = 36500
+MAX_STABILITY = 36500.0
 GRADES = (1, 2, 3, 4)
 
 
@@ -60,7 +61,8 @@ def _after_recall(difficulty: float, stability: float, recall: float, grade: int
 
 def _after_lapse(difficulty: float, stability: float, recall: float) -> float:
     value = W[11] * difficulty ** -W[12] * ((stability + 1) ** W[13] - 1) * math.exp((1 - recall) * W[14])
-    return min(value, stability)
+    # FSRS-5 with same-day reviews: a lapse never leaves more than S / e^(w17·w18).
+    return min(value, stability / math.exp(W[17] * W[18]))
 
 
 def schedule(card: dict, grade: int, now: datetime) -> dict:
@@ -82,7 +84,7 @@ def schedule(card: dict, grade: int, now: datetime) -> dict:
             stability = (_after_recall(difficulty, stability, recall, grade) if grade > 1
                          else _after_lapse(difficulty, stability, recall))
         difficulty = _next_difficulty(difficulty, grade)
-    stability = max(stability, 0.1)
+    stability = min(MAX_STABILITY, max(stability, 0.1))
     if grade == 1:
         due = now + timedelta(minutes=AGAIN_MINUTES)
     else:

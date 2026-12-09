@@ -51,3 +51,13 @@ def test_same_day_answers_and_bounds():
 def test_retrievability_is_ninety_percent_at_the_stability():
     assert repaso.retrievability(7, 7) == pytest.approx(0.9)
     assert repaso.retrievability(0, 7) == 1
+
+
+def test_lapse_follows_the_fsrs5_cap_and_stability_is_bounded():
+    # Upstream FSRS-5 (srs-benchmark models/fsrs_v5.py): a lapse leaves at most S / e^(w17·w18).
+    cap = 3.173 / __import__("math").exp(repaso.W[17] * repaso.W[18])
+    assert repaso._after_lapse(5, 3.173, 0.5) == pytest.approx(cap)
+    assert cap == pytest.approx(2.254, abs=0.001)
+    huge = {"repasos": 9, "estabilidad": 30000, "dificultad": 1, "fallos": 0,
+            "ultimo": (NOW - timedelta(days=30000)).isoformat()}
+    assert repaso.schedule(huge, 4, NOW)["estabilidad"] <= repaso.MAX_STABILITY

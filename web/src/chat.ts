@@ -14,7 +14,7 @@
 
 import { errorMessage, t, type MessageValues } from "./i18n.js";
 import { aHtml } from "./markdown.js";
-import { bodyBytes, MAX_STORED_BYTES, store } from "./store.js";
+import { fits, MAX_STORED_CHARS, store } from "./store.js";
 
 type Label = string | { key: string; values?: MessageValues };
 interface ChatLine {
@@ -47,13 +47,22 @@ function parse(text: string | null): ChatLine[] {
   }
 }
 
-// The last messages that fit in one save.
+// The last messages that fit in one save. A single message too long for it is
+// shortened rather than dropped.
 function serialize(lines: ChatLine[]) {
   let kept = lines.slice(-MAX_GUARDADOS);
   let text = JSON.stringify(kept);
-  while (kept.length && bodyBytes(text) > MAX_STORED_BYTES) {
+  while (kept.length > 1 && !fits(text)) {
     kept = kept.slice(1);
     text = JSON.stringify(kept);
+  }
+  if (kept.length === 1 && !fits(text)) {
+    const [only] = kept;
+    let size = Math.floor(MAX_STORED_CHARS / 4);
+    do {
+      text = JSON.stringify([{ ...only, texto: only.texto.slice(0, size) + " …" }]);
+      size = Math.floor(size / 2);
+    } while (!fits(text) && size > 100);
   }
   return text;
 }
@@ -96,7 +105,9 @@ export class Chat {
     this.mensajes = this.cargado ? parse(store.read(clave)) : [];
     this.pintar();
     if (this.cargado) return;
-    // Messages written before the saved ones arrive go after them.
+    // Messages written before the saved ones arrive go after them. If the saved
+    // conversation cannot be read, nothing is saved over it: it is tried again,
+    // and until then new messages stay on screen only.
     const done = (saved: ChatLine[]) => {
       if (this.clave !== clave || this.cargado) return;
       this.cargado = true;
@@ -105,7 +116,12 @@ export class Chat {
       if (added) this.guardar();
       this.pintar();
     };
-    store.load(clave).then((text) => done(parse(text)), () => done([]));
+    const attempt = (left: number) => {
+      store.load(clave).then((text) => done(parse(text)), () => {
+        if (left > 0 && this.clave === clave && !this.cargado) setTimeout(() => attempt(left - 1), 2000);
+      });
+    };
+    attempt(3);
   }
 
   guardar() {
@@ -116,6 +132,7 @@ export class Chat {
 
   vaciar() {
     this.mensajes = [];
+    this.cargado = true;   // a new conversation: the old one, if still loading, is not wanted
     this.guardar();
     this.pintar();
     this.entrada.focus();
@@ -179,9 +196,12 @@ export class Chat {
       const nuevo: ChatLine = { rol: "claude", texto: respuesta, clase };
       if (this.clave !== clave) {
         // Cambió de reto mientras la IA pensaba: la respuesta va a su conversación.
-        const otros = parse(await store.load(clave).catch(() => null));
-        otros.push({ rol: "alumno", texto, etiqueta: opciones.etiqueta }, nuevo);
-        store.write(clave, serialize(otros));
+        // If that conversation cannot be read, the reply is not saved over it.
+        const saved = await store.load(clave).then((text) => parse(text), () => null);
+        if (saved) {
+          saved.push({ rol: "alumno", texto, etiqueta: opciones.etiqueta }, nuevo);
+          store.write(clave, serialize(saved));
+        }
         return true;
       }
       this.mensajes.push(nuevo);

@@ -120,6 +120,8 @@ ERRORS = {
     "invalid_request": {"es": "Petición inválida.", "en": "Invalid request."},
     "ai_connection_busy": {"es": "Hay una conexión de IA en curso.", "en": "An AI connection is already in progress."},
     "not_found": {"es": "No existe ese recurso.", "en": "Resource not found."},
+    "card_not_due": {"es": "Esa tarjeta ya se repasó; vuelve más adelante.",
+                     "en": "That card was already reviewed; it comes back later."},
     "too_many_cards": {"es": "Esta ruta ya tiene el máximo de tarjetas de repaso. Borra algunas para añadir más.",
                        "en": "This route already has the most review cards it can keep. Delete some to add more."},
     "highlights_full": {"es": "Este libro ya tiene el máximo de subrayados. Borra alguno para añadir otro.",

@@ -48,6 +48,8 @@ export class Review {
   private index = 0;
   private answered = 0;
   private summary: ReviewSummary | null = null;
+  private session = 0;   // a newer open() makes older replies stale
+  private busy = false;  // one action at a time on the card on screen
 
   constructor(private readonly deps: {
     dialog: HTMLDialogElement;
@@ -59,6 +61,8 @@ export class Review {
     const { dialog } = deps;
     dialog.addEventListener("keydown", (event) => {
       const target = event.target as HTMLElement;
+      // Keys 1 to 4 grade only from the card and its buttons, never while typing.
+      if (!target.closest("#repaso-tarjeta, #repaso-notas") && target !== dialog) return;
       if (target.closest("input, textarea, select") || event.ctrlKey || event.metaKey || event.altKey) return;
       const button = dialog.querySelector<HTMLButtonElement>(`.repaso-notas button[data-nota="${event.key}"]`);
       if (button && !button.closest<HTMLElement>(".repaso-notas")!.hidden) {
@@ -79,6 +83,8 @@ export class Review {
   }
 
   async open(routeId: string) {
+    const session = ++this.session;
+    this.busy = false;
     this.routeId = routeId;
     this.cards = [];
     this.index = 0;
@@ -90,13 +96,18 @@ export class Review {
     try {
       const data = await this.deps.api<ReviewSummary & { tarjetas: ReviewCard[] }>(
         `/api/rutas/${encodeURIComponent(routeId)}/repaso`);
-      if (this.routeId !== routeId) return;
+      if (session !== this.session) return;
       this.cards = data.tarjetas;
       this.summary = data;
       this.show();
     } catch (error) {
-      this.$("repaso-cuenta").textContent = errorMessage(error) || String(error);
+      if (session === this.session) this.$("repaso-cuenta").textContent = errorMessage(error) || String(error);
     }
+  }
+
+  // Is this card still the one on screen, in this session?
+  private current(card: ReviewCard, session: number) {
+    return session === this.session && this.cards[this.index]?.id === card.id;
   }
 
   private show() {
@@ -111,31 +122,39 @@ export class Review {
         : "";
       this.$("repaso-cuenta").textContent = [this.answered ? t("reviewDone", { count: this.answered })
         : this.summary?.total ? t("reviewNothingDue") : t("reviewEmpty"), nextText].filter(Boolean).join(" ");
+      this.deps.dialog.querySelector<HTMLButtonElement>(".dialogo-botones button")?.focus();
       return;
     }
+    const session = this.session;
     this.$("repaso-cuenta").textContent = t("reviewProgress", { n: this.index + 1, total: this.cards.length });
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "btn btn-pequeno repaso-quitar";
     remove.textContent = t("reviewRemove");
     remove.onclick = async () => {
+      if (this.busy) return;
+      this.busy = true;
       remove.disabled = true;
       try {
         await this.deps.api(`/api/tarjetas/${encodeURIComponent(card.id)}`, { metodo: "DELETE" });
+        if (!this.current(card, session)) return;
         if (this.summary) this.summary.total--;
         this.cards.splice(this.index, 1);
         this.show();
       } catch (error) {
         remove.disabled = false;
-        this.$("repaso-cuenta").textContent = errorMessage(error) || String(error);
+        if (this.current(card, session)) this.$("repaso-cuenta").textContent = errorMessage(error) || String(error);
+      } finally {
+        this.busy = false;
       }
     };
     if (card.contenido.tipo === "ejercicio") {
       renderExercises(box, [card.contenido.ejercicio], this.deps.check, {
         title: () => t("reviewExercise"),
-        onResult: (_item, right) => this.grades(card, right ? "3" : "1"),
+        onResult: (_item, right) => { if (this.current(card, session)) this.grades(card, right ? "3" : "1", session); },
       });
       box.querySelector(".ejercicio-acciones")?.append(remove);
+      box.querySelector<HTMLElement>("input, textarea")?.focus();
       return;
     }
     const { frente, reverso, fuente } = card.contenido;
@@ -147,6 +166,7 @@ export class Review {
     const back = document.createElement("div");
     back.className = "msg-texto tarjeta-reverso";
     back.hidden = true;
+    back.tabIndex = -1;
     back.innerHTML = md(reverso);
     if (fuente) {
       const source = document.createElement("p");
@@ -161,7 +181,8 @@ export class Review {
     reveal.onclick = () => {
       back.hidden = false;
       reveal.hidden = true;
-      this.grades(card, null);
+      this.grades(card, null, session);
+      back.focus();   // the answer is read first; Tab reaches the grades
     };
     const actions = document.createElement("div");
     actions.className = "ejercicio-acciones";
@@ -172,7 +193,7 @@ export class Review {
   }
 
   // How did it go? Each button says when the card would come back.
-  private grades(card: ReviewCard, suggested: string | null) {
+  private grades(card: ReviewCard, suggested: string | null, session: number) {
     const row = this.$("repaso-notas");
     const language = this.deps.language();
     row.replaceChildren(...GRADES.map(([grade, key]) => {
@@ -186,26 +207,35 @@ export class Review {
       wait.textContent = formatWait(card.intervalos[grade], language);
       button.append(name, wait);
       button.title = t("reviewKey", { key: grade });
-      button.onclick = () => void this.answer(card, Number(grade), row);
+      button.onclick = () => void this.answer(card, Number(grade), row, session);
       return button;
     }));
     row.hidden = false;
-    row.querySelector<HTMLButtonElement>(suggested ? `[data-nota="${suggested}"]` : `[data-nota="3"]`)?.focus();
+    if (suggested) row.querySelector<HTMLButtonElement>(`[data-nota="${suggested}"]`)?.focus();
   }
 
-  private async answer(card: ReviewCard, grade: number, row: HTMLElement) {
+  // "Again" brings the card back in 10 minutes: open Review again then.
+  private async answer(card: ReviewCard, grade: number, row: HTMLElement, session: number) {
+    if (this.busy || !this.current(card, session)) return;
+    this.busy = true;
     for (const button of row.querySelectorAll("button")) button.disabled = true;
     try {
-      await this.deps.api(`/api/tarjetas/${encodeURIComponent(card.id)}/respuesta`, { metodo: "POST", cuerpo: { nota: grade } });
+      const { vence } = await this.deps.api<{ vence: string }>(`/api/tarjetas/${encodeURIComponent(card.id)}/respuesta`,
+        { metodo: "POST", cuerpo: { nota: grade } });
+      if (!this.current(card, session)) return;
       this.answered++;
-      if (this.summary) this.summary.pendientes = Math.max(0, this.summary.pendientes - 1);
-      // "Again" comes back in a few minutes: ask it again at the end of this round.
-      if (grade === 1) this.cards.push({ ...card, intervalos: { ...card.intervalos } });
+      if (this.summary) {
+        this.summary.pendientes = Math.max(0, this.summary.pendientes - 1);
+        if (!this.summary.proxima || vence < this.summary.proxima) this.summary.proxima = vence;
+      }
       this.index++;
       this.show();
     } catch (error) {
+      if (!this.current(card, session)) return;
       for (const button of row.querySelectorAll("button")) button.disabled = false;
       this.$("repaso-cuenta").textContent = errorMessage(error) || String(error);
+    } finally {
+      this.busy = false;
     }
   }
 

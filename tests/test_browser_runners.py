@@ -1325,14 +1325,14 @@ def test_old_browser_data_moves_to_the_server_once(browser):
         localStorage.setItem("dojo:chat:reto-viejo", JSON.stringify([{ rol: "alumno", texto: "pregunta vieja" }]));
         localStorage.setItem("dojo:autocompletar", "no");
         localStorage.setItem("dojo:mesa:python-start:1", "print('draft stays for the drafts module')");
-        const gone = await fetch("/api/almacen/almacen-movido", { method: "DELETE" });
-        if (gone.status !== 204) throw new Error("Could not reset the move flag: " + gone.status);
+        // The mark is per browser: each browser profile moves its own data.
+        localStorage.removeItem("dojo:almacen-movido");
     """)
     navigate("/?reload=store#mapa")
     moved = evaluate(WAIT_FOR_VIEW + """
         await until(() => !document.getElementById("vista-mapa").hidden);
         const get = async (key) => (await (await fetch("/api/almacen/" + encodeURIComponent(key))).json()).valor;
-        await until(async () => await get("almacen-movido") === "yes");
+        await until(() => localStorage.getItem("dojo:almacen-movido") === "yes");
         return [await get("chat:reto-viejo"), await get("autocompletar"), await get("mesa:python-start:1")];
     """)
     assert moved == ['[{"rol":"alumno","texto":"pregunta vieja"}]', "no", None]

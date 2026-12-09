@@ -1295,8 +1295,13 @@ def add_card(ruta_id: str, peticion: NewCard, request: Request):
     ruta = buscar_ruta(ruta_id)
     if peticion.unidad is not None and modulo_rutas.unidad(ruta, peticion.unidad) is None:
         raise HTTPException(404, "unit_missing")
+    if peticion.ejercicio is not None and (peticion.frente is not None or peticion.reverso is not None):
+        raise HTTPException(422, "invalid_request")
     if peticion.ejercicio is not None:
-        contenido = estudio.validar(peticion.ejercicio)
+        try:
+            contenido = estudio.validar(peticion.ejercicio)
+        except (TypeError, ValueError, AttributeError):
+            contenido = None
         if contenido is None:
             raise HTTPException(422, "invalid_request")
         contenido = {"tipo": "ejercicio", "ejercicio": contenido}
@@ -1329,11 +1334,11 @@ async def add_card_from_highlight(ruta_id: str, peticion: CardFromHighlight, req
 def answer_card(card_id: str, peticion: CardAnswer, request: Request):
     """1 again, 2 hard, 3 good, 4 easy: sets when the card comes back."""
     exigir_origen(request)
-    card = PROGRESO.tarjeta(card_id)
-    if card is None:
-        raise HTTPException(404, "not_found")
-    state = repaso.schedule(card, peticion.nota, datetime.now())
-    PROGRESO.repasar_tarjeta(card_id, state)
+    state = PROGRESO.repasar_tarjeta(card_id, peticion.nota, datetime.now(), repaso.schedule)
+    if state is None:
+        if PROGRESO.tarjeta(card_id) is None:
+            raise HTTPException(404, "not_found")
+        raise HTTPException(409, "card_not_due")
     return {"vence": state["vence"]}
 
 
