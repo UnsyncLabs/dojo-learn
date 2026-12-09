@@ -1593,3 +1593,25 @@ def test_study_goal_limits_continue_and_counts(cliente):
     assert cliente.post(url, json={"unidad": None}, headers=ORIGEN).json() == {"meta": None}
     route_map = cliente.get(f"/api/rutas/{route}").json()
     assert route_map["meta"] is None and route_map["actual"] == third
+
+
+def test_pdf_highlights_are_saved_listed_and_deleted(cliente, monkeypatch):
+    url = "/api/rutas/cuaderno-python/subrayados"
+    item = {"pagina": 12, "texto": "v = d / t", "rects": [{"x": 0.1, "y": 0.2, "w": 0.5, "h": 0.02}]}
+    assert cliente.post(url, json=item).status_code == 403
+    assert cliente.post(url, json={**item, "rects": [{"x": 1.5, "y": 0, "w": 0.1, "h": 0.1}]},
+                        headers=ORIGEN).status_code == 422
+    assert cliente.post(url, json={**item, "rects": []}, headers=ORIGEN).status_code == 422
+    assert cliente.post("/api/rutas/no-such-route/subrayados", json=item, headers=ORIGEN).status_code == 404
+    second = cliente.post(url, json={**item, "pagina": 30, "texto": "F = m a"}, headers=ORIGEN).json()
+    first = cliente.post(url, json=item, headers=ORIGEN).json()
+    assert len(first["id"]) == 12 and first["texto"] == "v = d / t"
+    listed = cliente.get(url).json()["subrayados"]
+    assert [entry["pagina"] for entry in listed] == [12, 30]
+    assert cliente.delete(f"{url}/{second['id']}").status_code == 403
+    assert cliente.delete(f"{url}/{second['id']}", headers=ORIGEN).status_code == 204
+    assert cliente.delete(f"{url}/{second['id']}", headers=ORIGEN).status_code == 404
+    assert [entry["id"] for entry in cliente.get(url).json()["subrayados"]] == [first["id"]]
+    monkeypatch.setattr(modulo_app, "MAX_HIGHLIGHTS", 1)
+    full = cliente.post(url, json=item, headers=ORIGEN)
+    assert full.status_code == 409 and full.json()["codigo"] == "highlights_full"

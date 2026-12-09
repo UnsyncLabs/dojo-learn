@@ -6,7 +6,7 @@
 // frame lives on the runner origin and has no network, so the app downloads
 // the book and hands its bytes over once per route.
 
-import type { PdfViewMessage, PdfViewRequest } from "./types/runner.js";
+import type { PdfHighlight, PdfHighlightRect, PdfViewMessage, PdfViewRequest } from "./types/runner.js";
 
 const LOAD_TIMEOUT_MS = 20_000;
 const OPEN_TIMEOUT_MS = 90_000;
@@ -21,6 +21,7 @@ export class PdfViewHost {
   private request = 0;
   onPage: (page: number) => void = () => {};
   onSelection: (text: string, page: number) => void = () => {};
+  onHighlight: (text: string, page: number, rects: PdfHighlightRect[]) => void = () => {};
 
   constructor(private readonly frame: HTMLIFrameElement) {
     const url = new URL("/runner/pdf-view.html", location.href);
@@ -34,6 +35,9 @@ export class PdfViewHost {
       else if (message?.tipo === "pagina" && Number.isInteger(message.pagina)) this.onPage(message.pagina);
       else if (message?.tipo === "seleccion" && typeof message.texto === "string" && Number.isInteger(message.pagina)) {
         this.onSelection(message.texto.slice(0, 1500), message.pagina);
+      } else if (message?.tipo === "subrayar" && typeof message.texto === "string"
+        && Number.isInteger(message.pagina) && Array.isArray(message.rects)) {
+        this.onHighlight(message.texto.slice(0, 1500), message.pagina, message.rects.slice(0, 60));
       } else if (message?.tipo === "abierto") this.opening?.resolve();
       else if (message?.tipo === "error") this.opening?.reject(new Error(message.codigo));
     });
@@ -91,6 +95,18 @@ export class PdfViewHost {
 
   go(page: number) {
     if (this.route) this.post({ tipo: "ir", pagina: page });
+  }
+
+  get openRoute() {
+    return this.route;
+  }
+
+  showHighlights(routeId: string, list: PdfHighlight[]) {
+    if (this.route === routeId) this.post({ tipo: "subrayados", lista: list });
+  }
+
+  goToHighlight(item: PdfHighlight) {
+    if (this.route) this.post({ tipo: "ir", pagina: item.pagina, resalte: item.id });
   }
 
   // Free the book's memory, for example when another route opens.

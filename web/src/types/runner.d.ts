@@ -95,10 +95,14 @@ export type WorkerMessage = WorkerStatus | InputRequest | WorkerReply<"resultado
 // Book PDF viewer frame (web/src/runner/pdf-view.ts).
 export type PdfViewRequest =
   | { tipo: "abrir"; bytes: ArrayBuffer; pagina: number; etiquetas?: Record<string, string> }
-  | { tipo: "ir"; pagina: number };
+  | { tipo: "ir"; pagina: number; resalte?: string }
+  | { tipo: "subrayados"; lista: PdfHighlight[] };
+export type PdfHighlightRect = { x: number; y: number; w: number; h: number };
+export type PdfHighlight = { id: string; pagina: number; texto: string; rects: PdfHighlightRect[]; fecha?: string };
 export type PdfViewMessage =
   | { tipo: "listo" }
   | { tipo: "abierto"; paginas: number }
   | { tipo: "pagina"; pagina: number }
   | { tipo: "seleccion"; texto: string; pagina: number }
+  | { tipo: "subrayar"; texto: string; pagina: number; rects: PdfHighlightRect[] }
   | { tipo: "error"; codigo: "pdfLimits" | "pdfViewFailed" };

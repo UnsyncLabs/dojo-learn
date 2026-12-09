@@ -17,6 +17,7 @@ Rutas de la API:
 - POST /api/rutas/activa                cambia la ruta activa
 - POST /api/rutas/{id}/unidades/{n}     cambia el estado de una unidad
 - POST /api/rutas/{id}/meta             meta de estudio: hasta qué unidad llega la ruta
+- GET/POST /api/rutas/{id}/subrayados | DELETE .../{sid}   subrayados del libro PDF
 - POST /api/rutas/libro                 importa un libro EPUB, MD, HTML o ZIP
 - POST /api/rutas/libro/pdf             importa un PDF y su extracción
 - POST /api/rutas/ia                    crea una ruta con IA a partir de un tema
@@ -41,6 +42,7 @@ import mimetypes
 import os
 import re
 import secrets
+import time
 import shutil
 import sys
 import tarfile
@@ -898,6 +900,47 @@ def route_goal(ruta: dict) -> int | None:
     except ValueError:
         return None
     return goal if goal in numbers and goal != max(numbers) else None
+
+
+MAX_HIGHLIGHTS = 1000
+
+
+class HighlightRect(BaseModel):
+    # Position as a fraction of the page, so it fits any zoom.
+    x: float = Field(ge=0, le=1)
+    y: float = Field(ge=0, le=1)
+    w: float = Field(gt=0, le=1)
+    h: float = Field(gt=0, le=1)
+
+
+class NewHighlight(BaseModel):
+    pagina: int = Field(ge=1, le=pdf_reader.MAX_PAGES, strict=True)
+    texto: str = Field(min_length=1, max_length=1500)
+    rects: list[HighlightRect] = Field(min_length=1, max_length=60)
+
+
+@app.get("/api/rutas/{ruta_id}/subrayados")
+def subrayados(ruta_id: str):
+    buscar_ruta(ruta_id)
+    return {"subrayados": sorted(PROGRESO.subrayados(ruta_id), key=lambda item: item.get("pagina", 0))}
+
+
+@app.post("/api/rutas/{ruta_id}/subrayados")
+def nuevo_subrayado(ruta_id: str, peticion: NewHighlight, request: Request):
+    exigir_origen(request)
+    buscar_ruta(ruta_id)
+    item = {"id": secrets.token_hex(6), "fecha": time.strftime("%Y-%m-%dT%H:%M:%S"), **peticion.model_dump()}
+    if not PROGRESO.agregar_subrayado(ruta_id, item, MAX_HIGHLIGHTS):
+        raise HTTPException(409, "highlights_full")
+    return item
+
+
+@app.delete("/api/rutas/{ruta_id}/subrayados/{item_id}", status_code=204)
+def borrar_subrayado(ruta_id: str, item_id: str, request: Request):
+    exigir_origen(request)
+    buscar_ruta(ruta_id)
+    if not PROGRESO.borrar_subrayado(ruta_id, item_id):
+        raise HTTPException(404, "not_found")
 
 
 class PeticionMeta(BaseModel):

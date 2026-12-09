@@ -166,6 +166,7 @@ async function draw(page: number, item: Drawn, run: number) {
   const layer = document.createElement("div");
   layer.className = "textLayer";
   slot.replaceChildren(canvas, layer);
+  paintHighlights(page);
   item.text = new pdfjs.TextLayer({ textContentSource: pdfPage.streamTextContent(), container: layer, viewport });
   await item.text.render().catch(() => {});
   pdfPage.cleanup();
@@ -270,7 +271,7 @@ new ResizeObserver(() => {
 async function open(bytes: ArrayBuffer, page: number, labels: Record<string, string>) {
   for (const [id, text] of Object.entries(labels)) {
     const element = document.getElementById(id);
-    if (element === askButton) {
+    if (element === askButton || element === highlightButton) {
       element.textContent = text;
     } else if (element) {
       element.title = text;
@@ -320,8 +321,15 @@ async function open(bytes: ArrayBuffer, page: number, labels: Record<string, str
   send({ tipo: "abierto", paginas: opened.numPages });
 }
 
-// Selected book text: offer to ask the AI about it. The app only fills the
-// question box; the learner writes the doubt and sends it.
+// Selected book text: highlight it, or ask the AI about it. Asking only
+// fills the app's question box; the learner writes the doubt and sends it.
+type Rect = { x: number; y: number; w: number; h: number };
+type Highlight = { id: string; pagina: number; rects: Rect[] };
+const toolbar = $("seleccion");
+const highlightButton = $<HTMLButtonElement>("subrayar");
+const highlights = new Map<number, Highlight[]>();
+const MAX_RECTS = 60;
+
 function selectedPassage() {
   const selection = document.getSelection();
   if (!selection || selection.isCollapsed || !selection.rangeCount) return null;
@@ -329,7 +337,85 @@ function selectedPassage() {
   const node = selection.anchorNode;
   const slot = (node instanceof Element ? node : node?.parentElement)?.closest<HTMLElement>(".pagina");
   if (!text || !slot || !pagesBox.contains(slot)) return null;
-  return { text, page: Number(slot.dataset.n), rect: selection.getRangeAt(0).getBoundingClientRect() };
+  const range = selection.getRangeAt(0);
+  return { text, slot, page: Number(slot.dataset.n), range, rect: range.getBoundingClientRect() };
+}
+
+// One box per line of the selection, as fractions of the page.
+function selectionRects(range: Range, slot: HTMLElement): Rect[] {
+  const box = slot.getBoundingClientRect();
+  const lines: DOMRect[] = [];
+  for (const rect of range.getClientRects()) {
+    if (rect.width < 1 || rect.height < 1 || rect.bottom < box.top || rect.top > box.bottom) continue;
+    const line = lines.find((item) => Math.abs(item.top - rect.top) < rect.height / 2);
+    if (!line) {
+      lines.push(DOMRect.fromRect(rect));
+    } else {
+      const left = Math.min(line.left, rect.left);
+      const right = Math.max(line.right, rect.right);
+      const top = Math.min(line.top, rect.top);
+      const bottom = Math.max(line.bottom, rect.bottom);
+      Object.assign(line, { x: left, y: top, width: right - left, height: bottom - top });
+    }
+  }
+  const clamp = (value: number) => Math.min(1, Math.max(0, value));
+  return lines.slice(0, MAX_RECTS).map((line) => {
+    const x = clamp((line.left - box.left) / box.width);
+    const y = clamp((line.top - box.top) / box.height);
+    return { x, y, w: Math.max(0.001, clamp((line.right - box.left) / box.width) - x),
+             h: Math.max(0.001, clamp((line.bottom - box.top) / box.height) - y) };
+  });
+}
+
+function paintHighlights(page: number) {
+  const slot = slots[page - 1];
+  if (!slot) return;
+  slot.querySelector(".resaltes")?.remove();
+  const list = highlights.get(page);
+  if (!list?.length || !slot.querySelector("canvas")) return;
+  const layer = document.createElement("div");
+  layer.className = "resaltes";
+  for (const item of list) {
+    for (const rect of item.rects) {
+      const mark = document.createElement("div");
+      mark.dataset.id = item.id;
+      Object.assign(mark.style, { left: `${rect.x * 100}%`, top: `${rect.y * 100}%`,
+        width: `${rect.w * 100}%`, height: `${rect.h * 100}%` });
+      layer.append(mark);
+    }
+  }
+  slot.append(layer);
+}
+
+function setHighlights(list: Highlight[]) {
+  highlights.clear();
+  for (const item of list) {
+    if (!Number.isInteger(item?.pagina) || !Array.isArray(item.rects)) continue;
+    const page = highlights.get(item.pagina) ?? [];
+    page.push(item);
+    highlights.set(item.pagina, page);
+  }
+  for (const page of drawn.keys()) paintHighlights(page);
+}
+
+// Jump to a highlight and outline it for a moment.
+function showHighlight(page: number, id: string) {
+  const item = highlights.get(page)?.find((entry) => entry.id === id);
+  const slot = slots[page - 1];
+  if (!item || !slot) return;
+  pagesBox.scrollTop = Math.max(0, pageTop(page) + GAP + item.rects[0].y * slot.offsetHeight - pagesBox.clientHeight / 3);
+  setCurrent(page);
+  const flash = () => {
+    const marks = slot.querySelectorAll<HTMLElement>(`.resaltes [data-id="${CSS.escape(id)}"]`);
+    if (!marks.length) return false;
+    for (const mark of marks) mark.classList.add("saltado");
+    setTimeout(() => { for (const mark of marks) mark.classList.remove("saltado"); }, 1800);
+    return true;
+  };
+  // The page may still be drawing after the jump.
+  let tries = 0;
+  const retry = () => { if (!flash() && ++tries < 20) setTimeout(retry, 100); };
+  retry();
 }
 
 let selectionTimer: ReturnType<typeof setTimeout> | undefined;
@@ -337,21 +423,31 @@ document.addEventListener("selectionchange", () => {
   clearTimeout(selectionTimer);
   selectionTimer = setTimeout(() => {
     const passage = askButton.textContent ? selectedPassage() : null;
-    askButton.hidden = !passage;
+    toolbar.hidden = !passage;
     if (!passage) return;
-    const top = passage.rect.bottom + 6 + 30 < innerHeight ? passage.rect.bottom + 6 : passage.rect.top - 36;
-    askButton.style.top = `${Math.max(4, top)}px`;
-    askButton.style.left = `${Math.min(Math.max(4, passage.rect.left), innerWidth - askButton.offsetWidth - 8)}px`;
+    const top = passage.rect.bottom + 6 + 34 < innerHeight ? passage.rect.bottom + 6 : passage.rect.top - 40;
+    toolbar.style.top = `${Math.max(4, top)}px`;
+    toolbar.style.left = `${Math.min(Math.max(4, passage.rect.left), innerWidth - toolbar.offsetWidth - 8)}px`;
   }, 150);
 });
-pagesBox.addEventListener("scroll", () => { askButton.hidden = true; }, { passive: true });
-askButton.addEventListener("pointerdown", (event) => event.preventDefault());  // keep the selection
+pagesBox.addEventListener("scroll", () => { toolbar.hidden = true; }, { passive: true });
+toolbar.addEventListener("pointerdown", (event) => event.preventDefault());  // keep the selection
 askButton.onclick = () => {
   const passage = selectedPassage();
-  askButton.hidden = true;
+  toolbar.hidden = true;
   if (!passage) return;
   const text = passage.text.length > MAX_QUOTE ? passage.text.slice(0, MAX_QUOTE) + "…" : passage.text;
   send({ tipo: "seleccion", texto: text, pagina: passage.page });
+};
+highlightButton.onclick = () => {
+  const passage = selectedPassage();
+  toolbar.hidden = true;
+  if (!passage) return;
+  const rects = selectionRects(passage.range, passage.slot);
+  if (!rects.length) return;
+  const text = passage.text.length > MAX_QUOTE ? passage.text.slice(0, MAX_QUOTE) + "…" : passage.text;
+  document.getSelection()?.removeAllRanges();
+  send({ tipo: "subrayar", texto: text, pagina: passage.page, rects });
 };
 
 window.addEventListener("message", (event: MessageEvent<PdfViewRequest | null>) => {
@@ -363,7 +459,10 @@ window.addEventListener("message", (event: MessageEvent<PdfViewRequest | null>) 
     });
   } else if (message?.tipo === "ir" && Number.isFinite(message.pagina)) {
     reported = 0;  // the app asked: confirm the page even if it did not change
-    goTo(message.pagina);
+    if (typeof message.resalte === "string") showHighlight(message.pagina, message.resalte);
+    else goTo(message.pagina);
+  } else if (message?.tipo === "subrayados" && Array.isArray(message.lista)) {
+    setHighlights(message.lista);
   }
 });
 

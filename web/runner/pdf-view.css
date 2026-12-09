@@ -14,8 +14,13 @@ body { display: flex; flex-direction: column; }
 #paginas { position: relative; flex: 1; overflow: auto; padding: 12px 0; overflow-anchor: auto; }
 .pagina { position: relative; margin: 0 auto 12px; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.4); }
 .pagina canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-#preguntar { position: fixed; z-index: 5; padding: 5px 10px; border: 0; border-radius: 6px; background: #8ab4f8; color: #10141a; font: 600 13px system-ui, sans-serif; box-shadow: 0 2px 8px rgb(0 0 0 / 0.45); cursor: pointer; }
-#preguntar[hidden] { display: none; }
+#seleccion { position: fixed; z-index: 5; display: flex; gap: 4px; padding: 3px; border-radius: 8px; background: #2b2d31; box-shadow: 0 2px 8px rgb(0 0 0 / 0.45); }
+#seleccion[hidden] { display: none; }
+#seleccion button { padding: 5px 10px; border: 0; border-radius: 6px; background: #8ab4f8; color: #10141a; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+#seleccion #subrayar { background: #ffd54f; }
+.resaltes { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.resaltes div { position: absolute; background: rgb(255 213 0 / 0.38); mix-blend-mode: multiply; border-radius: 2px; }
+.resaltes div.saltado { outline: 2px solid #ff9800; }
 #aviso { margin: 24px auto; max-width: 30em; text-align: center; }
 
 /* Text layer for selection and search, after pdf.js's own viewer styles. */

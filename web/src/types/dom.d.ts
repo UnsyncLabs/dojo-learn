@@ -72,6 +72,8 @@ export interface DojoElements {
   "lector-pdf": HTMLIFrameElement;
   "lector-pdf-visor": HTMLIFrameElement;
   "mapa-meta": HTMLSelectElement;
+  "lector-subrayados": HTMLDetailsElement;
+  "lector-lista-subrayados": HTMLOListElement;
   "lector-libro-html": HTMLIFrameElement;
   "lector-seccion": HTMLSelectElement;
   "lector-siguiente": HTMLButtonElement;
