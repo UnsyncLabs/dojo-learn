@@ -10,6 +10,8 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.0]
+
 ### Added
 
 - Dojo now says when it keeps less than you wrote: a long conversation notes that only its last messages are kept, and a notice appears when old saved items (old chats) were removed to make room.
