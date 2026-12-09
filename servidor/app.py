@@ -44,6 +44,7 @@ import hmac
 import json
 import mimetypes
 import os
+import random
 import re
 import secrets
 import time
@@ -53,6 +54,7 @@ import tarfile
 import tempfile
 from collections import defaultdict
 from contextlib import asynccontextmanager, closing
+from datetime import datetime
 from html import escape
 from pathlib import Path
 from threading import Event, Lock
@@ -75,6 +77,7 @@ from servidor import actualizaciones, cpp_wasm, ejecutor, i18n, java_wasm, libro
 from servidor.ia import cli, conexion, local_api
 from servidor import retos as modulo_retos
 from servidor.paths import ROOT, WEB, data_dir
+from servidor import repaso
 from servidor import rutas as modulo_rutas
 from servidor import stdin as modulo_stdin
 
@@ -945,6 +948,8 @@ def mapa_ruta(ruta_id: str, request: Request):
         "meta": meta,
         # Last page read in each unit's PDF, by unit number.
         "paginas": {k: v for k, v in PROGRESO.lectura(ruta_id)["paginas"].items() if isinstance(v, int)},
+        # Spaced review: cards due now, all cards, and when the next one is due.
+        "repaso": PROGRESO.resumen_tarjetas(ruta_id, now_iso()),
         "unidades": unidades,
         "debiles": PROGRESO.puntos_debiles(RETOS, ruta_id, language=request.state.language),
     }, request.state.language)
@@ -1233,6 +1238,109 @@ def borrar_cuaderno(ruta_id: str, request: Request):
     exigir_origen(request)
     buscar_ruta(ruta_id)
     PROGRESO.borrar_cuaderno(ruta_id)
+
+
+# ---------- Spaced review ----------
+
+MAX_DUE_CARDS = 50
+
+
+def now_iso() -> str:
+    return datetime.now().isoformat(timespec="seconds")
+
+
+def card_view(card: dict, now: datetime) -> dict:
+    return {"id": card["id"], "unidad": card["unidad"], "contenido": card["contenido"],
+            "repasos": card["repasos"], "fallos": card["fallos"], "vence": card["vence"],
+            "intervalos": repaso.preview(card, now)}
+
+
+class NewCard(BaseModel):
+    unidad: int | None = Field(default=None, strict=True)
+    ejercicio: dict | None = None
+    frente: str | None = Field(default=None, max_length=repaso.MAX_FRONT)
+    reverso: str | None = Field(default=None, max_length=repaso.MAX_BACK)
+
+
+class CardFromHighlight(BaseModel):
+    subrayado: str = Field(max_length=100)
+
+
+class CardAnswer(BaseModel):
+    nota: int = Field(ge=1, le=4, strict=True)
+
+
+def store_card(ruta_id: str, unidad: int | None, contenido: dict):
+    card, added = PROGRESO.agregar_tarjeta(ruta_id, unidad, contenido)
+    if card is None:
+        raise HTTPException(409, "too_many_cards")
+    return {"tarjeta": card_view(card, datetime.now()), "nueva": added}
+
+
+@app.get("/api/rutas/{ruta_id}/repaso")
+def due_cards(ruta_id: str):
+    """Cards due now, mixed across units (mixing topics helps tell them apart)."""
+    buscar_ruta(ruta_id)
+    now = datetime.now()
+    cards = PROGRESO.tarjetas_pendientes(ruta_id, now.isoformat(timespec="seconds"), MAX_DUE_CARDS)
+    random.shuffle(cards)
+    return {"tarjetas": [card_view(card, now) for card in cards],
+            **PROGRESO.resumen_tarjetas(ruta_id, now.isoformat(timespec="seconds"))}
+
+
+@app.post("/api/rutas/{ruta_id}/tarjetas")
+def add_card(ruta_id: str, peticion: NewCard, request: Request):
+    """Add an exercise from Practice, or a question written by the learner."""
+    exigir_origen(request)
+    ruta = buscar_ruta(ruta_id)
+    if peticion.unidad is not None and modulo_rutas.unidad(ruta, peticion.unidad) is None:
+        raise HTTPException(404, "unit_missing")
+    if peticion.ejercicio is not None:
+        contenido = estudio.validar(peticion.ejercicio)
+        if contenido is None:
+            raise HTTPException(422, "invalid_request")
+        contenido = {"tipo": "ejercicio", "ejercicio": contenido}
+    else:
+        contenido = repaso.question_card(peticion.frente, peticion.reverso)
+        if contenido is None:
+            raise HTTPException(422, "invalid_request")
+    return store_card(ruta_id, peticion.unidad, contenido)
+
+
+@app.post("/api/rutas/{ruta_id}/tarjetas/subrayado")
+async def add_card_from_highlight(ruta_id: str, peticion: CardFromHighlight, request: Request):
+    """The AI turns a highlighted passage into a question and its answer."""
+    exigir_origen(request)
+    ruta = buscar_ruta(ruta_id)
+    item = next((h for h in PROGRESO.subrayados(ruta_id)
+                 if isinstance(h, dict) and h.get("id") == peticion.subrayado), None)
+    if item is None:
+        raise HTTPException(404, "not_found")
+    try:
+        contenido = await run_in_threadpool(repaso.card_from_passage, i18n.content(ruta, request.state.language)["titulo"],
+                                            int(item.get("pagina") or 0), str(item.get("texto") or ""),
+                                            request.state.language)
+    except ia.ErrorIA as e:
+        return error_ai(request, e)
+    return store_card(ruta_id, None, contenido)
+
+
+@app.post("/api/tarjetas/{card_id}/respuesta")
+def answer_card(card_id: str, peticion: CardAnswer, request: Request):
+    """1 again, 2 hard, 3 good, 4 easy: sets when the card comes back."""
+    exigir_origen(request)
+    card = PROGRESO.tarjeta(card_id)
+    if card is None:
+        raise HTTPException(404, "not_found")
+    state = repaso.schedule(card, peticion.nota, datetime.now())
+    PROGRESO.repasar_tarjeta(card_id, state)
+    return {"vence": state["vence"]}
+
+
+@app.delete("/api/tarjetas/{card_id}", status_code=204)
+def delete_card(card_id: str, request: Request):
+    exigir_origen(request)
+    PROGRESO.borrar_tarjeta(card_id)
 
 
 class StudyExercisesRequest(BaseModel):

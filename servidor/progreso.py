@@ -8,10 +8,12 @@ SQLite es una base de datos en un solo archivo, sin servidor: la librería
 - unidades: estado de cada unidad de una ruta (pendiente, en_curso, hecha)
 - ajustes:  clave y valor (por ejemplo la ruta activa)
 - borradores: código y entrada de la unidad o del reto
+- tarjetas: repaso espaciado (servidor/repaso.py): ejercicios y preguntas del libro
 - almacen:  lo que la página guardaba antes en el navegador (chats, preferencias).
   En escritorio el origen cambia con el puerto, así que el navegador lo perdía.
 """
 
+import hashlib
 import json
 import re
 import sqlite3
@@ -27,6 +29,7 @@ from servidor.rutas import legacy_unit_id
 SCHEMA_VERSION = 3
 MAX_DRAFTS = 1000
 MAX_STORE_KEYS = 2000
+MAX_CARDS = 3000      # por ruta
 ESTADOS = ("pendiente", "en_curso", "hecha")
 
 ESQUEMA = """
@@ -65,6 +68,23 @@ CREATE TABLE IF NOT EXISTS almacen (
     actualizado TEXT NOT NULL
 )
 """
+
+CARD_SCHEMA = """
+CREATE TABLE IF NOT EXISTS tarjetas (
+    id          TEXT PRIMARY KEY,
+    ruta_id     TEXT NOT NULL,
+    unidad      INTEGER,
+    contenido   TEXT NOT NULL,
+    creada      TEXT NOT NULL,
+    vence       TEXT NOT NULL,
+    estabilidad REAL,
+    dificultad  REAL,
+    repasos     INTEGER NOT NULL DEFAULT 0,
+    fallos      INTEGER NOT NULL DEFAULT 0,
+    ultimo      TEXT
+)
+"""
+CARD_INDEX = "CREATE INDEX IF NOT EXISTS tarjetas_vence ON tarjetas (ruta_id, vence)"
 
 DRAFT_SCHEMA = """
 CREATE TABLE borradores (
@@ -129,6 +149,8 @@ class Progreso:
             if version < 2:
                 self._db.execute(DRAFT_SCHEMA)
             self._db.execute(STORE_SCHEMA)
+            self._db.execute(CARD_SCHEMA)
+            self._db.execute(CARD_INDEX)
             self._db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
     def _migrate_units(self, routes: dict) -> None:
@@ -428,6 +450,53 @@ class Progreso:
 
     def borrar_valor(self, clave: str) -> None:
         self._ejecutar("DELETE FROM almacen WHERE clave = ?", (clave,))
+
+    # Spaced review cards. The id comes from the content, so the same exercise
+    # or question is never added twice to a route.
+    @staticmethod
+    def _tarjeta(fila) -> dict:
+        datos = dict(fila)
+        datos["contenido"] = json.loads(datos["contenido"])
+        return datos
+
+    def agregar_tarjeta(self, ruta_id: str, unidad: int | None, contenido: dict) -> tuple[dict | None, bool]:
+        """(card, added). card is None when the route is full."""
+        texto = json.dumps(contenido, ensure_ascii=False, sort_keys=True)
+        card_id = hashlib.sha256(f"{ruta_id}\n{texto}".encode()).hexdigest()[:24]
+        with self._candado, self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            fila = self._db.execute("SELECT * FROM tarjetas WHERE id = ?", (card_id,)).fetchone()
+            if fila:
+                return self._tarjeta(fila), False
+            if self._db.execute("SELECT COUNT(*) FROM tarjetas WHERE ruta_id = ?", (ruta_id,)).fetchone()[0] >= MAX_CARDS:
+                return None, False
+            ahora = _ahora()
+            self._db.execute("INSERT INTO tarjetas (id, ruta_id, unidad, contenido, creada, vence) "
+                             "VALUES (?, ?, ?, ?, ?, ?)", (card_id, ruta_id, unidad, texto, ahora, ahora))
+            return self._tarjeta(self._db.execute("SELECT * FROM tarjetas WHERE id = ?", (card_id,)).fetchone()), True
+
+    def tarjeta(self, card_id: str) -> dict | None:
+        filas = self._ejecutar("SELECT * FROM tarjetas WHERE id = ?", (card_id,))
+        return self._tarjeta(filas[0]) if filas else None
+
+    def tarjetas_pendientes(self, ruta_id: str, ahora: str, maximo: int) -> list[dict]:
+        filas = self._ejecutar("SELECT * FROM tarjetas WHERE ruta_id = ? AND vence <= ? ORDER BY vence LIMIT ?",
+                               (ruta_id, ahora, maximo))
+        return [self._tarjeta(f) for f in filas]
+
+    def resumen_tarjetas(self, ruta_id: str, ahora: str) -> dict:
+        fila = self._ejecutar("SELECT COUNT(*) AS total, SUM(vence <= ?) AS pendientes, "
+                              "MIN(CASE WHEN vence > ? THEN vence END) AS proxima FROM tarjetas WHERE ruta_id = ?",
+                              (ahora, ahora, ruta_id))[0]
+        return {"total": fila["total"], "pendientes": fila["pendientes"] or 0, "proxima": fila["proxima"]}
+
+    def repasar_tarjeta(self, card_id: str, estado: dict) -> None:
+        self._ejecutar("UPDATE tarjetas SET vence = ?, estabilidad = ?, dificultad = ?, repasos = ?, fallos = ?, "
+                       "ultimo = ? WHERE id = ?", (estado["vence"], estado["estabilidad"], estado["dificultad"],
+                                                   estado["repasos"], estado["fallos"], estado["ultimo"], card_id))
+
+    def borrar_tarjeta(self, card_id: str) -> None:
+        self._ejecutar("DELETE FROM tarjetas WHERE id = ?", (card_id,))
 
 
 def tipo_de_error(texto: str) -> str | None:

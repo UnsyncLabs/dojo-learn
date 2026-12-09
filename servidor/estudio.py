@@ -168,6 +168,10 @@ def _valid(item: dict) -> dict | None:
     return None
 
 
+# Cards for spaced review reuse the same checks.
+validar = _valid
+
+
 def ejercicios(ruta: dict, unidad: dict, seccion: dict | None, idioma: str = "es") -> list[dict]:
     ruta_local = i18n.content(ruta, idioma)
     unidad_local = i18n.content(unidad, idioma)

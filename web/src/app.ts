@@ -17,6 +17,7 @@ import { isShortcutHelp, nextUnit, showWelcome } from "./navigation.js";
 import { AIWizard, aiRecipients, type SettingsSection } from "./ai-wizard.js";
 import { Chat } from "./chat.js";
 import { startStore, store } from "./store.js";
+import { Review } from "./review.js";
 import { Drafts } from "./borradores.js";
 import { LockedLines } from "./locked-lines.js";
 import { ambient } from "./ambiente.js";
@@ -763,6 +764,7 @@ function pintarMapa(mapa: RouteMap) {
   const retosTotal = goalUnits.reduce((n, u) => n + u.retos.length, 0);
   const retosOk = goalUnits.reduce((n, u) => n + u.retos.filter((r) => r.aprobado).length, 0);
   paintGoal(mapa);
+  paintReviewButton(mapa);
   $("mapa-progreso").max = total || 1;
   $("mapa-progreso").value = hechas;
   $("mapa-cuenta").textContent = t("mapCount", { done: hechas, total, passed: retosOk, challenges: retosTotal });
@@ -1237,7 +1239,22 @@ async function loadHighlights(routeId: string) {
     });
     remove.title = t("deleteHighlight");
     remove.setAttribute("aria-label", t("deleteHighlight"));
-    row.append(open, remove);
+    const makeCard = boton(t("cardFromHighlight"), "btn btn-pequeno", async () => {
+      if (!requireAI()) return;
+      makeCard.disabled = true;
+      const status = $("estado-reto-seccion");
+      status.textContent = t("writingCard");
+      try {
+        await api(`/api/rutas/${encodeURIComponent(routeId)}/tarjetas/subrayado`, { metodo: "POST", cuerpo: { subrayado: item.id } });
+        status.textContent = t("cardFromHighlightDone");
+      } catch (error) {
+        status.textContent = errorMessage(error) || String(error);
+      } finally {
+        makeCard.disabled = false;
+      }
+    });
+    makeCard.title = t("cardFromHighlightTitle");
+    row.append(open, makeCard, remove);
     return row;
   }));
 }
@@ -1468,13 +1485,77 @@ type SavedExercises = { titulo: string; ejercicios: StudyExercise[] };
 const exercisesUrl = (routeId: string, unit: number) =>
   `/api/rutas/${encodeURIComponent(routeId)}/ejercicios/${unit}`;
 
+// ---------- Spaced review ----------
+const checkShortAnswer = async (item: { enunciado: string; esperado: string }, answer: string) =>
+  api<{ correcto: boolean; comentario: string }>("/api/estudio/corregir", { metodo: "POST",
+    cuerpo: { enunciado: item.enunciado, esperado: item.esperado, respuesta: answer } });
+
+const review = new Review({
+  dialog: $("dialogo-repaso"),
+  api: (path, options) => api(path, options),
+  check: checkShortAnswer,
+  language: () => language,
+  onChange: () => { if (rutaId && !$("vista-mapa").hidden) void refreshReviewCount(rutaId); },
+});
+
+function paintReviewButton(map: RouteMap) {
+  const summary = map.repaso;
+  const button = $("btn-repaso");
+  button.hidden = !summary?.total;
+  $("btn-repaso-texto").textContent = summary?.pendientes
+    ? t("reviewButton", { count: summary.pendientes }) : t("reviewButtonNone");
+  button.classList.toggle("btn-run", Boolean(summary?.pendientes));
+}
+
+async function refreshReviewCount(routeId: string) {
+  const summary = await api<RouteMap["repaso"]>(`/api/rutas/${encodeURIComponent(routeId)}/repaso`).catch(() => null);
+  if (!summary || rutaId !== routeId || !mapa) return;
+  mapa.repaso = { total: summary.total, pendientes: summary.pendientes, proxima: summary.proxima };
+  paintReviewButton(mapa);
+}
+
+$("btn-repaso").onclick = () => { if (rutaId) void review.open(rutaId); };
+
+// Add an exercise to the review. A wrong answer adds it on its own.
+async function addExerciseCard(item: StudyExercise, unit: number, button?: HTMLButtonElement) {
+  if (!rutaId) return false;
+  const { nueva } = await api<{ nueva: boolean }>(`/api/rutas/${encodeURIComponent(rutaId)}/tarjetas`,
+    { metodo: "POST", cuerpo: { unidad: unit, ejercicio: item } });
+  if (button) {
+    button.textContent = t("addedToReview");
+    button.disabled = true;
+  }
+  return nueva;
+}
+
 function showExercises(saved: SavedExercises | null) {
   $("mesa-ejercicios").hidden = !saved;
   if (!saved) return;
   $("mesa-ejercicios-titulo").textContent = saved.titulo;
-  renderExercises($("mesa-ejercicios-lista"), saved.ejercicios, async (item, answer) =>
-    api<{ correcto: boolean; comentario: string }>("/api/estudio/corregir", { metodo: "POST",
-      cuerpo: { enunciado: item.enunciado, esperado: item.esperado, respuesta: answer } }));
+  const unit = lector?.unidad;
+  renderExercises($("mesa-ejercicios-lista"), saved.ejercicios, checkShortAnswer, unit === undefined ? {} : {
+    actions: (item) => {
+      const add = document.createElement("button");
+      add.type = "button";
+      add.className = "btn btn-pequeno";
+      add.textContent = t("addToReview");
+      add.onclick = () => {
+        add.disabled = true;
+        addExerciseCard(item, unit, add).catch((error) => {
+          add.disabled = false;
+          $("mesa-ejercicios-estado").textContent = errorMessage(error) || String(error);
+        });
+      };
+      return [add];
+    },
+    onResult: (item, right, index) => {
+      if (right) return;
+      const add = $("mesa-ejercicios-lista").children[index]?.querySelector<HTMLButtonElement>(".ejercicio-acciones button:last-child");
+      void addExerciseCard(item, unit, add ?? undefined).then((added) => {
+        if (added) $("mesa-ejercicios-estado").textContent = t("wrongAddedToReview");
+      }).catch(() => {});
+    },
+  });
 }
 
 // Closing the set wins over a restore or a new set still on its way.
