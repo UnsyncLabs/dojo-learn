@@ -1299,7 +1299,9 @@ def test_logo_opens_welcome_and_history_restores_the_map(browser):
         }
         logo.click();
         await until(() => !get("vista-vacia").hidden && !get("entorno-componentes").hidden);
-        if (location.hash !== "#inicio" || localStorage.getItem("dojo:visited") !== "yes") {
+        // Preferences are kept by the server (the desktop app loses localStorage).
+        const visited = await until(async () => (await (await fetch("/api/almacen")).json()).valores.visited);
+        if (location.hash !== "#inicio" || visited !== "yes" || localStorage.getItem("dojo:visited") !== null) {
             throw new Error("Welcome changed visit history");
         }
         history.back();
@@ -1311,6 +1313,37 @@ def test_logo_opens_welcome_and_history_restores_the_map(browser):
     evaluate(WAIT_FOR_VIEW + """
         await until(() => !document.getElementById("vista-vacia").hidden);
     """)
+
+
+def test_old_browser_data_moves_to_the_server_once(browser):
+    # Chats and preferences used to live in localStorage, which the desktop app
+    # loses on every start. An older Dojo's data is moved to the server once.
+    _, navigate, evaluate = browser
+    navigate("/#mapa")
+    evaluate(WAIT_FOR_VIEW + """
+        await until(() => !document.getElementById("vista-mapa").hidden);
+        localStorage.setItem("dojo:chat:reto-viejo", JSON.stringify([{ rol: "alumno", texto: "pregunta vieja" }]));
+        localStorage.setItem("dojo:autocompletar", "no");
+        localStorage.setItem("dojo:mesa:python-start:1", "print('draft stays for the drafts module')");
+        const gone = await fetch("/api/almacen/almacen-movido", { method: "DELETE" });
+        if (gone.status !== 204) throw new Error("Could not reset the move flag: " + gone.status);
+    """)
+    navigate("/?reload=store#mapa")
+    moved = evaluate(WAIT_FOR_VIEW + """
+        await until(() => !document.getElementById("vista-mapa").hidden);
+        const get = async (key) => (await (await fetch("/api/almacen/" + encodeURIComponent(key))).json()).valor;
+        await until(async () => await get("almacen-movido") === "yes");
+        return [await get("chat:reto-viejo"), await get("autocompletar"), await get("mesa:python-start:1")];
+    """)
+    assert moved == ['[{"rol":"alumno","texto":"pregunta vieja"}]', "no", None]
+    # Without the browser copy the preference still holds.
+    evaluate("localStorage.clear(); return 1;")
+    navigate("/?reload=store2#mapa")
+    kept = evaluate(WAIT_FOR_VIEW + """
+        await until(() => !document.getElementById("vista-mapa").hidden);
+        return (await (await fetch("/api/almacen")).json()).valores.autocompletar;
+    """)
+    assert kept == "no"
 
 
 def test_help_and_settings_have_distinct_controls(browser):

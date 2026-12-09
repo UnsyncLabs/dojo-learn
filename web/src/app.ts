@@ -16,6 +16,7 @@ import { browserLanguage, deskInputLabel, errorMessage, loadMessages, localizedE
 import { isShortcutHelp, nextUnit, showWelcome } from "./navigation.js";
 import { AIWizard, aiRecipients, type SettingsSection } from "./ai-wizard.js";
 import { Chat } from "./chat.js";
+import { startStore, store } from "./store.js";
 import { Drafts } from "./borradores.js";
 import { LockedLines } from "./locked-lines.js";
 import { ambient } from "./ambiente.js";
@@ -67,8 +68,15 @@ const elapsed = (start: number) => Math.round((Date.now() - start) / 1000);
 const UNIT_STATES = ["pendiente", "en_curso", "hecha"];
 let language: string | undefined;
 
-// Browser preferences and one-time reads of old drafts.
+// Preferences live on the server (see store.ts); the browser copy is only read
+// once for drafts an older Dojo kept there.
+await startStore();
 const guardado = {
+  leer: (clave: string) => store.read(clave),
+  escribir: (clave: string, valor: string) => store.write(clave, valor),
+  borrar: (clave: string) => store.remove(clave),
+};
+const oldBrowserDrafts = {
   leer(clave: string) { try { return localStorage.getItem("dojo:" + clave); } catch { return null; } },
   escribir(clave: string, valor: string) { try { localStorage.setItem("dojo:" + clave, valor); } catch { /* sin guardado */ } },
   borrar(clave: string) { try { localStorage.removeItem("dojo:" + clave); } catch { /* sin guardado */ } },
@@ -121,7 +129,7 @@ const draftErrors = new Set<string>();
 function paintDraftStatus() {
   $("estado-borrador").textContent = draftErrors.size ? t("draftSaveFailed") : "";
 }
-const drafts = new Drafts(api, guardado, (key, error) => {
+const drafts = new Drafts(api, oldBrowserDrafts, (key, error) => {
   if (error) draftErrors.add(key);
   else draftErrors.delete(key);
   paintDraftStatus();

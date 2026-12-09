@@ -1779,3 +1779,18 @@ def test_python_package_ships_every_checked_vendor_file_and_runner_page():
     wanted += [p.relative_to(ROOT / "web").as_posix() for p in (ROOT / "web" / "runner").iterdir()]
     missing = [name for name in wanted if not any(fnmatch.fnmatch(name, pattern) for pattern in patterns)]
     assert missing == []
+
+
+def test_page_storage_round_trip_and_checks(cliente):
+    url = "/api/almacen/chat-mesa:libro:1"
+    assert cliente.put(url, json={"valor": "[]"}).status_code == 403
+    assert cliente.put(url, json={"valor": '[{"rol":"alumno","texto":"hola"}]'}, headers=ORIGEN).status_code == 204
+    assert cliente.put(url + "?solo_si_falta=true", json={"valor": "[]"}, headers=ORIGEN).status_code == 204
+    assert cliente.get(url).json() == {"valor": '[{"rol":"alumno","texto":"hola"}]'}
+    assert cliente.put("/api/almacen/visited", json={"valor": "yes"}, headers=ORIGEN).status_code == 204
+    # Preferences come in one go; chats are fetched one by one.
+    assert cliente.get("/api/almacen").json() == {"valores": {"visited": "yes"}}
+    assert cliente.put("/api/almacen/mal clave", json={"valor": "x"}, headers=ORIGEN).status_code == 422
+    assert cliente.put("/api/almacen/grande", json={"valor": "x" * 90_001}, headers=ORIGEN).status_code == 422
+    assert cliente.delete(url, headers=ORIGEN).status_code == 204
+    assert cliente.get(url).json() == {"valor": None}

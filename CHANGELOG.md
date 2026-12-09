@@ -35,6 +35,7 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- AI chats, the AI notice you already accepted and preferences such as autocompletion and the challenge level are now kept by Dojo with your progress instead of in the browser. The desktop app lost them on every start, because its page address changes each time. What an older Dojo kept in the browser is moved over once.
 - The desktop app now packs the PDF viewer page and its stylesheet and lets the window load it; both were missing, so the viewer works there too.
 - In the desktop app, the last page read in each chapter and the last exercise set are kept with your progress, so they survive restarts (the window's address changes on every start).
 - Request bodies sent without a stated size are now held to the same size limit as the rest.

@@ -8,6 +8,8 @@ SQLite es una base de datos en un solo archivo, sin servidor: la librería
 - unidades: estado de cada unidad de una ruta (pendiente, en_curso, hecha)
 - ajustes:  clave y valor (por ejemplo la ruta activa)
 - borradores: código y entrada de la unidad o del reto
+- almacen:  lo que la página guardaba antes en el navegador (chats, preferencias).
+  En escritorio el origen cambia con el puerto, así que el navegador lo perdía.
 """
 
 import json
@@ -22,8 +24,9 @@ from servidor import i18n
 from servidor.paths import data_dir
 from servidor.rutas import legacy_unit_id
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 MAX_DRAFTS = 1000
+MAX_STORE_KEYS = 2000
 ESTADOS = ("pendiente", "en_curso", "hecha")
 
 ESQUEMA = """
@@ -52,6 +55,14 @@ CREATE TABLE IF NOT EXISTS unidades (
     estado      TEXT NOT NULL,
     actualizado TEXT NOT NULL,
     PRIMARY KEY (ruta_id, unidad_id)
+)
+"""
+
+STORE_SCHEMA = """
+CREATE TABLE IF NOT EXISTS almacen (
+    clave TEXT PRIMARY KEY,
+    valor TEXT NOT NULL,
+    actualizado TEXT NOT NULL
 )
 """
 
@@ -104,7 +115,7 @@ class Progreso:
             version = self._db.execute("PRAGMA user_version").fetchone()[0]
             if version == SCHEMA_VERSION:
                 return
-            if version not in (0, 1):
+            if version not in (0, 1, 2):
                 raise ValueError(f"Versión de la base de Dojo desconocida: {version}")
             if version == 0:
                 if self._db.execute("PRAGMA table_info(unidades)").fetchall():
@@ -115,7 +126,9 @@ class Progreso:
                 for statement in ESQUEMA.split(";"):
                     if statement.strip():
                         self._db.execute(statement)
-            self._db.execute(DRAFT_SCHEMA)
+            if version < 2:
+                self._db.execute(DRAFT_SCHEMA)
+            self._db.execute(STORE_SCHEMA)
             self._db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
     def _migrate_units(self, routes: dict) -> None:
@@ -386,6 +399,35 @@ class Progreso:
 
     def borrar_borrador(self, clave: str) -> None:
         self._ejecutar("DELETE FROM borradores WHERE clave = ?", (clave,))
+
+    # Page storage: chats and small preferences, one text value per key.
+    def valores(self, excluir: tuple[str, ...] = ()) -> dict[str, str]:
+        filas = self._ejecutar("SELECT clave, valor FROM almacen")
+        return {f["clave"]: f["valor"] for f in filas if not f["clave"].startswith(excluir)}
+
+    def valor(self, clave: str) -> str | None:
+        filas = self._ejecutar("SELECT valor FROM almacen WHERE clave = ?", (clave,))
+        return filas[0]["valor"] if filas else None
+
+    def poner_valor(self, clave: str, valor: str, solo_si_falta: bool = False) -> None:
+        """Save a value. Past MAX_STORE_KEYS the oldest keys make room."""
+        with self._candado, self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            existing = self._db.execute("SELECT 1 FROM almacen WHERE clave = ?", (clave,)).fetchone()
+            if existing and solo_si_falta:
+                return
+            if not existing:
+                extra = self._db.execute("SELECT COUNT(*) FROM almacen").fetchone()[0] - MAX_STORE_KEYS + 1
+                if extra > 0:
+                    self._db.execute("DELETE FROM almacen WHERE clave IN (SELECT clave FROM almacen "
+                                     "ORDER BY actualizado, clave LIMIT ?)", (extra,))
+            self._db.execute(
+                "INSERT INTO almacen (clave, valor, actualizado) VALUES (?, ?, ?) "
+                "ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor, actualizado = excluded.actualizado",
+                (clave, valor, _ahora()))
+
+    def borrar_valor(self, clave: str) -> None:
+        self._ejecutar("DELETE FROM almacen WHERE clave = ?", (clave,))
 
 
 def tipo_de_error(texto: str) -> str | None:
