@@ -1754,3 +1754,14 @@ def test_reading_page_and_exercise_sets_are_kept_on_the_server(cliente):
     assert cliente.get(sets).json() == {"juego": None}
     assert cliente.get(f"/api/rutas/{route}").json()["paginas"] == {str(unit): 7}
 
+
+
+def test_bodies_without_length_are_bounded_and_still_reach_the_route(cliente):
+    # A chunked body has no Content-Length; the limit still applies while reading it.
+    big = iter([b'{"unidad": 1, "pagina": ' + b" " * 70_000, b" " * 40_000 + b"2}"])
+    response = cliente.post("/api/rutas/cuaderno-python/pagina", content=big, headers=ORIGEN)
+    assert response.status_code == 413
+    small = iter([b'{"unidad": 1, ', b'"pagina": 2}'])
+    headers = {**ORIGEN, "Content-Type": "application/json"}
+    assert cliente.post("/api/rutas/cuaderno-python/pagina", content=small, headers=headers).status_code == 204
+    assert cliente.get("/api/rutas/cuaderno-python").json()["paginas"] == {"1": 2}

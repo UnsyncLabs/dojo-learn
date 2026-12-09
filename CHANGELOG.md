@@ -37,6 +37,7 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The desktop app now packs the PDF viewer page and its stylesheet and lets the window load it; both were missing, so the viewer works there too.
 - In the desktop app, the last page read in each chapter and the last exercise set are kept with your progress, so they survive restarts (the window's address changes on every start).
+- Request bodies sent without a stated size are now held to the same size limit as the rest.
 - The Test button of the API key card in the AI settings did nothing. It runs the connection test again.
 - The animated background no longer rebuilds on every step of a window resize, only once the resize stops, which helps slower computers.
 - In the Linux app, Shift+Tab in the welcome tour left the keyboard focus on the tour window instead of its last button. WebKitGTK reports Shift+Tab with an unidentified key name, so the tour did not see it; it now reads the physical key.

@@ -21,6 +21,7 @@ export class PdfViewHost {
   private request = 0;
   private nav = 0;          // the last open or jump sent; older replies are dropped
   lastPage: number | null = null;
+  private cancelReady: (() => void) | null = null;
   onPage: (page: number) => void = () => {};
   onSelection: (text: string, page: number) => void = () => {};
   onHighlight: (text: string, page: number, rects: PdfHighlightRect[]) => void = () => {};
@@ -54,14 +55,19 @@ export class PdfViewHost {
 
   private load() {
     if (!this.ready) {
-      this.ready = new Promise<void>((resolve, reject) => {
+      const ready = new Promise<void>((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error("pdfViewFailed")), LOAD_TIMEOUT_MS);
+        this.cancelReady = () => clearTimeout(timer);
         this.resolveReady = () => {
           clearTimeout(timer);
           resolve();
         };
       });
-      this.ready.catch(() => this.close());
+      this.ready = ready;
+      // Only a load that is still the current one may close the frame.
+      ready.catch(() => {
+        if (this.ready === ready) this.close();
+      });
       this.frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
       this.frame.src = this.url;
     }
@@ -130,6 +136,8 @@ export class PdfViewHost {
     this.opening?.resolve();
     this.route = null;
     this.lastPage = null;
+    this.cancelReady?.();
+    this.cancelReady = null;
     this.ready = null;
     this.resolveReady = null;
     this.frame.removeAttribute("src");

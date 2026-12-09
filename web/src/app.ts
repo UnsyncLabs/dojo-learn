@@ -1255,8 +1255,7 @@ pdfViewer.onPage = (page) => {
   if (!reading || reading.mode !== "pdf" || !rutaId) return;
   if (mapa?.id === rutaId && mapa.paginas?.[String(reading.unidad)] !== page) {
     mapa.paginas = { ...mapa.paginas, [String(reading.unidad)]: page };
-    void api(`/api/rutas/${encodeURIComponent(rutaId)}/pagina`, { metodo: "POST",
-      cuerpo: { unidad: reading.unidad, pagina: page } }).catch(() => {});
+    savePage(rutaId, reading.unidad, page);
   }
   let indice: number | null = null;
   for (const [position, section] of reading.secciones.entries()) {
@@ -1266,6 +1265,23 @@ pdfViewer.onPage = (page) => {
   $("lector-seccion").value = indice === null ? "" : String(indice);
   paintGuideButton();
 };
+
+// Page saves go one at a time so an older page never lands after a newer one.
+// A failed save is retried with the next page change or the next save.
+let pageSaving: Promise<void> = Promise.resolve();
+let pageWanted: { route: string; unit: number; page: number } | null = null;
+function savePage(route: string, unit: number, page: number) {
+  pageWanted = { route, unit, page };
+  pageSaving = pageSaving.then(async () => {
+    const wanted = pageWanted;
+    if (!wanted) return;
+    pageWanted = null;
+    await api(`/api/rutas/${encodeURIComponent(wanted.route)}/pagina`, { metodo: "POST",
+      cuerpo: { unidad: wanted.unit, pagina: wanted.page } }).catch(() => {
+      pageWanted ??= wanted;
+    });
+  });
+}
 
 // "Ask AI" on selected book text: quote it in the question box. Nothing is
 // sent until the learner adds the doubt and presses Send.
@@ -1284,6 +1300,7 @@ function irASeccion(indice: number) {
   if (!sec) return;
   lector.indice = indice;
   $("lector-seccion").value = String(indice);
+  paintGuideButton();
   if ("heading" in sec) sec.heading.scrollIntoView({ block: "start" });
   else if (lector.mode === "book" && lector.chapterUrl) {
     $("lector-libro-html").src = lector.chapterUrl + "#section-" + sec.indice;
@@ -1389,7 +1406,7 @@ const chatMesa = new Chat({
 // The guide belongs to one section: it ends when the learner moves to another
 // section, opens another unit, or chooses End guide.
 let guideFor: string | null = null;
-const guideKey = () => (lector && rutaId ? `${rutaId}:${lector.unidad}:${lector.mode === "lesson" ? "-" : lector.indice}` : "");
+const guideKey = () => (lector && rutaId ? `${rutaId}:${lector.unidad}:${lector.indice ?? "-"}` : "");
 
 function guiding(): boolean {
   return guideFor !== null && guideFor === guideKey()
@@ -1450,17 +1467,22 @@ function showExercises(saved: SavedExercises | null) {
       cuerpo: { enunciado: item.enunciado, esperado: item.esperado, respuesta: answer } }));
 }
 
+// Closing the set wins over a restore or a new set still on its way.
+let exercisesClosed = 0;
+
 function restoreExercises() {
   $("mesa-ejercicios-estado").textContent = "";
   showExercises(null);
   const reading = lector;
+  const closed = exercisesClosed;
   if (!reading || !rutaId) return;
   void api<{ juego: SavedExercises | null }>(exercisesUrl(rutaId, reading.unidad)).then(({ juego }) => {
-    if (lector === reading && juego && Array.isArray(juego.ejercicios)) showExercises(juego);
+    if (lector === reading && closed === exercisesClosed && juego && Array.isArray(juego.ejercicios)) showExercises(juego);
   }).catch(() => {});
 }
 
 $("btn-mesa-ejercicios-cerrar").onclick = () => {
+  exercisesClosed++;
   if (lector && rutaId) void api(exercisesUrl(rutaId, lector.unidad), { metodo: "DELETE" }).catch(() => {});
   showExercises(null);
 };
@@ -1472,6 +1494,7 @@ $("btn-mesa-practicar").onclick = async () => {
     return;
   }
   const current = lector;
+  const closed = exercisesClosed;
   const trigger = $("btn-mesa-practicar");
   trigger.disabled = true;
   const start = Date.now();
@@ -1481,7 +1504,10 @@ $("btn-mesa-practicar").onclick = async () => {
   try {
     const saved = await api<SavedExercises>("/api/estudio/ejercicios", { metodo: "POST",
       cuerpo: { ruta_id: rutaId, unidad: current.unidad, seccion: current.mode === "lesson" ? null : current.indice } });
-    if (lector === current) {
+    if (closed !== exercisesClosed) {
+      // Closed while it was being written: the server kept it, so remove it there too.
+      if (rutaId) void api(exercisesUrl(rutaId, current.unidad), { metodo: "DELETE" }).catch(() => {});
+    } else if (lector === current) {
       showExercises(saved);
       $("mesa-ejercicios-estado").textContent = "";
     }
@@ -1495,6 +1521,8 @@ $("btn-mesa-practicar").onclick = async () => {
 
 // Guided reading: the AI explains the open section one step at a time.
 function paintGuideButton() {
+  // Leaving the guide's section ends it; coming back does not restart it.
+  if (guideFor !== null && guideFor !== guideKey()) guideFor = null;
   const active = guiding();
   $("btn-mesa-guia").textContent = t(active ? "guideNext" : "guideStart");
   $("btn-mesa-guia-fin").hidden = !active;
