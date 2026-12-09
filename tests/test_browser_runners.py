@@ -2093,5 +2093,28 @@ def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data, out
         return document.querySelectorAll(".resaltes div").length;
     """, frame="#lector-pdf-visor")
     assert remaining == 0
+    # Guided reading: the AI explains the section one step at a time, and an
+    # answer to its check question keeps the guide going.
+    guide = evaluate("""
+        const wait = async (predicate) => {
+            for (let i = 0; i < 400; i++) { const value = predicate(); if (value) return value; await new Promise(r => setTimeout(r, 25)); }
+            throw new Error("Timeout in the guided reading");
+        };
+        const button = document.getElementById("btn-mesa-guia");
+        const list = document.getElementById("mesa-chat-lista");
+        const before = button.textContent;
+        button.click();
+        await wait(() => list.querySelectorAll(".msg-claude.guia").length === 1);
+        const during = button.textContent;
+        document.getElementById("mesa-pregunta").value = "Es la división";
+        document.getElementById("btn-mesa-ayuda").click();
+        await wait(() => list.querySelectorAll(".msg-claude.guia").length === 2);
+        const after = button.textContent;
+        const label = list.querySelector(".msg-alumno small").textContent;
+        document.getElementById("btn-mesa-chat-nuevo").click();
+        await wait(() => button.textContent === "Guíame" || null);
+        return [before, label, during, after, button.textContent];
+    """)
+    assert guide == ["Guíame", "Guíame", "Siguiente paso", "Siguiente paso", "Guíame"]
     [stored] = (browser_data / "libros").glob("*.pdf")
     assert stored.read_bytes() == pdf

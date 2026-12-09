@@ -747,6 +747,17 @@ def test_free_help_on_a_study_route_uses_the_study_tutor_without_code(cliente, i
     assert llamada["stdin"].rstrip().endswith("¿por qué se divide?")
 
 
+
+def test_guided_reading_adds_the_step_by_step_rules(cliente, ia_falsa, monkeypatch):
+    monkeypatch.setattr(modulo_app, "secciones_unidad", lambda ruta, n: SECCIONES_FALSAS)
+    cuerpo = {"ruta_id": "cuaderno-python", "unidad": 6, "seccion": 1, "pregunta": "Siguiente paso."}
+    assert cliente.post("/api/ayuda-libre", json=cuerpo, headers=ORIGEN).status_code == 200
+    assert cliente.post("/api/ayuda-libre", json={**cuerpo, "guia": True}, headers=ORIGEN).status_code == 200
+    normal, guided = llamadas(ia_falsa)
+    assert "Lectura guiada" not in normal["system"]
+    assert "Lectura guiada" in guided["system"] and "socrático de programación" in guided["system"]
+    assert "Sección que está leyendo: Elegir etiquetas (página 12)" in guided["stdin"]
+
 def test_runner_host_can_only_serve_its_static_assets():
     client = TestClient(modulo_app.app, base_url=modulo_app.RUNNER_ORIGIN)
     assert client.get("/", follow_redirects=False).headers["location"] == modulo_app.APP_ORIGIN + "/"
