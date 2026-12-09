@@ -746,10 +746,13 @@ function pintarMapa(mapa: RouteMap) {
   $("mapa-descripcion").textContent = mapa.descripcion;
   paintMapSource(mapa);
 
-  const total = mapa.unidades.length;
-  const hechas = mapa.unidades.filter((u) => u.estado === "hecha").length;
-  const retosTotal = mapa.unidades.reduce((n, u) => n + u.retos.length, 0);
-  const retosOk = mapa.unidades.reduce((n, u) => n + u.retos.filter((r) => r.aprobado).length, 0);
+  // Progress and "continue" count only the units inside the study goal.
+  const goalUnits = unitsInGoal(mapa);
+  const total = goalUnits.length;
+  const hechas = goalUnits.filter((u) => u.estado === "hecha").length;
+  const retosTotal = goalUnits.reduce((n, u) => n + u.retos.length, 0);
+  const retosOk = goalUnits.reduce((n, u) => n + u.retos.filter((r) => r.aprobado).length, 0);
+  paintGoal(mapa);
   $("mapa-progreso").max = total || 1;
   $("mapa-progreso").value = hechas;
   $("mapa-cuenta").textContent = t("mapCount", { done: hechas, total, passed: retosOk, challenges: retosTotal });
@@ -789,21 +792,58 @@ function pintarMapa(mapa: RouteMap) {
     .map((item) => [item.dataset.numero, item.open]));
   const caja = $("mapa-unidades");
   caja.replaceChildren();
+  const outside = mapa.unidades.length - goalUnits.length;
+  const archive = document.createElement("details");
+  archive.className = "fuera-meta";
+  archive.open = $("mapa-unidades").dataset.archivoAbierto === "1";
+  archive.ontoggle = () => { caja.dataset.archivoAbierto = archive.open ? "1" : ""; };
+  archive.append(Object.assign(document.createElement("summary"), {
+    textContent: t(outside === 1 ? "outsideGoalOne" : "outsideGoal", { count: outside }) }));
   let parte: string | null = null;
   mapa.unidades.forEach((u, index) => {
+    const target = goalUnits.includes(u) ? caja : archive;
     if (u.parte && u.parte !== parte) {
       parte = u.parte;
-      caja.append(Object.assign(document.createElement("div"), { className: "parte", textContent: parte }));
+      target.append(Object.assign(document.createElement("div"), { className: "parte", textContent: parte }));
     }
-    const state = u.estado === "hecha" ? "hecha" : u === next ? "actual"
+    const state = target === archive ? "pendiente" : u.estado === "hecha" ? "hecha" : u === next ? "actual"
       : index === nextIndex ? "siguiente" : "pendiente";
-    caja.append(tarjetaUnidad(mapa, u, abiertas.get(String(u.numero)) ?? false, state));
+    target.append(tarjetaUnidad(mapa, u, abiertas.get(String(u.numero)) ?? false, state));
   });
+  if (outside) caja.append(archive);
+}
+
+function unitsInGoal(map: RouteMap) {
+  return map.meta === null || map.meta === undefined ? map.unidades
+    : map.unidades.filter((unit) => unit.numero <= map.meta!);
+}
+
+// "Study up to chapter N": the rest of the route is archived below the map.
+function paintGoal(map: RouteMap) {
+  const select = $("mapa-meta");
+  select.closest<HTMLElement>(".mapa-meta")!.hidden = map.unidades.length < 2;
+  select.replaceChildren(new Option(t("routeGoalAll"), ""));
+  for (const unit of map.unidades.slice(0, -1)) {
+    select.append(new Option(t("routeGoalUntil", { number: unit.numero, title: unit.titulo }), String(unit.numero)));
+  }
+  select.value = map.meta === null || map.meta === undefined ? "" : String(map.meta);
+  select.onchange = async () => {
+    select.disabled = true;
+    try {
+      await api(`/api/rutas/${encodeURIComponent(map.id)}/meta`, {
+        metodo: "POST", cuerpo: { unidad: select.value ? Number(select.value) : null } });
+      await cargarMapa();
+      await cargarRutas();
+    } finally {
+      select.disabled = false;
+    }
+  };
 }
 
 function mapCurrentUnit(map: RouteMap) {
-  return map.unidades.find((unit) => unit.numero === map.actual && unit.estado !== "hecha")
-    ?? nextUnit(map.unidades);
+  const units = unitsInGoal(map);
+  return units.find((unit) => unit.numero === map.actual && unit.estado !== "hecha")
+    ?? nextUnit(units);
 }
 
 function chipDebil(texto: string) {

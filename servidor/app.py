@@ -16,6 +16,7 @@ Rutas de la API:
 - POST /api/ayuda-libre                 Ask AI en la mesa de práctica del lector
 - POST /api/rutas/activa                cambia la ruta activa
 - POST /api/rutas/{id}/unidades/{n}     cambia el estado de una unidad
+- POST /api/rutas/{id}/meta             meta de estudio: hasta qué unidad llega la ruta
 - POST /api/rutas/libro                 importa un libro EPUB, MD, HTML o ZIP
 - POST /api/rutas/libro/pdf             importa un PDF y su extracción
 - POST /api/rutas/ia                    crea una ruta con IA a partir de un tema
@@ -832,8 +833,9 @@ def lista_rutas(request: Request):
         lista.append({
             "id": r["id"], "titulo": r["titulo"], "lenguaje": r["lenguaje"],
             "fuente": r["fuente"].get("tipo"),
-            "unidades": len(r["unidades"]),
-            "hechas": sum(1 for u in r["unidades"] if estados.get(u["id"]) == "hecha"),
+            "unidades": len(goal_units := [u for u in r["unidades"]
+                                           if (goal := route_goal(r)) is None or u["numero"] <= goal]),
+            "hechas": sum(1 for u in goal_units if estados.get(u["id"]) == "hecha"),
         })
     return {"activa": ruta_activa(), "rutas": [i18n.content(item, request.state.language) for item in lista]}
 
@@ -868,17 +870,47 @@ def mapa_ruta(ruta_id: str, request: Request):
                        "aprobado": resumen.get(r["id"], {}).get("aprobado", False),
                        "intentos": resumen.get(r["id"], {}).get("intentos", 0)} for r in retos_u],
         })
-    en_curso = [u["numero"] for u in unidades if u["estado"] == "en_curso"]
-    pendientes = [u["numero"] for u in unidades if u["estado"] == "pendiente"]
+    meta = route_goal(ruta)
+    # "Continue" stays inside the learner's goal ("study up to chapter 4").
+    alcance = [u for u in unidades if meta is None or u["numero"] <= meta]
+    en_curso = [u["numero"] for u in alcance if u["estado"] == "en_curso"]
+    pendientes = [u["numero"] for u in alcance if u["estado"] == "pendiente"]
     return i18n.content({
         "id": ruta["id"], "titulo": ruta["titulo"], "descripcion": ruta["descripcion"],
         "lenguaje": ruta["lenguaje"], "fuente": {k: v for k, v in ruta["fuente"].items() if k != "archivo"},
         "con_retos": ruta["lenguaje"] in lenguajes.LENGUAJES,
         "tiene_libro": archivo_libro(ruta) is not None,
         "actual": (en_curso or pendientes or [None])[0],
+        "meta": meta,
         "unidades": unidades,
         "debiles": PROGRESO.puntos_debiles(RETOS, ruta_id, language=request.state.language),
     }, request.state.language)
+
+
+def route_goal(ruta: dict) -> int | None:
+    """Last unit the learner wants to study, or None for the whole route."""
+    value = PROGRESO.ajuste("meta:" + ruta["id"])
+    numbers = {u["numero"] for u in ruta["unidades"]}
+    try:
+        goal = int(value) if value is not None else None
+    except ValueError:
+        return None
+    return goal if goal in numbers and goal != max(numbers) else None
+
+
+class PeticionMeta(BaseModel):
+    unidad: int | None = Field(default=None, strict=True)
+
+
+@app.post("/api/rutas/{ruta_id}/meta")
+def poner_meta(ruta_id: str, peticion: PeticionMeta, request: Request):
+    """Study goal: the route counts and continues only up to this unit."""
+    exigir_origen(request)
+    ruta = buscar_ruta(ruta_id)
+    if peticion.unidad is not None and modulo_rutas.unidad(ruta, peticion.unidad) is None:
+        raise HTTPException(404, "unit_missing")
+    PROGRESO.poner_ajuste("meta:" + ruta_id, "" if peticion.unidad is None else str(peticion.unidad))
+    return {"meta": route_goal(ruta)}
 
 
 def archivo_libro(ruta: dict) -> Path | None:

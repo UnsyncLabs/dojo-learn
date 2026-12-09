@@ -96,6 +96,7 @@ export interface RouteMap {
   con_retos: boolean;
   tiene_libro: boolean;
   actual: number | null;
+  meta: number | null;
   unidades: Unit[];
   debiles: {
     errores: { tipo: string; veces: number }[];
