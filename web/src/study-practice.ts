@@ -179,12 +179,20 @@ function chart(graph: StudyGraph) {
   return figure;
 }
 
-function card(item: StudyExercise, index: number, check: ShortCheck) {
+// Hooks for the reader and the review: what happens after a checked answer,
+// and extra buttons under each exercise.
+export interface ExerciseHooks {
+  onResult?: (item: StudyExercise, right: boolean, index: number) => void;
+  actions?: (item: StudyExercise, index: number) => HTMLElement[];
+  title?: (index: number) => string;
+}
+
+function card(item: StudyExercise, index: number, check: ShortCheck, hooks: ExerciseHooks = {}) {
   const box = document.createElement("article");
   box.className = "ejercicio-estudio";
   box.dataset.tipo = item.tipo;
   const title = document.createElement("h4");
-  title.textContent = t("exerciseNumber", { n: index + 1 });
+  title.textContent = hooks.title?.(index) ?? t("exerciseNumber", { n: index + 1 });
   const statement = document.createElement("div");
   statement.className = "msg-texto";
   statement.innerHTML = md(item.enunciado);
@@ -201,7 +209,10 @@ function card(item: StudyExercise, index: number, check: ShortCheck) {
   const say = (ok: boolean | null, text: string) => {
     feedback.className = "ejercicio-resultado" + (ok === null ? "" : ok ? " ok" : " mal");
     feedback.textContent = text;
-    if (ok !== null) solution.hidden = false;
+    if (ok !== null) {
+      solution.hidden = false;
+      hooks.onResult?.(item, ok, index);
+    }
   };
   let read: () => Promise<void>;
   if (item.tipo === "numerico") {
@@ -258,11 +269,11 @@ function card(item: StudyExercise, index: number, check: ShortCheck) {
   }, "btn btn-run btn-pequeno");
   const actions = document.createElement("div");
   actions.className = "ejercicio-acciones";
-  actions.append(checkButton, hint, solution);
+  actions.append(checkButton, hint, solution, ...(hooks.actions?.(item, index) ?? []));
   box.append(title, statement, ...(item.grafica ? [chart(item.grafica)] : []), answer, actions, feedback, extra);
   return box;
 }
 
-export function renderExercises(box: HTMLElement, items: StudyExercise[], check: ShortCheck) {
-  box.replaceChildren(...items.map((item, index) => card(item, index, check)));
+export function renderExercises(box: HTMLElement, items: StudyExercise[], check: ShortCheck, hooks: ExerciseHooks = {}) {
+  box.replaceChildren(...items.map((item, index) => card(item, index, check, hooks)));
 }

@@ -354,7 +354,7 @@ def test_progress_migration_preserves_rows_and_is_idempotent(tmp_path):
         assert db.execute("SELECT * FROM intentos").fetchone() == attempt
         assert db.execute("PRAGMA user_version").fetchone() == (0,)
     with closing(sqlite3.connect(copy)) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (2,)
+        assert db.execute("PRAGMA user_version").fetchone() == (progreso.SCHEMA_VERSION,)
         assert db.execute("SELECT actualizado FROM unidades ORDER BY ruta_id, actualizado").fetchall() == [
             (row[-1],) for row in old_units]
     migrated = copy.read_bytes()
@@ -378,7 +378,7 @@ def test_version_one_upgrade_keeps_progress_and_reopens_drafts(tmp_path):
         draft = tracker.borrador("mesa:python-start/u01")
         assert (draft["codigo"], draft["entrada"]) == ("print(1)", "42")
     with closing(sqlite3.connect(path)) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (2,)
+        assert db.execute("PRAGMA user_version").fetchone() == (progreso.SCHEMA_VERSION,)
 
 
 def test_folder_routes_from_user_data_and_independent_folder_order(tmp_path, monkeypatch):
@@ -469,3 +469,63 @@ def test_strict_content_diagnostics(tmp_path):
     assert "RAINY" in next(script_validar.shared_output_warnings(reto))
     reto["enunciado"] = {"es": "Imprime RAINY.", "en": "Print RAINY."}
     assert not list(script_validar.shared_output_warnings(reto))
+
+
+def test_version_two_upgrade_adds_page_storage_and_keeps_drafts(tmp_path):
+    path = tmp_path / "dojo.sqlite"
+    with closing(sqlite3.connect(path)) as db, db:
+        db.executescript(progreso.ESQUEMA)
+        db.execute(progreso.UNIT_SCHEMA)
+        db.execute(progreso.DRAFT_SCHEMA)
+        db.execute("INSERT INTO borradores VALUES ('mesa:a/u01', 'print(1)', '', '2026-01-01')")
+        db.execute("PRAGMA user_version = 2")
+    with closing(progreso.Progreso(path)) as tracker:
+        assert tracker.borrador("mesa:a/u01")["codigo"] == "print(1)"
+        tracker.poner_valor("chat:x", "[]")
+        tracker.poner_valor("chat:x", "[1]", solo_si_falta=True)
+        assert tracker.valor("chat:x") == "[]"
+        tracker.poner_valor("visited", "yes")
+        assert tracker.valores(excluir=("chat:",)) == {"visited": "yes"}
+
+
+def test_page_storage_keeps_the_newest_keys(tmp_path, monkeypatch):
+    monkeypatch.setattr(progreso, "MAX_STORE_KEYS", 3)
+    times = iter(f"2026-01-01T00:00:0{n}" for n in range(9))
+    monkeypatch.setattr(progreso, "_ahora", lambda: next(times))
+    with closing(progreso.Progreso(tmp_path / "dojo.sqlite")) as tracker:
+        for key in ("chat:a", "pref", "chat:b"):
+            assert tracker.poner_valor(key, key) == 0
+        assert tracker.poner_valor("chat:c", "c") == 1
+        assert sorted(tracker.valores()) == ["chat:b", "chat:c", "pref"]
+        # Past the cap with no chat left to drop, a preference is still saved.
+        tracker.borrar_valor("chat:b")
+        tracker.borrar_valor("chat:c")
+        for key in ("p1", "p2", "p3"):
+            assert tracker.poner_valor(key, key) == 0
+        assert len(tracker.valores()) == 4
+
+
+def test_unreleased_version_three_without_cards_gets_its_tables(tmp_path):
+    path = tmp_path / "dojo.sqlite"
+    with closing(progreso.Progreso(path)):
+        pass
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("DROP TABLE tarjetas")
+        db.execute("INSERT INTO almacen VALUES ('chat:x', '[]', '2026-01-01')")
+    with closing(progreso.Progreso(path)) as tracker:
+        assert tracker.resumen_tarjetas("r", "2026-12-09T00:00:00") == {"total": 0, "pendientes": 0, "proxima": None}
+        assert tracker.valor("chat:x") == "[]"
+
+
+def test_unreleased_cards_table_without_mistakes_gets_the_column(tmp_path):
+    path = tmp_path / "dojo.sqlite"
+    with closing(progreso.Progreso(path)):
+        pass
+    old = progreso.CARD_SCHEMA.replace(",\n    errores     INTEGER NOT NULL DEFAULT 0", "")
+    assert "errores" not in old
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("DROP TABLE tarjetas")
+        db.execute(old)
+    with closing(progreso.Progreso(path)) as tracker:
+        card, added = tracker.agregar_tarjeta("r", None, {"tipo": "pregunta", "frente": "a", "reverso": "b"}, fallo=True)
+        assert added and card["errores"] == 1

@@ -16,6 +16,8 @@ import { browserLanguage, deskInputLabel, errorMessage, loadMessages, localizedE
 import { isShortcutHelp, nextUnit, showWelcome } from "./navigation.js";
 import { AIWizard, aiRecipients, type SettingsSection } from "./ai-wizard.js";
 import { Chat } from "./chat.js";
+import { startStore, store } from "./store.js";
+import { Review } from "./review.js";
 import { Drafts } from "./borradores.js";
 import { LockedLines } from "./locked-lines.js";
 import { ambient } from "./ambiente.js";
@@ -67,8 +69,16 @@ const elapsed = (start: number) => Math.round((Date.now() - start) / 1000);
 const UNIT_STATES = ["pendiente", "en_curso", "hecha"];
 let language: string | undefined;
 
-// Browser preferences and one-time reads of old drafts.
+// Preferences live on the server (see store.ts); the browser copy is only read
+// once for drafts an older Dojo kept there.
+store.onEvicted = (count) => { $("aviso-almacen").textContent = t("storeEvicted", { count }); };
+await startStore();
 const guardado = {
+  leer: (clave: string) => store.read(clave),
+  escribir: (clave: string, valor: string) => store.write(clave, valor),
+  borrar: (clave: string) => store.remove(clave),
+};
+const oldBrowserDrafts = {
   leer(clave: string) { try { return localStorage.getItem("dojo:" + clave); } catch { return null; } },
   escribir(clave: string, valor: string) { try { localStorage.setItem("dojo:" + clave, valor); } catch { /* sin guardado */ } },
   borrar(clave: string) { try { localStorage.removeItem("dojo:" + clave); } catch { /* sin guardado */ } },
@@ -121,7 +131,7 @@ const draftErrors = new Set<string>();
 function paintDraftStatus() {
   $("estado-borrador").textContent = draftErrors.size ? t("draftSaveFailed") : "";
 }
-const drafts = new Drafts(api, guardado, (key, error) => {
+const drafts = new Drafts(api, oldBrowserDrafts, (key, error) => {
   if (error) draftErrors.add(key);
   else draftErrors.delete(key);
   paintDraftStatus();
@@ -755,6 +765,7 @@ function pintarMapa(mapa: RouteMap) {
   const retosTotal = goalUnits.reduce((n, u) => n + u.retos.length, 0);
   const retosOk = goalUnits.reduce((n, u) => n + u.retos.filter((r) => r.aprobado).length, 0);
   paintGoal(mapa);
+  paintReviewButton(mapa);
   $("mapa-progreso").max = total || 1;
   $("mapa-progreso").value = hechas;
   $("mapa-cuenta").textContent = t("mapCount", { done: hechas, total, passed: retosOk, challenges: retosTotal });
@@ -1229,7 +1240,22 @@ async function loadHighlights(routeId: string) {
     });
     remove.title = t("deleteHighlight");
     remove.setAttribute("aria-label", t("deleteHighlight"));
-    row.append(open, remove);
+    const makeCard = boton(t("cardFromHighlight"), "btn btn-pequeno", async () => {
+      if (!requireAI()) return;
+      makeCard.disabled = true;
+      const status = $("estado-reto-seccion");
+      status.textContent = t("writingCard");
+      try {
+        await api(`/api/rutas/${encodeURIComponent(routeId)}/tarjetas/subrayado`, { metodo: "POST", cuerpo: { subrayado: item.id } });
+        status.textContent = t("cardFromHighlightDone");
+      } catch (error) {
+        status.textContent = errorMessage(error) || String(error);
+      } finally {
+        makeCard.disabled = false;
+      }
+    });
+    makeCard.title = t("cardFromHighlightTitle");
+    row.append(open, makeCard, remove);
     return row;
   }));
 }
@@ -1447,6 +1473,26 @@ async function loadNotebook() {
     return row;
   }));
 }
+$("btn-mesa-memoria-tarjetas").onclick = async () => {
+  const routeId = rutaId;
+  if (!routeId || !requireAI()) return;
+  const button = $("btn-mesa-memoria-tarjetas");
+  const status = $("mesa-memoria-estado");
+  button.disabled = true;
+  status.textContent = t("writingCards");
+  try {
+    const { nuevas, sin_sitio } = await api<{ nuevas: number; sin_sitio: number }>(
+      `/api/rutas/${encodeURIComponent(routeId)}/tarjetas/cuaderno`, { metodo: "POST" });
+    if (rutaId === routeId) {
+      status.textContent = t(nuevas ? "memoryCardsDone" : "memoryCardsNone", { count: nuevas })
+        + (sin_sitio ? " " + t("memoryCardsFull", { count: sin_sitio }) : "");
+    }
+  } catch (error) {
+    if (rutaId === routeId) status.textContent = errorMessage(error) || String(error);
+  } finally {
+    button.disabled = false;
+  }
+};
 $("btn-mesa-memoria-borrar").onclick = async () => {
   if (!rutaId) return;
   await api(`/api/rutas/${encodeURIComponent(rutaId)}/cuaderno`, { metodo: "DELETE" }).catch(() => {});
@@ -1454,19 +1500,88 @@ $("btn-mesa-memoria-borrar").onclick = async () => {
 };
 
 // Study practice: exercises about the open section of a book without code.
-// The last set per unit is kept in localStorage so it survives a reopen.
 // The last set per unit is kept in the progress database.
 type SavedExercises = { titulo: string; ejercicios: StudyExercise[] };
 const exercisesUrl = (routeId: string, unit: number) =>
   `/api/rutas/${encodeURIComponent(routeId)}/ejercicios/${unit}`;
 
+// ---------- Spaced review ----------
+const checkShortAnswer = async (item: { enunciado: string; esperado: string }, answer: string) =>
+  api<{ correcto: boolean; comentario: string }>("/api/estudio/corregir", { metodo: "POST",
+    cuerpo: { enunciado: item.enunciado, esperado: item.esperado, respuesta: answer } });
+
+const review = new Review({
+  dialog: $("dialogo-repaso"),
+  api: (path, options) => api(path, options),
+  check: checkShortAnswer,
+  language: () => language,
+  onChange: () => { if (rutaId && !$("vista-mapa").hidden) void refreshReviewCount(rutaId); },
+});
+
+function paintReviewButton(map: RouteMap) {
+  const summary = map.repaso;
+  const button = $("btn-repaso");
+  button.hidden = false;   // also empty: the dialog is where a first card can be written
+  $("btn-repaso-texto").textContent = summary?.pendientes
+    ? t("reviewButton", { count: summary.pendientes }) : t("reviewButtonNone");
+  button.classList.toggle("btn-run", Boolean(summary?.pendientes));
+}
+
+async function refreshReviewCount(routeId: string) {
+  const summary = await api<RouteMap["repaso"]>(`/api/rutas/${encodeURIComponent(routeId)}/repaso`).catch(() => null);
+  if (!summary || rutaId !== routeId || !mapa) return;
+  mapa.repaso = { total: summary.total, pendientes: summary.pendientes, proxima: summary.proxima };
+  paintReviewButton(mapa);
+}
+
+$("btn-repaso").onclick = () => { if (rutaId) void review.open(rutaId); };
+
+// Add an exercise to the review. A wrong answer adds it on its own.
+async function addExerciseCard(route: string, item: StudyExercise, unit: number, button?: HTMLButtonElement, wrong = false) {
+  const { nueva } = await api<{ nueva: boolean }>(`/api/rutas/${encodeURIComponent(route)}/tarjetas`,
+    { metodo: "POST", cuerpo: { unidad: unit, ejercicio: item, fallo: wrong } });
+  if (button) {
+    button.textContent = t("addedToReview");
+    button.disabled = true;
+  }
+  return nueva;
+}
+
+let shownExercises: SavedExercises | null = null;
 function showExercises(saved: SavedExercises | null) {
+  shownExercises = saved;
   $("mesa-ejercicios").hidden = !saved;
   if (!saved) return;
   $("mesa-ejercicios-titulo").textContent = saved.titulo;
-  renderExercises($("mesa-ejercicios-lista"), saved.ejercicios, async (item, answer) =>
-    api<{ correcto: boolean; comentario: string }>("/api/estudio/corregir", { metodo: "POST",
-      cuerpo: { enunciado: item.enunciado, esperado: item.esperado, respuesta: answer } }));
+  // The set belongs to the route and unit it was written for, even if the
+  // learner moves on before a short answer is checked.
+  const unit = lector?.unidad;
+  const route = rutaId;
+  renderExercises($("mesa-ejercicios-lista"), saved.ejercicios, checkShortAnswer, unit === undefined || !route ? {} : {
+    actions: (item) => {
+      const add = document.createElement("button");
+      add.type = "button";
+      add.className = "btn btn-pequeno";
+      add.textContent = t("addToReview");
+      add.onclick = () => {
+        add.disabled = true;
+        addExerciseCard(route, item, unit, add).catch((error) => {
+          add.disabled = false;
+          if (shownExercises === saved) $("mesa-ejercicios-estado").textContent = errorMessage(error) || String(error);
+        });
+      };
+      return [add];
+    },
+    onResult: (item, right, index) => {
+      if (right) return;
+      const add = shownExercises === saved
+        ? $("mesa-ejercicios-lista").children[index]?.querySelector<HTMLButtonElement>(".ejercicio-acciones button:last-child")
+        : null;
+      void addExerciseCard(route, item, unit, add ?? undefined, true).then((added) => {
+        if (added && shownExercises === saved) $("mesa-ejercicios-estado").textContent = t("wrongAddedToReview");
+      }).catch(() => {});
+    },
+  });
 }
 
 // Closing the set wins over a restore or a new set still on its way.
