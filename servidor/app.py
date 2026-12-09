@@ -1111,6 +1111,7 @@ class PeticionAyudaLibre(BaseModel):
     error: str = ""
     pregunta: str = Field("", max_length=2000)
     historial: list[MensajeChat] = Field(default_factory=list, max_length=60)
+    guia: bool = False   # guided reading: one step of the section per message
 
 
 @app.post("/api/ayuda-libre")
@@ -1131,7 +1132,7 @@ async def ayuda_libre(peticion: PeticionAyudaLibre, request: Request):
                                 [m.model_dump() for m in peticion.historial], idioma=request.state.language)
     try:
         texto = await run_in_threadpool(tutor.ayuda_libre, prompt, request.state.language,
-                                        not ruta.get("lenguaje"))
+                                        not ruta.get("lenguaje"), peticion.guia)
     except ia.ErrorIA as e:
         return error_ai(request, e)
     return {"respuesta": texto}

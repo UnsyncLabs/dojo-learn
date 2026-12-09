@@ -1363,16 +1363,43 @@ const chatMesa = new Chat({
   entrada: $("mesa-pregunta"),
   boton: $("btn-mesa-ayuda"),
   beforeSend: requireAI,
-  async enviar(pregunta, historial) {
-    if (!lector) throw localizedError("openUnit");
-    const ultimo = lector.ultimo;
-    const datos = await api<{ respuesta: string }>("/api/ayuda-libre", { metodo: "POST", cuerpo: {
-      ruta_id: rutaId, unidad: lector.unidad, seccion: lector.mode === "lesson" ? null : lector.indice,
-      codigo: editorMesa.getValue(), entrada: ultimo?.entrada || "", salida: ultimo?.salida || "",
-      error: ultimo?.error || "", pregunta, historial } });
-    return datos.respuesta;
-  },
+  // An answer to the guide's check question keeps the guided reading going.
+  replyClass: () => (guiding() ? "guia" : undefined),
+  enviar: (pregunta, historial) => askDesk(pregunta, historial, guiding()),
 });
+
+function guiding(): boolean {
+  return [...chatMesa.mensajes].reverse().find((line) => line.rol === "claude")?.clase === "guia";
+}
+
+async function askDesk(pregunta: string, historial: { rol: "alumno" | "claude"; texto: string }[], guia: boolean): Promise<string> {
+  if (!lector) throw localizedError("openUnit");
+  const ultimo = lector.ultimo;
+  const datos = await api<{ respuesta: string }>("/api/ayuda-libre", { metodo: "POST", cuerpo: {
+    ruta_id: rutaId, unidad: lector.unidad, seccion: lector.mode === "lesson" ? null : lector.indice,
+    codigo: editorMesa.getValue(), entrada: ultimo?.entrada || "", salida: ultimo?.salida || "",
+    error: ultimo?.error || "", pregunta, historial, guia } });
+  return datos.respuesta;
+}
+
+// Guided reading: the AI explains the open section one step at a time.
+function paintGuideButton() {
+  $("btn-mesa-guia").textContent = t(guiding() ? "guideNext" : "guideStart");
+}
+new MutationObserver(paintGuideButton).observe($("mesa-chat-lista"), { childList: true });
+$("btn-mesa-guia").onclick = async () => {
+  if (!requireAI() || !lector) return;
+  if (lector.mode !== "lesson" && lector.indice === null) {
+    $("estado-reto-seccion").textContent = t("pickSection");
+    return;
+  }
+  const next = guiding();
+  await chatMesa.mandar(t(next ? "guideNextRequest" : "guideStartRequest"), {
+    etiqueta: { key: next ? "guideNext" : "guideStart" }, clase: "guia",
+    enviar: (pregunta: string, historial: { rol: "alumno" | "claude"; texto: string }[]) => askDesk(pregunta, historial, true),
+  });
+};
+
 
 async function retoDeSeccion() {
   if (!requireAI() || !lector) return;
