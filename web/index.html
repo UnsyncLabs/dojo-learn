@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="vendor/codemirror/codemirror.css">
   <link rel="stylesheet" href="vendor/codemirror/material-darker.css">
   <link rel="stylesheet" href="vendor/codemirror/show-hint.css">
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -82,6 +83,8 @@
               <span id="mapa-progreso-titulo" data-i18n="pathProgress"></span>
               <span id="mapa-cuenta"></span>
             </div>
+            <label class="mapa-meta"><span data-i18n="routeGoal"></span>
+              <select id="mapa-meta"></select></label>
             <progress id="mapa-progreso" class="barra-progreso" aria-labelledby="mapa-progreso-titulo" aria-describedby="mapa-cuenta" value="0" max="1"></progress>
             <section id="mapa-unidades" class="unidades"></section>
           </div>
@@ -98,8 +101,13 @@
             <select id="lector-seccion" data-i18n-aria-label="chapterSection"></select>
             <button id="lector-siguiente" class="btn btn-pequeno" data-i18n-title="nextSection" data-i18n-aria-label="nextSection">▶</button>
           </div>
+          <details id="lector-subrayados" class="lector-subrayados" hidden>
+            <summary></summary>
+            <ol id="lector-lista-subrayados"></ol>
+          </details>
           <p id="lector-pdf-falta" class="aviso aviso-en-linea" data-i18n="missingBook" hidden></p>
           <iframe id="lector-pdf" data-i18n-title="book" hidden></iframe>
+          <iframe id="lector-pdf-visor" data-i18n-title="book" referrerpolicy="no-referrer" hidden></iframe>
           <iframe id="lector-libro-html" data-i18n-title="book" sandbox="" referrerpolicy="no-referrer" hidden></iframe>
           <details id="lector-enlaces" hidden>
             <summary data-i18n="bookExternalLinks"></summary>
@@ -181,8 +189,26 @@
           <div class="mesa-chat">
             <div class="mesa-chat-cabecera">
               <span class="etiqueta" data-i18n="unitChat"></span>
+              <button id="btn-mesa-practicar" class="btn btn-pequeno" type="button" data-i18n="practiceSection" data-i18n-title="practiceSectionTitle"></button>
+              <button id="btn-mesa-guia" class="btn btn-pequeno" type="button" data-i18n-title="guideTitle"></button>
+              <button id="btn-mesa-guia-fin" class="btn btn-pequeno" type="button" data-i18n="guideEnd" hidden></button>
               <button id="btn-mesa-chat-nuevo" class="btn btn-pequeno" data-i18n-title="clearChat" data-i18n="newChat"></button>
             </div>
+            <section id="mesa-ejercicios" class="mesa-ejercicios" hidden>
+              <div class="mesa-ejercicios-cabecera">
+                <strong id="mesa-ejercicios-titulo"></strong>
+                <button id="btn-mesa-ejercicios-cerrar" class="btn btn-pequeno" type="button" data-i18n-aria-label="closeExercises" data-i18n-title="closeExercises">×</button>
+              </div>
+              <div id="mesa-ejercicios-lista"></div>
+            </section>
+            <p id="mesa-ejercicios-estado" class="nota" aria-live="polite"></p>
+            <details id="mesa-memoria" class="mesa-memoria" hidden>
+              <summary></summary>
+              <p class="nota" data-i18n="memoryNote"></p>
+              <div id="mesa-memoria-resumen" class="msg-texto"></div>
+              <ul id="mesa-memoria-dudas"></ul>
+              <button id="btn-mesa-memoria-borrar" class="btn btn-pequeno" type="button" data-i18n="memoryClear"></button>
+            </details>
             <div id="mesa-chat-lista" class="chat-lista"></div>
             <div class="chat-escribir">
               <textarea id="mesa-pregunta" rows="2" maxlength="2000" data-i18n-placeholder="deskQuestion" data-i18n-aria-label="ask"></textarea>
@@ -659,6 +685,8 @@
   <script src="vendor/codemirror/clike.js"></script>
   <script src="vendor/codemirror/matchbrackets.js"></script>
   <script src="vendor/codemirror/show-hint.js"></script>
+  <script src="vendor/katex/katex.min.js"></script>
+  <script src="vendor/katex/mhchem.min.js"></script>
   <script type="module" src="dist/app.js"></script>
 </body>
 </html>

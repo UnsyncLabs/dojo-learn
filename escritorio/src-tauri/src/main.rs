@@ -27,6 +27,8 @@ const START_TIMEOUT: Duration = Duration::from_secs(30);
 const STOP_TIMEOUT: Duration = Duration::from_secs(3);
 const DRAFT_FLUSH_GRACE: Duration = Duration::from_millis(350);
 const RUNNER_PATH: &str = "/runner/runner.html";
+// Book PDF viewer frame (PDF.js on the runner origin).
+const PDF_VIEW_PATH: &str = "/runner/pdf-view.html";
 const APP_HOST: &str = "127.0.0.1";
 
 #[cfg(windows)]
@@ -243,6 +245,7 @@ fn main() {
                     // WebKit reports iframe requests through this URL-only hook too.
                     if same_origin(url, "localhost", port) {
                         return url.path().starts_with("/book/")
+                            || url.path() == PDF_VIEW_PATH
                             || (url.path() == RUNNER_PATH
                                 && (!cfg!(windows)
                                     || url.fragment().is_some_and(|hash| {
@@ -254,7 +257,8 @@ fn main() {
                 })
                 .initialization_script(
                     r#"if (window === window.top && location.protocol === "http:" &&
-                          location.hostname === "localhost" && location.pathname === "/runner/runner.html") {
+                          location.hostname === "localhost" &&
+                          (location.pathname === "/runner/runner.html" || location.pathname === "/runner/pdf-view.html")) {
                         location.replace("http://127.0.0.1:" + (location.port || "80") + "/");
                     }"#,
                 )

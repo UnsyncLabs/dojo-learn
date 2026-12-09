@@ -1,0 +1,46 @@
+/* SPDX-License-Identifier: MIT
+   Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+   Escrito con Claude (Opus 5.5) */
+html, body { margin: 0; height: 100%; background: #525659; font: 13px system-ui, sans-serif; color: #e8eaed; }
+body { display: flex; flex-direction: column; }
+#barra { display: flex; align-items: center; gap: 6px; padding: 4px 8px; background: #2b2d31; border-bottom: 1px solid #1d1f22; }
+#barra[hidden] { display: none; }
+#barra button { min-width: 28px; height: 26px; border: 1px solid #45484d; border-radius: 6px; background: #35383d; color: inherit; font: inherit; cursor: pointer; }
+#barra button:hover { background: #41454b; }
+#barra button:focus-visible, #pagina:focus-visible, #paginas:focus-visible { outline: 2px solid #8ab4f8; outline-offset: 1px; }
+#zoom { min-width: 3.5em; text-align: center; font-variant-numeric: tabular-nums; }
+.separador { flex: 1; }
+#pagina { width: 4.5em; height: 22px; border: 1px solid #45484d; border-radius: 6px; background: #1f2124; color: inherit; font: inherit; text-align: right; padding: 0 4px; }
+#paginas { position: relative; flex: 1; overflow: auto; padding: 12px 0; overflow-anchor: auto; }
+.pagina { position: relative; margin: 0 auto 12px; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.4); }
+.pagina canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#seleccion { position: fixed; z-index: 5; display: flex; gap: 4px; padding: 3px; border-radius: 8px; background: #2b2d31; box-shadow: 0 2px 8px rgb(0 0 0 / 0.45); }
+#seleccion[hidden] { display: none; }
+#seleccion button { padding: 5px 10px; border: 0; border-radius: 6px; background: #8ab4f8; color: #10141a; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+#seleccion #subrayar { background: #ffd54f; }
+.resaltes { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.resaltes div { position: absolute; background: rgb(255 213 0 / 0.38); mix-blend-mode: multiply; border-radius: 2px; }
+.resaltes div.saltado { outline: 2px solid #ff9800; }
+#aviso { margin: 24px auto; max-width: 30em; text-align: center; }
+
+/* Text layer for selection and search, after pdf.js's own viewer styles. */
+.textLayer {
+  position: absolute; text-align: initial; inset: 0; overflow: clip; opacity: 1; line-height: 1;
+  text-size-adjust: none; forced-color-adjust: none; transform-origin: 0 0; caret-color: CanvasText; z-index: 0;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.textLayer :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
+.textLayer > :not(.markedContent), .textLayer .markedContent span:not(.markedContent) {
+  z-index: 1; --font-height: 0; font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1; --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.textLayer .markedContent { display: contents; }
+.textLayer span[role="img"] { user-select: none; cursor: default; }
+.textLayer ::selection { background: rgb(0 90 255 / 0.25); }
+.textLayer br::selection { background: transparent; }
+.pagina { --user-unit: 1; --total-scale-factor: calc(var(--scale-factor) * var(--user-unit)); --scale-round-x: 1px; --scale-round-y: 1px; }
+.pagina-error { position: absolute; inset: 40% 10% auto; margin: 0; text-align: center; color: #3c3c3c; font: 14px system-ui, sans-serif; }
+.pagina-error button { padding: 4px 10px; border: 1px solid #888; border-radius: 6px; background: #f2f2f2; cursor: pointer; font: inherit; }

@@ -244,6 +244,21 @@ uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
         }))
         env["DOJO_FALSO_RETO"] = str(generated)
         env["DOJO_FALSO_LOG"] = str(browser_data / "ai.jsonl")
+        # Later structured replies: study exercises for the book.
+        blank = {"pista": "Usa v = d / t", "solucion": "v = 5 m/s", "opciones": [], "correcta": -1,
+                 "respuesta": 0, "unidad": "", "tolerancia": 0, "esperado": "",
+                 "grafica": {"titulo": "", "eje_x": "", "eje_y": "", "series": []}}
+        exercises = browser_data / "exercises.json"
+        exercises.write_text(json.dumps({"ejercicios": [
+            {**blank, "tipo": "numerico", "enunciado": "Con $v = \\frac{d}{t}$: ¿velocidad?", "respuesta": 5,
+             "unidad": "m/s", "tolerancia": 2, "grafica": {"titulo": "Posición", "eje_x": "t (s)", "eje_y": "x (m)",
+             "series": [{"nombre": "coche <img src=x onerror=alert(3)>", "puntos": [{"x": 0, "y": 0}, {"x": 20, "y": 100}]}]}},
+            {**blank, "tipo": "opciones", "enunciado": "¿Qué riega? <img src=x onerror=alert(1)> "
+             "$\\href{javascript:alert(1)}{x}$ **$\\url{javascript:alert(2)}$**",
+             "opciones": ["Agua, $\\ce{H2O}$", "Arena"],
+             "correcta": 0},
+        ]}))
+        env["DOJO_FALSO_RETO2"] = str(exercises)
 
     script_timeout = 300
     capabilities = {"browserName": "safari", "timeouts": {"script": script_timeout * 1_000, "pageLoad": 120_000}}
@@ -900,6 +915,47 @@ def test_python_console_tab_in_the_practice_desk(browser):
         "label": "Datos para input(), uno por línea (opcional: si faltan, se te pedirán al ejecutar)",
     }
 
+
+@pytest.mark.skipif(WEBKIT, reason="Uses Chromium DevTools to fake a modest computer")
+def test_modest_computer_starts_without_animations(browser):
+    _, navigate, evaluate = browser
+    evaluate.cdp("Page.addScriptToEvaluateOnNewDocument", source="""
+        Object.defineProperty(Navigator.prototype, "hardwareConcurrency", { get: () => 2 });
+    """)
+    navigate("/")
+    state = evaluate(WAIT_FOR_VIEW + """
+        const notice = document.getElementById("aviso-animaciones");
+        await until(() => document.documentElement.dataset.animaciones && !notice.hidden && notice.textContent.includes("modesto"));
+        return { animations: document.documentElement.dataset.animaciones, notice: notice.textContent,
+                 toggle: document.getElementById("animaciones-ajustes").checked };
+    """)
+    assert state == {"animations": "false", "toggle": False,
+                     "notice": "Animaciones apagadas porque este equipo parece modesto. Puedes activarlas en Ajustes."}
+
+def test_study_goal_archives_the_rest_of_the_route(browser):
+    _, navigate, evaluate = browser
+    navigate("/#mapa")
+    state = evaluate(WAIT_FOR_VIEW + """
+        const get = (id) => document.getElementById(id);
+        await until(() => !get("vista-mapa").hidden && get("mapa-meta").options.length > 2);
+        const goal = get("mapa-meta");
+        const total = document.querySelectorAll("#mapa-unidades details.unidad-caja").length;
+        goal.value = goal.options[2].value;
+        goal.dispatchEvent(new Event("change"));
+        await until(() => document.querySelector(".fuera-meta"));
+        const archive = document.querySelector(".fuera-meta");
+        const inside = document.querySelectorAll("#mapa-unidades > .unidad").length;
+        const result = { total, inside, archived: archive.querySelectorAll(".unidad").length,
+                         open: archive.open, label: archive.querySelector("summary").textContent,
+                         count: get("mapa-cuenta").textContent };
+        goal.value = "";
+        goal.dispatchEvent(new Event("change"));
+        await until(() => !document.querySelector(".fuera-meta"));
+        return result;
+    """)
+    assert state["inside"] == 2 and state["archived"] == state["total"] - 2 and not state["open"]
+    assert state["label"] == f"{state['total'] - 2} unidades fuera de tu meta"
+    assert state["count"].startswith("0 de 2 unidades hechas"), state
 
 def test_python_console_follows_the_learner_into_practice(browser):
     _, navigate, evaluate = browser
@@ -1891,6 +1947,10 @@ def test_pdf_worker_extracts_book_in_isolated_origin(pdf_cached_data, browser, o
     runner = origin.replace("127.0.0.1", "localhost")
     with urlopen(runner + "/dist/runner/pdf.worker.js", timeout=5) as response:
         assert "connect-src 'none'" in response.headers["Content-Security-Policy"]
+    # The book viewer page draws untrusted PDFs: no network and only its own scripts.
+    with urlopen(runner + "/runner/pdf-view.html", timeout=5) as response:
+        policy = response.headers["Content-Security-Policy"]
+        assert "connect-src 'none'" in policy and "script-src 'self';" in policy and "frame-ancestors" in policy
 
 
 @pytest.mark.parametrize("browser, outline", [("pdf-import", "named"), ("pdf-import-no-outline", None)],
@@ -1942,24 +2002,220 @@ def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data, out
         if (get("aviso-ia").hidden || get("aviso-ia").textContent !== "Respondió Groq.") {
             throw new Error("Provider notice did not appear");
         }
+        // Dojo's PDF viewer reports the page on screen to the app.
+        const viewer = get("lector-pdf-visor");
+        const shown = [];
+        addEventListener("message", (event) => {
+            if (event.source === viewer.contentWindow && event.data?.tipo === "pagina") shown.push(event.data.pagina);
+        });
         const openPage = async (unit, page) => {
             await until(() => !get("vista-mapa").hidden);
+            shown.length = 0;
             const card = document.querySelector(`details[data-numero="${unit}"]`);
             card.open = true;
             card.querySelector(".unidad-acciones button").click();
-            await until(() => !desk.hidden && !get("lector-pdf").hidden
-                && get("lector-pdf").getAttribute("src")?.includes("#page=" + page + "&"));
+            try {
+                await until(() => !desk.hidden && !viewer.hidden && get("lector-pdf").hidden && shown.at(-1) === page);
+            } catch (error) {
+                throw new Error(`Viewer state: ${JSON.stringify({ unit, page, shown, viewerHidden: viewer.hidden,
+                    nativeHidden: get("lector-pdf").hidden, src: viewer.src, deskHidden: desk.hidden })}`);
+            }
             if (!get("lector-vacio").hidden) throw new Error("Reader reports missing material");
         };
         await openPage(1, args[1] ? 1 : 2);
+        // Move inside the viewer: the app remembers the page for this chapter.
+        viewer.contentWindow.postMessage({ tipo: "ir", pagina: 3 }, new URL(viewer.src).origin);
+        await until(() => shown.at(-1) === 3);
+        // Page reports that do not come from the viewer frame are ignored.
+        const sectionBefore = get("lector-seccion").value;
+        window.postMessage({ tipo: "pagina", nav: 0, pagina: 1 }, "*");
+        for (let n = 0; n < 50; n++) window.postMessage({ tipo: "pagina", nav: n, pagina: 1 }, "*");
+        await new Promise(r => setTimeout(r, 200));
+        if (get("lector-seccion").value !== sectionBefore) throw new Error("A forged page report was accepted");
+        // Saved in the progress database (localStorage does not survive desktop restarts).
+        let saved = null;
+        for (let i = 0; i < 200 && saved !== 3; i++) {
+            saved = (await (await fetch("/api/rutas/pdf-test-path")).json()).paginas?.["1"] ?? null;
+            if (saved !== 3) await new Promise(r => setTimeout(r, 25));
+        }
+        if (saved !== 3) throw new Error("Page not saved: " + saved);
+        if (Object.keys(localStorage).some(key => key.includes("pdf-pagina"))) throw new Error("Page kept in localStorage");
         if (!args[1]) {
             get("lector-mapa").click();
             await openPage(2, 1);
+            // Back to chapter 1: it opens where the learner left it, not at its start.
+            get("lector-mapa").click();
+            await openPage(1, 3);
         }
         await until(() => get("aviso-ia").hidden);
         return [title, beforeDownload, route.unidades.map(unit => unit.pagina), sections[0]?.titulo];
     """, base64.b64encode(pdf).decode(), outline)
     expected = [[1], "Seed trays"] if outline else [[2, None], "Soil preparation"]
     assert result == ["Descargar el lector de PDF", False, *expected]
+    # A route without a programming language keeps the AI chat next to the
+    # book, and selected book text can be quoted into it.
+    desk = evaluate("""
+        const panel = document.querySelector(".lector-mesa");
+        return { hidden: panel.hidden, study: panel.classList.contains("solo-chat"),
+                 editor: panel.querySelector(".mesa-editor").offsetParent !== null,
+                 placeholder: document.getElementById("mesa-pregunta").placeholder };
+    """)
+    assert desk == {"hidden": False, "study": True, "editor": False,
+                    "placeholder": "¿Qué no entiendes? La IA ve la sección que estás leyendo. (Enter manda)"}
+    selected = evaluate("""
+        const until = async (predicate) => {
+            for (let i = 0; i < 200; i++) { const value = predicate(); if (value) return value; await new Promise(r => setTimeout(r, 25)); }
+            throw new Error("Timeout in the PDF viewer");
+        };
+        const span = await until(() => [...document.querySelectorAll(".pagina[data-n='3'] .textLayer span")]
+            .find(item => item.textContent.includes("Soil preparation")));
+        const range = document.createRange();
+        range.selectNodeContents(span);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        const button = document.getElementById("preguntar");
+        await until(() => !button.hidden);
+        const label = button.textContent;
+        button.click();
+        return label;
+    """, frame="#lector-pdf-visor")
+    assert selected == "Preguntar a la IA"
+    question = evaluate("""
+        const box = document.getElementById("mesa-pregunta");
+        for (let i = 0; i < 200 && !box.value; i++) await new Promise(r => setTimeout(r, 25));
+        return { value: box.value, focused: document.activeElement === box };
+    """)
+    assert question == {"value": "Sobre este fragmento del libro (p. 3):\n«Soil preparation»\n\nMi duda: ", "focused": True}
+    # Highlight the same words: saved, drawn on the page, listed, deleted.
+    offset = evaluate("""
+        const until = async (predicate) => {
+            for (let i = 0; i < 200; i++) { const value = predicate(); if (value) return value; await new Promise(r => setTimeout(r, 25)); }
+            throw new Error("Timeout in the PDF viewer");
+        };
+        const span = [...document.querySelectorAll(".pagina[data-n='3'] .textLayer span")]
+            .find(item => item.textContent.includes("Soil preparation"));
+        const range = document.createRange();
+        range.selectNodeContents(span);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        const button = document.getElementById("subrayar");
+        await until(() => !document.getElementById("seleccion").hidden);
+        button.click();
+        const mark = await until(() => document.querySelector(".pagina[data-n='3'] .resaltes div"));
+        // The mark covers the selected words.
+        const a = mark.getBoundingClientRect(), b = span.getBoundingClientRect();
+        return Math.max(Math.abs(a.left - b.left), Math.abs(a.top - b.top), Math.abs(a.right - b.right), Math.abs(a.bottom - b.bottom));
+    """, frame="#lector-pdf-visor")
+    assert offset < 2, offset
+    tray = evaluate("""
+        const tray = document.getElementById("lector-subrayados");
+        for (let i = 0; i < 200 && tray.hidden; i++) await new Promise(r => setTimeout(r, 25));
+        const items = [...document.querySelectorAll("#lector-lista-subrayados li")];
+        const result = { summary: tray.querySelector("summary").textContent, item: items[0]?.firstChild.textContent };
+        items[0].lastChild.click();
+        for (let i = 0; i < 200 && !tray.hidden; i++) await new Promise(r => setTimeout(r, 25));
+        return { ...result, hiddenAfterDelete: tray.hidden };
+    """)
+    assert tray == {"summary": "Subrayados (1)", "item": "p. 3 · Soil preparation", "hiddenAfterDelete": True}
+    remaining = evaluate("""
+        for (let i = 0; i < 200 && document.querySelector(".resaltes div"); i++) await new Promise(r => setTimeout(r, 25));
+        return document.querySelectorAll(".resaltes div").length;
+    """, frame="#lector-pdf-visor")
+    assert remaining == 0
+    # Guided reading: the AI explains the section one step at a time, and an
+    # answer to its check question keeps the guide going.
+    guide = evaluate("""
+        const wait = async (predicate) => {
+            for (let i = 0; i < 400; i++) { const value = predicate(); if (value) return value; await new Promise(r => setTimeout(r, 25)); }
+            throw new Error("Timeout in the guided reading");
+        };
+        const button = document.getElementById("btn-mesa-guia");
+        const list = document.getElementById("mesa-chat-lista");
+        const before = button.textContent;
+        button.click();
+        await wait(() => list.querySelectorAll(".msg-claude.guia").length === 1);
+        const during = button.textContent;
+        document.getElementById("mesa-pregunta").value = "Es la división";
+        document.getElementById("btn-mesa-ayuda").click();
+        await wait(() => list.querySelectorAll(".msg-claude.guia").length === 2);
+        const after = button.textContent;
+        const label = list.querySelector(".msg-alumno small").textContent;
+        // Moving to another section ends the guide, and coming back does not restart it.
+        const select = document.getElementById("lector-seccion");
+        const home = select.value;
+        // The test book has one section here; "no section" (the page before it) is the other place.
+        let other = [...select.options].find(o => o.value !== home);
+        if (!other) { other = new Option("-", ""); select.prepend(other); }
+        let awayAndBack = "no other section";
+        {
+            select.value = other.value; select.dispatchEvent(new Event("change"));
+            await wait(() => button.textContent === "Guíame" || null);
+            select.value = home; select.dispatchEvent(new Event("change"));
+            await new Promise(r => setTimeout(r, 300));
+            awayAndBack = button.textContent;
+            // Start again in the original section so the rest of the test has a guide.
+            button.click();
+            await wait(() => list.querySelectorAll(".msg-claude.guia").length === 3);
+        }
+        // End guide: a normal question afterwards is not a guide step.
+        const end = document.getElementById("btn-mesa-guia-fin");
+        const endShown = !end.hidden;
+        end.click();
+        const ended = [button.textContent, end.hidden];
+        document.getElementById("btn-mesa-chat-nuevo").click();
+        await wait(() => button.textContent === "Guíame" || null);
+        return [before, label, during, after, awayAndBack, endShown, ended, button.textContent];
+    """)
+    assert guide == ["Guíame", "Guíame", "Siguiente paso", "Siguiente paso", "Guíame", True, ["Guíame", True], "Guíame"]
+    # A normal question is remembered for this book.
+    memory = evaluate("""
+        const panel = document.getElementById("mesa-memoria");
+        const hiddenBefore = panel.hidden;
+        document.getElementById("mesa-pregunta").value = "¿Qué es el riego?";
+        document.getElementById("btn-mesa-ayuda").click();
+        for (let i = 0; i < 400 && panel.hidden; i++) await new Promise(r => setTimeout(r, 25));
+        return [hiddenBefore, panel.querySelector("summary").textContent, document.getElementById("mesa-memoria-dudas").textContent];
+    """)
+    assert memory == [True, "Lo que Dojo recuerda de este libro · preguntas: 1 · subrayados: 0", "¿Qué es el riego?"]
+    # Study practice: exercises checked in the browser, kept after a reload.
+    practice = evaluate("""
+        const wait = async (predicate) => {
+            for (let i = 0; i < 400; i++) { const value = predicate(); if (value) return value; await new Promise(r => setTimeout(r, 25)); }
+            throw new Error("Timeout in study practice");
+        };
+        document.getElementById("btn-mesa-practicar").click();
+        const cards = await wait(() => {
+            const found = document.querySelectorAll(".ejercicio-estudio");
+            return found.length === 2 && found;
+        });
+        const [numeric, choice] = cards;
+        const result = (card) => card.querySelector(".ejercicio-resultado");
+        const checkButton = (card) => card.querySelector(".ejercicio-acciones .btn-run");
+        const solution = numeric.querySelectorAll(".ejercicio-acciones button")[2];
+        const hiddenSolution = solution.hidden;
+        numeric.querySelector("input").value = "7";
+        checkButton(numeric).click();
+        await wait(() => result(numeric).classList.contains("mal"));
+        numeric.querySelector("input").value = "5.02";
+        checkButton(numeric).click();
+        await wait(() => result(numeric).classList.contains("ok"));
+        choice.querySelector("input[value='0']").checked = true;
+        checkButton(choice).click();
+        await wait(() => result(choice).classList.contains("ok"));
+        return { hiddenSolution, solutionAfter: !solution.hidden, unit: numeric.querySelector(".ejercicio-respuesta span").textContent,
+                 formula: !!numeric.querySelector(".msg-texto .katex .mfrac"),
+                 // Without the mhchem extension KaTeX marks \\ce as an error.
+                 chemistry: !!choice.querySelector("label .katex") && !choice.querySelector("label .katex-error"),
+                 // Book and AI text never becomes markup or a javascript: link, even through KaTeX.
+                 inert: !document.querySelector(".ejercicio-estudio img, .ejercicio-estudio a[href], .ejercicio-estudio script")
+                        && choice.querySelector(".msg-texto").textContent.includes("<img src=x"),
+                 chart: [numeric.querySelectorAll(".grafica-estudio circle").length,
+                         numeric.querySelector(".grafica-estudio figcaption").textContent,
+                         numeric.querySelectorAll(".grafica-estudio tbody tr").length],
+                 numeric: result(numeric).textContent, choice: result(choice).textContent };
+    """)
+    assert practice == {"hiddenSolution": True, "solutionAfter": True, "unit": "m/s",
+                        "formula": True, "chart": [2, "Posición", 2], "chemistry": True, "inert": True,
+                        "numeric": "Correcto.", "choice": "Correcto."}
     [stored] = (browser_data / "libros").glob("*.pdf")
     assert stored.read_bytes() == pdf

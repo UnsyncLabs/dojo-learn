@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT
+     Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+     Escrito con Claude (Opus 5.5) -->
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>PDF</title>
+  <link rel="stylesheet" href="pdf-view.css">
+  <script type="module" src="../dist/runner/pdf-view.js"></script>
+</head>
+<body>
+  <div id="barra" hidden>
+    <button id="menos" type="button">−</button>
+    <span id="zoom"></span>
+    <button id="mas" type="button">+</button>
+    <button id="ancho" type="button">↔</button>
+    <span class="separador"></span>
+    <input id="pagina" type="number" min="1" inputmode="numeric">
+    <span id="total"></span>
+  </div>
+  <div id="paginas" tabindex="0"></div>
+  <div id="seleccion" hidden>
+    <button id="subrayar" type="button"></button>
+    <button id="preguntar" type="button"></button>
+  </div>
+</body>
+</html>

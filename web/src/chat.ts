@@ -29,6 +29,10 @@ interface ChatOptions {
   boton: HTMLButtonElement;
   enviar: Send;
   beforeSend?: () => boolean;
+  // Class for the reply when the call gives none (keeps a guided reading going).
+  replyClass?: () => string | undefined;
+  // Draw LaTeX formulas in replies (study routes).
+  math?: () => boolean;
 }
 
 const MAX_GUARDADOS = 60;   // mensajes por conversación en localStorage
@@ -39,16 +43,20 @@ export class Chat {
   private boton: HTMLButtonElement;
   private enviar: Send;
   private beforeSend?: () => boolean;
+  private replyClass?: () => string | undefined;
+  private math?: () => boolean;
   private clave: string | null = null;
   mensajes: ChatLine[] = [];
   ocupado = false;
 
-  constructor({ lista, entrada, boton, enviar, beforeSend }: ChatOptions) {
+  constructor({ lista, entrada, boton, enviar, beforeSend, replyClass, math }: ChatOptions) {
     this.lista = lista;
     this.entrada = entrada;
     this.boton = boton;
     this.enviar = enviar;
     this.beforeSend = beforeSend;
+    this.replyClass = replyClass;
+    this.math = math;
 
     this.boton.onclick = () => this.mandarEntrada();
     // Enter manda, Shift+Enter hace salto de línea (como en cualquier chat).
@@ -107,7 +115,7 @@ export class Chat {
     const cuerpo = document.createElement("div");
     cuerpo.className = "msg-texto";
     // El proveedor puede mandar `código` o un bloque corto; aHtml escapa todo el HTML.
-    if (m.rol === "claude") cuerpo.innerHTML = aHtml(m.texto);
+    if (m.rol === "claude") cuerpo.innerHTML = aHtml(m.texto, { math: this.math?.() ?? false });
     else cuerpo.textContent = m.texto;
     div.append(cuerpo);
     return div;
@@ -128,6 +136,7 @@ export class Chat {
     if (this.ocupado || !this.clave) return false;
     this.ocupado = true;
     this.boton.disabled = true;
+    const clase = opciones.clase ?? this.replyClass?.();
     const historial = this.mensajes.map(({ rol, texto }) => ({ rol, texto }));
     const clave = this.clave;
     this.mensajes.push({ rol: "alumno", texto, etiqueta: opciones.etiqueta });
@@ -138,7 +147,7 @@ export class Chat {
     this.bajar();
     try {
       const respuesta = await (opciones.enviar || this.enviar)(texto, historial);
-      const nuevo: ChatLine = { rol: "claude", texto: respuesta, clase: opciones.clase };
+      const nuevo: ChatLine = { rol: "claude", texto: respuesta, clase };
       if (this.clave !== clave) {
         // Cambió de reto mientras la IA pensaba: la respuesta va a su conversación.
         try {

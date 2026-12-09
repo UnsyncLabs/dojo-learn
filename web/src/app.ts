@@ -11,6 +11,7 @@
 
 import { comparar } from "./comparar.js";
 import { aHtml, enLinea } from "./markdown.js";
+import { renderExercises, type StudyExercise } from "./study-practice.js";
 import { browserLanguage, deskInputLabel, errorMessage, loadMessages, localizedError, setMessages, t, translatePage } from "./i18n.js";
 import { isShortcutHelp, nextUnit, showWelcome } from "./navigation.js";
 import { AIWizard, aiRecipients, type SettingsSection } from "./ai-wizard.js";
@@ -20,6 +21,7 @@ import { LockedLines } from "./locked-lines.js";
 import { ambient } from "./ambiente.js";
 import { LanguageManager, type LanguageStatus } from "./language-manager.js";
 import { extractPdf, pdfUpload } from "./pdf-reader.js";
+import { PdfViewHost } from "./pdf-view-host.js";
 import { walkthrough } from "./recorrido.js";
 import { crearCompletador, crearRunner } from "./runners/index.js";
 import { InteractiveConsole, type ConsoleBackend } from "./consola.js";
@@ -30,7 +32,7 @@ import type {
   Lesson, Profile, RouteMap, RouteSummary, Routes, Status, Unit, UnitChallenge,
 } from "./types/api.js";
 import type { DojoElements } from "./types/dom.js";
-import type { LanguageRunner, RunnerStatus, RunResult } from "./types/runner.js";
+import type { LanguageRunner, PdfHighlight, RunnerStatus, RunResult } from "./types/runner.js";
 
 // Each view change adds a history entry so the back and forward buttons (mouse,
 // keyboard or browser) move between views. Restoring a view from history replaces it.
@@ -53,6 +55,7 @@ interface Reading {
   oldKey: string;
   mode?: "pdf" | "book" | "lesson" | "empty";
   chapterUrl?: string;
+  viewer?: boolean;
   ultimo?: { entrada: string; salida: string; error: string };
 }
 
@@ -287,6 +290,7 @@ const renderAmbient = ambient($("ambiente"), () => {
 });
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let animations = true;
+let lightStart = false;  // animations off by default on a modest computer
 let runnerStatus: Parameters<RunnerStatus> = ["", ""];
 let lector: Reading | null = null;        // { unidad, secciones, indice } del capítulo abierto en el lector
 
@@ -744,10 +748,13 @@ function pintarMapa(mapa: RouteMap) {
   $("mapa-descripcion").textContent = mapa.descripcion;
   paintMapSource(mapa);
 
-  const total = mapa.unidades.length;
-  const hechas = mapa.unidades.filter((u) => u.estado === "hecha").length;
-  const retosTotal = mapa.unidades.reduce((n, u) => n + u.retos.length, 0);
-  const retosOk = mapa.unidades.reduce((n, u) => n + u.retos.filter((r) => r.aprobado).length, 0);
+  // Progress and "continue" count only the units inside the study goal.
+  const goalUnits = unitsInGoal(mapa);
+  const total = goalUnits.length;
+  const hechas = goalUnits.filter((u) => u.estado === "hecha").length;
+  const retosTotal = goalUnits.reduce((n, u) => n + u.retos.length, 0);
+  const retosOk = goalUnits.reduce((n, u) => n + u.retos.filter((r) => r.aprobado).length, 0);
+  paintGoal(mapa);
   $("mapa-progreso").max = total || 1;
   $("mapa-progreso").value = hechas;
   $("mapa-cuenta").textContent = t("mapCount", { done: hechas, total, passed: retosOk, challenges: retosTotal });
@@ -787,21 +794,58 @@ function pintarMapa(mapa: RouteMap) {
     .map((item) => [item.dataset.numero, item.open]));
   const caja = $("mapa-unidades");
   caja.replaceChildren();
+  const outside = mapa.unidades.length - goalUnits.length;
+  const archive = document.createElement("details");
+  archive.className = "fuera-meta";
+  archive.open = $("mapa-unidades").dataset.archivoAbierto === "1";
+  archive.ontoggle = () => { caja.dataset.archivoAbierto = archive.open ? "1" : ""; };
+  archive.append(Object.assign(document.createElement("summary"), {
+    textContent: t(outside === 1 ? "outsideGoalOne" : "outsideGoal", { count: outside }) }));
   let parte: string | null = null;
   mapa.unidades.forEach((u, index) => {
+    const target = goalUnits.includes(u) ? caja : archive;
     if (u.parte && u.parte !== parte) {
       parte = u.parte;
-      caja.append(Object.assign(document.createElement("div"), { className: "parte", textContent: parte }));
+      target.append(Object.assign(document.createElement("div"), { className: "parte", textContent: parte }));
     }
-    const state = u.estado === "hecha" ? "hecha" : u === next ? "actual"
+    const state = target === archive ? "pendiente" : u.estado === "hecha" ? "hecha" : u === next ? "actual"
       : index === nextIndex ? "siguiente" : "pendiente";
-    caja.append(tarjetaUnidad(mapa, u, abiertas.get(String(u.numero)) ?? false, state));
+    target.append(tarjetaUnidad(mapa, u, abiertas.get(String(u.numero)) ?? false, state));
   });
+  if (outside) caja.append(archive);
+}
+
+function unitsInGoal(map: RouteMap) {
+  return map.meta === null || map.meta === undefined ? map.unidades
+    : map.unidades.filter((unit) => unit.numero <= map.meta!);
+}
+
+// "Study up to chapter N": the rest of the route is archived below the map.
+function paintGoal(map: RouteMap) {
+  const select = $("mapa-meta");
+  select.closest<HTMLElement>(".mapa-meta")!.hidden = map.unidades.length < 2;
+  select.replaceChildren(new Option(t("routeGoalAll"), ""));
+  for (const unit of map.unidades.slice(0, -1)) {
+    select.append(new Option(t("routeGoalUntil", { number: unit.numero, title: unit.titulo }), String(unit.numero)));
+  }
+  select.value = map.meta === null || map.meta === undefined ? "" : String(map.meta);
+  select.onchange = async () => {
+    select.disabled = true;
+    try {
+      await api(`/api/rutas/${encodeURIComponent(map.id)}/meta`, {
+        metodo: "POST", cuerpo: { unidad: select.value ? Number(select.value) : null } });
+      await cargarMapa();
+      await cargarRutas();
+    } finally {
+      select.disabled = false;
+    }
+  };
 }
 
 function mapCurrentUnit(map: RouteMap) {
-  return map.unidades.find((unit) => unit.numero === map.actual && unit.estado !== "hecha")
-    ?? nextUnit(map.unidades);
+  const units = unitsInGoal(map);
+  return units.find((unit) => unit.numero === map.actual && unit.estado !== "hecha")
+    ?? nextUnit(units);
 }
 
 function chipDebil(texto: string) {
@@ -972,6 +1016,8 @@ async function abrirLector(numero: number, indice: number | null = null) {
     $("mesa-salida").textContent = "";
     $("mesa-error").hidden = true;
     chatMesa.abrir(`chat-mesa:${rutaId}:${numero}`);
+    void loadNotebook();
+    restoreExercises();
     const reading = lector;
     await renderReading(u, reading);
     if (lector !== reading || request !== viewRequest) return;
@@ -1002,7 +1048,14 @@ async function renderReading(unit: Unit, reading: Reading, restore: number | nul
   $("lector-titulo").textContent = `${unit.numero}. ${unit.titulo}`;
   select.replaceChildren();
   article.replaceChildren();
-  frame.hidden = reading.mode !== "pdf";
+  // Dojo's own viewer when the PDF reader is installed; the browser's otherwise.
+  reading.viewer = reading.mode === "pdf" && languageManager.ready("pdf");
+  frame.hidden = reading.mode !== "pdf" || reading.viewer;
+  $("lector-pdf-visor").hidden = !reading.viewer;
+  if (!reading.viewer) {
+    pdfViewer.close();
+    $("lector-subrayados").hidden = true;
+  }
   bookFrame.hidden = reading.mode !== "book";
   linkTray.hidden = true;
   $("lector-lista-enlaces").replaceChildren();
@@ -1012,8 +1065,17 @@ async function renderReading(unit: Unit, reading: Reading, restore: number | nul
   $("lector-pdf-falta").hidden = map.fuente.tipo !== "libro" || map.tiene_libro;
   $("lector-sin-leccion").hidden = !$("lector-pdf-falta").hidden;
   $("lector-practicar").hidden = !map.con_retos;
-  document.querySelector(".lector")!.classList.toggle("sin-mesa", !map.con_retos);
-  document.querySelector<HTMLElement>(".lector-mesa")!.hidden = !map.con_retos;
+  // Routes without a language (physics, history...) still get the AI chat
+  // next to the book, without the editor.
+  const studyChat = !map.con_retos && reading.mode !== "empty";
+  const deskPanel = document.querySelector<HTMLElement>(".lector-mesa")!;
+  document.querySelector(".lector")!.classList.toggle("sin-mesa", !map.con_retos && !studyChat);
+  deskPanel.hidden = !map.con_retos && !studyChat;
+  if (deskPanel.classList.contains("solo-chat") !== studyChat) {
+    deskPanel.classList.toggle("solo-chat", studyChat);
+    chatMesa.pintar();   // formulas are drawn only on study routes
+  }
+  $("mesa-pregunta").placeholder = t(studyChat ? "studyQuestion" : "deskQuestion");
   $("btn-reto-seccion").hidden = !map.con_retos || reading.mode === "empty"
     || (reading.mode === "pdf" && !unit.pagina);
   $("reto-seccion-dificultad").hidden = $("btn-reto-seccion").hidden;
@@ -1021,9 +1083,14 @@ async function renderReading(unit: Unit, reading: Reading, restore: number | nul
   for (const id of ["lector-seccion", "lector-anterior", "lector-siguiente"] as const) $(id).disabled = true;
   if (frame.hidden) frame.removeAttribute("src");
   if (reading.mode === "pdf") {
-    const page = unit.pagina ?? 1;
-    if (restore === null || !frame.getAttribute("src")) frame.src = urlLibro(map.id, page);
-    select.append(new Option(t("chapterStart", { page }), ""));
+    const start = unit.pagina ?? 1;
+    const page = savedPdfPage(map, unit.numero) ?? start;
+    if (reading.viewer) {
+      if (restore === null) showPdf(map.id, page, reading);
+    } else if (restore === null || !frame.getAttribute("src")) {
+      frame.src = urlLibro(map.id, page);
+    }
+    select.append(new Option(t("chapterStart", { page: start }), ""));
     if (unit.pagina) status.textContent = t("readingSections");
   } else if (reading.mode === "lesson" || reading.mode === "book") {
     select.append(new Option(t("lessonStart"), ""));
@@ -1056,6 +1123,8 @@ async function renderReading(unit: Unit, reading: Reading, restore: number | nul
       for (const sec of sections) {
         select.append(new Option(t("sectionPage", { title: sec.titulo, page: sec.pagina }), String(sec.indice)));
       }
+      // The viewer may have reported its page before the sections arrived.
+      if (reading.viewer && pdfViewer.lastPage) pdfViewer.onPage(pdfViewer.lastPage);
     } else if (reading.mode === "lesson") {
       const lesson = await api<Lesson>(`${base}${encodeURIComponent(unit.id)}/leccion`);
       if (lector !== reading) return;
@@ -1110,16 +1179,134 @@ function urlLibro(routeId: string, pagina: number) {
   return `/api/rutas/${encodeURIComponent(routeId)}/libro?p=${pagina}#page=${pagina}&navpanes=0`;
 }
 
+const pdfViewer = new PdfViewHost($("lector-pdf-visor"));
+// The last page read in each unit lives in the progress database (the map
+// brings it), so it survives restarts of the desktop app.
+function savedPdfPage(map: RouteMap, unit: number) {
+  const page = map.paginas?.[String(unit)];
+  return Number.isInteger(page) && page >= 1 ? page : null;
+}
+
+function showPdf(routeId: string, page: number, reading: Reading) {
+  pdfViewer.show(routeId, page, {
+    menos: t("pdfZoomOut"), mas: t("pdfZoomIn"), ancho: t("pdfFitWidth"), pagina: t("pdfPage"), paginas: t("book"),
+    preguntar: t("pdfAskAI"), subrayar: t("pdfHighlight"), pageFailed: t("pdfPageFailed"), retry: t("retry"),
+  }).then(() => {
+    // Highlights are extra: failing to load them must not drop the viewer.
+    void loadHighlights(routeId).catch(() => {});
+  }, () => {
+    // The viewer failed (for example a PDF.js it cannot load): use the browser's.
+    if (lector !== reading) return;
+    reading.viewer = false;
+    pdfViewer.close();
+    $("lector-pdf-visor").hidden = true;
+    $("lector-pdf").hidden = false;
+    $("lector-pdf").src = urlLibro(routeId, page);
+  });
+}
+
+// Highlights live in the progress database, per route.
+async function loadHighlights(routeId: string) {
+  const { subrayados } = await api<{ subrayados: PdfHighlight[] }>(
+    `/api/rutas/${encodeURIComponent(routeId)}/subrayados`);
+  if (pdfViewer.openRoute !== routeId) return;
+  pdfViewer.showHighlights(routeId, subrayados);
+  void loadNotebook();
+  const tray = $("lector-subrayados");
+  tray.hidden = !subrayados.length;
+  tray.querySelector("summary")!.textContent = t("highlights", { count: subrayados.length });
+  $("lector-lista-subrayados").replaceChildren(...subrayados.map((item) => {
+    const row = document.createElement("li");
+    const open = boton(t("highlightItem", { page: item.pagina, text: item.texto }), "", () => pdfViewer.goToHighlight(item));
+    open.title = item.texto;
+    const remove = boton("×", "btn btn-pequeno", async () => {
+      remove.disabled = true;
+      try {
+        await api(`/api/rutas/${encodeURIComponent(routeId)}/subrayados/${encodeURIComponent(item.id)}`, { metodo: "DELETE" });
+      } finally {
+        await loadHighlights(routeId).catch(() => {});
+      }
+    });
+    remove.title = t("deleteHighlight");
+    remove.setAttribute("aria-label", t("deleteHighlight"));
+    row.append(open, remove);
+    return row;
+  }));
+}
+
+pdfViewer.onHighlight = (text, page, rects) => {
+  const routeId = pdfViewer.openRoute;
+  if (!routeId) return;
+  api(`/api/rutas/${encodeURIComponent(routeId)}/subrayados`, { metodo: "POST", cuerpo: { pagina: page, texto: text, rects } })
+    .catch((error) => { $("estado-reto-seccion").textContent = errorMessage(error); })
+    .finally(() => { void loadHighlights(routeId).catch(() => {}); });
+};
+
+function goToPdfPage(page: number) {
+  if (!lector || !rutaId) return;
+  if (lector.viewer) pdfViewer.go(page);
+  else $("lector-pdf").src = urlLibro(rutaId, page);
+}
+
+// The viewer reports the page on screen: remember it for this chapter and
+// select the section the learner is reading.
+pdfViewer.onPage = (page) => {
+  const reading = lector;
+  if (!reading || reading.mode !== "pdf" || !rutaId) return;
+  if (mapa?.id === rutaId && mapa.paginas?.[String(reading.unidad)] !== page) {
+    mapa.paginas = { ...mapa.paginas, [String(reading.unidad)]: page };
+    savePage(rutaId, reading.unidad, page);
+  }
+  let indice: number | null = null;
+  for (const [position, section] of reading.secciones.entries()) {
+    if ("pagina" in section && section.pagina !== null && section.pagina <= page) indice = section.indice ?? position;
+  }
+  reading.indice = indice;
+  $("lector-seccion").value = indice === null ? "" : String(indice);
+  paintGuideButton();
+};
+
+// Page saves go one at a time so an older page never lands after a newer one.
+// A failed save is retried with the next page change or the next save.
+// One pending page per route and unit; a failed save stays pending.
+let pageSaving: Promise<void> = Promise.resolve();
+const pagesWanted = new Map<string, { route: string; unit: number; page: number }>();
+function savePage(route: string, unit: number, page: number) {
+  const key = `${route}\n${unit}`;
+  pagesWanted.set(key, { route, unit, page });
+  pageSaving = pageSaving.then(async () => {
+    const wanted = pagesWanted.get(key);
+    if (!wanted) return;
+    pagesWanted.delete(key);
+    await api(`/api/rutas/${encodeURIComponent(wanted.route)}/pagina`, { metodo: "POST",
+      cuerpo: { unidad: wanted.unit, pagina: wanted.page } }).catch(() => {
+      if (!pagesWanted.has(key)) pagesWanted.set(key, wanted);
+    });
+  });
+}
+
+// "Ask AI" on selected book text: quote it in the question box. Nothing is
+// sent until the learner adds the doubt and presses Send.
+pdfViewer.onSelection = (text, page) => {
+  const box = $("mesa-pregunta");
+  if (!lector || box.closest<HTMLElement>(".lector-mesa")?.hidden) return;
+  box.value = t("askAboutPassage", { page, text });
+  box.closest(".mesa-chat")?.scrollIntoView({ block: "nearest" });
+  box.focus();
+  box.setSelectionRange(box.value.length, box.value.length);
+};
+
 function irASeccion(indice: number) {
   if (!lector) return;
   const sec = lector.secciones[indice];
   if (!sec) return;
   lector.indice = indice;
   $("lector-seccion").value = String(indice);
+  paintGuideButton();
   if ("heading" in sec) sec.heading.scrollIntoView({ block: "start" });
   else if (lector.mode === "book" && lector.chapterUrl) {
     $("lector-libro-html").src = lector.chapterUrl + "#section-" + sec.indice;
-  } else if (rutaId && sec.pagina !== null) $("lector-pdf").src = urlLibro(rutaId, sec.pagina);
+  } else if (sec.pagina !== null) goToPdfPage(sec.pagina);
 }
 
 function moverSeccion(paso: number) {
@@ -1212,16 +1399,156 @@ const chatMesa = new Chat({
   entrada: $("mesa-pregunta"),
   boton: $("btn-mesa-ayuda"),
   beforeSend: requireAI,
-  async enviar(pregunta, historial) {
-    if (!lector) throw localizedError("openUnit");
-    const ultimo = lector.ultimo;
-    const datos = await api<{ respuesta: string }>("/api/ayuda-libre", { metodo: "POST", cuerpo: {
-      ruta_id: rutaId, unidad: lector.unidad, seccion: lector.mode === "lesson" ? null : lector.indice,
-      codigo: editorMesa.getValue(), entrada: ultimo?.entrada || "", salida: ultimo?.salida || "",
-      error: ultimo?.error || "", pregunta, historial } });
-    return datos.respuesta;
-  },
+  // An answer to the guide's check question keeps the guided reading going.
+  replyClass: () => (guiding() ? "guia" : undefined),
+  math: () => document.querySelector(".lector-mesa")?.classList.contains("solo-chat") ?? false,
+  enviar: (pregunta, historial) => askDesk(pregunta, historial, guiding()),
 });
+
+// The guide belongs to one section: it ends when the learner moves to another
+// section, opens another unit, or chooses End guide.
+let guideFor: string | null = null;
+const guideKey = () => (lector && rutaId ? `${rutaId}:${lector.unidad}:${lector.indice ?? "-"}` : "");
+
+function guiding(): boolean {
+  return guideFor !== null && guideFor === guideKey()
+    && [...chatMesa.mensajes].reverse().find((line) => line.rol === "claude")?.clase === "guia";
+}
+
+async function askDesk(pregunta: string, historial: { rol: "alumno" | "claude"; texto: string }[], guia: boolean): Promise<string> {
+  if (!lector) throw localizedError("openUnit");
+  const ultimo = lector.ultimo;
+  const datos = await api<{ respuesta: string }>("/api/ayuda-libre", { metodo: "POST", cuerpo: {
+    ruta_id: rutaId, unidad: lector.unidad, seccion: lector.mode === "lesson" ? null : lector.indice,
+    codigo: editorMesa.getValue(), entrada: ultimo?.entrada || "", salida: ultimo?.salida || "",
+    error: ultimo?.error || "", pregunta, historial, guia } });
+  void loadNotebook();
+  return datos.respuesta;
+}
+
+// What Dojo remembers about this book: notes, recent questions, highlights.
+// Stored locally; sent to the AI with each question in this book's chat.
+async function loadNotebook() {
+  const routeId = rutaId;
+  const panel = $("mesa-memoria");
+  if (!routeId) {
+    panel.hidden = true;
+    return;
+  }
+  const data = await api<{ resumen: string; dudas: { texto: string }[]; subrayados: number }>(
+    `/api/rutas/${encodeURIComponent(routeId)}/cuaderno`).catch(() => null);
+  if (routeId !== rutaId || !data) return;
+  panel.hidden = !data.resumen && !data.dudas.length && !data.subrayados;
+  panel.querySelector("summary")!.textContent = t("memoryTitle", { questions: data.dudas.length, highlights: data.subrayados });
+  $("mesa-memoria-resumen").innerHTML = data.resumen ? aHtml(data.resumen) : "";
+  $("mesa-memoria-dudas").replaceChildren(...data.dudas.slice(-5).map((item) => {
+    const row = document.createElement("li");
+    row.textContent = item.texto;
+    return row;
+  }));
+}
+$("btn-mesa-memoria-borrar").onclick = async () => {
+  if (!rutaId) return;
+  await api(`/api/rutas/${encodeURIComponent(rutaId)}/cuaderno`, { metodo: "DELETE" }).catch(() => {});
+  await loadNotebook();
+};
+
+// Study practice: exercises about the open section of a book without code.
+// The last set per unit is kept in localStorage so it survives a reopen.
+// The last set per unit is kept in the progress database.
+type SavedExercises = { titulo: string; ejercicios: StudyExercise[] };
+const exercisesUrl = (routeId: string, unit: number) =>
+  `/api/rutas/${encodeURIComponent(routeId)}/ejercicios/${unit}`;
+
+function showExercises(saved: SavedExercises | null) {
+  $("mesa-ejercicios").hidden = !saved;
+  if (!saved) return;
+  $("mesa-ejercicios-titulo").textContent = saved.titulo;
+  renderExercises($("mesa-ejercicios-lista"), saved.ejercicios, async (item, answer) =>
+    api<{ correcto: boolean; comentario: string }>("/api/estudio/corregir", { metodo: "POST",
+      cuerpo: { enunciado: item.enunciado, esperado: item.esperado, respuesta: answer } }));
+}
+
+// Closing the set wins over a restore or a new set still on its way.
+let exercisesClosed = 0;
+
+function restoreExercises() {
+  $("mesa-ejercicios-estado").textContent = "";
+  showExercises(null);
+  const reading = lector;
+  const closed = exercisesClosed;
+  if (!reading || !rutaId) return;
+  void api<{ juego: SavedExercises | null }>(exercisesUrl(rutaId, reading.unidad)).then(({ juego }) => {
+    if (lector === reading && closed === exercisesClosed && juego && Array.isArray(juego.ejercicios)) showExercises(juego);
+  }).catch(() => {});
+}
+
+$("btn-mesa-ejercicios-cerrar").onclick = () => {
+  exercisesClosed++;
+  if (lector && rutaId) void api(exercisesUrl(rutaId, lector.unidad), { metodo: "DELETE" }).catch(() => {});
+  showExercises(null);
+};
+
+$("btn-mesa-practicar").onclick = async () => {
+  if (!requireAI() || !lector) return;
+  if (lector.mode !== "lesson" && lector.indice === null) {
+    $("mesa-ejercicios-estado").textContent = t("pickSection");
+    return;
+  }
+  const current = lector;
+  const route = rutaId;
+  const closed = exercisesClosed;
+  const trigger = $("btn-mesa-practicar");
+  trigger.disabled = true;
+  const start = Date.now();
+  const status = () => { $("mesa-ejercicios-estado").textContent = t("writingExercises", { seconds: elapsed(start) }); };
+  status();
+  const clock = setInterval(status, 1000);
+  try {
+    const saved = await api<SavedExercises>("/api/estudio/ejercicios", { metodo: "POST",
+      cuerpo: { ruta_id: route, unidad: current.unidad, seccion: current.mode === "lesson" ? null : current.indice } });
+    if (closed !== exercisesClosed && lector === current) {
+      // Closed while it was being written: the server kept it, so remove it there too.
+      if (route) void api(exercisesUrl(route, current.unidad), { metodo: "DELETE" }).catch(() => {});
+    } else if (lector === current) {
+      showExercises(saved);
+      $("mesa-ejercicios-estado").textContent = "";
+    }
+  } catch (error) {
+    $("mesa-ejercicios-estado").textContent = errorMessage(error) || String(error);
+  } finally {
+    clearInterval(clock);
+    trigger.disabled = false;
+  }
+};
+
+// Guided reading: the AI explains the open section one step at a time.
+function paintGuideButton() {
+  // Leaving the guide's section ends it; coming back does not restart it.
+  if (guideFor !== null && guideFor !== guideKey()) guideFor = null;
+  const active = guiding();
+  $("btn-mesa-guia").textContent = t(active ? "guideNext" : "guideStart");
+  $("btn-mesa-guia-fin").hidden = !active;
+}
+$("btn-mesa-guia-fin").onclick = () => {
+  guideFor = null;
+  paintGuideButton();
+};
+new MutationObserver(paintGuideButton).observe($("mesa-chat-lista"), { childList: true });
+$("btn-mesa-guia").onclick = async () => {
+  if (!requireAI() || !lector) return;
+  if (lector.mode !== "lesson" && lector.indice === null) {
+    $("estado-reto-seccion").textContent = t("pickSection");
+    return;
+  }
+  const next = guiding();
+  guideFor = guideKey();
+  await chatMesa.mandar(t(next ? "guideNextRequest" : "guideStartRequest"), {
+    etiqueta: { key: next ? "guideNext" : "guideStart" }, clase: "guia",
+    enviar: (pregunta: string, historial: { rol: "alumno" | "claude"; texto: string }[]) => askDesk(pregunta, historial, true),
+  });
+};
+
 
 async function retoDeSeccion() {
   if (!requireAI() || !lector) return;
@@ -1806,6 +2133,14 @@ const startTour = walkthrough(tourDialog, async () => {
   }
 }, changeLanguage, () => language ?? profile.idioma);
 
+function modestComputer() {
+  const cores = navigator.hardwareConcurrency || 8;
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
+  // Two cores or 4 GB or less (deviceMemory is coarse and only in Chromium,
+  // which includes the Windows app). The ambient also adapts if frames are slow.
+  return cores <= 2 || memory <= 4;
+}
+
 function syncAnimations() {
   const reduced = reducedMotion.matches;
   const enabled = animations && !reduced;
@@ -1818,7 +2153,7 @@ function syncAnimations() {
   animationToggle.setAttribute("aria-disabled", String(reduced || savingAnimations));
   animationFull.checked = forceFull;
   animationFull.disabled = !enabled;
-  if (!enabled || forceFull) animationNotice.hidden = true;
+  if ((!enabled && !lightStart) || forceFull) animationNotice.hidden = true;
   renderAmbient(enabled && ambientView, forceFull);
 }
 
@@ -1835,6 +2170,7 @@ animationToggle.onchange = async () => {
     return;
   }
   animationStatus.textContent = "";
+  lightStart = false;
   const previous = animations;
   animations = animationToggle.checked;
   savingAnimations = true;
@@ -1886,6 +2222,7 @@ $("lector-mapa").onclick = () => irAlMapa();
 $("lector-anterior").onclick = () => moverSeccion(-1);
 $("lector-siguiente").onclick = () => moverSeccion(1);
 $("lector-seccion").onchange = () => {
+  queueMicrotask(paintGuideButton);
   const reading = lector;
   if (!reading) return;
   const { value } = $("lector-seccion");
@@ -1896,7 +2233,7 @@ $("lector-seccion").onchange = () => {
       $("lector-libro-html").src = reading.chapterUrl + "#chapter-start";
     } else if (mapa && reading.mode === "pdf") {
       const page = mapa.unidades.find((unit) => unit.numero === reading.unidad)?.pagina;
-      $("lector-pdf").src = urlLibro(mapa.id, page ?? 1);
+      goToPdfPage(page ?? 1);
     }
   } else {
     irASeccion(Number(value));
@@ -2021,6 +2358,15 @@ async function refreshLanguage() {
 const languagePicker = $("selector-idioma");
 const profile = await api<Profile>("/api/perfil?browser_lang=" + browserLanguage(navigator.language));
 animations = profile.animaciones;
+// A modest computer starts without animations until the learner chooses in
+// Settings. A classmate had to find that switch because the app felt slow.
+if (!profile.animaciones_elegidas && modestComputer()) {
+  animations = false;
+  lightStart = true;
+  animationNotice.hidden = false;
+  animationNotice.dataset.i18n = "animationsLowEnd";
+  animationNotice.textContent = t("animationsLowEnd");
+}
 syncAnimations();
 const updateToggle = $("buscar-actualizaciones");
 let updateVersion: string | null = null;

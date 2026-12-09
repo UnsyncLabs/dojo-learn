@@ -12,12 +12,22 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- PDF books open in Dojo's own viewer when the PDF reader is installed. A chapter opens at its first page in every app, including Windows, where the built-in viewer always started at page 1. Each chapter reopens at the page where you left it, and the section list follows the page you are reading. The viewer only draws the pages near the screen, so long books use less memory, and the text can still be selected and copied. It has zoom, fit to width and a page box. Without the PDF reader, or if a PDF cannot be drawn, the browser's viewer is used as before.
+- Highlight text in a PDF book: select it and choose Highlight. Highlights are saved with your progress, stay in place at any zoom, and are listed above the book; choose one to jump to it, or × to delete it.
+- Select text in a PDF book and choose "Ask AI about this": the passage and its page are quoted in the chat box, ready for your question. Nothing is sent until you press Send.
+- Books without a programming language, such as a physics or history textbook, now have the AI chat next to the book. Its tutor explains step by step with its own examples, guides exercises without giving the final result first, and writes formulas as plain text with units.
+- Formulas and charts for study: on books without code, the AI chat and the exercises draw LaTeX formulas with KaTeX ($v = \frac{d}{t}$, or $$...$$ on its own line) and chemical formulas and reactions with \ce{} (mhchem). An exercise can include a line chart of up to three series, with a legend and a table of its values. KaTeX ships with Dojo, so it works offline.
+- Practice for books without code: Practice in the reader chat asks the AI for three exercises about the open section: a numeric problem with its unit, a multiple-choice question and a short answer. Numbers (with a decimal point, within a small margin) and choices are checked at once without the AI; short answers are checked by the AI. Each exercise has a hint and, after a try, the solution. The last set stays until you close it.
+- Each book remembers what you studied: your latest questions in the reader chat, your highlights and short notes the AI writes every few questions go with each new question, so the AI knows where you are. The reader chat shows what Dojo remembers, and Delete notes and questions forgets it. Everything is stored on your computer.
+- Guided reading: Guide me in the reader's AI chat explains the open section one step at a time, with a short check question after each step. Answer it or choose Next step to go on. Works for books with and without code.
+- Study goal on the route map: choose "Up to chapter N" when you will not study the whole book, for example a physics book whose last chapters your course skips. Progress, "Continue" and the route list count only the chapters inside the goal; the rest move to a collapsed "outside your goal" group, where they stay readable. Choose "The whole route" to bring them back.
 - Local AI: Settings → AI → I have an API key → Local AI works with any OpenAI-compatible server on your network, such as Ollama, LM Studio or llama.cpp. Enter its address, find its models, pick one and test it. No key is needed.
 - `input()` in the practice desk answers interactively. When the program needs more input than the data box holds, a line appears under the output: type the value and press Enter, as in a terminal. Values from the box are used first. Challenge tests still use their fixed inputs.
 - The Python console is also on the challenge screen, as a Console tab next to Result and AI, so you can try how an expression prints before you run the tests. It is the same console as in the practice desk: the lines, history and variables follow you between Read and Practice.
 
 ### Changed
 
+- On a modest computer (two cores or 4 GB of memory or less) Dojo starts with animations off and says so, until you choose in Settings. With animations off, the blur behind panels is also dropped, which is costly on weak graphics.
 - Comments in the editor are easier to read. The theme's dark grey had about 2.3:1 contrast on the editor background; the new grey has about 5.6:1 and still reads quieter than code.
 - The AI settings remember a successful connection test after Dojo restarts, so a working provider no longer shows "Tested: No" when you open them again. The mark is tied to the key that passed: a different key, or any change to the provider, clears it.
 - Clearer labels on the challenge screen: the button next to the challenge list says "New AI challenge", the fixed hints are "Challenge hints", and the AI tab's button says "Ask AI for a hint".
@@ -25,6 +35,10 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The desktop app now packs the PDF viewer page and its stylesheet and lets the window load it; both were missing, so the viewer works there too.
+- In the desktop app, the last page read in each chapter and the last exercise set are kept with your progress, so they survive restarts (the window's address changes on every start).
+- Request bodies sent without a stated size are now held to the same size limit as the rest.
+- The pip package now ships KaTeX and the PDF viewer stylesheet.
 - The Test button of the API key card in the AI settings did nothing. It runs the connection test again.
 - The animated background no longer rebuilds on every step of a window resize, only once the resize stops, which helps slower computers.
 - In the Linux app, Shift+Tab in the welcome tour left the keyboard focus on the tour window instead of its last button. WebKitGTK reports Shift+Tab with an unidentified key name, so the tour did not see it; it now reads the physical key.

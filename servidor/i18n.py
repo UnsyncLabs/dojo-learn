@@ -120,6 +120,8 @@ ERRORS = {
     "invalid_request": {"es": "Petición inválida.", "en": "Invalid request."},
     "ai_connection_busy": {"es": "Hay una conexión de IA en curso.", "en": "An AI connection is already in progress."},
     "not_found": {"es": "No existe ese recurso.", "en": "Resource not found."},
+    "highlights_full": {"es": "Este libro ya tiene el máximo de subrayados. Borra alguno para añadir otro.",
+                        "en": "This book already has the most highlights allowed. Delete one to add another."},
     "request_error": {"es": "No se pudo completar la petición.", "en": "Could not complete the request."},
     "different_output": {"es": "salida distinta", "en": "different output"},
     "execution_error": {"es": "error", "en": "error"},

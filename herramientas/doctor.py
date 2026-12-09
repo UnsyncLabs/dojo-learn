@@ -1,5 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex (gpt-6.2-sol)
+# Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 """Check local dependencies for `python herramientas/doctor.py` and /api/estado."""
 
 import argparse
@@ -17,6 +17,7 @@ VENDOR_FILES = (
     "codemirror/codemirror.js", "codemirror/codemirror.css", "codemirror/python.js",
     "codemirror/rust.js", "codemirror/clike.js", "codemirror/simple.js", "codemirror/matchbrackets.js", "codemirror/show-hint.js",
     "codemirror/show-hint.css", "codemirror/material-darker.css",
+    "katex/katex.min.js", "katex/katex.min.css", "katex/mhchem.min.js",
 )
 
 

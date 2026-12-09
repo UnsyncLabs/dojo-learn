@@ -16,6 +16,12 @@ Rutas de la API:
 - POST /api/ayuda-libre                 Ask AI en la mesa de práctica del lector
 - POST /api/rutas/activa                cambia la ruta activa
 - POST /api/rutas/{id}/unidades/{n}     cambia el estado de una unidad
+- POST /api/rutas/{id}/meta             meta de estudio: hasta qué unidad llega la ruta
+- GET/POST /api/rutas/{id}/subrayados | DELETE .../{sid}   subrayados del libro PDF
+- GET/DELETE /api/rutas/{id}/cuaderno   lo que Dojo recuerda del libro (notas, dudas)
+- POST /api/estudio/ejercicios | /api/estudio/corregir   práctica de libros sin código
+- GET/DELETE /api/rutas/{id}/ejercicios/{n}   último juego de ejercicios de la unidad
+- POST /api/rutas/{id}/pagina           página del PDF en pantalla (para reabrir ahí)
 - POST /api/rutas/libro                 importa un libro EPUB, MD, HTML o ZIP
 - POST /api/rutas/libro/pdf             importa un PDF y su extracción
 - POST /api/rutas/ia                    crea una ruta con IA a partir de un tema
@@ -40,6 +46,7 @@ import mimetypes
 import os
 import re
 import secrets
+import time
 import shutil
 import sys
 import tarfile
@@ -48,12 +55,12 @@ from collections import defaultdict
 from contextlib import asynccontextmanager, closing
 from html import escape
 from pathlib import Path
-from threading import Event
+from threading import Event, Lock
 from typing import Literal
 from urllib.parse import quote
 
 import httpx
-
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -63,7 +70,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
 from herramientas import doctor
-from servidor import ia, compiled_client, creador_rutas, generador, lenguajes, progreso, runner_rust, rust_client, tutor
+from servidor import ia, compiled_client, creador_rutas, estudio, generador, lenguajes, progreso, runner_rust, rust_client, tutor
 from servidor import actualizaciones, cpp_wasm, ejecutor, i18n, java_wasm, libros, pdf_reader, perfil, python_wasm, rust_wasm, terminal, terminal_command, wasm_assets
 from servidor.ia import cli, conexion, local_api
 from servidor import retos as modulo_retos
@@ -95,6 +102,12 @@ WORKER_CSP = RUNNER_CSP.replace("'wasm-unsafe-eval'", "'unsafe-eval' 'wasm-unsaf
 PDF_WORKER_CSP = (
     f"default-src 'none'; connect-src 'none'; script-src {RUNNER_ORIGIN}{pdf_reader.RUNNER_PREFIX}; "
     f"worker-src {RUNNER_ORIGIN}{pdf_reader.RUNNER_PREFIX}; object-src 'none'; base-uri 'none'"
+)
+# Book viewer page: PDF.js draws on the main thread here, with no network.
+PDF_VIEW_CSP = (
+    "default-src 'none'; connect-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; "
+    "img-src blob: data:; font-src data:; object-src 'none'; base-uri 'none'; "
+    f"frame-ancestors {APP_ORIGIN}; form-action 'none'"
 )
 MAX_CUERPO = 100_000              # bytes de una petición normal
 MAX_DRAFT_BODY = 48 * 1024        # one fetch keepalive body fits below the browser's 64 KiB budget
@@ -188,6 +201,8 @@ async def proteger(request: Request, call_next):
         )
         if path == "/dist/runner/pdf.worker.js" or path.startswith(pdf_reader.RUNNER_PREFIX):
             csp = PDF_WORKER_CSP
+        elif path == "/runner/pdf-view.html":
+            csp = PDF_VIEW_CSP
         else:
             csp = WORKER_CSP if eval_worker else RUNNER_CSP
         response.headers["Content-Security-Policy"] = csp
@@ -237,6 +252,15 @@ async def proteger(request: Request, call_next):
     else:
         limit = MAX_CUERPO
     length = request.headers.get("content-length")
+    if length is None and request.method in ("POST", "PUT", "PATCH", "DELETE"):
+        # No length (a chunked body): read it here within the limit. Starlette
+        # hands the cached body to the route, so nothing reads past the limit.
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > limit:
+                return error_response(request, 413, "too_large")
+            body.extend(chunk)
+        request._body = bytes(body)
     if length is not None:
         if not length.isascii() or not length.isdecimal():
             return error_response(request, 400, "content_length")
@@ -299,6 +323,8 @@ def profile_preferences(saved: dict, language: str) -> dict:
     return {"idioma": language, "buscar_actualizaciones": perfil.check_updates(saved),
             "respaldo_proveedor_gratis": perfil.free_fallback_enabled(saved),
             "animaciones": saved.get("animaciones") is not False,
+            # False until the learner picks: the app may then start light on a modest computer.
+            "animaciones_elegidas": isinstance(saved.get("animaciones"), bool),
             "recorrido_visto": saved.get("recorrido_visto") is True}
 
 
@@ -824,8 +850,9 @@ def lista_rutas(request: Request):
         lista.append({
             "id": r["id"], "titulo": r["titulo"], "lenguaje": r["lenguaje"],
             "fuente": r["fuente"].get("tipo"),
-            "unidades": len(r["unidades"]),
-            "hechas": sum(1 for u in r["unidades"] if estados.get(u["id"]) == "hecha"),
+            "unidades": len(goal_units := [u for u in r["unidades"]
+                                           if (goal := route_goal(r)) is None or u["numero"] <= goal]),
+            "hechas": sum(1 for u in goal_units if estados.get(u["id"]) == "hecha"),
         })
     return {"activa": ruta_activa(), "rutas": [i18n.content(item, request.state.language) for item in lista]}
 
@@ -860,17 +887,105 @@ def mapa_ruta(ruta_id: str, request: Request):
                        "aprobado": resumen.get(r["id"], {}).get("aprobado", False),
                        "intentos": resumen.get(r["id"], {}).get("intentos", 0)} for r in retos_u],
         })
-    en_curso = [u["numero"] for u in unidades if u["estado"] == "en_curso"]
-    pendientes = [u["numero"] for u in unidades if u["estado"] == "pendiente"]
+    meta = route_goal(ruta)
+    # "Continue" stays inside the learner's goal ("study up to chapter 4").
+    alcance = [u for u in unidades if meta is None or u["numero"] <= meta]
+    en_curso = [u["numero"] for u in alcance if u["estado"] == "en_curso"]
+    pendientes = [u["numero"] for u in alcance if u["estado"] == "pendiente"]
     return i18n.content({
         "id": ruta["id"], "titulo": ruta["titulo"], "descripcion": ruta["descripcion"],
         "lenguaje": ruta["lenguaje"], "fuente": {k: v for k, v in ruta["fuente"].items() if k != "archivo"},
         "con_retos": ruta["lenguaje"] in lenguajes.LENGUAJES,
         "tiene_libro": archivo_libro(ruta) is not None,
         "actual": (en_curso or pendientes or [None])[0],
+        "meta": meta,
+        # Last page read in each unit's PDF, by unit number.
+        "paginas": {k: v for k, v in PROGRESO.lectura(ruta_id)["paginas"].items() if isinstance(v, int)},
         "unidades": unidades,
         "debiles": PROGRESO.puntos_debiles(RETOS, ruta_id, language=request.state.language),
     }, request.state.language)
+
+
+def route_goal(ruta: dict) -> int | None:
+    """Last unit the learner wants to study, or None for the whole route."""
+    value = PROGRESO.ajuste("meta:" + ruta["id"])
+    numbers = {u["numero"] for u in ruta["unidades"]}
+    try:
+        goal = int(value) if value is not None else None
+    except ValueError:
+        return None
+    return goal if goal in numbers and goal != max(numbers) else None
+
+
+MAX_HIGHLIGHTS = 1000
+
+
+class HighlightRect(BaseModel):
+    # Position as a fraction of the page, so it fits any zoom.
+    x: float = Field(ge=0, le=1)
+    y: float = Field(ge=0, le=1)
+    w: float = Field(gt=0, le=1)
+    h: float = Field(gt=0, le=1)
+
+
+class NewHighlight(BaseModel):
+    pagina: int = Field(ge=1, le=pdf_reader.MAX_PAGES, strict=True)
+    texto: str = Field(min_length=1, max_length=1500)
+    rects: list[HighlightRect] = Field(min_length=1, max_length=60)
+
+
+@app.get("/api/rutas/{ruta_id}/subrayados")
+def subrayados(ruta_id: str):
+    buscar_ruta(ruta_id)
+    return {"subrayados": sorted(PROGRESO.subrayados(ruta_id), key=lambda item: item.get("pagina", 0))}
+
+
+@app.post("/api/rutas/{ruta_id}/subrayados")
+def nuevo_subrayado(ruta_id: str, peticion: NewHighlight, request: Request):
+    exigir_origen(request)
+    buscar_ruta(ruta_id)
+    item = {"id": secrets.token_hex(6), "fecha": time.strftime("%Y-%m-%dT%H:%M:%S"), **peticion.model_dump()}
+    if not PROGRESO.agregar_subrayado(ruta_id, item, MAX_HIGHLIGHTS):
+        raise HTTPException(409, "highlights_full")
+    return item
+
+
+@app.delete("/api/rutas/{ruta_id}/subrayados/{item_id}", status_code=204)
+def borrar_subrayado(ruta_id: str, item_id: str, request: Request):
+    exigir_origen(request)
+    buscar_ruta(ruta_id)
+    if not PROGRESO.borrar_subrayado(ruta_id, item_id):
+        raise HTTPException(404, "not_found")
+
+
+class PeticionMeta(BaseModel):
+    unidad: int | None = Field(default=None, strict=True)
+
+
+@app.post("/api/rutas/{ruta_id}/meta")
+def poner_meta(ruta_id: str, peticion: PeticionMeta, request: Request):
+    """Study goal: the route counts and continues only up to this unit."""
+    exigir_origen(request)
+    ruta = buscar_ruta(ruta_id)
+    if peticion.unidad is not None and modulo_rutas.unidad(ruta, peticion.unidad) is None:
+        raise HTTPException(404, "unit_missing")
+    PROGRESO.poner_ajuste("meta:" + ruta_id, "" if peticion.unidad is None else str(peticion.unidad))
+    return {"meta": route_goal(ruta)}
+
+
+class ReadPage(BaseModel):
+    unidad: int = Field(strict=True)
+    pagina: int = Field(ge=1, le=pdf_reader.MAX_PAGES, strict=True)
+
+
+@app.post("/api/rutas/{ruta_id}/pagina", status_code=204)
+def save_read_page(ruta_id: str, peticion: ReadPage, request: Request):
+    """The page on screen in a unit's PDF, so the chapter reopens there."""
+    exigir_origen(request)
+    ruta = buscar_ruta(ruta_id)
+    if modulo_rutas.unidad(ruta, peticion.unidad) is None:
+        raise HTTPException(404, "unit_missing")
+    PROGRESO.poner_pagina(ruta_id, peticion.unidad, peticion.pagina)
 
 
 def archivo_libro(ruta: dict) -> Path | None:
@@ -1026,10 +1141,116 @@ class PeticionAyudaLibre(BaseModel):
     error: str = ""
     pregunta: str = Field("", max_length=2000)
     historial: list[MensajeChat] = Field(default_factory=list, max_length=60)
+    guia: bool = False   # guided reading: one step of the section per message
+
+
+MAX_NOTEBOOK_QUESTIONS = 30
+SUMMARY_EVERY = 8
+_summarizing: set[str] = set()
+_summarizing_lock = Lock()
+
+
+def notebook_context(ruta_id: str) -> tuple[str, int]:
+    """The notebook as prompt text, and the generation it was read at."""
+    cuaderno = PROGRESO.cuaderno(ruta_id)
+    return tutor.contexto_cuaderno(cuaderno, PROGRESO.subrayados(ruta_id)), cuaderno["generacion"]
+
+
+def summarize_notebook(ruta_id: str, idioma: str):
+    """Background: fold the latest questions into the book's notes."""
+    with _summarizing_lock:
+        if ruta_id in _summarizing:
+            return
+        _summarizing.add(ruta_id)
+    try:
+        cuaderno = PROGRESO.cuaderno(ruta_id)
+        if cuaderno["pendientes"] < SUMMARY_EVERY:
+            return
+        resumen = tutor.resumir_cuaderno(tutor.prompt_cuaderno(cuaderno, PROGRESO.subrayados(ruta_id)), idioma)
+        if resumen:
+            PROGRESO.poner_resumen(ruta_id, resumen, cuaderno["pendientes"], cuaderno["generacion"])
+    except ia.ErrorIA:
+        pass   # tried again after the next question
+    finally:
+        with _summarizing_lock:
+            _summarizing.discard(ruta_id)
+
+
+@app.get("/api/rutas/{ruta_id}/cuaderno")
+def cuaderno(ruta_id: str):
+    buscar_ruta(ruta_id)
+    datos = PROGRESO.cuaderno(ruta_id)
+    return {"resumen": datos["resumen"], "dudas": datos["dudas"][-10:],
+            "subrayados": len(PROGRESO.subrayados(ruta_id))}
+
+
+@app.delete("/api/rutas/{ruta_id}/cuaderno", status_code=204)
+def borrar_cuaderno(ruta_id: str, request: Request):
+    exigir_origen(request)
+    buscar_ruta(ruta_id)
+    PROGRESO.borrar_cuaderno(ruta_id)
+
+
+class StudyExercisesRequest(BaseModel):
+    ruta_id: str
+    unidad: int
+    seccion: int | None = None
+
+
+@app.post("/api/estudio/ejercicios")
+async def study_exercises(peticion: StudyExercisesRequest, request: Request):
+    """Three exercises about the open section of a book without code."""
+    exigir_origen(request)
+    ruta = buscar_ruta(peticion.ruta_id)
+    u = modulo_rutas.unidad(ruta, peticion.unidad)
+    if u is None:
+        raise HTTPException(404, "unit_missing")
+    seccion = None
+    if peticion.seccion is not None:
+        lista = await run_in_threadpool(secciones_unidad, ruta, peticion.unidad)
+        if 0 <= peticion.seccion < len(lista):
+            seccion = lista[peticion.seccion]
+    try:
+        items = await run_in_threadpool(estudio.ejercicios, ruta, u, seccion, request.state.language)
+    except ia.ErrorIA as e:
+        return error_ai(request, e)
+    juego = {"titulo": seccion["titulo"][:120] if seccion else "", "ejercicios": items}
+    await run_in_threadpool(PROGRESO.poner_ejercicios, peticion.ruta_id, peticion.unidad, juego)
+    return juego
+
+
+@app.get("/api/rutas/{ruta_id}/ejercicios/{unidad}")
+def saved_exercises(ruta_id: str, unidad: int):
+    """The last exercise set made for this unit, or null."""
+    buscar_ruta(ruta_id)
+    return {"juego": PROGRESO.lectura(ruta_id)["ejercicios"].get(str(unidad))}
+
+
+@app.delete("/api/rutas/{ruta_id}/ejercicios/{unidad}", status_code=204)
+def close_exercises(ruta_id: str, unidad: int, request: Request):
+    exigir_origen(request)
+    buscar_ruta(ruta_id)
+    PROGRESO.poner_ejercicios(ruta_id, unidad, None)
+
+
+class ShortAnswerRequest(BaseModel):
+    enunciado: str = Field(min_length=1, max_length=1500)
+    esperado: str = Field(min_length=1, max_length=800)
+    respuesta: str = Field(min_length=1, max_length=1500)
+
+
+@app.post("/api/estudio/corregir")
+async def check_short_answer(peticion: ShortAnswerRequest, request: Request):
+    exigir_origen(request)
+    try:
+        return await run_in_threadpool(estudio.corregir, peticion.enunciado, peticion.esperado,
+                                       peticion.respuesta, request.state.language)
+    except ia.ErrorIA as e:
+        return error_ai(request, e)
 
 
 @app.post("/api/ayuda-libre")
-async def ayuda_libre(peticion: PeticionAyudaLibre, request: Request):
+async def ayuda_libre(peticion: PeticionAyudaLibre, request: Request, tareas: BackgroundTasks):
     """Ask AI en la mesa de práctica del lector (sin reto ni solución de referencia)."""
     exigir_origen(request)
     ruta = buscar_ruta(peticion.ruta_id)
@@ -1041,13 +1262,23 @@ async def ayuda_libre(peticion: PeticionAyudaLibre, request: Request):
         lista = await run_in_threadpool(secciones_unidad, ruta, peticion.unidad)
         if 0 <= peticion.seccion < len(lista):
             seccion = lista[peticion.seccion]
+    memory, generation = await run_in_threadpool(notebook_context, peticion.ruta_id)
     prompt = tutor.prompt_libre(ruta, u, seccion, peticion.codigo[:MAX_TEXTO], peticion.entrada[:2000],
                                 peticion.salida[:MAX_TEXTO], peticion.error[:MAX_TEXTO], peticion.pregunta,
-                                [m.model_dump() for m in peticion.historial], idioma=request.state.language)
+                                [m.model_dump() for m in peticion.historial], idioma=request.state.language,
+                                memoria=memory)
     try:
-        texto = await run_in_threadpool(tutor.ayuda_libre, prompt, request.state.language)
+        texto = await run_in_threadpool(tutor.ayuda_libre, prompt, request.state.language,
+                                        not ruta.get("lenguaje"), peticion.guia)
     except ia.ErrorIA as e:
         return error_ai(request, e)
+    question = peticion.pregunta.strip()
+    if question and not peticion.guia:
+        duda = {"texto": question[:300], "unidad": peticion.unidad, "fecha": time.strftime("%Y-%m-%dT%H:%M:%S")}
+        pending = await run_in_threadpool(PROGRESO.anotar_duda, peticion.ruta_id, duda, MAX_NOTEBOOK_QUESTIONS,
+                                          generation)
+        if pending >= SUMMARY_EVERY:
+            tareas.add_task(summarize_notebook, peticion.ruta_id, request.state.language)
     return {"respuesta": texto}
 
 

@@ -731,6 +731,72 @@ def test_ayuda_libre(cliente, ia_falsa, monkeypatch):
     assert llamada["model"] == "fast-test"
 
 
+def test_free_help_on_a_study_route_uses_the_study_tutor_without_code(cliente, ia_falsa, monkeypatch):
+    # A book route with no programming language, such as a physics textbook.
+    monkeypatch.setattr(modulo_app, "secciones_unidad", lambda ruta, n: SECCIONES_FALSAS)
+    real = modulo_app.buscar_ruta
+    monkeypatch.setattr(modulo_app, "buscar_ruta", lambda ruta_id: {**real(ruta_id), "lenguaje": None})
+    cuerpo = {"ruta_id": "cuaderno-python", "unidad": 6, "seccion": 1, "codigo": "print('no')",
+              "pregunta": "Sobre este fragmento del libro (p. 12):\n«v = d / t»\n\nMi duda: ¿por qué se divide?"}
+    r = cliente.post("/api/ayuda-libre", json=cuerpo, headers=ORIGEN)
+    assert r.status_code == 200 and r.json()["respuesta"]
+    [llamada] = llamadas(ia_falsa)
+    assert "Sección que está leyendo: Elegir etiquetas (página 12)" in llamada["stdin"]
+    assert "Su código" not in llamada["stdin"] and "print('no')" not in llamada["stdin"]
+    assert "tutor paciente" in llamada["system"] and "socrático de programación" not in llamada["system"]
+    assert llamada["stdin"].rstrip().endswith("¿por qué se divide?")
+
+
+
+def test_guided_reading_adds_the_step_by_step_rules(cliente, ia_falsa, monkeypatch):
+    monkeypatch.setattr(modulo_app, "secciones_unidad", lambda ruta, n: SECCIONES_FALSAS)
+    cuerpo = {"ruta_id": "cuaderno-python", "unidad": 6, "seccion": 1, "pregunta": "Siguiente paso."}
+    assert cliente.post("/api/ayuda-libre", json=cuerpo, headers=ORIGEN).status_code == 200
+    assert cliente.post("/api/ayuda-libre", json={**cuerpo, "guia": True}, headers=ORIGEN).status_code == 200
+    normal, guided = llamadas(ia_falsa)
+    assert "Lectura guiada" not in normal["system"]
+    assert "Lectura guiada" in guided["system"] and "socrático de programación" in guided["system"]
+    assert "Sección que está leyendo: Elegir etiquetas (página 12)" in guided["stdin"]
+
+
+def test_book_notebook_remembers_questions_and_summarizes(cliente, ia_falsa, monkeypatch):
+    monkeypatch.setattr(modulo_app, "secciones_unidad", lambda ruta, n: SECCIONES_FALSAS)
+    monkeypatch.setattr(modulo_app, "SUMMARY_EVERY", 3)
+    route = "cuaderno-python"
+    url = f"/api/rutas/{route}/cuaderno"
+    assert cliente.get(url).json() == {"resumen": "", "dudas": [], "subrayados": 0}
+    cliente.post(f"/api/rutas/{route}/subrayados", headers=ORIGEN,
+                 json={"pagina": 12, "texto": "v = d / t", "rects": [{"x": 0.1, "y": 0.1, "w": 0.2, "h": 0.02}]})
+    cuerpo = {"ruta_id": route, "unidad": 6, "seccion": 1}
+    for question in ("¿Qué es una etiqueta?", "¿Y un bucle?"):
+        assert cliente.post("/api/ayuda-libre", json={**cuerpo, "pregunta": question}, headers=ORIGEN).status_code == 200
+    # Guide steps are not remembered as questions.
+    cliente.post("/api/ayuda-libre", json={**cuerpo, "pregunta": "Siguiente paso.", "guia": True}, headers=ORIGEN)
+    assert [d["texto"] for d in cliente.get(url).json()["dudas"]] == ["¿Qué es una etiqueta?", "¿Y un bucle?"]
+    last = llamadas(ia_falsa)[-1]
+    assert "Lo que recuerdas de este alumno" in last["stdin"]
+    assert "- ¿Y un bucle?" in last["stdin"] and "p. 12: v = d / t" in last["stdin"]
+    # The third question triggers the summary after the reply.
+    cliente.post("/api/ayuda-libre", json={**cuerpo, "pregunta": "¿Qué es range?"}, headers=ORIGEN)
+    summary_call = llamadas(ia_falsa)[-1]
+    assert "notas que un tutor guarda" in summary_call["system"]
+    assert "- ¿Qué es range?" in summary_call["stdin"] and "v = d / t" in summary_call["stdin"]
+    notebook = cliente.get(url).json()
+    assert notebook["resumen"] and notebook["subrayados"] == 1 and len(notebook["dudas"]) == 3
+    assert modulo_app.PROGRESO.cuaderno(route)["pendientes"] == 0
+    # A summary or a reply that started before Delete does not bring notes back.
+    old = modulo_app.PROGRESO.cuaderno(route)["generacion"]
+    modulo_app.PROGRESO.borrar_cuaderno(route)
+    modulo_app.PROGRESO.poner_resumen(route, "notas viejas", 1, old)
+    assert modulo_app.PROGRESO.anotar_duda(route, {"texto": "vieja"}, 30, old) == 0
+    assert modulo_app.PROGRESO.cuaderno(route) == {"resumen": "", "dudas": [], "pendientes": 0, "generacion": old + 1}
+    modulo_app.PROGRESO.poner_resumen(route, "notas nuevas", 3, old + 1)
+    assert "Notas:" in (cliente.post("/api/ayuda-libre", json={**cuerpo, "pregunta": "otra"}, headers=ORIGEN)
+                        and llamadas(ia_falsa)[-1]["stdin"])
+    assert cliente.delete(url).status_code == 403
+    assert cliente.delete(url, headers=ORIGEN).status_code == 204
+    assert cliente.get(url).json() == {"resumen": "", "dudas": [], "subrayados": 1}
+
 def test_runner_host_can_only_serve_its_static_assets():
     client = TestClient(modulo_app.app, base_url=modulo_app.RUNNER_ORIGIN)
     assert client.get("/", follow_redirects=False).headers["location"] == modulo_app.APP_ORIGIN + "/"
@@ -1555,3 +1621,161 @@ def test_typed_line_reaches_a_waiting_input(cliente):
     assert answer["status"] == 200 and answer["text"] == "30", answer
     assert answer["seconds"] < 3, answer
     assert cliente.delete(f"/api/stdin/{token}", headers=ORIGEN).status_code == 204
+def test_study_goal_limits_continue_and_counts(cliente):
+    route = "cuaderno-python"
+    url = f"/api/rutas/{route}/meta"
+    numbers = [unit["numero"] for unit in cliente.get(f"/api/rutas/{route}").json()["unidades"]]
+    assert len(numbers) > 2
+    first, second, third = numbers[:3]
+    assert cliente.post(url, json={"unidad": second}).status_code == 403
+    assert cliente.post(url, json={"unidad": 999}, headers=ORIGEN).status_code == 404
+    assert cliente.post(url, json={"unidad": str(second)}, headers=ORIGEN).status_code == 422
+    assert cliente.post(url, json={"unidad": second}, headers=ORIGEN).json() == {"meta": second}
+    for number in (first, second):
+        cliente.post(f"/api/rutas/{route}/unidades/{number}", json={"estado": "hecha"}, headers=ORIGEN)
+    route_map = cliente.get(f"/api/rutas/{route}").json()
+    # Everything inside the goal is done: nothing left to continue.
+    assert route_map["meta"] == second and route_map["actual"] is None
+    listed = next(item for item in cliente.get("/api/rutas").json()["rutas"] if item["id"] == route)
+    assert listed["unidades"] == 2 and listed["hechas"] == 2
+    # The last unit is the same as the whole route; null clears the goal.
+    assert cliente.post(url, json={"unidad": numbers[-1]}, headers=ORIGEN).json() == {"meta": None}
+    assert cliente.post(url, json={"unidad": None}, headers=ORIGEN).json() == {"meta": None}
+    route_map = cliente.get(f"/api/rutas/{route}").json()
+    assert route_map["meta"] is None and route_map["actual"] == third
+
+
+def test_pdf_highlights_are_saved_listed_and_deleted(cliente, monkeypatch):
+    url = "/api/rutas/cuaderno-python/subrayados"
+    item = {"pagina": 12, "texto": "v = d / t", "rects": [{"x": 0.1, "y": 0.2, "w": 0.5, "h": 0.02}]}
+    assert cliente.post(url, json=item).status_code == 403
+    assert cliente.post(url, json={**item, "rects": [{"x": 1.5, "y": 0, "w": 0.1, "h": 0.1}]},
+                        headers=ORIGEN).status_code == 422
+    assert cliente.post(url, json={**item, "rects": []}, headers=ORIGEN).status_code == 422
+    assert cliente.post("/api/rutas/no-such-route/subrayados", json=item, headers=ORIGEN).status_code == 404
+    second = cliente.post(url, json={**item, "pagina": 30, "texto": "F = m a"}, headers=ORIGEN).json()
+    first = cliente.post(url, json=item, headers=ORIGEN).json()
+    assert len(first["id"]) == 12 and first["texto"] == "v = d / t"
+    listed = cliente.get(url).json()["subrayados"]
+    assert [entry["pagina"] for entry in listed] == [12, 30]
+    assert cliente.delete(f"{url}/{second['id']}").status_code == 403
+    assert cliente.delete(f"{url}/{second['id']}", headers=ORIGEN).status_code == 204
+    assert cliente.delete(f"{url}/{second['id']}", headers=ORIGEN).status_code == 404
+    assert [entry["id"] for entry in cliente.get(url).json()["subrayados"]] == [first["id"]]
+    monkeypatch.setattr(modulo_app, "MAX_HIGHLIGHTS", 1)
+    full = cliente.post(url, json=item, headers=ORIGEN)
+    assert full.status_code == 409 and full.json()["codigo"] == "highlights_full"
+
+
+def test_study_exercises_are_validated_and_short_answers_checked(cliente, ia_falsa, monkeypatch):
+    from servidor import estudio
+    monkeypatch.setattr(modulo_app, "secciones_unidad", lambda ruta, n: SECCIONES_FALSAS)
+    calls = []
+    no_graph = {"titulo": "", "eje_x": "", "eje_y": "", "series": []}
+    base = {"pista": "Piensa en v = d / t", "solucion": "v = 100 / 20 = 5 m/s", "opciones": [], "correcta": -1,
+            "respuesta": 0, "unidad": "", "tolerancia": 0, "esperado": "", "grafica": no_graph}
+    graph = {"titulo": "Posición", "eje_x": "t (s)", "eje_y": "x (m)", "series": [
+        {"nombre": "coche", "puntos": [{"x": 20, "y": 100}, {"x": 0, "y": 0}, {"x": 10, "y": 50}]},
+        {"nombre": "un punto", "puntos": [{"x": 1, "y": 1}]},
+    ]}
+    reply = {"ejercicios": [
+        {**base, "tipo": "numerico", "enunciado": "Un coche recorre 100 m en 20 s. ¿Velocidad?",
+         "respuesta": 5, "unidad": "m/s", "tolerancia": 0, "grafica": graph},
+        {**base, "tipo": "opciones", "enunciado": "¿Unidad de fuerza?", "opciones": ["N", "J", "W"], "correcta": 0},
+        {**base, "tipo": "opciones", "enunciado": "Mala", "opciones": ["a", "b"], "correcta": 5},
+        {**base, "tipo": "opciones", "enunciado": "Hueca", "opciones": ["", "J", "N"], "correcta": 2},
+        {**base, "tipo": "corta", "enunciado": "¿Qué es la inercia?", "esperado": "Tendencia a seguir igual"},
+    ]}
+
+    def complete(prompt, system, *, esquema, nivel, idioma, timeout_s):
+        calls.append({"prompt": prompt, "system": system, "esquema": esquema, "nivel": nivel})
+        # The reply must pass the provider-side schema check too.
+        ia.validate(reply if esquema is estudio.ESQUEMA_EJERCICIOS else {"correcto": True, "comentario": ""}, esquema)
+        if esquema is estudio.ESQUEMA_CORRECCION:
+            return {"correcto": True, "comentario": "Bien: tiende a seguir igual."}
+        return reply
+
+    monkeypatch.setattr(estudio.ia, "completar", complete)
+    body = {"ruta_id": "cuaderno-python", "unidad": 6, "seccion": 1}
+    assert cliente.post("/api/estudio/ejercicios", json=body).status_code == 403
+    items = cliente.post("/api/estudio/ejercicios", json=body, headers=ORIGEN).json()["ejercicios"]
+    assert [item["tipo"] for item in items] == ["numerico", "opciones", "corta"]
+    assert items[0]["respuesta"] == 5.0 and items[0]["tolerancia"] == 2.0 and items[0]["unidad"] == "m/s"
+    assert "opciones" not in items[0] and "respuesta" not in items[1]
+    # Points sorted by x; a series with fewer than two points is dropped; no empty graph.
+    assert items[0]["grafica"] == {"titulo": "Posición", "eje_x": "t (s)", "eje_y": "x (m)", "series": [
+        {"nombre": "coche", "puntos": [{"x": 0.0, "y": 0.0}, {"x": 10.0, "y": 50.0}, {"x": 20.0, "y": 100.0}]}]}
+    assert "grafica" not in items[1]
+    assert "Sección que está leyendo: Elegir etiquetas (página 12)" in calls[0]["prompt"]
+    assert calls[0]["nivel"] == "listo" and "ejercicios cortos" in calls[0]["system"]
+    check = {"enunciado": items[2]["enunciado"], "esperado": items[2]["esperado"], "respuesta": "Seguir igual"}
+    assert cliente.post("/api/estudio/corregir", json=check).status_code == 403
+    assert cliente.post("/api/estudio/corregir", json={**check, "respuesta": ""}, headers=ORIGEN).status_code == 422
+    result = cliente.post("/api/estudio/corregir", json=check, headers=ORIGEN).json()
+    assert result == {"correcto": True, "comentario": "Bien: tiende a seguir igual."}
+    assert "## Respuesta del alumno\nSeguir igual" in calls[-1]["prompt"]
+    assert "LaTeX" in calls[0]["system"] and "`grafica`" in calls[0]["system"]
+    saved = cliente.get("/api/rutas/cuaderno-python/ejercicios/6").json()["juego"]
+    assert saved["titulo"] == "Elegir etiquetas" and len(saved["ejercicios"]) == 3
+    reply["ejercicios"] = [{**base, "tipo": "opciones", "enunciado": "x", "opciones": ["a"], "correcta": 0}]
+    assert cliente.post("/api/estudio/ejercicios", json=body, headers=ORIGEN).json()["codigo"] == "respuesta_invalida"
+
+
+def test_desktop_build_packs_every_runner_page_and_katex():
+    script = (Path(__file__).parent.parent / "escritorio" / "construir_sidecar.py").read_text(encoding="utf-8")
+    runner = Path(__file__).parent.parent / "web" / "runner"
+    for page in sorted(runner.iterdir()):
+        assert f"web / 'runner' / '{page.name}'" in script, page.name
+    assert "vendor/katex'}:servidor/web_assets/vendor/katex" in script
+    # The desktop window only lets runner-origin frames it knows navigate.
+    shell = (Path(__file__).parent.parent / "escritorio" / "src-tauri" / "src" / "main.rs").read_text(encoding="utf-8")
+    for page in sorted(runner.iterdir()):
+        if page.suffix == ".html":
+            assert f'"/runner/{page.name}"' in shell, page.name
+
+
+def test_reading_page_and_exercise_sets_are_kept_on_the_server(cliente):
+    route = "cuaderno-python"
+    route_map = cliente.get(f"/api/rutas/{route}").json()
+    unit = route_map["unidades"][0]["numero"]
+    assert route_map["paginas"] == {}
+    url = f"/api/rutas/{route}/pagina"
+    assert cliente.post(url, json={"unidad": unit, "pagina": 7}).status_code == 403
+    assert cliente.post(url, json={"unidad": unit, "pagina": 0}, headers=ORIGEN).status_code == 422
+    assert cliente.post(url, json={"unidad": 9999, "pagina": 3}, headers=ORIGEN).status_code == 404
+    assert cliente.post(url, json={"unidad": unit, "pagina": 7}, headers=ORIGEN).status_code == 204
+    assert cliente.get(f"/api/rutas/{route}").json()["paginas"] == {str(unit): 7}
+    sets = f"/api/rutas/{route}/ejercicios/{unit}"
+    assert cliente.get(sets).json() == {"juego": None}
+    modulo_app.PROGRESO.poner_ejercicios(route, unit, {"titulo": "T", "ejercicios": [{"tipo": "corta"}]})
+    assert cliente.get(sets).json()["juego"]["titulo"] == "T"
+    assert cliente.delete(sets).status_code == 403
+    assert cliente.delete(sets, headers=ORIGEN).status_code == 204
+    assert cliente.get(sets).json() == {"juego": None}
+    assert cliente.get(f"/api/rutas/{route}").json()["paginas"] == {str(unit): 7}
+
+
+
+def test_bodies_without_length_are_bounded_and_still_reach_the_route(cliente):
+    # A chunked body has no Content-Length; the limit still applies while reading it.
+    big = iter([b'{"unidad": 1, "pagina": ' + b" " * 70_000, b" " * 40_000 + b"2}"])
+    response = cliente.post("/api/rutas/cuaderno-python/pagina", content=big, headers=ORIGEN)
+    assert response.status_code == 413
+    small = iter([b'{"unidad": 1, ', b'"pagina": 2}'])
+    headers = {**ORIGEN, "Content-Type": "application/json"}
+    assert cliente.post("/api/rutas/cuaderno-python/pagina", content=small, headers=headers).status_code == 204
+    assert cliente.get("/api/rutas/cuaderno-python").json()["paginas"] == {"1": 2}
+
+
+def test_python_package_ships_every_checked_vendor_file_and_runner_page():
+    # `dojo` installed with pip must pass its own doctor check (CI "Check installed package").
+    import fnmatch
+    import tomllib
+    from herramientas.doctor import VENDOR_FILES
+    ROOT = Path(__file__).resolve().parent.parent
+    data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    patterns = data["tool"]["setuptools"]["package-data"]["servidor.web_assets"]
+    wanted = [f"vendor/{name}" for name in VENDOR_FILES if not name.startswith("pyodide/")]
+    wanted += [p.relative_to(ROOT / "web").as_posix() for p in (ROOT / "web" / "runner").iterdir()]
+    missing = [name for name in wanted if not any(fnmatch.fnmatch(name, pattern) for pattern in patterns)]
+    assert missing == []

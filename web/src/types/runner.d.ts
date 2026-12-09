@@ -91,3 +91,20 @@ export type RequestType = keyof WorkerProtocol;
 export type WorkerReply<T extends RequestType> = { tipo: T; id: string } & WorkerProtocol[T]["response"];
 export type WorkerStatus = { tipo: "listo" } | { tipo: "fallo_carga"; mensaje?: string };
 export type WorkerMessage = WorkerStatus | InputRequest | WorkerReply<"resultado"> | WorkerReply<"completado"> | WorkerReply<"consola"> | WorkerReply<"pdf">;
+
+// Book PDF viewer frame (web/src/runner/pdf-view.ts).
+// `nav` numbers each open or jump the app asks for. The viewer stamps what it
+// reports with the last one it got, so the app can drop replies to older ones.
+export type PdfViewRequest =
+  | { tipo: "abrir"; nav: number; bytes: ArrayBuffer; pagina: number; etiquetas?: Record<string, string> }
+  | { tipo: "ir"; nav: number; pagina: number; resalte?: string }
+  | { tipo: "subrayados"; lista: PdfHighlight[] };
+export type PdfHighlightRect = { x: number; y: number; w: number; h: number };
+export type PdfHighlight = { id: string; pagina: number; texto: string; rects: PdfHighlightRect[]; fecha?: string };
+export type PdfViewMessage =
+  | { tipo: "listo" }
+  | { tipo: "abierto"; nav: number; paginas: number }
+  | { tipo: "pagina"; nav: number; pagina: number }
+  | { tipo: "seleccion"; nav: number; texto: string; pagina: number }
+  | { tipo: "subrayar"; nav: number; texto: string; pagina: number; rects: PdfHighlightRect[] }
+  | { tipo: "error"; nav: number; codigo: "pdfLimits" | "pdfViewFailed" };

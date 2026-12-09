@@ -10,6 +10,7 @@ SQLite es una base de datos en un solo archivo, sin servidor: la librería
 - borradores: código y entrada de la unidad o del reto
 """
 
+import json
 import re
 import sqlite3
 import threading
@@ -232,6 +233,141 @@ class Progreso:
         rows = self._ejecutar(
             "SELECT codigo, entrada, actualizado FROM borradores WHERE clave = ?", (clave,))
         return dict(rows[0]) if rows else None
+
+    # ---------- Cuaderno (what Dojo remembers about each book) ----------
+
+    def _editar_json(self, clave: str, cambiar):
+        """Read, change and write one JSON setting under the lock. cambiar(dict) returns the result."""
+        with self._candado, self._db:
+            fila = self._db.execute("SELECT valor FROM ajustes WHERE clave = ?", (clave,)).fetchone()
+            try:
+                datos = json.loads(fila["valor"]) if fila else {}
+            except ValueError:
+                datos = {}
+            if not isinstance(datos, dict):
+                datos = {}
+            resultado = cambiar(datos)
+            self._db.execute("INSERT INTO ajustes (clave, valor) VALUES (?, ?) "
+                             "ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor",
+                             (clave, json.dumps(datos, ensure_ascii=False)))
+        return resultado
+
+    def cuaderno(self, ruta_id: str) -> dict:
+        try:
+            datos = json.loads(self.ajuste("cuaderno:" + ruta_id) or "{}")
+        except ValueError:
+            datos = {}
+        if not isinstance(datos, dict):
+            datos = {}
+        dudas = datos.get("dudas")
+        return {"resumen": str(datos.get("resumen") or ""),
+                "dudas": [d for d in dudas if isinstance(d, dict)] if isinstance(dudas, list) else [],
+                "pendientes": int(datos.get("pendientes") or 0),
+                "generacion": int(datos.get("generacion") or 0)}
+
+    # Deleting the notebook bumps its generation. Writes that started before
+    # (a chat reply or a summary still running) carry the old one and are dropped.
+
+    def anotar_duda(self, ruta_id: str, duda: dict, maximo: int, generacion: int) -> int:
+        """Keep the question; return how many are not in the summary yet."""
+        def cambiar(datos):
+            if int(datos.get("generacion") or 0) != generacion:
+                return 0
+            dudas = datos.get("dudas") if isinstance(datos.get("dudas"), list) else []
+            datos["dudas"] = (dudas + [duda])[-maximo:]
+            datos["pendientes"] = int(datos.get("pendientes") or 0) + 1
+            return datos["pendientes"]
+        return self._editar_json("cuaderno:" + ruta_id, cambiar)
+
+    def poner_resumen(self, ruta_id: str, resumen: str, resumidas: int, generacion: int):
+        def cambiar(datos):
+            if int(datos.get("generacion") or 0) != generacion:
+                return
+            datos["resumen"] = resumen
+            datos["pendientes"] = max(0, int(datos.get("pendientes") or 0) - resumidas)
+        self._editar_json("cuaderno:" + ruta_id, cambiar)
+
+    # ---------- Reading state per route: last PDF page and last exercise set per unit ----------
+    # Kept here, not in the browser: the desktop app's page origin changes with its port,
+    # so localStorage does not survive a restart.
+
+    def lectura(self, ruta_id: str) -> dict:
+        try:
+            datos = json.loads(self.ajuste("lectura:" + ruta_id) or "{}")
+        except ValueError:
+            datos = {}
+        if not isinstance(datos, dict):
+            datos = {}
+        paginas = datos.get("paginas") if isinstance(datos.get("paginas"), dict) else {}
+        ejercicios = datos.get("ejercicios") if isinstance(datos.get("ejercicios"), dict) else {}
+        return {"paginas": paginas, "ejercicios": ejercicios}
+
+    def poner_pagina(self, ruta_id: str, unidad: int, pagina: int):
+        def cambiar(datos):
+            paginas = datos.get("paginas") if isinstance(datos.get("paginas"), dict) else {}
+            paginas[str(unidad)] = pagina
+            datos["paginas"] = paginas
+        self._editar_json("lectura:" + ruta_id, cambiar)
+
+    def poner_ejercicios(self, ruta_id: str, unidad: int, juego: dict | None):
+        def cambiar(datos):
+            juegos = datos.get("ejercicios") if isinstance(datos.get("ejercicios"), dict) else {}
+            if juego is None:
+                juegos.pop(str(unidad), None)
+            else:
+                juegos[str(unidad)] = juego
+            datos["ejercicios"] = juegos
+        self._editar_json("lectura:" + ruta_id, cambiar)
+
+    def borrar_cuaderno(self, ruta_id: str):
+        def cambiar(datos):
+            generacion = int(datos.get("generacion") or 0) + 1
+            datos.clear()
+            datos["generacion"] = generacion
+        self._editar_json("cuaderno:" + ruta_id, cambiar)
+
+    # ---------- Subrayados (PDF highlights, one JSON list per route) ----------
+
+    def subrayados(self, ruta_id: str) -> list[dict]:
+        valor = self.ajuste("subrayados:" + ruta_id)
+        try:
+            lista = json.loads(valor) if valor else []
+        except ValueError:
+            return []
+        return lista if isinstance(lista, list) else []
+
+    def agregar_subrayado(self, ruta_id: str, item: dict, maximo: int) -> bool:
+        clave = "subrayados:" + ruta_id
+        with self._candado, self._db:
+            fila = self._db.execute("SELECT valor FROM ajustes WHERE clave = ?", (clave,)).fetchone()
+            try:
+                lista = json.loads(fila["valor"]) if fila else []
+            except ValueError:
+                lista = []
+            if not isinstance(lista, list):
+                lista = []
+            if len(lista) >= maximo:
+                return False
+            lista.append(item)
+            self._db.execute("INSERT INTO ajustes (clave, valor) VALUES (?, ?) "
+                             "ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor",
+                             (clave, json.dumps(lista, ensure_ascii=False)))
+        return True
+
+    def borrar_subrayado(self, ruta_id: str, item_id: str) -> bool:
+        clave = "subrayados:" + ruta_id
+        with self._candado, self._db:
+            fila = self._db.execute("SELECT valor FROM ajustes WHERE clave = ?", (clave,)).fetchone()
+            try:
+                lista = json.loads(fila["valor"]) if fila else []
+            except ValueError:
+                return False
+            quedan = [item for item in lista if not (isinstance(item, dict) and item.get("id") == item_id)]
+            if len(quedan) == len(lista):
+                return False
+            self._db.execute("UPDATE ajustes SET valor = ? WHERE clave = ?",
+                             (json.dumps(quedan, ensure_ascii=False), clave))
+        return True
 
     def guardar_borrador(self, clave: str, codigo: str, entrada: str, solo_si_falta: bool) -> bool:
         with self._candado, self._db:

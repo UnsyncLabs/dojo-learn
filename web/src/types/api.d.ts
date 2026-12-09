@@ -43,6 +43,7 @@ export interface Profile {
   idioma: string;
   buscar_actualizaciones: boolean;
   animaciones: boolean;
+  animaciones_elegidas?: boolean;
   recorrido_visto: boolean;
   version: string;
   escritorio: boolean;
@@ -96,6 +97,8 @@ export interface RouteMap {
   con_retos: boolean;
   tiene_libro: boolean;
   actual: number | null;
+  meta: number | null;
+  paginas: Record<string, number>;
   unidades: Unit[];
   debiles: {
     errores: { tipo: string; veces: number }[];

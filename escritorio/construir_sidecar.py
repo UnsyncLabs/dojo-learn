@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex (gpt-6.2-sol)
+# Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 """Build the native, target-suffixed PyInstaller sidecar for Tauri."""
 
 import argparse
@@ -98,6 +98,9 @@ def main():
     required = (
         ROOT / "web/vendor/codemirror/codemirror.js",
         ROOT / "web/vendor/LICENSES/CodeMirror.txt",
+        ROOT / "web/vendor/katex/katex.min.js",
+        ROOT / "web/vendor/LICENSES/KaTeX.txt",
+        ROOT / "web/runner/pdf-view.html",
         ROOT / "ejemplos/rutas/python-start/ruta.yaml",
     )
     for file in required:
@@ -133,9 +136,13 @@ def main():
                 "--add-data", f"{web / 'i18n'}:servidor/web_assets/i18n",
                 "--add-data", f"{web / 'assets'}:servidor/web_assets/assets",
                 "--add-data", f"{web / 'runner' / 'runner.html'}:servidor/web_assets/runner",
+                "--add-data", f"{web / 'runner' / 'pdf-view.html'}:servidor/web_assets/runner",
+                "--add-data", f"{web / 'runner' / 'pdf-view.css'}:servidor/web_assets/runner",
                 "--add-data", f"{web / 'dist'}:servidor/web_assets/dist",
                 "--add-data", f"{web / 'vendor/codemirror'}:servidor/web_assets/vendor/codemirror",
                 "--add-data", f"{web / 'vendor/LICENSES/CodeMirror.txt'}:servidor/web_assets/vendor/LICENSES",
+                "--add-data", f"{web / 'vendor/katex'}:servidor/web_assets/vendor/katex",
+                "--add-data", f"{web / 'vendor/LICENSES/KaTeX.txt'}:servidor/web_assets/vendor/LICENSES",
                 "--add-data", f"{ROOT / 'ejemplos'}:servidor/examples",
                 "--add-data", f"{ROOT / 'LICENSE'}:.",
                 "--add-data", f"{ROOT / 'THIRD_PARTY.md'}:.",
