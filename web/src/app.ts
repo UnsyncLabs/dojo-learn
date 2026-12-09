@@ -298,6 +298,7 @@ function mostrarVista(nombre: View) {
   $("vista-practica").hidden = nombre !== "practica";
   $("vista-vacia").hidden = nombre !== "vacia";
   $("vista-lector").hidden = nombre !== "lector";
+  placeConsole();
   syncAnimations();
 
   for (const [view, id] of Object.entries({ vacia: "btn-inicio", mapa: "btn-mapa", practica: "btn-practicar", lector: "btn-leer" })) {
@@ -480,6 +481,16 @@ $("btn-consola-limpiar").onclick = () => {
 };
 $("btn-consola-reiniciar").onclick = () => void consola.restart();
 
+// The same console (log, history and variables) serves Read and Practice:
+// its block moves to the view that is open, so only one copy exists.
+function placeConsole() {
+  const host = currentView === "practica" ? $("panel-consola") : $("mesa-consola");
+  const ui = $("consola-ui");
+  if (ui.parentElement === host) return;
+  host.append(ui);
+  $("consola-registro").scrollTop = $("consola-registro").scrollHeight;
+}
+
 // ---------- Runner del lenguaje ----------
 function updateRunControls() {
   for (const id of ["btn-run", "btn-mesa-run"] as const) $(id).disabled = !runner?.listo || corriendo;
@@ -520,7 +531,11 @@ function prepararRunner(lenguaje: string | null, retry = false, reload = retry) 
   setRunnerStatus("", "");
   for (const button of autocompleteButtons) button.closest("details")!.hidden = lenguaje !== "python";
   $("mesa-modos").hidden = lenguaje !== "python";
-  if (lenguaje !== "python") setDeskMode("programa");
+  $("pestana-consola").hidden = lenguaje !== "python";
+  if (lenguaje !== "python") {
+    setDeskMode("programa");
+    if (!$("panel-consola").hidden) mostrarPanel("panel-resultado");
+  }
   runnerPending = lenguaje ? loadRunner(lenguaje, version, retry) : undefined;
   return runnerPending;
 }
@@ -1766,7 +1781,12 @@ function mostrarPanel(id: string | undefined) {
   if (id === "panel-ayuda") requestAnimationFrame(() => { editor.refresh(); chatReto.bajar(); });
   else editor.refresh();
 }
-for (const p of practiceTabs) p.onclick = () => mostrarPanel(p.dataset.panel);
+for (const p of practiceTabs) {
+  p.onclick = () => {
+    mostrarPanel(p.dataset.panel);
+    if (p.dataset.panel === "panel-consola") $("consola-entrada").focus();
+  };
+}
 for (const p of routeTabs) p.onclick = () => cambiarModoRuta(p.dataset.modo);
 
 const shortcutDialog = $("dialogo-atajos");

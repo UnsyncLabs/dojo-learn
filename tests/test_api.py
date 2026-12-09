@@ -1508,6 +1508,32 @@ def test_profile_migration_that_cannot_be_saved_still_loads(user_data, monkeypat
     assert profile["idioma"] == "es" and profile["respaldo_proveedor_gratis"] is False
 
 
+def test_tested_mark_survives_a_restart_and_follows_the_key(cliente, monkeypatch):
+    monkeypatch.setitem(ia.PROVIDERS, "claude_cli", lambda *_: "OK")
+    monkeypatch.setattr(ia.cli, "executable", lambda _: "claude")
+    root = "/api/ia"
+    assert cliente.post(root, json={"proveedor": "claude_cli"}, headers=ORIGEN).status_code == 200
+    assert cliente.post(root + "/probar", headers=ORIGEN).json() == {"ok": True}
+    # A new process starts without the in-memory mark and reads it from the profile.
+    monkeypatch.setattr(ia, "_tested", None)
+    assert cliente.get(root + "/conexion").json()["tested"] == "claude_cli"
+    assert perfil.saved_tested() == {"proveedor": "claude_cli", "clave": ""}
+    assert cliente.post(root, json={"proveedor": None}, headers=ORIGEN).status_code == 200
+    assert perfil.saved_tested() is None
+    assert cliente.get(root + "/conexion").json()["tested"] is None
+
+
+def test_saved_tested_mark_needs_the_same_key(monkeypatch):
+    monkeypatch.setattr(ia, "_tested", None)
+    monkeypatch.setattr(ia, "_key_fingerprint", lambda provider: "nueva")
+    monkeypatch.setattr(perfil, "saved_tested", lambda: {"proveedor": "groq_api", "clave": "vieja"})
+    assert ia._saved_tested() is None
+    monkeypatch.setattr(perfil, "saved_tested", lambda: {"proveedor": "groq_api", "clave": "nueva"})
+    assert ia._saved_tested() == "groq_api"
+    monkeypatch.setattr(perfil, "saved_tested", lambda: {"proveedor": "otro", "clave": "nueva"})
+    assert ia._saved_tested() is None
+
+
 def test_typed_line_reaches_a_waiting_input(cliente):
     # The page posts on the app origin while the worker waits on the runner
     # origin: the line must reach the waiting request through the server.

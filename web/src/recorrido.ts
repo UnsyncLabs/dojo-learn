@@ -109,7 +109,10 @@ export function walkthrough(dialog: HTMLDialogElement, markSeen: () => Promise<v
     focusOnClose?.focus();
   });
   dialog.addEventListener("keydown", (event) => {
-    switch (event.key) {
+    // WebKitGTK reports Shift+Tab (GTK's ISO_Left_Tab) as key "Unidentified"
+    // with code "Tab", so the Linux app needs the code to see it.
+    const key = event.code === "Tab" ? "Tab" : event.key;
+    switch (key) {
       case "ArrowLeft":
         event.preventDefault();
         back.click();
@@ -128,10 +131,13 @@ export function walkthrough(dialog: HTMLDialogElement, markSeen: () => Promise<v
         const controls = [...dialog.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled)")]
           .filter((element) => element.getClientRects().length);
         const first = controls[0], last = controls.at(-1);
-        if (event.shiftKey && (document.activeElement === first || document.activeElement === title)) {
+        // Focus can sit on the title, or in WebKit on the dialog itself. From
+        // anything that is not a control, Shift+Tab goes to the last control.
+        const onControl = controls.includes(document.activeElement as HTMLElement);
+        if (event.shiftKey && (document.activeElement === first || !onControl)) {
           event.preventDefault();
           last?.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
+        } else if (!event.shiftKey && (document.activeElement === last || !onControl)) {
           event.preventDefault();
           first?.focus();
         }

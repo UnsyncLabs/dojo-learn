@@ -127,6 +127,30 @@ def save_ai(provider: str | None, before_replace=None, *, models=None, flash_fal
         return config
 
 
+def save_tested(record: dict | None) -> None:
+    """Remember the last provider that passed the connection test, or forget it."""
+    with _profile_lock:
+        profile = load_profile()
+        config = profile.get("ia")
+        if not isinstance(config, dict):
+            if record is None:
+                return
+            config = profile["ia"] = {}
+        if record is None:
+            if "probado" not in config:
+                return
+            config.pop("probado")
+        else:
+            config["probado"] = record
+        _save_profile(profile)
+
+
+def saved_tested() -> dict | None:
+    config = load_profile().get("ia")
+    record = config.get("probado") if isinstance(config, dict) else None
+    return record if isinstance(record, dict) else None
+
+
 def _save_profile(profile, before_replace=None):
     profile.setdefault("respaldo_proveedor_gratis", False)
     root = data_dir()
