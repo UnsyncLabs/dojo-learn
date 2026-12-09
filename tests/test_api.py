@@ -1765,3 +1765,17 @@ def test_bodies_without_length_are_bounded_and_still_reach_the_route(cliente):
     headers = {**ORIGEN, "Content-Type": "application/json"}
     assert cliente.post("/api/rutas/cuaderno-python/pagina", content=small, headers=headers).status_code == 204
     assert cliente.get("/api/rutas/cuaderno-python").json()["paginas"] == {"1": 2}
+
+
+def test_python_package_ships_every_checked_vendor_file_and_runner_page():
+    # `dojo` installed with pip must pass its own doctor check (CI "Check installed package").
+    import fnmatch
+    import tomllib
+    from herramientas.doctor import VENDOR_FILES
+    ROOT = Path(__file__).resolve().parent.parent
+    data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    patterns = data["tool"]["setuptools"]["package-data"]["servidor.web_assets"]
+    wanted = [f"vendor/{name}" for name in VENDOR_FILES if not name.startswith("pyodide/")]
+    wanted += [p.relative_to(ROOT / "web").as_posix() for p in (ROOT / "web" / "runner").iterdir()]
+    missing = [name for name in wanted if not any(fnmatch.fnmatch(name, pattern) for pattern in patterns)]
+    assert missing == []
