@@ -252,6 +252,15 @@ async def proteger(request: Request, call_next):
     else:
         limit = MAX_CUERPO
     length = request.headers.get("content-length")
+    if length is None and request.method in ("POST", "PUT", "PATCH", "DELETE"):
+        # No length (a chunked body): read it here within the limit. Starlette
+        # hands the cached body to the route, so nothing reads past the limit.
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > limit:
+                return error_response(request, 413, "too_large")
+            body.extend(chunk)
+        request._body = bytes(body)
     if length is not None:
         if not length.isascii() or not length.isdecimal():
             return error_response(request, 400, "content_length")
@@ -1141,8 +1150,10 @@ _summarizing: set[str] = set()
 _summarizing_lock = Lock()
 
 
-def notebook_context(ruta_id: str) -> str:
-    return tutor.contexto_cuaderno(PROGRESO.cuaderno(ruta_id), PROGRESO.subrayados(ruta_id))
+def notebook_context(ruta_id: str) -> tuple[str, int]:
+    """The notebook as prompt text, and the generation it was read at."""
+    cuaderno = PROGRESO.cuaderno(ruta_id)
+    return tutor.contexto_cuaderno(cuaderno, PROGRESO.subrayados(ruta_id)), cuaderno["generacion"]
 
 
 def summarize_notebook(ruta_id: str, idioma: str):
@@ -1251,11 +1262,11 @@ async def ayuda_libre(peticion: PeticionAyudaLibre, request: Request, tareas: Ba
         lista = await run_in_threadpool(secciones_unidad, ruta, peticion.unidad)
         if 0 <= peticion.seccion < len(lista):
             seccion = lista[peticion.seccion]
+    memory, generation = await run_in_threadpool(notebook_context, peticion.ruta_id)
     prompt = tutor.prompt_libre(ruta, u, seccion, peticion.codigo[:MAX_TEXTO], peticion.entrada[:2000],
                                 peticion.salida[:MAX_TEXTO], peticion.error[:MAX_TEXTO], peticion.pregunta,
                                 [m.model_dump() for m in peticion.historial], idioma=request.state.language,
-                                memoria=await run_in_threadpool(notebook_context, peticion.ruta_id))
-    generation = (await run_in_threadpool(PROGRESO.cuaderno, peticion.ruta_id))["generacion"]
+                                memoria=memory)
     try:
         texto = await run_in_threadpool(tutor.ayuda_libre, prompt, request.state.language,
                                         not ruta.get("lenguaje"), peticion.guia)

@@ -252,7 +252,7 @@ uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
         exercises.write_text(json.dumps({"ejercicios": [
             {**blank, "tipo": "numerico", "enunciado": "Con $v = \\frac{d}{t}$: ¿velocidad?", "respuesta": 5,
              "unidad": "m/s", "tolerancia": 2, "grafica": {"titulo": "Posición", "eje_x": "t (s)", "eje_y": "x (m)",
-             "series": [{"nombre": "coche", "puntos": [{"x": 0, "y": 0}, {"x": 20, "y": 100}]}]}},
+             "series": [{"nombre": "coche <img src=x onerror=alert(3)>", "puntos": [{"x": 0, "y": 0}, {"x": 20, "y": 100}]}]}},
             {**blank, "tipo": "opciones", "enunciado": "¿Qué riega? <img src=x onerror=alert(1)> "
              "$\\href{javascript:alert(1)}{x}$ **$\\url{javascript:alert(2)}$**",
              "opciones": ["Agua, $\\ce{H2O}$", "Arena"],
@@ -2140,6 +2140,23 @@ def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data, out
         await wait(() => list.querySelectorAll(".msg-claude.guia").length === 2);
         const after = button.textContent;
         const label = list.querySelector(".msg-alumno small").textContent;
+        // Moving to another section ends the guide, and coming back does not restart it.
+        const select = document.getElementById("lector-seccion");
+        const home = select.value;
+        // The test book has one section here; "no section" (the page before it) is the other place.
+        let other = [...select.options].find(o => o.value !== home);
+        if (!other) { other = new Option("-", ""); select.prepend(other); }
+        let awayAndBack = "no other section";
+        {
+            select.value = other.value; select.dispatchEvent(new Event("change"));
+            await wait(() => button.textContent === "Guíame" || null);
+            select.value = home; select.dispatchEvent(new Event("change"));
+            await new Promise(r => setTimeout(r, 300));
+            awayAndBack = button.textContent;
+            // Start again in the original section so the rest of the test has a guide.
+            button.click();
+            await wait(() => list.querySelectorAll(".msg-claude.guia").length === 3);
+        }
         // End guide: a normal question afterwards is not a guide step.
         const end = document.getElementById("btn-mesa-guia-fin");
         const endShown = !end.hidden;
@@ -2147,9 +2164,9 @@ def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data, out
         const ended = [button.textContent, end.hidden];
         document.getElementById("btn-mesa-chat-nuevo").click();
         await wait(() => button.textContent === "Guíame" || null);
-        return [before, label, during, after, endShown, ended, button.textContent];
+        return [before, label, during, after, awayAndBack, endShown, ended, button.textContent];
     """)
-    assert guide == ["Guíame", "Guíame", "Siguiente paso", "Siguiente paso", True, ["Guíame", True], "Guíame"]
+    assert guide == ["Guíame", "Guíame", "Siguiente paso", "Siguiente paso", "Guíame", True, ["Guíame", True], "Guíame"]
     # A normal question is remembered for this book.
     memory = evaluate("""
         const panel = document.getElementById("mesa-memoria");

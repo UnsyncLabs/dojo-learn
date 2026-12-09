@@ -41,11 +41,11 @@ app.hostname = "127.0.0.1";
 // Every report carries the number of the app's last open or jump (see PdfViewRequest).
 let nav = 0;
 type Report = PdfViewMessage extends infer M ? M extends { nav: number } ? Omit<M, "nav"> : M : never;
-const send = (message: Report) => parent.postMessage({ ...message, nav }, app.origin);
+const send = (message: Report, stamp = nav) => parent.postMessage({ ...message, nav: stamp }, app.origin);
 const FIRST_DRAW_WAIT_MS = 10_000;
 let texts: Record<string, string> = {};
 // The open is confirmed once its first page is drawn (or after a while, if it is slow).
-let firstDraw: { page: number; done: (ok: boolean) => void } | null = null;
+let firstDraw: { run: number; page: number; done: (ok: boolean) => void } | null = null;
 let opens = 0;   // counts books opened (generation also changes on every zoom or resize)
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const pagesBox = $("paginas");
@@ -298,7 +298,7 @@ new ResizeObserver(() => {
   goTo(page);
 }).observe(pagesBox);
 
-async function open(bytes: ArrayBuffer, page: number, labels: Record<string, string>) {
+async function open(bytes: ArrayBuffer, page: number, labels: Record<string, string>, stamp: number) {
   texts = labels;
   const run = ++opens;
   for (const [id, text] of Object.entries(labels)) {
@@ -317,8 +317,10 @@ async function open(bytes: ArrayBuffer, page: number, labels: Record<string, str
   slots = [];
   pagesBox.replaceChildren();
   await loading?.destroy().catch(() => {});
+  if (run !== opens) return;
   doc = null;
   const module = await loadModule();
+  if (run !== opens) return;
   loading = module.getDocument({
     data: new Uint8Array(bytes),
     disableWorkerRendering: true,
@@ -327,10 +329,16 @@ async function open(bytes: ArrayBuffer, page: number, labels: Record<string, str
     useWorkerFetch: false,
     enableXfa: false,
   });
-  const opened = await loading.promise;
+  const task = loading;
+  const opened = await task.promise;
+  if (run !== opens) {
+    void task.destroy().catch(() => {});
+    return;
+  }
   if (opened.numPages < 1 || opened.numPages > MAX_PAGES) throw new Error("pdfLimits");
   doc = opened;
   const first = await opened.getPage(1);
+  if (run !== opens) return;
   const natural = first.getViewport({ scale: 1 });
   base = { width: natural.width, height: natural.height };
   const fragment = document.createDocumentFragment();
@@ -350,16 +358,18 @@ async function open(bytes: ArrayBuffer, page: number, labels: Record<string, str
   redraw();
   for (const slot of slots) observer.observe(slot);
   const target = Math.min(Math.max(1, Math.round(page)), opened.numPages);
+  // A first page that fails or never draws fails the open: the app then
+  // offers the browser's own PDF reader instead of a blank viewer.
   const shown = new Promise<boolean>((resolve) => {
-    firstDraw = { page: target, done: resolve };
-    setTimeout(() => resolve(true), FIRST_DRAW_WAIT_MS);
+    firstDraw = { run, page: target, done: resolve };
+    setTimeout(() => resolve(false), FIRST_DRAW_WAIT_MS);
   });
   goTo(target);
   const ok = await shown;
-  firstDraw = null;
+  if (firstDraw?.run === run) firstDraw = null;
   if (run !== opens) return;   // another book was opened meanwhile
   if (!ok) throw new Error("pdfViewFailed");
-  send({ tipo: "abierto", paginas: opened.numPages });
+  send({ tipo: "abierto", paginas: opened.numPages }, stamp);
 }
 
 // Selected book text: highlight it, or ask the AI about it. Asking only
@@ -495,9 +505,10 @@ window.addEventListener("message", (event: MessageEvent<PdfViewRequest | null>) 
   if (event.origin !== app.origin || event.source !== parent) return;
   const message = event.data;
   if (message?.tipo === "abrir" && message.bytes instanceof ArrayBuffer) {
-    nav = Number.isInteger(message.nav) ? message.nav : 0;
-    open(message.bytes, message.pagina, message.etiquetas ?? {}).catch((error) => {
-      send({ tipo: "error", codigo: (error as Error)?.message === "pdfLimits" ? "pdfLimits" : "pdfViewFailed" });
+    const stamp = nav = Number.isInteger(message.nav) ? message.nav : 0;
+    open(message.bytes, message.pagina, message.etiquetas ?? {}, stamp).catch((error) => {
+      // An open replaced by a newer one says nothing; its error is not the new one's.
+      send({ tipo: "error", codigo: (error as Error)?.message === "pdfLimits" ? "pdfLimits" : "pdfViewFailed" }, stamp);
     });
   } else if (message?.tipo === "ir" && Number.isFinite(message.pagina)) {
     nav = Number.isInteger(message.nav) ? message.nav : nav;
