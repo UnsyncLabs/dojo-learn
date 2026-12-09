@@ -5,23 +5,53 @@
 // Entiende: párrafos, listas numeradas y con guiones (anidadas por sangría),
 // bloques ``` de código, `código` en línea y **negrita**.
 // Todo el texto se escapa antes, así un enunciado no puede meter HTML.
+// Con { math: true } también dibuja fórmulas LaTeX con KaTeX: $en línea$ y
+// $$aparte$$. Solo donde lo pide quien llama (chat de estudio, ejercicios),
+// para que un "$PATH" en una lección de terminal no se lea como fórmula.
 
 function escapar(texto: string) {
   return texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-export function enLinea(texto: string) {
-  return escapar(texto)
-    .replace(/`([^`]+)`/g, "<code>$1</code>")
+type Katex = { renderToString(tex: string, options: Record<string, unknown>): string };
+
+function formula(tex: string, display: boolean) {
+  const katex = (globalThis as { katex?: Katex }).katex;
+  if (katex) {
+    try {
+      // trust: false keeps \href, \url and HTML extensions off.
+      return katex.renderToString(tex, { displayMode: display, throwOnError: false, trust: false,
+        strict: "ignore", maxSize: 20, maxExpand: 200, output: "htmlAndMathml" });
+    } catch { /* falls back to the source */ }
+  }
+  return `<code>${escapar(tex)}</code>`;
+}
+
+// Code spans and formulas become placeholders first, so bold and italics
+// never reach inside them. $x$ needs no space inside its edges and no digit
+// right after it, so "$5 y $10" stays text.
+const PIEZAS = /`([^`]+)`|\$\$([^$]+?)\$\$|\$(?=\S)([^$\n]*?\S)\$(?!\d)/g;
+const CODIGO = /`([^`]+)`/g;
+
+export function enLinea(texto: string, { math = false }: { math?: boolean } = {}) {
+  const piezas: string[] = [];
+  const guardar = (html: string) => `\u0000${piezas.push(html) - 1}\u0000`;
+  // NUL marks placeholders, so any NUL in the text itself is dropped first.
+  const marcado = texto.replace(/\u0000/g, "").replace(math ? PIEZAS : CODIGO,
+    (_, code?: string, display?: string, inline?: string) => guardar(code !== undefined
+      ? `<code>${escapar(code)}</code>` : formula((display ?? inline)!.trim(), display !== undefined)));
+  return escapar(marcado)
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-    .replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s.,;:!?)]|$)/g, "$1<em>$2</em>");
+    .replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s.,;:!?)]|$)/g, "$1<em>$2</em>")
+    .replace(/\u0000(\d+)\u0000/g, (_, index: string) => piezas[Number(index)] ?? "");
 }
 
 /**
  * @param {string} markdown
- * @param {{runnable?: string}} [options]
+ * @param {{runnable?: string, math?: boolean}} [options]
  */
-export function aHtml(markdown: string, { runnable }: { runnable?: string } = {}) {
+export function aHtml(markdown: string, { runnable, math = false }: { runnable?: string; math?: boolean } = {}) {
+  const inline = (text: string) => enLinea(text, { math });
   // A leading HTML comment (the author header of lesson files) is not content.
   const lineas = markdown.replace(/\r\n/g, "\n").replace(/^\s*<!--[\s\S]*?-->\s*\n?/, "")
     .split("\n");
@@ -31,7 +61,7 @@ export function aHtml(markdown: string, { runnable }: { runnable?: string } = {}
   const pila: { sangria: number; etiqueta: "ul" | "ol" }[] = [];
 
   const cerrarParrafo = () => {
-    if (parrafo.length) html += `<p>${enLinea(parrafo.join(" "))}</p>`;
+    if (parrafo.length) html += `<p>${inline(parrafo.join(" "))}</p>`;
     parrafo = [];
   };
   const cerrarListas = (hasta = -1) => {
@@ -62,7 +92,7 @@ export function aHtml(markdown: string, { runnable }: { runnable?: string } = {}
       cerrarParrafo();
       cerrarListas();
       const tag = `h${heading[1].length}`;
-      html += `<${tag}>${enLinea(heading[2])}</${tag}>`;
+      html += `<${tag}>${inline(heading[2])}</${tag}>`;
       continue;
     }
 
@@ -83,7 +113,7 @@ export function aHtml(markdown: string, { runnable }: { runnable?: string } = {}
         html += `<${etiqueta}>`;
         pila.push({ sangria, etiqueta });
       }
-      html += `<li>${enLinea(item[3])}`;
+      html += `<li>${inline(item[3])}`;
       continue;
     }
 
@@ -94,7 +124,7 @@ export function aHtml(markdown: string, { runnable }: { runnable?: string } = {}
 
     // Línea con sangría dentro de una lista: continúa el elemento actual.
     if (pila.length && /^\s+/.test(linea)) {
-      html += " " + enLinea(linea.trim());
+      html += " " + inline(linea.trim());
       continue;
     }
 

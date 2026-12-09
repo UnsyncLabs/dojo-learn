@@ -10,7 +10,7 @@ Dojo's [MIT license](LICENSE) covers the project's own work. Dependencies retain
 
 ## Browser assets
 
-The installer includes CodeMirror. After the learner consents, Dojo downloads Pyodide, its Python standard library, and the Jedi and Parso wheels from the official jsDelivr distribution. Each runtime file is pinned by size and SHA-256. The [vendor downloader](herramientas/descargar_vendor.sh) can also prepare an offline Pyodide copy for development.
+The installer includes CodeMirror and KaTeX (script, stylesheet, the mhchem chemistry extension and its woff2 fonts). After the learner consents, Dojo downloads Pyodide, its Python standard library, and the Jedi and Parso wheels from the official jsDelivr distribution. Each runtime file is pinned by size and SHA-256. The [vendor downloader](herramientas/descargar_vendor.sh) can also prepare an offline Pyodide copy for development.
 
 | Component | Version | License | Upstream |
 | --- | --- | --- | --- |
@@ -18,6 +18,7 @@ The installer includes CodeMirror. After the learner consents, Dojo downloads Py
 | Pyodide | 314.0.8 | MPL-2.0 | [Pyodide](https://github.com/pyodide/pyodide) |
 | CPython (in Pyodide) | 3.14.2 | PSF-2.0 and historical notices | [CPython 3.14.2 and its license notices](https://github.com/python/cpython/blob/v3.14.2/LICENSE) |
 | CodeMirror 5 (core, Python and Rust modes, three addons and Material Darker theme) | 5.65.21 | MIT | [CodeMirror 5](https://github.com/codemirror/codemirror5) |
+| KaTeX | 0.19.1 | MIT | [KaTeX](https://github.com/KaTeX/KaTeX) |
 | Jedi | 0.19.2 | MIT | [Jedi](https://github.com/davidhalter/jedi) |
 | Parso | 0.8.6 | MIT | [Parso](https://github.com/davidhalter/parso) |
 

@@ -510,6 +510,7 @@
   "writeAnAnswer": "Escribe primero tu respuesta.",
   "checkingAnswer": "Corrigiendo…",
   "closeExercises": "Cerrar ejercicios",
+  "graphData": "Datos de la gráfica",
   "askAboutPassage": "Sobre este fragmento del libro (p. {page}):\n«{text}»\n\nMi duda: ",
   "studyQuestion": "¿Qué no entiendes? La IA ve la sección que estás leyendo. (Enter manda)",
   "pdfWasmLoadTimeout": "El lector de PDF tardó demasiado en iniciarse.",

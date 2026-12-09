@@ -16,6 +16,7 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Highlight text in a PDF book: select it and choose Highlight. Highlights are saved with your progress, stay in place at any zoom, and are listed above the book; choose one to jump to it, or × to delete it.
 - Select text in a PDF book and choose "Ask AI about this": the passage and its page are quoted in the chat box, ready for your question. Nothing is sent until you press Send.
 - Books without a programming language, such as a physics or history textbook, now have the AI chat next to the book. Its tutor explains step by step with its own examples, guides exercises without giving the final result first, and writes formulas as plain text with units.
+- Formulas and charts for study: on books without code, the AI chat and the exercises draw LaTeX formulas with KaTeX ($v = \frac{d}{t}$, or $$...$$ on its own line) and chemical formulas and reactions with \ce{} (mhchem). An exercise can include a line chart of up to three series, with a legend and a table of its values. KaTeX ships with Dojo, so it works offline.
 - Practice for books without code: Practice in the reader chat asks the AI for three exercises about the open section: a numeric problem with its unit, a multiple-choice question and a short answer. Numbers (with a decimal point, within a small margin) and choices are checked at once without the AI; short answers are checked by the AI. Each exercise has a hint and, after a try, the solution. The last set stays until you close it.
 - Each book remembers what you studied: your latest questions in the reader chat, your highlights and short notes the AI writes every few questions go with each new question, so the AI knows where you are. The reader chat shows what Dojo remembers, and Delete notes and questions forgets it. Everything is stored on your computer.
 - Guided reading: Guide me in the reader's AI chat explains the open section one step at a time, with a short check question after each step. Answer it or choose Next step to go on. Works for books with and without code.
@@ -34,6 +35,7 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The desktop app now packs the PDF viewer page and its stylesheet, which were missing from the bundle, so the viewer works there too.
 - The Test button of the API key card in the AI settings did nothing. It runs the connection test again.
 - The animated background no longer rebuilds on every step of a window resize, only once the resize stops, which helps slower computers.
 - In the Linux app, Shift+Tab in the welcome tour left the keyboard focus on the tour window instead of its last button. WebKitGTK reports Shift+Tab with an unidentified key name, so the tour did not see it; it now reads the physical key.

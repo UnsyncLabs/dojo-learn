@@ -1071,7 +1071,10 @@ async function renderReading(unit: Unit, reading: Reading, restore: number | nul
   const deskPanel = document.querySelector<HTMLElement>(".lector-mesa")!;
   document.querySelector(".lector")!.classList.toggle("sin-mesa", !map.con_retos && !studyChat);
   deskPanel.hidden = !map.con_retos && !studyChat;
-  deskPanel.classList.toggle("solo-chat", studyChat);
+  if (deskPanel.classList.contains("solo-chat") !== studyChat) {
+    deskPanel.classList.toggle("solo-chat", studyChat);
+    chatMesa.pintar();   // formulas are drawn only on study routes
+  }
   $("mesa-pregunta").placeholder = t(studyChat ? "studyQuestion" : "deskQuestion");
   $("btn-reto-seccion").hidden = !map.con_retos || reading.mode === "empty"
     || (reading.mode === "pdf" && !unit.pagina);
@@ -1369,6 +1372,7 @@ const chatMesa = new Chat({
   beforeSend: requireAI,
   // An answer to the guide's check question keeps the guided reading going.
   replyClass: () => (guiding() ? "guia" : undefined),
+  math: () => document.querySelector(".lector-mesa")?.classList.contains("solo-chat") ?? false,
   enviar: (pregunta, historial) => askDesk(pregunta, historial, guiding()),
 });
 

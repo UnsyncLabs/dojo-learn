@@ -246,12 +246,15 @@ uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
         env["DOJO_FALSO_LOG"] = str(browser_data / "ai.jsonl")
         # Later structured replies: study exercises for the book.
         blank = {"pista": "Usa v = d / t", "solucion": "v = 5 m/s", "opciones": [], "correcta": -1,
-                 "respuesta": 0, "unidad": "", "tolerancia": 0, "esperado": ""}
+                 "respuesta": 0, "unidad": "", "tolerancia": 0, "esperado": "",
+                 "grafica": {"titulo": "", "eje_x": "", "eje_y": "", "series": []}}
         exercises = browser_data / "exercises.json"
         exercises.write_text(json.dumps({"ejercicios": [
-            {**blank, "tipo": "numerico", "enunciado": "100 m en 20 s: ¿velocidad?", "respuesta": 5,
-             "unidad": "m/s", "tolerancia": 2},
-            {**blank, "tipo": "opciones", "enunciado": "¿Qué riega?", "opciones": ["Agua", "Arena"], "correcta": 0},
+            {**blank, "tipo": "numerico", "enunciado": "Con $v = \\frac{d}{t}$: ¿velocidad?", "respuesta": 5,
+             "unidad": "m/s", "tolerancia": 2, "grafica": {"titulo": "Posición", "eje_x": "t (s)", "eje_y": "x (m)",
+             "series": [{"nombre": "coche", "puntos": [{"x": 0, "y": 0}, {"x": 20, "y": 100}]}]}},
+            {**blank, "tipo": "opciones", "enunciado": "¿Qué riega?", "opciones": ["Agua, $\\ce{H2O}$", "Arena"],
+             "correcta": 0},
         ]}))
         env["DOJO_FALSO_RETO2"] = str(exercises)
 
@@ -2162,9 +2165,16 @@ def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data, out
         checkButton(choice).click();
         await wait(() => result(choice).classList.contains("ok"));
         return { hiddenSolution, solutionAfter: !solution.hidden, unit: numeric.querySelector(".ejercicio-respuesta span").textContent,
+                 formula: !!numeric.querySelector(".msg-texto .katex .mfrac"),
+                 // Without the mhchem extension KaTeX marks \\ce as an error.
+                 chemistry: !!choice.querySelector("label .katex") && !choice.querySelector(".katex-error"),
+                 chart: [numeric.querySelectorAll(".grafica-estudio circle").length,
+                         numeric.querySelector(".grafica-estudio figcaption").textContent,
+                         numeric.querySelectorAll(".grafica-estudio tbody tr").length],
                  numeric: result(numeric).textContent, choice: result(choice).textContent };
     """)
     assert practice == {"hiddenSolution": True, "solutionAfter": True, "unit": "m/s",
+                        "formula": True, "chart": [2, "Posición", 2], "chemistry": True,
                         "numeric": "Correcto.", "choice": "Correcto."}
     [stored] = (browser_data / "libros").glob("*.pdf")
     assert stored.read_bytes() == pdf

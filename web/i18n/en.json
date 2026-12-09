@@ -510,6 +510,7 @@
   "writeAnAnswer": "Write your answer first.",
   "checkingAnswer": "Checking…",
   "closeExercises": "Close exercises",
+  "graphData": "Chart data",
   "askAboutPassage": "About this passage from the book (p. {page}):\n\"{text}\"\n\nMy question: ",
   "studyQuestion": "What don't you understand? The AI sees the section you are reading. (Enter sends)",
   "pdfWasmLoadTimeout": "The PDF reader took too long to start.",

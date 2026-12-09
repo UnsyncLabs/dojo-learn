@@ -446,6 +446,25 @@ kbd { border: 1px solid var(--color-control); border-radius: 4px; padding: 1px 4
 .ejercicio-acciones { display: flex; gap: 6px; flex-wrap: wrap; }
 .ejercicio-resultado:empty, .ejercicio-extra:empty { display: none; }
 .ejercicio-resultado { margin: 0; }
+.grafica-estudio { margin: 0; display: grid; gap: 4px; }
+.grafica-estudio figcaption { font-size: 13px; color: var(--color-text); }
+.grafica-estudio svg { width: 100%; max-width: 520px; height: auto; }
+.grafica-estudio .rejilla { stroke: var(--color-edge); stroke-width: 1; }
+.grafica-estudio .eje { stroke: var(--color-control); stroke-width: 1; }
+.grafica-estudio text { fill: var(--color-muted); font-size: 11px; font-family: system-ui, sans-serif; }
+.grafica-estudio .titulo-eje { fill: var(--color-text); }
+.grafica-estudio .serie polyline { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.grafica-estudio .serie circle { stroke: var(--color-card); stroke-width: 2; }
+.grafica-estudio .serie-1 { --serie: #338ced; }
+.grafica-estudio .serie-2 { --serie: #e76624; }
+.grafica-estudio .serie-3 { --serie: #00a888; }
+.grafica-estudio .serie polyline { stroke: var(--serie); }
+.grafica-estudio .serie circle { fill: var(--serie); }
+.grafica-estudio .leyenda { display: flex; gap: 12px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--color-text); }
+.grafica-estudio .leyenda li::before { content: ""; display: inline-block; width: 14px; height: 3px; margin-inline-end: 5px; vertical-align: middle; border-radius: 2px; background: var(--serie); }
+.grafica-estudio details { font-size: 12px; color: var(--color-muted); }
+.grafica-estudio table { border-collapse: collapse; margin-top: 4px; }
+.grafica-estudio th, .grafica-estudio td { padding: 2px 10px; border-bottom: 1px solid var(--color-edge); text-align: end; }
 .ejercicio-resultado.ok { color: var(--color-green); }
 .ejercicio-resultado.mal { color: var(--color-red); }
 .mesa-modo { display: flex; flex-direction: column; gap: 8px; }
