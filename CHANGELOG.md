@@ -12,6 +12,8 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Local AI: Settings → AI → I have an API key → Local AI works with any OpenAI-compatible server on your network, such as Ollama, LM Studio or llama.cpp. Enter its address, find its models, pick one and test it. No key is needed.
+- `input()` in the practice desk answers interactively. When the program needs more input than the data box holds, a line appears under the output: type the value and press Enter, as in a terminal. Values from the box are used first. Challenge tests still use their fixed inputs.
 - The Python console is also on the challenge screen, as a Console tab next to Result and AI, so you can try how an expression prints before you run the tests. It is the same console as in the practice desk: the lines, history and variables follow you between Read and Practice.
 
 ### Changed
@@ -23,6 +25,8 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The Test button of the API key card in the AI settings did nothing. It runs the connection test again.
+- The animated background no longer rebuilds on every step of a window resize, only once the resize stops, which helps slower computers.
 - In the Linux app, Shift+Tab in the welcome tour left the keyboard focus on the tour window instead of its last button. WebKitGTK reports Shift+Tab with an unidentified key name, so the tour did not see it; it now reads the physical key.
 - Removing a downloaded language could make the next status check fail with a server error if it ran while the files were being deleted. The size count now skips folders that disappear.
 
