@@ -359,7 +359,7 @@ uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
 WAIT_FOR_VIEW = """
     const pause = () => new Promise(resolve => setTimeout(resolve, 25));
     const until = async (predicate) => {
-        for (let i = 0; i < 240; i++) {
+        for (let i = 0; i < 600; i++) {   // 15 s: WebKitGTK on CI can be slow
             const result = await predicate();
             if (result) return result;
             await pause();

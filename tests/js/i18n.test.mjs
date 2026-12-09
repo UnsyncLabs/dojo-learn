@@ -28,6 +28,18 @@ test("ES and EN have the same keys, placeholders, and all static translation ref
   assert.equal(t("runningCase", { number: 2, total: 3 }), "Running case 2 of 3…");
 });
 
+test("a singular form replaces the plural when count is 1", () => {
+  setMessages(en);
+  assert.equal(t("mistakesCount", { count: 1 }), "1 card with misses.");
+  assert.equal(t("mistakesCount", { count: 2 }), "2 cards with misses.");
+  assert.equal(t("topicFailures", { topic: "loops", count: "1" }), "loops (1 failed attempt)");
+  // Keys without a singular form keep the plural text.
+  assert.equal(t("examSize", { count: 1 }), "1 questions");
+  for (const key of Object.keys(en).filter((key) => key.endsWith("_one"))) {
+    assert.ok(Object.hasOwn(en, key.slice(0, -4)), key);
+  }
+});
+
 test("the HTML and app contain no hard-coded Spanish UI copy", () => {
   const html = read("index.html").replace(/<!--[\s\S]*?-->/g, "");
   const app = read("src/app.ts").replace(/^[ \t]*\/\/.*$/gm, "").replace(/\s\/\/.*$/gm, "");

@@ -10,6 +10,8 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.0]
+
 ### Added
 
 - Dojo now says when it keeps less than you wrote: a long conversation notes that only its last messages are kept, and a notice appears when old saved items (old chats) were removed to make room.
@@ -39,6 +41,7 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Counts of one now read in the singular ("1 card", "1 answer", "1 pending challenge") in English and Spanish.
 - AI chats, the AI notice you already accepted and preferences such as autocompletion and the challenge level are now kept by Dojo with your progress instead of in the browser. The desktop app lost them on every start, because its page address changes each time. What an older Dojo kept in the browser is moved over once.
 - The desktop app now packs the PDF viewer page and its stylesheet and lets the window load it; both were missing, so the viewer works there too.
 - In the desktop app, the last page read in each chapter and the last exercise set are kept with your progress, so they survive restarts (the window's address changes on every start).
