@@ -120,6 +120,8 @@ ERRORS = {
     "invalid_request": {"es": "Petición inválida.", "en": "Invalid request."},
     "ai_connection_busy": {"es": "Hay una conexión de IA en curso.", "en": "An AI connection is already in progress."},
     "not_found": {"es": "No existe ese recurso.", "en": "Resource not found."},
+    "notebook_changed": {"es": "El cuaderno cambió mientras se escribían las tarjetas. Vuelve a pedirlas.",
+                         "en": "The notebook changed while the cards were written. Ask again."},
     "notebook_empty": {"es": "El cuaderno de este libro está vacío: pregunta o subraya algo primero.",
                        "en": "This book's notebook is empty: ask or highlight something first."},
     "card_not_due": {"es": "Esa tarjeta ya se repasó; vuelve más adelante.",

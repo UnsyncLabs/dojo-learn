@@ -69,7 +69,7 @@ function serialize(lines: ChatLine[]): { text: string; trimmed: boolean } {
   return { text, trimmed: kept.length < lines.length };
 }
 
-const warnedTrim = new Set<string>();   // one notice per conversation and page load
+const trimmedChats = new Set<string>();   // conversations kept shorter than written (this page load)
 
 export class Chat {
   private lista: HTMLElement;
@@ -136,10 +136,7 @@ export class Chat {
     if (!this.clave || !this.cargado) return;
     const { text, trimmed } = serialize(this.mensajes);
     store.write(this.clave, text);
-    if (trimmed && !warnedTrim.has(this.clave)) {
-      warnedTrim.add(this.clave);
-      this.aviso(t("chatTrimmed", { count: MAX_GUARDADOS }));
-    }
+    if (trimmed) trimmedChats.add(this.clave);
   }
 
   vaciar() {
@@ -159,6 +156,7 @@ export class Chat {
       this.lista.append(vacio);
     }
     for (const m of this.mensajes) this.lista.append(this.burbuja(m));
+    if (this.clave && trimmedChats.has(this.clave)) this.aviso(t("chatTrimmed", { count: MAX_GUARDADOS }));
     this.bajar();
   }
 
@@ -225,7 +223,9 @@ export class Chat {
         }
         if (saved) {
           saved.push({ rol: "alumno", texto, etiqueta: opciones.etiqueta }, nuevo);
-          store.write(clave, serialize(saved).text);
+          const { text, trimmed } = serialize(saved);
+          store.write(clave, text);
+          if (trimmed) trimmedChats.add(clave);
         }
         return true;
       }

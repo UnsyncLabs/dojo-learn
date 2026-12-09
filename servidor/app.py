@@ -1383,18 +1383,25 @@ async def add_cards_from_notebook(ruta_id: str, request: Request):
     highlights = PROGRESO.subrayados(ruta_id)
     if not notebook["resumen"] and not notebook["dudas"] and not highlights:
         raise HTTPException(409, "notebook_empty")
+    source = tutor.prompt_cuaderno(notebook, highlights)
     try:
         cards = await run_in_threadpool(repaso.cards_from_notebook, i18n.content(ruta, request.state.language)["titulo"],
-                                        tutor.prompt_cuaderno(notebook, highlights), request.state.language)
+                                        source, request.state.language)
     except ia.ErrorIA as e:
         return error_ai(request, e)
-    added = 0
+    # Cleared or changed while the AI wrote: those cards may come from deleted notes.
+    if tutor.prompt_cuaderno(PROGRESO.cuaderno(ruta_id), PROGRESO.subrayados(ruta_id)) != source:
+        raise HTTPException(409, "notebook_changed")
+    added = full = 0
     for card in cards:
         stored, new = PROGRESO.agregar_tarjeta(ruta_id, None, card)
         if stored is None:
-            break
+            full += 1
+            continue
         added += new
-    return {"nuevas": added, "total": len(cards)}
+    if full and not added:
+        raise HTTPException(409, "too_many_cards")
+    return {"nuevas": added, "total": len(cards), "sin_sitio": full}
 
 
 @app.post("/api/tarjetas/{card_id}/respuesta")

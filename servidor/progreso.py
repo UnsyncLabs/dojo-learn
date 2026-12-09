@@ -448,7 +448,8 @@ class Progreso:
         return filas[0]["valor"] if filas else None
 
     def poner_valor(self, clave: str, valor: str, solo_si_falta: bool = False) -> int:
-        """Save a value. Past MAX_STORE_KEYS the oldest keys make room; returns how many went."""
+        """Save a value. Past MAX_STORE_KEYS the oldest chats make room (preferences and
+        notices are never dropped); returns how many chats went."""
         with self._candado, self._db:
             self._db.execute("BEGIN IMMEDIATE")
             existing = self._db.execute("SELECT 1 FROM almacen WHERE clave = ?", (clave,)).fetchone()
@@ -458,8 +459,10 @@ class Progreso:
             if not existing:
                 extra = self._db.execute("SELECT COUNT(*) FROM almacen").fetchone()[0] - MAX_STORE_KEYS + 1
                 if extra > 0:
-                    evicted = self._db.execute("DELETE FROM almacen WHERE clave IN (SELECT clave FROM almacen "
-                                               "ORDER BY actualizado, clave LIMIT ?)", (extra,)).rowcount
+                    evicted = self._db.execute(
+                        "DELETE FROM almacen WHERE clave IN (SELECT clave FROM almacen WHERE clave != ? AND "
+                        "(substr(clave, 1, 5) = 'chat:' OR substr(clave, 1, 10) = 'chat-mesa:') "
+                        "ORDER BY actualizado, clave LIMIT ?)", (clave, extra)).rowcount
             self._db.execute(
                 "INSERT INTO almacen (clave, valor, actualizado) VALUES (?, ?, ?) "
                 "ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor, actualizado = excluded.actualizado",
@@ -520,9 +523,12 @@ class Progreso:
             if not fila or fila["vence"] > ahora.isoformat(timespec="seconds"):
                 return None
             estado = planificar(dict(fila), nota, ahora)
+            # FSRS counts a lapse only after a card was learnt; any other "Again" is a mistake too.
+            extra_miss = int(nota == 1 and estado["fallos"] == fila["fallos"])
             self._db.execute("UPDATE tarjetas SET vence = ?, estabilidad = ?, dificultad = ?, repasos = ?, fallos = ?, "
-                             "ultimo = ? WHERE id = ?", (estado["vence"], estado["estabilidad"], estado["dificultad"],
-                                                         estado["repasos"], estado["fallos"], estado["ultimo"], card_id))
+                             "ultimo = ?, errores = errores + ? WHERE id = ?",
+                             (estado["vence"], estado["estabilidad"], estado["dificultad"], estado["repasos"],
+                              estado["fallos"], estado["ultimo"], extra_miss, card_id))
             return estado
 
     def tarjetas_ruta(self, ruta_id: str) -> list[dict]:

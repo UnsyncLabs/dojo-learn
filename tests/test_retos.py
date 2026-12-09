@@ -493,9 +493,16 @@ def test_page_storage_keeps_the_newest_keys(tmp_path, monkeypatch):
     times = iter(f"2026-01-01T00:00:0{n}" for n in range(9))
     monkeypatch.setattr(progreso, "_ahora", lambda: next(times))
     with closing(progreso.Progreso(tmp_path / "dojo.sqlite")) as tracker:
-        for key in "abcd":
-            tracker.poner_valor(key, key)
-        assert sorted(tracker.valores()) == ["b", "c", "d"]
+        for key in ("chat:a", "pref", "chat:b"):
+            assert tracker.poner_valor(key, key) == 0
+        assert tracker.poner_valor("chat:c", "c") == 1
+        assert sorted(tracker.valores()) == ["chat:b", "chat:c", "pref"]
+        # Past the cap with no chat left to drop, a preference is still saved.
+        tracker.borrar_valor("chat:b")
+        tracker.borrar_valor("chat:c")
+        for key in ("p1", "p2", "p3"):
+            assert tracker.poner_valor(key, key) == 0
+        assert len(tracker.valores()) == 4
 
 
 def test_unreleased_version_three_without_cards_gets_its_tables(tmp_path):

@@ -598,5 +598,6 @@
   "memoryCardsDone": "{count} new cards; find them under Review on the map.",
   "memoryCardsNone": "Those cards were already in your review.",
   "chatTrimmed": "This conversation is long: the last {count} messages are kept (fewer if they are very long).",
-  "storeEvicted": "Dojo removed {count} old saved items (old chats) to make room."
+  "storeEvicted": "Dojo removed {count} old saved items (old chats) to make room.",
+  "memoryCardsFull": "{count} did not fit: the route has the most cards allowed."
 }

@@ -80,7 +80,10 @@ export class Review {
         button.click();
       }
     });
-    dialog.addEventListener("close", () => deps.onChange());
+    dialog.addEventListener("close", () => {
+      this.session++;   // late replies after closing change nothing
+      deps.onChange();
+    });
     for (const tab of dialog.querySelectorAll<HTMLButtonElement>(".repaso-modos button")) {
       tab.onclick = () => void this.open(this.routeId, tab.dataset.modo as ReviewMode);
     }
@@ -129,7 +132,7 @@ export class Review {
 
   // Is this card still the one on screen, in this session?
   private current(card: ReviewCard, session: number) {
-    return session === this.session && this.cards[this.index]?.id === card.id;
+    return session === this.session && this.deps.dialog.open && this.cards[this.index]?.id === card.id;
   }
 
   private show() {
@@ -177,11 +180,11 @@ export class Review {
         title: () => t("reviewExercise"),
         onResult: (_item, right) => {
           if (!this.current(card, session)) return;
-          if (this.mode === "simulacro") this.examResult(card, right, session, true);
+          if (this.mode === "simulacro") void this.examResult(card, right, session, true);
           else this.grades(card, right ? "3" : "1", session);
         },
       });
-      box.querySelector(".ejercicio-acciones")?.append(remove);
+      if (this.mode !== "simulacro") box.querySelector(".ejercicio-acciones")?.append(remove);
       // The statement is read first: focus its heading, Tab reaches the answer.
       const heading = box.querySelector<HTMLElement>(".ejercicio-estudio > h4");
       if (heading) {
@@ -220,7 +223,8 @@ export class Review {
     };
     const actions = document.createElement("div");
     actions.className = "ejercicio-acciones";
-    actions.append(reveal, remove);
+    actions.append(reveal);
+    if (this.mode !== "simulacro") actions.append(remove);
     article.append(front, actions, back);
     box.replaceChildren(article);
     reveal.focus();
@@ -284,7 +288,12 @@ export class Review {
       button.type = "button";
       button.className = "btn" + (size === 10 ? " btn-run" : "");
       button.textContent = t("examSize", { count: size });
-      button.onclick = () => void this.startExam(size, session);
+      button.onclick = () => {
+        for (const other of row.querySelectorAll("button")) other.disabled = true;
+        void this.startExam(size, session).finally(() => {
+          for (const other of row.querySelectorAll("button")) other.disabled = false;
+        });
+      };
       row.append(button);
     }
     this.$("repaso-tarjeta").replaceChildren(row);
@@ -313,9 +322,33 @@ export class Review {
 
   // Scores the first answer to each card. An exercise stays on screen (its
   // feedback and solution) until Next; a question moves on at once.
-  private examResult(card: ReviewCard, right: boolean, session: number, waitForNext: boolean) {
-    if (!this.current(card, session)) return;
+  private async examResult(card: ReviewCard, right: boolean, session: number, waitForNext: boolean) {
+    if (!this.current(card, session) || this.busy) return;
+    const row = this.$("repaso-notas");
     if (!this.exam.scored.has(card.id)) {
+      if (!right) {
+        // The miss goes to today's review before moving on, so the summary is true.
+        this.busy = true;
+        for (const button of row.querySelectorAll("button")) button.disabled = true;
+        try {
+          await this.deps.api(`/api/tarjetas/${encodeURIComponent(card.id)}/ahora`, { metodo: "POST", cuerpo: { fallo: true } });
+        } catch (error) {
+          if (!this.current(card, session)) return;
+          this.$("repaso-cuenta").textContent = errorMessage(error) || String(error);
+          const retry = document.createElement("button");
+          retry.type = "button";
+          retry.className = "btn btn-pequeno";
+          retry.textContent = t("retry");
+          retry.onclick = () => void this.examResult(card, right, session, waitForNext);
+          row.replaceChildren(retry);
+          row.hidden = false;
+          return;
+        } finally {
+          if (session === this.session) this.busy = false;
+        }
+        if (!this.current(card, session)) return;
+        this.exam.missed++;
+      }
       this.exam.scored.add(card.id);
       const unit = card.unidad === null ? "" : String(card.unidad);
       const score = this.exam.units.get(unit) ?? { right: 0, total: 0 };
@@ -323,15 +356,10 @@ export class Review {
       if (right) {
         score.right++;
         this.exam.right++;
-      } else {
-        this.exam.missed++;
-        void this.deps.api(`/api/tarjetas/${encodeURIComponent(card.id)}/ahora`, { metodo: "POST", cuerpo: { fallo: true } })
-          .catch(() => {});
       }
       this.exam.units.set(unit, score);
     }
     if (!waitForNext) return this.next(session);
-    const row = this.$("repaso-notas");
     const next = document.createElement("button");
     next.type = "button";
     next.className = "btn btn-run btn-pequeno";
@@ -339,6 +367,7 @@ export class Review {
     next.onclick = () => this.next(session);
     row.replaceChildren(next);
     row.hidden = false;
+    this.$("repaso-cuenta").textContent = t("examProgress", { n: this.index + 1, total: this.cards.length });
   }
 
   private next(session: number) {
@@ -355,7 +384,7 @@ export class Review {
       button.dataset.nota = key;
       button.className = "btn btn-pequeno";
       button.textContent = t(label);
-      button.onclick = () => this.examResult(card, right, session, false);
+      button.onclick = () => void this.examResult(card, right, session, false);
       return button;
     }));
     row.hidden = false;

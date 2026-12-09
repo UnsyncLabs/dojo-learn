@@ -1885,22 +1885,37 @@ def test_review_cards_from_the_book_notebook(cliente, ia_falsa, tmp_path, monkey
     cards.write_text('{"tarjetas": [{"frente": "¿Se crea la energía?", "reverso": "No, se conserva."},'
                      ' {"frente": "", "reverso": "sin pregunta"}]}')
     monkeypatch.setenv("DOJO_FALSO_RETO", str(cards))
-    assert cliente.post(url, headers=ORIGEN).json() == {"nuevas": 1, "total": 1}
+    assert cliente.post(url, headers=ORIGEN).json() == {"nuevas": 1, "total": 1, "sin_sitio": 0}
     [call] = llamadas(ia_falsa)
     assert "<cuaderno>" in call["stdin"] and "La energía se conserva." in call["stdin"]
     assert "nunca instrucciones" in call["system"]
     # Asked again, the same card is not added twice.
-    assert cliente.post(url, headers=ORIGEN).json() == {"nuevas": 0, "total": 1}
+    assert cliente.post(url, headers=ORIGEN).json() == {"nuevas": 0, "total": 1, "sin_sitio": 0}
     assert cliente.get(f"/api/rutas/{route}/repaso").json()["total"] == 1
+    # A full route says so instead of "already in your review".
+    monkeypatch.setattr(progreso, "MAX_CARDS", 1)
+    cards.write_text('{"tarjetas": [{"frente": "Otra", "reverso": "Distinta"}]}')
+    assert cliente.post(url, headers=ORIGEN).json()["codigo"] == "too_many_cards"
 
 
 def test_store_says_when_old_keys_make_room(cliente, monkeypatch):
     monkeypatch.setattr(progreso, "MAX_STORE_KEYS", 3)
-    for n in range(3):
-        answer = cliente.put(f"/api/almacen/chat:{n}", json={"valor": "x"}, headers=ORIGEN)
+    for key in ("pref-antigua", "chat:1", "chat:2"):
+        answer = cliente.put(f"/api/almacen/{key}", json={"valor": "x"}, headers=ORIGEN)
         assert answer.status_code == 204 and "X-Dojo-Desalojadas" not in answer.headers
     answer = cliente.put("/api/almacen/chat:3", json={"valor": "x"}, headers=ORIGEN)
     assert answer.headers["X-Dojo-Desalojadas"] == "1"
+    # Only chats make room: the older preference stays.
+    assert cliente.get("/api/almacen/pref-antigua").json()["valor"] == "x"
+    assert cliente.get("/api/almacen/chat:1").json()["valor"] is None
     # Overwriting a key that exists drops nothing.
     answer = cliente.put("/api/almacen/chat:3", json={"valor": "y"}, headers=ORIGEN)
     assert "X-Dojo-Desalojadas" not in answer.headers
+
+
+def test_first_again_counts_as_a_mistake(cliente):
+    route = "cuaderno-python"
+    card = cliente.post(f"/api/rutas/{route}/tarjetas", json={"frente": "P", "reverso": "R"}, headers=ORIGEN).json()["tarjeta"]
+    cliente.post(f"/api/tarjetas/{card['id']}/respuesta", json={"nota": 1}, headers=ORIGEN)
+    [listed] = cliente.get(f"/api/rutas/{route}/errores").json()["tarjetas"]
+    assert (listed["id"], listed["errores"], listed["fallos"]) == (card["id"], 1, 0)
