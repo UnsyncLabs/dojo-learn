@@ -774,6 +774,8 @@ li.CodeMirror-hint-active .pista-firma, li.CodeMirror-hint-active .pista-icono {
   animation: none !important; transition: none !important;
 }
 :root[data-animaciones="false"] .bienvenida-rutas .btn:hover { transform: none; }
+/* Blur behind panels costs a lot on weak graphics; the light mode drops it. */
+:root[data-animaciones="false"] * { backdrop-filter: none !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::after { animation: none !important; transition: none !important; }
   .bienvenida-rutas .btn:hover { transform: none; }

@@ -288,6 +288,7 @@ const renderAmbient = ambient($("ambiente"), () => {
 });
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let animations = true;
+let lightStart = false;  // animations off by default on a modest computer
 let runnerStatus: Parameters<RunnerStatus> = ["", ""];
 let lector: Reading | null = null;        // { unidad, secciones, indice } del capítulo abierto en el lector
 
@@ -1884,6 +1885,14 @@ const startTour = walkthrough(tourDialog, async () => {
   }
 }, changeLanguage, () => language ?? profile.idioma);
 
+function modestComputer() {
+  const cores = navigator.hardwareConcurrency || 8;
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
+  // Two cores or 4 GB or less (deviceMemory is coarse and only in Chromium,
+  // which includes the Windows app). The ambient also adapts if frames are slow.
+  return cores <= 2 || memory <= 4;
+}
+
 function syncAnimations() {
   const reduced = reducedMotion.matches;
   const enabled = animations && !reduced;
@@ -1896,7 +1905,7 @@ function syncAnimations() {
   animationToggle.setAttribute("aria-disabled", String(reduced || savingAnimations));
   animationFull.checked = forceFull;
   animationFull.disabled = !enabled;
-  if (!enabled || forceFull) animationNotice.hidden = true;
+  if ((!enabled && !lightStart) || forceFull) animationNotice.hidden = true;
   renderAmbient(enabled && ambientView, forceFull);
 }
 
@@ -1913,6 +1922,7 @@ animationToggle.onchange = async () => {
     return;
   }
   animationStatus.textContent = "";
+  lightStart = false;
   const previous = animations;
   animations = animationToggle.checked;
   savingAnimations = true;
@@ -2099,6 +2109,15 @@ async function refreshLanguage() {
 const languagePicker = $("selector-idioma");
 const profile = await api<Profile>("/api/perfil?browser_lang=" + browserLanguage(navigator.language));
 animations = profile.animaciones;
+// A modest computer starts without animations until the learner chooses in
+// Settings. A classmate had to find that switch because the app felt slow.
+if (!profile.animaciones_elegidas && modestComputer()) {
+  animations = false;
+  lightStart = true;
+  animationNotice.hidden = false;
+  animationNotice.dataset.i18n = "animationsLowEnd";
+  animationNotice.textContent = t("animationsLowEnd");
+}
 syncAnimations();
 const updateToggle = $("buscar-actualizaciones");
 let updateVersion: string | null = null;

@@ -431,6 +431,7 @@
   "animations": "Animations",
   "animationsReduced": "Your system is set to reduce motion.",
   "animationsAdapted": "Animations reduced to keep the app running smoothly.",
+  "animationsLowEnd": "Animations are off because this computer looks modest. You can turn them on in Settings.",
   "animationsFull": "Force full animations",
   "openWelcome": "Dojo: open the welcome screen",
   "openWalkthrough": "Show walkthrough",
