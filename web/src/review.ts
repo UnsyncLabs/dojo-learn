@@ -62,8 +62,8 @@ export class Review {
     dialog.addEventListener("keydown", (event) => {
       const target = event.target as HTMLElement;
       // Keys 1 to 4 grade only from the card and its buttons, never while typing.
-      if (!target.closest("#repaso-tarjeta, #repaso-notas") && target !== dialog) return;
-      if (target.closest("input, textarea, select") || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (!(target.closest("#repaso-notas") || target.closest(".tarjeta-reverso, .ejercicio-estudio > h4")
+            || target === dialog) || event.ctrlKey || event.metaKey || event.altKey) return;
       const button = dialog.querySelector<HTMLButtonElement>(`.repaso-notas button[data-nota="${event.key}"]`);
       if (button && !button.closest<HTMLElement>(".repaso-notas")!.hidden) {
         event.preventDefault();
@@ -145,7 +145,7 @@ export class Review {
         remove.disabled = false;
         if (this.current(card, session)) this.$("repaso-cuenta").textContent = errorMessage(error) || String(error);
       } finally {
-        this.busy = false;
+        if (session === this.session) this.busy = false;
       }
     };
     if (card.contenido.tipo === "ejercicio") {
@@ -154,7 +154,12 @@ export class Review {
         onResult: (_item, right) => { if (this.current(card, session)) this.grades(card, right ? "3" : "1", session); },
       });
       box.querySelector(".ejercicio-acciones")?.append(remove);
-      box.querySelector<HTMLElement>("input, textarea")?.focus();
+      // The statement is read first: focus its heading, Tab reaches the answer.
+      const heading = box.querySelector<HTMLElement>(".ejercicio-estudio > h4");
+      if (heading) {
+        heading.tabIndex = -1;
+        heading.focus();
+      }
       return;
     }
     const { frente, reverso, fuente } = card.contenido;

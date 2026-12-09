@@ -1527,7 +1527,9 @@ async function addExerciseCard(route: string, item: StudyExercise, unit: number,
   return nueva;
 }
 
+let shownExercises: SavedExercises | null = null;
 function showExercises(saved: SavedExercises | null) {
+  shownExercises = saved;
   $("mesa-ejercicios").hidden = !saved;
   if (!saved) return;
   $("mesa-ejercicios-titulo").textContent = saved.titulo;
@@ -1535,7 +1537,6 @@ function showExercises(saved: SavedExercises | null) {
   // learner moves on before a short answer is checked.
   const unit = lector?.unidad;
   const route = rutaId;
-  const reading = lector;
   renderExercises($("mesa-ejercicios-lista"), saved.ejercicios, checkShortAnswer, unit === undefined || !route ? {} : {
     actions: (item) => {
       const add = document.createElement("button");
@@ -1546,18 +1547,18 @@ function showExercises(saved: SavedExercises | null) {
         add.disabled = true;
         addExerciseCard(route, item, unit, add).catch((error) => {
           add.disabled = false;
-          if (lector === reading) $("mesa-ejercicios-estado").textContent = errorMessage(error) || String(error);
+          if (shownExercises === saved) $("mesa-ejercicios-estado").textContent = errorMessage(error) || String(error);
         });
       };
       return [add];
     },
     onResult: (item, right, index) => {
       if (right) return;
-      const add = lector === reading
+      const add = shownExercises === saved
         ? $("mesa-ejercicios-lista").children[index]?.querySelector<HTMLButtonElement>(".ejercicio-acciones button:last-child")
         : null;
       void addExerciseCard(route, item, unit, add ?? undefined).then((added) => {
-        if (added && lector === reading) $("mesa-ejercicios-estado").textContent = t("wrongAddedToReview");
+        if (added && shownExercises === saved) $("mesa-ejercicios-estado").textContent = t("wrongAddedToReview");
       }).catch(() => {});
     },
   });

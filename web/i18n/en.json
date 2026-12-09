@@ -567,5 +567,6 @@
   "cardFromHighlightTitle": "Make a review card from this passage",
   "cardFromHighlightDone": "Card made; find it under Review on the map.",
   "writingCard": "Writing the card…",
-  "loading": "Loading…"
+  "loading": "Loading…",
+  "chatHistoryUnavailable": "This conversation could not be loaded. What you write now is not saved until it can be read."
 }
