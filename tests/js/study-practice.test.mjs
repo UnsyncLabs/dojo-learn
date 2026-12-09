@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: MIT
+// Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+// Escrito con Claude (Opus 5.5)
+
+import assert from "node:assert/strict";
+import test from "node:test";
+import { checkNumber, parseNumber } from "../../web/dist/study-practice.js";
+
+test("study answers read decimal points, a lone comma and scientific notation", () => {
+  assert.equal(parseNumber(" 1.5 "), 1.5);
+  assert.equal(parseNumber("1,5"), 1.5);
+  assert.equal(parseNumber("-3e8"), -3e8);
+  assert.equal(parseNumber(".25"), 0.25);
+  for (const bad of ["", "1,000.5", "abc", "1.2.3", "5 m/s", "Infinity"]) assert.equal(parseNumber(bad), null, bad);
+});
+
+test("numeric study answers pass within the tolerance in percent", () => {
+  const item = { respuesta: 9.8, tolerancia: 2 };
+  assert.equal(checkNumber(item, "9.8"), true);
+  assert.equal(checkNumber(item, "9.99"), true);
+  assert.equal(checkNumber(item, "10.1"), false);
+  assert.equal(checkNumber(item, "mucho"), null);
+  assert.equal(checkNumber({ respuesta: 0, tolerancia: 2 }, "0"), true);
+  assert.equal(checkNumber({ respuesta: 0, tolerancia: 2 }, "0.01"), false);
+});

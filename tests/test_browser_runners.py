@@ -244,6 +244,16 @@ uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
         }))
         env["DOJO_FALSO_RETO"] = str(generated)
         env["DOJO_FALSO_LOG"] = str(browser_data / "ai.jsonl")
+        # Later structured replies: study exercises for the book.
+        blank = {"pista": "Usa v = d / t", "solucion": "v = 5 m/s", "opciones": [], "correcta": -1,
+                 "respuesta": 0, "unidad": "", "tolerancia": 0, "esperado": ""}
+        exercises = browser_data / "exercises.json"
+        exercises.write_text(json.dumps({"ejercicios": [
+            {**blank, "tipo": "numerico", "enunciado": "100 m en 20 s: ¿velocidad?", "respuesta": 5,
+             "unidad": "m/s", "tolerancia": 2},
+            {**blank, "tipo": "opciones", "enunciado": "¿Qué riega?", "opciones": ["Agua", "Arena"], "correcta": 0},
+        ]}))
+        env["DOJO_FALSO_RETO2"] = str(exercises)
 
     script_timeout = 300
     capabilities = {"browserName": "safari", "timeouts": {"script": script_timeout * 1_000, "pageLoad": 120_000}}
@@ -2126,5 +2136,35 @@ def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data, out
         return [hiddenBefore, panel.querySelector("summary").textContent, document.getElementById("mesa-memoria-dudas").textContent];
     """)
     assert memory == [True, "Lo que Dojo recuerda de este libro · preguntas: 1 · subrayados: 0", "¿Qué es el riego?"]
+    # Study practice: exercises checked in the browser, kept after a reload.
+    practice = evaluate("""
+        const wait = async (predicate) => {
+            for (let i = 0; i < 400; i++) { const value = predicate(); if (value) return value; await new Promise(r => setTimeout(r, 25)); }
+            throw new Error("Timeout in study practice");
+        };
+        document.getElementById("btn-mesa-practicar").click();
+        const cards = await wait(() => {
+            const found = document.querySelectorAll(".ejercicio-estudio");
+            return found.length === 2 && found;
+        });
+        const [numeric, choice] = cards;
+        const result = (card) => card.querySelector(".ejercicio-resultado");
+        const checkButton = (card) => card.querySelector(".ejercicio-acciones .btn-run");
+        const solution = numeric.querySelectorAll(".ejercicio-acciones button")[2];
+        const hiddenSolution = solution.hidden;
+        numeric.querySelector("input").value = "7";
+        checkButton(numeric).click();
+        await wait(() => result(numeric).classList.contains("mal"));
+        numeric.querySelector("input").value = "5.02";
+        checkButton(numeric).click();
+        await wait(() => result(numeric).classList.contains("ok"));
+        choice.querySelector("input[value='0']").checked = true;
+        checkButton(choice).click();
+        await wait(() => result(choice).classList.contains("ok"));
+        return { hiddenSolution, solutionAfter: !solution.hidden, unit: numeric.querySelector(".ejercicio-respuesta span").textContent,
+                 numeric: result(numeric).textContent, choice: result(choice).textContent };
+    """)
+    assert practice == {"hiddenSolution": True, "solutionAfter": True, "unit": "m/s",
+                        "numeric": "Correcto.", "choice": "Correcto."}
     [stored] = (browser_data / "libros").glob("*.pdf")
     assert stored.read_bytes() == pdf

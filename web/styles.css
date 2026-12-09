@@ -431,6 +431,23 @@ kbd { border: 1px solid var(--color-control); border-radius: 4px; padding: 1px 4
 .lector-mesa.solo-chat > :not(.mesa-chat) { display: none; }
 .lector-mesa.solo-chat .mesa-chat { flex: 1 0 auto; display: flex; flex-direction: column; }
 .lector-mesa.solo-chat .chat-lista { flex: 1; }
+.lector-mesa:not(.solo-chat) #btn-mesa-practicar, .lector-mesa:not(.solo-chat) #mesa-ejercicios,
+.lector-mesa:not(.solo-chat) #mesa-ejercicios-estado { display: none; }
+#mesa-ejercicios-estado:empty { display: none; }
+.mesa-ejercicios { display: grid; gap: 8px; max-height: 55vh; overflow-y: auto; padding: 6px 0; border-bottom: 1px solid var(--color-edge); }
+.mesa-ejercicios-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#mesa-ejercicios-lista { display: grid; gap: 8px; }
+.ejercicio-estudio { border: 1px solid var(--color-edge); border-radius: 8px; padding: 8px 10px; display: grid; gap: 6px; }
+.ejercicio-estudio h4 { margin: 0; font-size: 13px; color: var(--color-muted); }
+.ejercicio-respuesta { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.ejercicio-estudio[data-tipo="opciones"] .ejercicio-respuesta { flex-direction: column; align-items: flex-start; }
+.ejercicio-respuesta input:not([type]), .ejercicio-respuesta input[inputmode] { width: 10em; }
+.ejercicio-respuesta textarea { width: 100%; }
+.ejercicio-acciones { display: flex; gap: 6px; flex-wrap: wrap; }
+.ejercicio-resultado:empty, .ejercicio-extra:empty { display: none; }
+.ejercicio-resultado { margin: 0; }
+.ejercicio-resultado.ok { color: var(--color-green); }
+.ejercicio-resultado.mal { color: var(--color-red); }
 .mesa-modo { display: flex; flex-direction: column; gap: 8px; }
 .mesa-modo[hidden] { display: none; }
 .mesa-modos { border-bottom: 0; padding: 0; margin-right: auto; margin-left: 12px; }

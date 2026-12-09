@@ -11,6 +11,7 @@
 
 import { comparar } from "./comparar.js";
 import { aHtml, enLinea } from "./markdown.js";
+import { renderExercises, type StudyExercise } from "./study-practice.js";
 import { browserLanguage, deskInputLabel, errorMessage, loadMessages, localizedError, setMessages, t, translatePage } from "./i18n.js";
 import { isShortcutHelp, nextUnit, showWelcome } from "./navigation.js";
 import { AIWizard, aiRecipients, type SettingsSection } from "./ai-wizard.js";
@@ -1016,6 +1017,7 @@ async function abrirLector(numero: number, indice: number | null = null) {
     $("mesa-error").hidden = true;
     chatMesa.abrir(`chat-mesa:${rutaId}:${numero}`);
     void loadNotebook();
+    restoreExercises();
     const reading = lector;
     await renderReading(u, reading);
     if (lector !== reading || request !== viewRequest) return;
@@ -1410,6 +1412,66 @@ $("btn-mesa-memoria-borrar").onclick = async () => {
   if (!rutaId) return;
   await api(`/api/rutas/${encodeURIComponent(rutaId)}/cuaderno`, { metodo: "DELETE" }).catch(() => {});
   await loadNotebook();
+};
+
+// Study practice: exercises about the open section of a book without code.
+// The last set per unit is kept in localStorage so it survives a reopen.
+type SavedExercises = { titulo: string; ejercicios: StudyExercise[] };
+const exercisesKey = () => (lector ? `ejercicios:${rutaId}:${lector.unidad}` : "");
+
+function showExercises(saved: SavedExercises | null) {
+  $("mesa-ejercicios").hidden = !saved;
+  if (!saved) return;
+  $("mesa-ejercicios-titulo").textContent = saved.titulo;
+  renderExercises($("mesa-ejercicios-lista"), saved.ejercicios, async (item, answer) =>
+    api<{ correcto: boolean; comentario: string }>("/api/estudio/corregir", { metodo: "POST",
+      cuerpo: { enunciado: item.enunciado, esperado: item.esperado, respuesta: answer } }));
+}
+
+function restoreExercises() {
+  $("mesa-ejercicios-estado").textContent = "";
+  let saved: SavedExercises | null = null;
+  try {
+    saved = JSON.parse(guardado.leer(exercisesKey()) || "null");
+  } catch { /* nothing saved */ }
+  showExercises(saved && Array.isArray(saved.ejercicios) ? saved : null);
+}
+
+$("btn-mesa-ejercicios-cerrar").onclick = () => {
+  guardado.borrar(exercisesKey());
+  showExercises(null);
+};
+
+$("btn-mesa-practicar").onclick = async () => {
+  if (!requireAI() || !lector) return;
+  if (lector.mode !== "lesson" && lector.indice === null) {
+    $("mesa-ejercicios-estado").textContent = t("pickSection");
+    return;
+  }
+  const current = lector;
+  const key = exercisesKey();
+  const title = current.indice === null ? "" : current.secciones[current.indice]?.titulo || "";
+  const trigger = $("btn-mesa-practicar");
+  trigger.disabled = true;
+  const start = Date.now();
+  const status = () => { $("mesa-ejercicios-estado").textContent = t("writingExercises", { seconds: elapsed(start) }); };
+  status();
+  const clock = setInterval(status, 1000);
+  try {
+    const { ejercicios } = await api<{ ejercicios: StudyExercise[] }>("/api/estudio/ejercicios", { metodo: "POST",
+      cuerpo: { ruta_id: rutaId, unidad: current.unidad, seccion: current.mode === "lesson" ? null : current.indice } });
+    const saved = { titulo: title, ejercicios };
+    guardado.escribir(key, JSON.stringify(saved));
+    if (exercisesKey() === key) {
+      showExercises(saved);
+      $("mesa-ejercicios-estado").textContent = "";
+    }
+  } catch (error) {
+    $("mesa-ejercicios-estado").textContent = errorMessage(error) || String(error);
+  } finally {
+    clearInterval(clock);
+    trigger.disabled = false;
+  }
 };
 
 // Guided reading: the AI explains the open section one step at a time.
