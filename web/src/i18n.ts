@@ -25,7 +25,9 @@ export function setMessages(dictionary: Messages) {
 }
 
 export function t(key: string | null | undefined, values: MessageValues = {}) {
-  return (messages[key ?? ""] ?? key ?? "").replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ""));
+  // "<key>_one" is the singular form, used when count is 1.
+  const one = key && String(values.count) === "1" ? messages[key + "_one"] : undefined;
+  return (one ?? messages[key ?? ""] ?? key ?? "").replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ""));
 }
 
 export function translatePage(language: string) {
