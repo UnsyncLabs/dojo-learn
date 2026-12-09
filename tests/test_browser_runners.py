@@ -364,7 +364,7 @@ WAIT_FOR_VIEW = """
             if (result) return result;
             await pause();
         }
-        throw new Error("Timeout waiting for draft: " + document.title);
+        throw new Error("Timeout waiting for draft: " + document.title + " · " + String(predicate).slice(0, 160));
     };
     const desk = document.getElementById("vista-lector");
     const editor = () => desk.querySelector(".CodeMirror").CodeMirror;

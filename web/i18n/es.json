@@ -598,5 +598,6 @@
   "memoryCardsDone": "{count} tarjetas nuevas; están en Repasar, en el mapa.",
   "memoryCardsNone": "Esas tarjetas ya estaban en tu repaso.",
   "chatTrimmed": "Esta conversación es larga: se guardan los últimos {count} mensajes (o menos si son muy largos).",
-  "storeEvicted": "Dojo borró {count} datos guardados antiguos (chats viejos) para hacer sitio."
+  "storeEvicted": "Dojo borró {count} datos guardados antiguos (chats viejos) para hacer sitio.",
+  "memoryCardsFull": "{count} no cupieron: la ruta tiene el máximo de tarjetas."
 }

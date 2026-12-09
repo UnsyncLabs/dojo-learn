@@ -71,8 +71,8 @@ let language: string | undefined;
 
 // Preferences live on the server (see store.ts); the browser copy is only read
 // once for drafts an older Dojo kept there.
-await startStore();
 store.onEvicted = (count) => { $("aviso-almacen").textContent = t("storeEvicted", { count }); };
+await startStore();
 const guardado = {
   leer: (clave: string) => store.read(clave),
   escribir: (clave: string, valor: string) => store.write(clave, valor),
@@ -1481,9 +1481,12 @@ $("btn-mesa-memoria-tarjetas").onclick = async () => {
   button.disabled = true;
   status.textContent = t("writingCards");
   try {
-    const { nuevas } = await api<{ nuevas: number }>(`/api/rutas/${encodeURIComponent(routeId)}/tarjetas/cuaderno`,
-      { metodo: "POST" });
-    if (rutaId === routeId) status.textContent = t(nuevas ? "memoryCardsDone" : "memoryCardsNone", { count: nuevas });
+    const { nuevas, sin_sitio } = await api<{ nuevas: number; sin_sitio: number }>(
+      `/api/rutas/${encodeURIComponent(routeId)}/tarjetas/cuaderno`, { metodo: "POST" });
+    if (rutaId === routeId) {
+      status.textContent = t(nuevas ? "memoryCardsDone" : "memoryCardsNone", { count: nuevas })
+        + (sin_sitio ? " " + t("memoryCardsFull", { count: sin_sitio }) : "");
+    }
   } catch (error) {
     if (rutaId === routeId) status.textContent = errorMessage(error) || String(error);
   } finally {

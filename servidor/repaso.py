@@ -16,6 +16,7 @@ flashcard writer for highlights also live here.
 """
 
 import math
+import re
 from datetime import datetime, timedelta
 
 from servidor import ia, tutor
@@ -160,7 +161,7 @@ preguntas que hizo y lo que subrayó en el libro) escribe de 3 a 5 tarjetas de r
 
 
 def cards_from_notebook(book_title: str, notebook_text: str, language: str = "es") -> list[dict]:
-    prompt = f"## Libro\n{book_title}\n\n<cuaderno>\n{notebook_text}\n</cuaderno>\n"
+    prompt = f"## Libro\n{book_title}\n\n{_data_block('cuaderno', notebook_text)}\n"
     datos = ia.completar(prompt, PROMPT_TARJETAS_CUADERNO, esquema=ESQUEMA_TARJETAS_CUADERNO, nivel="rapido",
                          idioma=language, timeout_s=tutor.TIMEOUT_AYUDA_S)
     raw = datos.get("tarjetas") if isinstance(datos, dict) else None
@@ -171,9 +172,16 @@ def cards_from_notebook(book_title: str, notebook_text: str, language: str = "es
     return cards[:MAX_NOTEBOOK_CARDS]
 
 
+def _data_block(tag: str, text: str) -> str:
+    """Text between <tag> and </tag>; a closing or opening tag inside the text is defused
+    so the learner's data cannot end the block early."""
+    safe = re.sub(rf"<\s*/?\s*{tag}\b", lambda m: m.group(0).replace("<", "‹"), text, flags=re.IGNORECASE)
+    return f"<{tag}>\n{safe}\n</{tag}>"
+
+
 def card_from_passage(book_title: str, page: int, passage: str, language: str = "es") -> dict:
     prompt = (f"## Libro\n{book_title}\n\n## Pasaje subrayado (página {page})\n"
-              f"<pasaje>\n{passage[:3000]}\n</pasaje>\n")
+              f"{_data_block('pasaje', passage[:3000])}\n")
     datos = ia.completar(prompt, PROMPT_TARJETA, esquema=ESQUEMA_TARJETA, nivel="rapido",
                          idioma=language, timeout_s=tutor.TIMEOUT_AYUDA_S)
     card = question_card(datos.get("frente"), datos.get("reverso")) if isinstance(datos, dict) else None
