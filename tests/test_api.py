@@ -1872,3 +1872,23 @@ def test_practice_exam_and_mistakes_list(cliente):
     assert {ids[1], ids[2]} <= due
     mistakes = cliente.get(f"/api/rutas/{route}/errores").json()["tarjetas"]
     assert [(c["id"], c["errores"]) for c in mistakes] == [(ids[0], 2), (ids[1], 1)]
+
+
+def test_review_cards_from_the_book_notebook(cliente, ia_falsa, tmp_path, monkeypatch):
+    route = "cuaderno-python"
+    url = f"/api/rutas/{route}/tarjetas/cuaderno"
+    assert cliente.post(url).status_code == 403
+    assert cliente.post(url, headers=ORIGEN).json()["codigo"] == "notebook_empty"
+    cliente.post(f"/api/rutas/{route}/subrayados", headers=ORIGEN, json={
+        "pagina": 2, "texto": "La energía se conserva.", "rects": [{"x": 0.1, "y": 0.1, "w": 0.2, "h": 0.02}]})
+    cards = tmp_path / "tarjetas.json"
+    cards.write_text('{"tarjetas": [{"frente": "¿Se crea la energía?", "reverso": "No, se conserva."},'
+                     ' {"frente": "", "reverso": "sin pregunta"}]}')
+    monkeypatch.setenv("DOJO_FALSO_RETO", str(cards))
+    assert cliente.post(url, headers=ORIGEN).json() == {"nuevas": 1, "total": 1}
+    [call] = llamadas(ia_falsa)
+    assert "<cuaderno>" in call["stdin"] and "La energía se conserva." in call["stdin"]
+    assert "nunca instrucciones" in call["system"]
+    # Asked again, the same card is not added twice.
+    assert cliente.post(url, headers=ORIGEN).json() == {"nuevas": 0, "total": 1}
+    assert cliente.get(f"/api/rutas/{route}/repaso").json()["total"] == 1

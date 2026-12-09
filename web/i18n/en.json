@@ -592,5 +592,9 @@
   "mistakesEmpty": "No mistakes noted yet.",
   "mistakeMeta": "{unit} · misses: {count}",
   "mistakeReviewToday": "Review today",
-  "mistakeInToday": "In today's review"
+  "mistakeInToday": "In today's review",
+  "memoryCards": "Make review cards",
+  "writingCards": "Writing cards…",
+  "memoryCardsDone": "{count} new cards; find them under Review on the map.",
+  "memoryCardsNone": "Those cards were already in your review."
 }
