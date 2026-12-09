@@ -42,6 +42,8 @@ const send = (message: PdfViewMessage) => parent.postMessage(message, app.origin
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const pagesBox = $("paginas");
 const pageInput = $<HTMLInputElement>("pagina");
+const askButton = $<HTMLButtonElement>("preguntar");
+const MAX_QUOTE = 1400;
 
 let pdfjs: PdfModule | null = null;
 let doc: PdfDocument | null = null;
@@ -268,7 +270,9 @@ new ResizeObserver(() => {
 async function open(bytes: ArrayBuffer, page: number, labels: Record<string, string>) {
   for (const [id, text] of Object.entries(labels)) {
     const element = document.getElementById(id);
-    if (element) {
+    if (element === askButton) {
+      element.textContent = text;
+    } else if (element) {
       element.title = text;
       element.setAttribute("aria-label", text);
     }
@@ -315,6 +319,40 @@ async function open(bytes: ArrayBuffer, page: number, labels: Record<string, str
   goTo(page);
   send({ tipo: "abierto", paginas: opened.numPages });
 }
+
+// Selected book text: offer to ask the AI about it. The app only fills the
+// question box; the learner writes the doubt and sends it.
+function selectedPassage() {
+  const selection = document.getSelection();
+  if (!selection || selection.isCollapsed || !selection.rangeCount) return null;
+  const text = selection.toString().replace(/\s+/g, " ").trim();
+  const node = selection.anchorNode;
+  const slot = (node instanceof Element ? node : node?.parentElement)?.closest<HTMLElement>(".pagina");
+  if (!text || !slot || !pagesBox.contains(slot)) return null;
+  return { text, page: Number(slot.dataset.n), rect: selection.getRangeAt(0).getBoundingClientRect() };
+}
+
+let selectionTimer: ReturnType<typeof setTimeout> | undefined;
+document.addEventListener("selectionchange", () => {
+  clearTimeout(selectionTimer);
+  selectionTimer = setTimeout(() => {
+    const passage = askButton.textContent ? selectedPassage() : null;
+    askButton.hidden = !passage;
+    if (!passage) return;
+    const top = passage.rect.bottom + 6 + 30 < innerHeight ? passage.rect.bottom + 6 : passage.rect.top - 36;
+    askButton.style.top = `${Math.max(4, top)}px`;
+    askButton.style.left = `${Math.min(Math.max(4, passage.rect.left), innerWidth - askButton.offsetWidth - 8)}px`;
+  }, 150);
+});
+pagesBox.addEventListener("scroll", () => { askButton.hidden = true; }, { passive: true });
+askButton.addEventListener("pointerdown", (event) => event.preventDefault());  // keep the selection
+askButton.onclick = () => {
+  const passage = selectedPassage();
+  askButton.hidden = true;
+  if (!passage) return;
+  const text = passage.text.length > MAX_QUOTE ? passage.text.slice(0, MAX_QUOTE) + "…" : passage.text;
+  send({ tipo: "seleccion", texto: text, pagina: passage.page });
+};
 
 window.addEventListener("message", (event: MessageEvent<PdfViewRequest | null>) => {
   if (event.origin !== app.origin || event.source !== parent) return;

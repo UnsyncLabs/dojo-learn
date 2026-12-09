@@ -12,6 +12,8 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Books without a programming language, such as a physics or history textbook, now have the AI chat next to the book. Its tutor explains step by step with its own examples, guides exercises without giving the final result first, and writes formulas as plain text with units.
+- Select text in a PDF book and choose "Ask AI about this": the passage and its page are quoted in the chat box, ready for your question. Nothing is sent until you press Send.
 - PDF books open in Dojo's own viewer when the PDF reader is installed. A chapter opens at its first page in every app, including Windows, where the built-in viewer always started at page 1. Each chapter reopens at the page where you left it, and the section list follows the page you are reading. The viewer only draws the pages near the screen, so long books use less memory, and the text can still be selected and copied. It has zoom, fit to width and a page box. Without the PDF reader, or if a PDF cannot be drawn, the browser's viewer is used as before.
 - The Python console is also on the challenge screen, as a Console tab next to Result and AI, so you can try how an expression prints before you run the tests. It is the same console as in the practice desk: the lines, history and variables follow you between Read and Practice.
 

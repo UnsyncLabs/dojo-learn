@@ -731,6 +731,22 @@ def test_ayuda_libre(cliente, ia_falsa, monkeypatch):
     assert llamada["model"] == "fast-test"
 
 
+def test_free_help_on_a_study_route_uses_the_study_tutor_without_code(cliente, ia_falsa, monkeypatch):
+    # A book route with no programming language, such as a physics textbook.
+    monkeypatch.setattr(modulo_app, "secciones_unidad", lambda ruta, n: SECCIONES_FALSAS)
+    real = modulo_app.buscar_ruta
+    monkeypatch.setattr(modulo_app, "buscar_ruta", lambda ruta_id: {**real(ruta_id), "lenguaje": None})
+    cuerpo = {"ruta_id": "cuaderno-python", "unidad": 6, "seccion": 1, "codigo": "print('no')",
+              "pregunta": "Sobre este fragmento del libro (p. 12):\n«v = d / t»\n\nMi duda: ¿por qué se divide?"}
+    r = cliente.post("/api/ayuda-libre", json=cuerpo, headers=ORIGEN)
+    assert r.status_code == 200 and r.json()["respuesta"]
+    [llamada] = llamadas(ia_falsa)
+    assert "Sección que está leyendo: Elegir etiquetas (página 12)" in llamada["stdin"]
+    assert "Su código" not in llamada["stdin"] and "print('no')" not in llamada["stdin"]
+    assert "tutor paciente" in llamada["system"] and "socrático de programación" not in llamada["system"]
+    assert llamada["stdin"].rstrip().endswith("¿por qué se divide?")
+
+
 def test_runner_host_can_only_serve_its_static_assets():
     client = TestClient(modulo_app.app, base_url=modulo_app.RUNNER_ORIGIN)
     assert client.get("/", follow_redirects=False).headers["location"] == modulo_app.APP_ORIGIN + "/"

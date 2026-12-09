@@ -90,4 +90,5 @@ export type PdfViewMessage =
   | { tipo: "listo" }
   | { tipo: "abierto"; paginas: number }
   | { tipo: "pagina"; pagina: number }
+  | { tipo: "seleccion"; texto: string; pagina: number }
   | { tipo: "error"; codigo: "pdfLimits" | "pdfViewFailed" };

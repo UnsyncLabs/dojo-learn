@@ -20,6 +20,7 @@ export class PdfViewHost {
   private opening: { resolve: () => void; reject: (error: Error) => void } | null = null;
   private request = 0;
   onPage: (page: number) => void = () => {};
+  onSelection: (text: string, page: number) => void = () => {};
 
   constructor(private readonly frame: HTMLIFrameElement) {
     const url = new URL("/runner/pdf-view.html", location.href);
@@ -31,7 +32,9 @@ export class PdfViewHost {
       const message = event.data;
       if (message?.tipo === "listo") this.resolveReady?.();
       else if (message?.tipo === "pagina" && Number.isInteger(message.pagina)) this.onPage(message.pagina);
-      else if (message?.tipo === "abierto") this.opening?.resolve();
+      else if (message?.tipo === "seleccion" && typeof message.texto === "string" && Number.isInteger(message.pagina)) {
+        this.onSelection(message.texto.slice(0, 1500), message.pagina);
+      } else if (message?.tipo === "abierto") this.opening?.resolve();
       else if (message?.tipo === "error") this.opening?.reject(new Error(message.codigo));
     });
   }
