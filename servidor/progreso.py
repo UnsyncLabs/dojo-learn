@@ -10,6 +10,7 @@ SQLite es una base de datos en un solo archivo, sin servidor: la librería
 - borradores: código y entrada de la unidad o del reto
 """
 
+import json
 import re
 import sqlite3
 import threading
@@ -232,6 +233,49 @@ class Progreso:
         rows = self._ejecutar(
             "SELECT codigo, entrada, actualizado FROM borradores WHERE clave = ?", (clave,))
         return dict(rows[0]) if rows else None
+
+    # ---------- Subrayados (PDF highlights, one JSON list per route) ----------
+
+    def subrayados(self, ruta_id: str) -> list[dict]:
+        valor = self.ajuste("subrayados:" + ruta_id)
+        try:
+            lista = json.loads(valor) if valor else []
+        except ValueError:
+            return []
+        return lista if isinstance(lista, list) else []
+
+    def agregar_subrayado(self, ruta_id: str, item: dict, maximo: int) -> bool:
+        clave = "subrayados:" + ruta_id
+        with self._candado, self._db:
+            fila = self._db.execute("SELECT valor FROM ajustes WHERE clave = ?", (clave,)).fetchone()
+            try:
+                lista = json.loads(fila["valor"]) if fila else []
+            except ValueError:
+                lista = []
+            if not isinstance(lista, list):
+                lista = []
+            if len(lista) >= maximo:
+                return False
+            lista.append(item)
+            self._db.execute("INSERT INTO ajustes (clave, valor) VALUES (?, ?) "
+                             "ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor",
+                             (clave, json.dumps(lista, ensure_ascii=False)))
+        return True
+
+    def borrar_subrayado(self, ruta_id: str, item_id: str) -> bool:
+        clave = "subrayados:" + ruta_id
+        with self._candado, self._db:
+            fila = self._db.execute("SELECT valor FROM ajustes WHERE clave = ?", (clave,)).fetchone()
+            try:
+                lista = json.loads(fila["valor"]) if fila else []
+            except ValueError:
+                return False
+            quedan = [item for item in lista if not (isinstance(item, dict) and item.get("id") == item_id)]
+            if len(quedan) == len(lista):
+                return False
+            self._db.execute("UPDATE ajustes SET valor = ? WHERE clave = ?",
+                             (json.dumps(quedan, ensure_ascii=False), clave))
+        return True
 
     def guardar_borrador(self, clave: str, codigo: str, entrada: str, solo_si_falta: bool) -> bool:
         with self._candado, self._db:

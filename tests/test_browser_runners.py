@@ -2057,5 +2057,41 @@ def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data, out
         return { value: box.value, focused: document.activeElement === box };
     """)
     assert question == {"value": "Sobre este fragmento del libro (p. 3):\n«Soil preparation»\n\nMi duda: ", "focused": True}
+    # Highlight the same words: saved, drawn on the page, listed, deleted.
+    offset = evaluate("""
+        const until = async (predicate) => {
+            for (let i = 0; i < 200; i++) { const value = predicate(); if (value) return value; await new Promise(r => setTimeout(r, 25)); }
+            throw new Error("Timeout in the PDF viewer");
+        };
+        const span = [...document.querySelectorAll(".pagina[data-n='3'] .textLayer span")]
+            .find(item => item.textContent.includes("Soil preparation"));
+        const range = document.createRange();
+        range.selectNodeContents(span);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        const button = document.getElementById("subrayar");
+        await until(() => !document.getElementById("seleccion").hidden);
+        button.click();
+        const mark = await until(() => document.querySelector(".pagina[data-n='3'] .resaltes div"));
+        // The mark covers the selected words.
+        const a = mark.getBoundingClientRect(), b = span.getBoundingClientRect();
+        return Math.max(Math.abs(a.left - b.left), Math.abs(a.top - b.top), Math.abs(a.right - b.right), Math.abs(a.bottom - b.bottom));
+    """, frame="#lector-pdf-visor")
+    assert offset < 2, offset
+    tray = evaluate("""
+        const tray = document.getElementById("lector-subrayados");
+        for (let i = 0; i < 200 && tray.hidden; i++) await new Promise(r => setTimeout(r, 25));
+        const items = [...document.querySelectorAll("#lector-lista-subrayados li")];
+        const result = { summary: tray.querySelector("summary").textContent, item: items[0]?.firstChild.textContent };
+        items[0].lastChild.click();
+        for (let i = 0; i < 200 && !tray.hidden; i++) await new Promise(r => setTimeout(r, 25));
+        return { ...result, hiddenAfterDelete: tray.hidden };
+    """)
+    assert tray == {"summary": "Subrayados (1)", "item": "p. 3 · Soil preparation", "hiddenAfterDelete": True}
+    remaining = evaluate("""
+        for (let i = 0; i < 200 && document.querySelector(".resaltes div"); i++) await new Promise(r => setTimeout(r, 25));
+        return document.querySelectorAll(".resaltes div").length;
+    """, frame="#lector-pdf-visor")
+    assert remaining == 0
     [stored] = (browser_data / "libros").glob("*.pdf")
     assert stored.read_bytes() == pdf

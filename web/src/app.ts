@@ -31,7 +31,7 @@ import type {
   Lesson, Profile, RouteMap, RouteSummary, Routes, Status, Unit, UnitChallenge,
 } from "./types/api.js";
 import type { DojoElements } from "./types/dom.js";
-import type { LanguageRunner, RunnerStatus, RunResult } from "./types/runner.js";
+import type { LanguageRunner, PdfHighlight, RunnerStatus, RunResult } from "./types/runner.js";
 
 // Each view change adds a history entry so the back and forward buttons (mouse,
 // keyboard or browser) move between views. Restoring a view from history replaces it.
@@ -1049,7 +1049,10 @@ async function renderReading(unit: Unit, reading: Reading, restore: number | nul
   reading.viewer = reading.mode === "pdf" && languageManager.ready("pdf");
   frame.hidden = reading.mode !== "pdf" || reading.viewer;
   $("lector-pdf-visor").hidden = !reading.viewer;
-  if (!reading.viewer) pdfViewer.close();
+  if (!reading.viewer) {
+    pdfViewer.close();
+    $("lector-subrayados").hidden = true;
+  }
   bookFrame.hidden = reading.mode !== "book";
   linkTray.hidden = true;
   $("lector-lista-enlaces").replaceChildren();
@@ -1179,8 +1182,8 @@ function savedPdfPage(routeId: string, unit: number) {
 function showPdf(routeId: string, page: number, reading: Reading) {
   pdfViewer.show(routeId, page, {
     menos: t("pdfZoomOut"), mas: t("pdfZoomIn"), ancho: t("pdfFitWidth"), pagina: t("pdfPage"), paginas: t("book"),
-    preguntar: t("pdfAskAI"),
-  }).catch(() => {
+    preguntar: t("pdfAskAI"), subrayar: t("pdfHighlight"),
+  }).then(() => loadHighlights(routeId)).catch(() => {
     // The viewer failed (for example a PDF.js it cannot load): use the browser's.
     if (lector !== reading) return;
     reading.viewer = false;
@@ -1190,6 +1193,42 @@ function showPdf(routeId: string, page: number, reading: Reading) {
     $("lector-pdf").src = urlLibro(routeId, page);
   });
 }
+
+// Highlights live in the progress database, per route.
+async function loadHighlights(routeId: string) {
+  const { subrayados } = await api<{ subrayados: PdfHighlight[] }>(
+    `/api/rutas/${encodeURIComponent(routeId)}/subrayados`);
+  if (pdfViewer.openRoute !== routeId) return;
+  pdfViewer.showHighlights(routeId, subrayados);
+  const tray = $("lector-subrayados");
+  tray.hidden = !subrayados.length;
+  tray.querySelector("summary")!.textContent = t("highlights", { count: subrayados.length });
+  $("lector-lista-subrayados").replaceChildren(...subrayados.map((item) => {
+    const row = document.createElement("li");
+    const open = boton(t("highlightItem", { page: item.pagina, text: item.texto }), "", () => pdfViewer.goToHighlight(item));
+    open.title = item.texto;
+    const remove = boton("×", "btn btn-pequeno", async () => {
+      remove.disabled = true;
+      try {
+        await api(`/api/rutas/${encodeURIComponent(routeId)}/subrayados/${encodeURIComponent(item.id)}`, { metodo: "DELETE" });
+      } finally {
+        await loadHighlights(routeId).catch(() => {});
+      }
+    });
+    remove.title = t("deleteHighlight");
+    remove.setAttribute("aria-label", t("deleteHighlight"));
+    row.append(open, remove);
+    return row;
+  }));
+}
+
+pdfViewer.onHighlight = (text, page, rects) => {
+  const routeId = pdfViewer.openRoute;
+  if (!routeId) return;
+  api(`/api/rutas/${encodeURIComponent(routeId)}/subrayados`, { metodo: "POST", cuerpo: { pagina: page, texto: text, rects } })
+    .catch((error) => { $("estado-reto-seccion").textContent = errorMessage(error); })
+    .finally(() => { void loadHighlights(routeId).catch(() => {}); });
+};
 
 function goToPdfPage(page: number) {
   if (!lector || !rutaId) return;
