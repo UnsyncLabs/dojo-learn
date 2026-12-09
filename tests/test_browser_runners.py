@@ -1891,6 +1891,10 @@ def test_pdf_worker_extracts_book_in_isolated_origin(pdf_cached_data, browser, o
     runner = origin.replace("127.0.0.1", "localhost")
     with urlopen(runner + "/dist/runner/pdf.worker.js", timeout=5) as response:
         assert "connect-src 'none'" in response.headers["Content-Security-Policy"]
+    # The book viewer page draws untrusted PDFs: no network and only its own scripts.
+    with urlopen(runner + "/runner/pdf-view.html", timeout=5) as response:
+        policy = response.headers["Content-Security-Policy"]
+        assert "connect-src 'none'" in policy and "script-src 'self';" in policy and "frame-ancestors" in policy
 
 
 @pytest.mark.parametrize("browser, outline", [("pdf-import", "named"), ("pdf-import-no-outline", None)],
@@ -1942,19 +1946,36 @@ def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data, out
         if (get("aviso-ia").hidden || get("aviso-ia").textContent !== "Respondió Groq.") {
             throw new Error("Provider notice did not appear");
         }
+        // Dojo's PDF viewer reports the page on screen to the app.
+        const viewer = get("lector-pdf-visor");
+        const shown = [];
+        addEventListener("message", (event) => {
+            if (event.source === viewer.contentWindow && event.data?.tipo === "pagina") shown.push(event.data.pagina);
+        });
         const openPage = async (unit, page) => {
             await until(() => !get("vista-mapa").hidden);
+            shown.length = 0;
             const card = document.querySelector(`details[data-numero="${unit}"]`);
             card.open = true;
             card.querySelector(".unidad-acciones button").click();
-            await until(() => !desk.hidden && !get("lector-pdf").hidden
-                && get("lector-pdf").getAttribute("src")?.includes("#page=" + page + "&"));
+            try {
+                await until(() => !desk.hidden && !viewer.hidden && get("lector-pdf").hidden && shown.at(-1) === page);
+            } catch (error) {
+                throw new Error(`Viewer state: ${JSON.stringify({ unit, page, shown, viewerHidden: viewer.hidden,
+                    nativeHidden: get("lector-pdf").hidden, src: viewer.src, deskHidden: desk.hidden })}`);
+            }
             if (!get("lector-vacio").hidden) throw new Error("Reader reports missing material");
         };
         await openPage(1, args[1] ? 1 : 2);
+        // Move inside the viewer: the app remembers the page for this chapter.
+        viewer.contentWindow.postMessage({ tipo: "ir", pagina: 3 }, new URL(viewer.src).origin);
+        await until(() => shown.at(-1) === 3 && localStorage.getItem("dojo:pdf-pagina:pdf-test-path:1") === "3");
         if (!args[1]) {
             get("lector-mapa").click();
             await openPage(2, 1);
+            // Back to chapter 1: it opens where the learner left it, not at its start.
+            get("lector-mapa").click();
+            await openPage(1, 3);
         }
         await until(() => get("aviso-ia").hidden);
         return [title, beforeDownload, route.unidades.map(unit => unit.pagina), sections[0]?.titulo];

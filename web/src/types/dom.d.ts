@@ -70,6 +70,7 @@ export interface DojoElements {
   "ia-tarjeta": HTMLTemplateElement;
   "lector-anterior": HTMLButtonElement;
   "lector-pdf": HTMLIFrameElement;
+  "lector-pdf-visor": HTMLIFrameElement;
   "lector-libro-html": HTMLIFrameElement;
   "lector-seccion": HTMLSelectElement;
   "lector-siguiente": HTMLButtonElement;

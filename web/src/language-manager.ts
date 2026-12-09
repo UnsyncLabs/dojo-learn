@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Codex (gpt-6.2-sol)
+// Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
 import { localizedError, t } from "./i18n.js";
 import { supportsCppExceptions } from "./runners/cpp-exceptions.js";
@@ -60,6 +60,10 @@ export class LanguageManager {
 
   constructor(private api: Api, private settings: HTMLElement, private dialog: HTMLDialogElement,
     private changed: (id?: string) => void) {}
+
+  ready(id: string) {
+    return this.languages.find((item) => item.id === id)?.disponible === true;
+  }
 
   name(id: string | null) {
     return this.languages.find((item) => item.id === id)?.nombre ?? id ?? "";

@@ -96,6 +96,12 @@ PDF_WORKER_CSP = (
     f"default-src 'none'; connect-src 'none'; script-src {RUNNER_ORIGIN}{pdf_reader.RUNNER_PREFIX}; "
     f"worker-src {RUNNER_ORIGIN}{pdf_reader.RUNNER_PREFIX}; object-src 'none'; base-uri 'none'"
 )
+# Book viewer page: PDF.js draws on the main thread here, with no network.
+PDF_VIEW_CSP = (
+    "default-src 'none'; connect-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; "
+    "img-src blob: data:; font-src data:; object-src 'none'; base-uri 'none'; "
+    f"frame-ancestors {APP_ORIGIN}; form-action 'none'"
+)
 MAX_CUERPO = 100_000              # bytes de una petición normal
 MAX_DRAFT_BODY = 48 * 1024        # one fetch keepalive body fits below the browser's 64 KiB budget
 MAX_PDF = libros.MAX_UPLOAD      # libros de cualquier formato
@@ -188,6 +194,8 @@ async def proteger(request: Request, call_next):
         )
         if path == "/dist/runner/pdf.worker.js" or path.startswith(pdf_reader.RUNNER_PREFIX):
             csp = PDF_WORKER_CSP
+        elif path == "/runner/pdf-view.html":
+            csp = PDF_VIEW_CSP
         else:
             csp = WORKER_CSP if eval_worker else RUNNER_CSP
         response.headers["Content-Security-Policy"] = csp

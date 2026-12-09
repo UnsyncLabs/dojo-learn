@@ -91,3 +91,13 @@ export type RequestType = keyof WorkerProtocol;
 export type WorkerReply<T extends RequestType> = { tipo: T; id: string } & WorkerProtocol[T]["response"];
 export type WorkerStatus = { tipo: "listo" } | { tipo: "fallo_carga"; mensaje?: string };
 export type WorkerMessage = WorkerStatus | InputRequest | WorkerReply<"resultado"> | WorkerReply<"completado"> | WorkerReply<"consola"> | WorkerReply<"pdf">;
+
+// Book PDF viewer frame (web/src/runner/pdf-view.ts).
+export type PdfViewRequest =
+  | { tipo: "abrir"; bytes: ArrayBuffer; pagina: number; etiquetas?: Record<string, string> }
+  | { tipo: "ir"; pagina: number };
+export type PdfViewMessage =
+  | { tipo: "listo" }
+  | { tipo: "abierto"; paginas: number }
+  | { tipo: "pagina"; pagina: number }
+  | { tipo: "error"; codigo: "pdfLimits" | "pdfViewFailed" };
