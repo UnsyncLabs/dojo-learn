@@ -1517,9 +1517,9 @@ async function refreshReviewCount(routeId: string) {
 $("btn-repaso").onclick = () => { if (rutaId) void review.open(rutaId); };
 
 // Add an exercise to the review. A wrong answer adds it on its own.
-async function addExerciseCard(route: string, item: StudyExercise, unit: number, button?: HTMLButtonElement) {
+async function addExerciseCard(route: string, item: StudyExercise, unit: number, button?: HTMLButtonElement, wrong = false) {
   const { nueva } = await api<{ nueva: boolean }>(`/api/rutas/${encodeURIComponent(route)}/tarjetas`,
-    { metodo: "POST", cuerpo: { unidad: unit, ejercicio: item } });
+    { metodo: "POST", cuerpo: { unidad: unit, ejercicio: item, fallo: wrong } });
   if (button) {
     button.textContent = t("addedToReview");
     button.disabled = true;
@@ -1557,7 +1557,7 @@ function showExercises(saved: SavedExercises | null) {
       const add = shownExercises === saved
         ? $("mesa-ejercicios-lista").children[index]?.querySelector<HTMLButtonElement>(".ejercicio-acciones button:last-child")
         : null;
-      void addExerciseCard(route, item, unit, add ?? undefined).then((added) => {
+      void addExerciseCard(route, item, unit, add ?? undefined, true).then((added) => {
         if (added && shownExercises === saved) $("mesa-ejercicios-estado").textContent = t("wrongAddedToReview");
       }).catch(() => {});
     },

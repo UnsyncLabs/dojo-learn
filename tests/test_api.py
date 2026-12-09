@@ -1847,3 +1847,28 @@ def test_spaced_review_cards_from_exercises_questions_and_highlights(cliente, ia
     assert after["pendientes"] == 2 and after["proxima"] is not None
     assert cliente.delete(f"/api/tarjetas/{question['tarjeta']['id']}", headers=ORIGEN).status_code == 204
     assert cliente.get(f"/api/rutas/{route}/repaso").json()["total"] == 2
+
+
+def test_practice_exam_and_mistakes_list(cliente):
+    route = "cuaderno-python"
+    url = f"/api/rutas/{route}/tarjetas"
+    ids = []
+    for n in range(6):
+        body = {"frente": f"Pregunta {n}", "reverso": f"Respuesta {n}", "fallo": n == 0}
+        ids.append(cliente.post(url, json=body, headers=ORIGEN).json()["tarjeta"]["id"])
+    # The same wrong answer again counts twice.
+    cliente.post(url, json={"frente": "Pregunta 0", "reverso": "Respuesta 0", "fallo": True}, headers=ORIGEN)
+    exam = cliente.get(f"/api/rutas/{route}/simulacro?n=5").json()
+    assert exam["total"] == 6 and len(exam["tarjetas"]) == 5 and len({c["id"] for c in exam["tarjetas"]}) == 5
+    assert cliente.get(f"/api/rutas/{route}/simulacro?n=7").status_code == 422
+    # Answer two in review, then miss one in an exam: it is due again and listed.
+    for card_id in ids[1:3]:
+        cliente.post(f"/api/tarjetas/{card_id}/respuesta", json={"nota": 4}, headers=ORIGEN)
+    assert cliente.post(f"/api/tarjetas/{ids[1]}/ahora", json={"fallo": True}).status_code == 403
+    assert cliente.post(f"/api/tarjetas/{ids[1]}/ahora", json={"fallo": True}, headers=ORIGEN).status_code == 204
+    assert cliente.post(f"/api/tarjetas/{ids[2]}/ahora", json={}, headers=ORIGEN).status_code == 204
+    assert cliente.post("/api/tarjetas/nope/ahora", json={}, headers=ORIGEN).status_code == 404
+    due = {c["id"] for c in cliente.get(f"/api/rutas/{route}/repaso").json()["tarjetas"]}
+    assert {ids[1], ids[2]} <= due
+    mistakes = cliente.get(f"/api/rutas/{route}/errores").json()["tarjetas"]
+    assert [(c["id"], c["errores"]) for c in mistakes] == [(ids[0], 2), (ids[1], 1)]

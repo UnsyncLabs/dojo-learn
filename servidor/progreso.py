@@ -81,7 +81,8 @@ CREATE TABLE IF NOT EXISTS tarjetas (
     dificultad  REAL,
     repasos     INTEGER NOT NULL DEFAULT 0,
     fallos      INTEGER NOT NULL DEFAULT 0,
-    ultimo      TEXT
+    ultimo      TEXT,
+    errores     INTEGER NOT NULL DEFAULT 0
 )
 """
 CARD_INDEX = "CREATE INDEX IF NOT EXISTS tarjetas_vence ON tarjetas (ruta_id, vence)"
@@ -132,6 +133,9 @@ class Progreso:
     def _create_store_tables(self) -> None:
         for statement in (STORE_SCHEMA, CARD_SCHEMA, CARD_INDEX):
             self._db.execute(statement)
+        # "errores" (misses in Practice and practice exams) came later in unreleased version 3.
+        if "errores" not in {c["name"] for c in self._db.execute("PRAGMA table_info(tarjetas)")}:
+            self._db.execute("ALTER TABLE tarjetas ADD COLUMN errores INTEGER NOT NULL DEFAULT 0")
 
     def _initialize(self, path: Path, routes: dict) -> None:
         with self._db:
@@ -471,20 +475,24 @@ class Progreso:
         datos["contenido"] = json.loads(datos["contenido"])
         return datos
 
-    def agregar_tarjeta(self, ruta_id: str, unidad: int | None, contenido: dict) -> tuple[dict | None, bool]:
-        """(card, added). card is None when the route is full."""
+    def agregar_tarjeta(self, ruta_id: str, unidad: int | None, contenido: dict,
+                        fallo: bool = False) -> tuple[dict | None, bool]:
+        """(card, added). card is None when the route is full. fallo counts a wrong answer in Practice."""
         texto = json.dumps(contenido, ensure_ascii=False, sort_keys=True)
         card_id = hashlib.sha256(f"{ruta_id}\n{texto}".encode()).hexdigest()[:24]
         with self._candado, self._db:
             self._db.execute("BEGIN IMMEDIATE")
             fila = self._db.execute("SELECT * FROM tarjetas WHERE id = ?", (card_id,)).fetchone()
             if fila:
+                if fallo:
+                    self._db.execute("UPDATE tarjetas SET errores = errores + 1 WHERE id = ?", (card_id,))
+                    fila = self._db.execute("SELECT * FROM tarjetas WHERE id = ?", (card_id,)).fetchone()
                 return self._tarjeta(fila), False
             if self._db.execute("SELECT COUNT(*) FROM tarjetas WHERE ruta_id = ?", (ruta_id,)).fetchone()[0] >= MAX_CARDS:
                 return None, False
             ahora = _ahora()
-            self._db.execute("INSERT INTO tarjetas (id, ruta_id, unidad, contenido, creada, vence) "
-                             "VALUES (?, ?, ?, ?, ?, ?)", (card_id, ruta_id, unidad, texto, ahora, ahora))
+            self._db.execute("INSERT INTO tarjetas (id, ruta_id, unidad, contenido, creada, vence, errores) "
+                             "VALUES (?, ?, ?, ?, ?, ?, ?)", (card_id, ruta_id, unidad, texto, ahora, ahora, int(fallo)))
             return self._tarjeta(self._db.execute("SELECT * FROM tarjetas WHERE id = ?", (card_id,)).fetchone()), True
 
     def tarjeta(self, card_id: str) -> dict | None:
@@ -514,6 +522,22 @@ class Progreso:
                              "ultimo = ? WHERE id = ?", (estado["vence"], estado["estabilidad"], estado["dificultad"],
                                                          estado["repasos"], estado["fallos"], estado["ultimo"], card_id))
             return estado
+
+    def tarjetas_ruta(self, ruta_id: str) -> list[dict]:
+        return [self._tarjeta(f) for f in self._ejecutar("SELECT * FROM tarjetas WHERE ruta_id = ?", (ruta_id,))]
+
+    def errores_ruta(self, ruta_id: str, maximo: int) -> list[dict]:
+        """Cards missed most (Practice, practice exams and review lapses)."""
+        filas = self._ejecutar("SELECT * FROM tarjetas WHERE ruta_id = ? AND errores + fallos > 0 "
+                               "ORDER BY errores + fallos DESC, ultimo DESC LIMIT ?", (ruta_id, maximo))
+        return [self._tarjeta(f) for f in filas]
+
+    def adelantar_tarjeta(self, card_id: str, ahora: str, fallo: bool) -> bool:
+        """Due now; fallo also counts a miss (a practice exam)."""
+        with self._candado, self._db:
+            cursor = self._db.execute("UPDATE tarjetas SET vence = MIN(vence, ?), errores = errores + ? WHERE id = ?",
+                                      (ahora, int(fallo), card_id))
+            return cursor.rowcount > 0
 
     def borrar_tarjeta(self, card_id: str) -> None:
         self._ejecutar("DELETE FROM tarjetas WHERE id = ?", (card_id,))
