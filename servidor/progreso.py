@@ -447,22 +447,24 @@ class Progreso:
         filas = self._ejecutar("SELECT valor FROM almacen WHERE clave = ?", (clave,))
         return filas[0]["valor"] if filas else None
 
-    def poner_valor(self, clave: str, valor: str, solo_si_falta: bool = False) -> None:
-        """Save a value. Past MAX_STORE_KEYS the oldest keys make room."""
+    def poner_valor(self, clave: str, valor: str, solo_si_falta: bool = False) -> int:
+        """Save a value. Past MAX_STORE_KEYS the oldest keys make room; returns how many went."""
         with self._candado, self._db:
             self._db.execute("BEGIN IMMEDIATE")
             existing = self._db.execute("SELECT 1 FROM almacen WHERE clave = ?", (clave,)).fetchone()
             if existing and solo_si_falta:
-                return
+                return 0
+            evicted = 0
             if not existing:
                 extra = self._db.execute("SELECT COUNT(*) FROM almacen").fetchone()[0] - MAX_STORE_KEYS + 1
                 if extra > 0:
-                    self._db.execute("DELETE FROM almacen WHERE clave IN (SELECT clave FROM almacen "
-                                     "ORDER BY actualizado, clave LIMIT ?)", (extra,))
+                    evicted = self._db.execute("DELETE FROM almacen WHERE clave IN (SELECT clave FROM almacen "
+                                               "ORDER BY actualizado, clave LIMIT ?)", (extra,)).rowcount
             self._db.execute(
                 "INSERT INTO almacen (clave, valor, actualizado) VALUES (?, ?, ?) "
                 "ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor, actualizado = excluded.actualizado",
                 (clave, valor, _ahora()))
+            return evicted
 
     def borrar_valor(self, clave: str) -> None:
         self._ejecutar("DELETE FROM almacen WHERE clave = ?", (clave,))

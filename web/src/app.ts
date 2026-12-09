@@ -72,6 +72,7 @@ let language: string | undefined;
 // Preferences live on the server (see store.ts); the browser copy is only read
 // once for drafts an older Dojo kept there.
 await startStore();
+store.onEvicted = (count) => { $("aviso-almacen").textContent = t("storeEvicted", { count }); };
 const guardado = {
   leer: (clave: string) => store.read(clave),
   escribir: (clave: string, valor: string) => store.write(clave, valor),

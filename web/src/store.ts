@@ -42,6 +42,8 @@ async function put(key: string, value: string, onlyIfMissing = false) {
     method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ valor: value }),
   });
   if (!response.ok) throw new Error(String(response.status));
+  const evicted = Number(response.headers.get("X-Dojo-Desalojadas")) || 0;
+  if (evicted) store.onEvicted(evicted);
 }
 
 export function bodyBytes(value: string) {
@@ -150,4 +152,6 @@ export const store = {
   },
   // Waits for queued saves (tests and page changes).
   settled: () => flush(),
+  // Called when the server dropped old keys to make room (set by the page).
+  onEvicted: (_count: number) => {},
 };

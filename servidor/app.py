@@ -63,7 +63,6 @@ from urllib.parse import quote
 
 import httpx
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
-from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.concurrency import run_in_threadpool
@@ -406,11 +405,15 @@ def store_value(clave: str):
 
 
 @app.put("/api/almacen/{clave}", status_code=204)
-def put_store_value(clave: str, peticion: StoreValue, request: Request, solo_si_falta: bool = False):
-    """Save one value; solo_si_falta=true only fills a missing key (moving old browser data)."""
+def put_store_value(clave: str, peticion: StoreValue, request: Request, response: Response,
+                    solo_si_falta: bool = False):
+    """Save one value; solo_si_falta=true only fills a missing key (moving old browser data).
+    X-Dojo-Desalojadas says how many old keys were dropped to make room, so the page can tell."""
     exigir_origen(request)
     validate_store_key(clave)
-    PROGRESO.poner_valor(clave, peticion.valor, solo_si_falta)
+    evicted = PROGRESO.poner_valor(clave, peticion.valor, solo_si_falta)
+    if evicted:
+        response.headers["X-Dojo-Desalojadas"] = str(evicted)
 
 
 @app.delete("/api/almacen/{clave}", status_code=204)
