@@ -240,7 +240,7 @@ export class Review {
       for (const button of row.querySelectorAll("button")) button.disabled = false;
       this.$("repaso-cuenta").textContent = errorMessage(error) || String(error);
     } finally {
-      this.busy = false;
+      if (session === this.session) this.busy = false;
     }
   }
 

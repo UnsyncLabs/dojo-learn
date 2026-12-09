@@ -27,7 +27,6 @@ const RETRY_MS = 30_000;
 const cache = new Map<string, string>();
 const pending = new Map<string, string | null>();
 let online = false;
-const inFlight = new Set<string>();
 let saving: Promise<void> = Promise.resolve();
 
 const local = {
@@ -94,7 +93,8 @@ export async function startStore() {
 }
 
 // Saves that failed are retried every 30 s, when the network returns and when
-// another value is saved. Leaving the page sends what is still pending.
+// another value is saved. (Nothing is sent outside this queue on page hide:
+// such a request could land after a newer save and overwrite it.)
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
 function retryLater() {
   clearTimeout(retryTimer);
@@ -102,18 +102,6 @@ function retryLater() {
 }
 if (typeof window !== "undefined") {
   window.addEventListener("online", () => void flush());
-  window.addEventListener("pagehide", () => {
-    for (const [key, value] of pending) {
-      // A key whose save is still on its way is left alone: a second request
-      // could arrive first and be overwritten by the older one.
-      if (inFlight.has(key)) continue;
-      if (value === null) fetch(url(key), { method: "DELETE", keepalive: true }).catch(() => {});
-      else if (bodyBytes(value) < 60_000) {
-        fetch(url(key), { method: "PUT", keepalive: true, headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ valor: value }) }).catch(() => {});
-      }
-    }
-  });
 }
 
 function flush() {
@@ -121,13 +109,11 @@ function flush() {
     for (const [key, value] of [...pending]) {
       if (pending.get(key) !== value) continue;   // a newer value is queued behind
       pending.delete(key);
-      inFlight.add(key);
       const request = value === null
         ? fetch(url(key), { method: "DELETE" }).then((response) => { if (!response.ok) throw new Error(); })
         : put(key, value);
       // A failed save stays pending and goes with the next one.
       await request.catch(() => { if (!pending.has(key)) pending.set(key, value); });
-      inFlight.delete(key);
     }
     retryLater();
   });

@@ -432,15 +432,12 @@ class Progreso:
         """Small values whose key does not start with one of `excluir` (chats are fetched one by one)."""
         condiciones = " AND ".join(["substr(clave, 1, ?) != ?"] * len(excluir)) or "1"
         parametros = [x for prefijo in excluir for x in (len(prefijo), prefijo)]
-        filas = self._ejecutar(f"SELECT clave, valor FROM almacen WHERE {condiciones} AND length(valor) <= ?",
-                               (*parametros, largo_maximo))
-        result, total = {}, 0
-        for fila in filas:
-            total += len(fila["valor"])
-            if total > 200_000:
-                break
-            result[fila["clave"]] = fila["valor"]
-        return result
+        # At most 200 000 characters in all, counted by SQLite before anything is read.
+        filas = self._ejecutar(
+            f"SELECT clave, valor FROM (SELECT clave, valor, SUM(length(valor)) OVER (ORDER BY clave) AS total "
+            f"FROM almacen WHERE {condiciones} AND length(valor) <= ?) WHERE total <= 200000",
+            (*parametros, largo_maximo))
+        return {f["clave"]: f["valor"] for f in filas}
 
     def valor(self, clave: str) -> str | None:
         filas = self._ejecutar("SELECT valor FROM almacen WHERE clave = ?", (clave,))

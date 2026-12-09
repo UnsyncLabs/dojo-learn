@@ -209,7 +209,11 @@ export class Chat {
       if (this.clave !== clave) {
         // Cambió de reto mientras la IA pensaba: la respuesta va a su conversación.
         // If that conversation cannot be read, the reply is not saved over it.
-        const saved = await store.load(clave).then((text) => parse(text), () => null);
+        let saved: ChatLine[] | null = null;
+        for (let tries = 0; tries < 5 && !saved; tries++) {
+          if (tries) await new Promise((resolve) => setTimeout(resolve, 3000));
+          saved = await store.load(clave).then((text) => parse(text), () => null);
+        }
         if (saved) {
           saved.push({ rol: "alumno", texto, etiqueta: opciones.etiqueta }, nuevo);
           store.write(clave, serialize(saved));
