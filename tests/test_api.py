@@ -1658,3 +1658,45 @@ def test_pdf_highlights_are_saved_listed_and_deleted(cliente, monkeypatch):
     monkeypatch.setattr(modulo_app, "MAX_HIGHLIGHTS", 1)
     full = cliente.post(url, json=item, headers=ORIGEN)
     assert full.status_code == 409 and full.json()["codigo"] == "highlights_full"
+
+
+def test_study_exercises_are_validated_and_short_answers_checked(cliente, ia_falsa, monkeypatch):
+    from servidor import estudio
+    monkeypatch.setattr(modulo_app, "secciones_unidad", lambda ruta, n: SECCIONES_FALSAS)
+    calls = []
+    base = {"pista": "Piensa en v = d / t", "solucion": "v = 100 / 20 = 5 m/s", "opciones": [], "correcta": -1,
+            "respuesta": 0, "unidad": "", "tolerancia": 0, "esperado": ""}
+    reply = {"ejercicios": [
+        {**base, "tipo": "numerico", "enunciado": "Un coche recorre 100 m en 20 s. ¿Velocidad?",
+         "respuesta": 5, "unidad": "m/s", "tolerancia": 0},
+        {**base, "tipo": "opciones", "enunciado": "¿Unidad de fuerza?", "opciones": ["N", "J", "W"], "correcta": 0},
+        {**base, "tipo": "opciones", "enunciado": "Mala", "opciones": ["a", "b"], "correcta": 5},
+        {**base, "tipo": "dibujo", "enunciado": "Tipo desconocido"},
+        {**base, "tipo": "corta", "enunciado": "¿Qué es la inercia?", "esperado": "Tendencia a seguir igual"},
+    ]}
+
+    def complete(prompt, system, *, esquema, nivel, idioma, timeout_s):
+        calls.append({"prompt": prompt, "system": system, "esquema": esquema, "nivel": nivel})
+        # The reply must pass the provider-side schema check too.
+        ia.validate(reply if esquema is estudio.ESQUEMA_EJERCICIOS else {"correcto": True, "comentario": ""}, esquema)
+        if esquema is estudio.ESQUEMA_CORRECCION:
+            return {"correcto": True, "comentario": "Bien: tiende a seguir igual."}
+        return reply
+
+    monkeypatch.setattr(estudio.ia, "completar", complete)
+    body = {"ruta_id": "cuaderno-python", "unidad": 6, "seccion": 1}
+    assert cliente.post("/api/estudio/ejercicios", json=body).status_code == 403
+    items = cliente.post("/api/estudio/ejercicios", json=body, headers=ORIGEN).json()["ejercicios"]
+    assert [item["tipo"] for item in items] == ["numerico", "opciones", "corta"]
+    assert items[0]["respuesta"] == 5.0 and items[0]["tolerancia"] == 2.0 and items[0]["unidad"] == "m/s"
+    assert "opciones" not in items[0] and "respuesta" not in items[1]
+    assert "Sección que está leyendo: Elegir etiquetas (página 12)" in calls[0]["prompt"]
+    assert calls[0]["nivel"] == "listo" and "ejercicios cortos" in calls[0]["system"]
+    check = {"enunciado": items[2]["enunciado"], "esperado": items[2]["esperado"], "respuesta": "Seguir igual"}
+    assert cliente.post("/api/estudio/corregir", json=check).status_code == 403
+    assert cliente.post("/api/estudio/corregir", json={**check, "respuesta": ""}, headers=ORIGEN).status_code == 422
+    result = cliente.post("/api/estudio/corregir", json=check, headers=ORIGEN).json()
+    assert result == {"correcto": True, "comentario": "Bien: tiende a seguir igual."}
+    assert "## Respuesta del alumno\nSeguir igual" in calls[-1]["prompt"]
+    reply["ejercicios"] = [{**base, "tipo": "opciones", "enunciado": "x", "opciones": ["a"], "correcta": 0}]
+    assert cliente.post("/api/estudio/ejercicios", json=body, headers=ORIGEN).json()["codigo"] == "respuesta_invalida"

@@ -74,6 +74,12 @@ export interface DojoElements {
   "mapa-meta": HTMLSelectElement;
   "lector-subrayados": HTMLDetailsElement;
   "btn-mesa-guia": HTMLButtonElement;
+  "btn-mesa-practicar": HTMLButtonElement;
+  "mesa-ejercicios": HTMLElement;
+  "mesa-ejercicios-titulo": HTMLElement;
+  "mesa-ejercicios-lista": HTMLDivElement;
+  "mesa-ejercicios-estado": HTMLParagraphElement;
+  "btn-mesa-ejercicios-cerrar": HTMLButtonElement;
   "mesa-memoria": HTMLDetailsElement;
   "mesa-memoria-resumen": HTMLDivElement;
   "mesa-memoria-dudas": HTMLUListElement;

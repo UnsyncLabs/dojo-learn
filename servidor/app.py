@@ -19,6 +19,7 @@ Rutas de la API:
 - POST /api/rutas/{id}/meta             meta de estudio: hasta qué unidad llega la ruta
 - GET/POST /api/rutas/{id}/subrayados | DELETE .../{sid}   subrayados del libro PDF
 - GET/DELETE /api/rutas/{id}/cuaderno   lo que Dojo recuerda del libro (notas, dudas)
+- POST /api/estudio/ejercicios | /api/estudio/corregir   práctica de libros sin código
 - POST /api/rutas/libro                 importa un libro EPUB, MD, HTML o ZIP
 - POST /api/rutas/libro/pdf             importa un PDF y su extracción
 - POST /api/rutas/ia                    crea una ruta con IA a partir de un tema
@@ -67,7 +68,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
 from herramientas import doctor
-from servidor import ia, compiled_client, creador_rutas, generador, lenguajes, progreso, runner_rust, rust_client, tutor
+from servidor import ia, compiled_client, creador_rutas, estudio, generador, lenguajes, progreso, runner_rust, rust_client, tutor
 from servidor import actualizaciones, cpp_wasm, ejecutor, i18n, java_wasm, libros, pdf_reader, perfil, python_wasm, rust_wasm, terminal, terminal_command, wasm_assets
 from servidor.ia import cli, conexion, local_api
 from servidor import retos as modulo_retos
@@ -1158,6 +1159,48 @@ def borrar_cuaderno(ruta_id: str, request: Request):
     exigir_origen(request)
     buscar_ruta(ruta_id)
     PROGRESO.borrar_cuaderno(ruta_id)
+
+
+class StudyExercisesRequest(BaseModel):
+    ruta_id: str
+    unidad: int
+    seccion: int | None = None
+
+
+@app.post("/api/estudio/ejercicios")
+async def study_exercises(peticion: StudyExercisesRequest, request: Request):
+    """Three exercises about the open section of a book without code."""
+    exigir_origen(request)
+    ruta = buscar_ruta(peticion.ruta_id)
+    u = modulo_rutas.unidad(ruta, peticion.unidad)
+    if u is None:
+        raise HTTPException(404, "unit_missing")
+    seccion = None
+    if peticion.seccion is not None:
+        lista = await run_in_threadpool(secciones_unidad, ruta, peticion.unidad)
+        if 0 <= peticion.seccion < len(lista):
+            seccion = lista[peticion.seccion]
+    try:
+        items = await run_in_threadpool(estudio.ejercicios, ruta, u, seccion, request.state.language)
+    except ia.ErrorIA as e:
+        return error_ai(request, e)
+    return {"ejercicios": items}
+
+
+class ShortAnswerRequest(BaseModel):
+    enunciado: str = Field(min_length=1, max_length=1500)
+    esperado: str = Field(min_length=1, max_length=800)
+    respuesta: str = Field(min_length=1, max_length=1500)
+
+
+@app.post("/api/estudio/corregir")
+async def check_short_answer(peticion: ShortAnswerRequest, request: Request):
+    exigir_origen(request)
+    try:
+        return await run_in_threadpool(estudio.corregir, peticion.enunciado, peticion.esperado,
+                                       peticion.respuesta, request.state.language)
+    except ia.ErrorIA as e:
+        return error_ai(request, e)
 
 
 @app.post("/api/ayuda-libre")

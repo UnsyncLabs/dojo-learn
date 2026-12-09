@@ -188,9 +188,18 @@
           <div class="mesa-chat">
             <div class="mesa-chat-cabecera">
               <span class="etiqueta" data-i18n="unitChat"></span>
+              <button id="btn-mesa-practicar" class="btn btn-pequeno" type="button" data-i18n="practiceSection" data-i18n-title="practiceSectionTitle"></button>
               <button id="btn-mesa-guia" class="btn btn-pequeno" type="button" data-i18n-title="guideTitle"></button>
               <button id="btn-mesa-chat-nuevo" class="btn btn-pequeno" data-i18n-title="clearChat" data-i18n="newChat"></button>
             </div>
+            <section id="mesa-ejercicios" class="mesa-ejercicios" hidden>
+              <div class="mesa-ejercicios-cabecera">
+                <strong id="mesa-ejercicios-titulo"></strong>
+                <button id="btn-mesa-ejercicios-cerrar" class="btn btn-pequeno" type="button" data-i18n-aria-label="closeExercises" data-i18n-title="closeExercises">×</button>
+              </div>
+              <div id="mesa-ejercicios-lista"></div>
+            </section>
+            <p id="mesa-ejercicios-estado" class="nota" aria-live="polite"></p>
             <details id="mesa-memoria" class="mesa-memoria" hidden>
               <summary></summary>
               <p class="nota" data-i18n="memoryNote"></p>

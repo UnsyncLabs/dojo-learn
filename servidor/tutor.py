@@ -214,16 +214,24 @@ def resumir_cuaderno(prompt: str, idioma: str = "es") -> str:
     return str(texto).strip()[:MAX_CUADERNO]
 
 
+def texto_seccion(unidad: dict, seccion: dict | None, idioma: str = "es") -> str:
+    """The section (or lesson) the learner has open, trimmed for a prompt."""
+    if seccion:
+        return (f"## Sección que está leyendo: {seccion['titulo']} (página {seccion['pagina']})\n"
+                f"{seccion['texto'][:3500]}\n")
+    unidad = i18n.content(unidad, idioma)
+    if unidad.get("_lessons"):
+        markdown, _ = i18n.resolver(unidad["_lessons"], idioma)
+        return f"## Lección que está leyendo\n{markdown[:3500]}\n"
+    return ""
+
+
 def prompt_libre(ruta: dict, unidad: dict, seccion: dict | None, codigo: str, entrada: str,
                  salida: str, error: str, pregunta: str,
                  historial: list[dict] | None = None, idioma: str = "es", memoria: str = "") -> str:
     ruta = i18n.content(ruta, idioma)
     unidad = i18n.content(unidad, idioma)
-    sec = (f"## Sección que está leyendo: {seccion['titulo']} (página {seccion['pagina']})\n"
-           f"{seccion['texto'][:3500]}\n") if seccion else ""
-    if not seccion and unidad.get("_lessons"):
-        markdown, _ = i18n.resolver(unidad["_lessons"], idioma)
-        sec = f"## Lección que está leyendo\n{markdown[:3500]}\n"
+    sec = texto_seccion(unidad, seccion, idioma)
     if not ruta.get("lenguaje"):
         # A study route (physics, history...): no editor, so no code or output.
         return f"""Ruta: {ruta['titulo']} · unidad {unidad['numero']} ({unidad['titulo']})
