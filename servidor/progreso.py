@@ -234,6 +234,54 @@ class Progreso:
             "SELECT codigo, entrada, actualizado FROM borradores WHERE clave = ?", (clave,))
         return dict(rows[0]) if rows else None
 
+    # ---------- Cuaderno (what Dojo remembers about each book) ----------
+
+    def _editar_json(self, clave: str, cambiar):
+        """Read, change and write one JSON setting under the lock. cambiar(dict) returns the result."""
+        with self._candado, self._db:
+            fila = self._db.execute("SELECT valor FROM ajustes WHERE clave = ?", (clave,)).fetchone()
+            try:
+                datos = json.loads(fila["valor"]) if fila else {}
+            except ValueError:
+                datos = {}
+            if not isinstance(datos, dict):
+                datos = {}
+            resultado = cambiar(datos)
+            self._db.execute("INSERT INTO ajustes (clave, valor) VALUES (?, ?) "
+                             "ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor",
+                             (clave, json.dumps(datos, ensure_ascii=False)))
+        return resultado
+
+    def cuaderno(self, ruta_id: str) -> dict:
+        try:
+            datos = json.loads(self.ajuste("cuaderno:" + ruta_id) or "{}")
+        except ValueError:
+            datos = {}
+        if not isinstance(datos, dict):
+            datos = {}
+        dudas = datos.get("dudas")
+        return {"resumen": str(datos.get("resumen") or ""),
+                "dudas": [d for d in dudas if isinstance(d, dict)] if isinstance(dudas, list) else [],
+                "pendientes": int(datos.get("pendientes") or 0)}
+
+    def anotar_duda(self, ruta_id: str, duda: dict, maximo: int) -> int:
+        """Keep the question; return how many are not in the summary yet."""
+        def cambiar(datos):
+            dudas = datos.get("dudas") if isinstance(datos.get("dudas"), list) else []
+            datos["dudas"] = (dudas + [duda])[-maximo:]
+            datos["pendientes"] = int(datos.get("pendientes") or 0) + 1
+            return datos["pendientes"]
+        return self._editar_json("cuaderno:" + ruta_id, cambiar)
+
+    def poner_resumen(self, ruta_id: str, resumen: str, resumidas: int):
+        def cambiar(datos):
+            datos["resumen"] = resumen
+            datos["pendientes"] = max(0, int(datos.get("pendientes") or 0) - resumidas)
+        self._editar_json("cuaderno:" + ruta_id, cambiar)
+
+    def borrar_cuaderno(self, ruta_id: str):
+        self._ejecutar("DELETE FROM ajustes WHERE clave = ?", ("cuaderno:" + ruta_id,))
+
     # ---------- Subrayados (PDF highlights, one JSON list per route) ----------
 
     def subrayados(self, ruta_id: str) -> list[dict]:

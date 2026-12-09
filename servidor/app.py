@@ -18,6 +18,7 @@ Rutas de la API:
 - POST /api/rutas/{id}/unidades/{n}     cambia el estado de una unidad
 - POST /api/rutas/{id}/meta             meta de estudio: hasta qué unidad llega la ruta
 - GET/POST /api/rutas/{id}/subrayados | DELETE .../{sid}   subrayados del libro PDF
+- GET/DELETE /api/rutas/{id}/cuaderno   lo que Dojo recuerda del libro (notas, dudas)
 - POST /api/rutas/libro                 importa un libro EPUB, MD, HTML o ZIP
 - POST /api/rutas/libro/pdf             importa un PDF y su extracción
 - POST /api/rutas/ia                    crea una ruta con IA a partir de un tema
@@ -51,12 +52,12 @@ from collections import defaultdict
 from contextlib import asynccontextmanager, closing
 from html import escape
 from pathlib import Path
-from threading import Event
+from threading import Event, Lock
 from typing import Literal
 from urllib.parse import quote
 
 import httpx
-
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -1114,8 +1115,53 @@ class PeticionAyudaLibre(BaseModel):
     guia: bool = False   # guided reading: one step of the section per message
 
 
+MAX_NOTEBOOK_QUESTIONS = 30
+SUMMARY_EVERY = 8
+_summarizing: set[str] = set()
+_summarizing_lock = Lock()
+
+
+def notebook_context(ruta_id: str) -> str:
+    return tutor.contexto_cuaderno(PROGRESO.cuaderno(ruta_id), PROGRESO.subrayados(ruta_id))
+
+
+def summarize_notebook(ruta_id: str, idioma: str):
+    """Background: fold the latest questions into the book's notes."""
+    with _summarizing_lock:
+        if ruta_id in _summarizing:
+            return
+        _summarizing.add(ruta_id)
+    try:
+        cuaderno = PROGRESO.cuaderno(ruta_id)
+        if cuaderno["pendientes"] < SUMMARY_EVERY:
+            return
+        resumen = tutor.resumir_cuaderno(tutor.prompt_cuaderno(cuaderno, PROGRESO.subrayados(ruta_id)), idioma)
+        if resumen:
+            PROGRESO.poner_resumen(ruta_id, resumen, cuaderno["pendientes"])
+    except ia.ErrorIA:
+        pass   # tried again after the next question
+    finally:
+        with _summarizing_lock:
+            _summarizing.discard(ruta_id)
+
+
+@app.get("/api/rutas/{ruta_id}/cuaderno")
+def cuaderno(ruta_id: str):
+    buscar_ruta(ruta_id)
+    datos = PROGRESO.cuaderno(ruta_id)
+    return {"resumen": datos["resumen"], "dudas": datos["dudas"][-10:],
+            "subrayados": len(PROGRESO.subrayados(ruta_id))}
+
+
+@app.delete("/api/rutas/{ruta_id}/cuaderno", status_code=204)
+def borrar_cuaderno(ruta_id: str, request: Request):
+    exigir_origen(request)
+    buscar_ruta(ruta_id)
+    PROGRESO.borrar_cuaderno(ruta_id)
+
+
 @app.post("/api/ayuda-libre")
-async def ayuda_libre(peticion: PeticionAyudaLibre, request: Request):
+async def ayuda_libre(peticion: PeticionAyudaLibre, request: Request, tareas: BackgroundTasks):
     """Ask AI en la mesa de práctica del lector (sin reto ni solución de referencia)."""
     exigir_origen(request)
     ruta = buscar_ruta(peticion.ruta_id)
@@ -1129,12 +1175,19 @@ async def ayuda_libre(peticion: PeticionAyudaLibre, request: Request):
             seccion = lista[peticion.seccion]
     prompt = tutor.prompt_libre(ruta, u, seccion, peticion.codigo[:MAX_TEXTO], peticion.entrada[:2000],
                                 peticion.salida[:MAX_TEXTO], peticion.error[:MAX_TEXTO], peticion.pregunta,
-                                [m.model_dump() for m in peticion.historial], idioma=request.state.language)
+                                [m.model_dump() for m in peticion.historial], idioma=request.state.language,
+                                memoria=await run_in_threadpool(notebook_context, peticion.ruta_id))
     try:
         texto = await run_in_threadpool(tutor.ayuda_libre, prompt, request.state.language,
                                         not ruta.get("lenguaje"), peticion.guia)
     except ia.ErrorIA as e:
         return error_ai(request, e)
+    question = peticion.pregunta.strip()
+    if question and not peticion.guia:
+        duda = {"texto": question[:300], "unidad": peticion.unidad, "fecha": time.strftime("%Y-%m-%dT%H:%M:%S")}
+        pending = await run_in_threadpool(PROGRESO.anotar_duda, peticion.ruta_id, duda, MAX_NOTEBOOK_QUESTIONS)
+        if pending >= SUMMARY_EVERY:
+            tareas.add_task(summarize_notebook, peticion.ruta_id, request.state.language)
     return {"respuesta": texto}
 
 

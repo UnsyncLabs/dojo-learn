@@ -758,6 +758,38 @@ def test_guided_reading_adds_the_step_by_step_rules(cliente, ia_falsa, monkeypat
     assert "Lectura guiada" in guided["system"] and "socrático de programación" in guided["system"]
     assert "Sección que está leyendo: Elegir etiquetas (página 12)" in guided["stdin"]
 
+
+def test_book_notebook_remembers_questions_and_summarizes(cliente, ia_falsa, monkeypatch):
+    monkeypatch.setattr(modulo_app, "secciones_unidad", lambda ruta, n: SECCIONES_FALSAS)
+    monkeypatch.setattr(modulo_app, "SUMMARY_EVERY", 3)
+    route = "cuaderno-python"
+    url = f"/api/rutas/{route}/cuaderno"
+    assert cliente.get(url).json() == {"resumen": "", "dudas": [], "subrayados": 0}
+    cliente.post(f"/api/rutas/{route}/subrayados", headers=ORIGEN,
+                 json={"pagina": 12, "texto": "v = d / t", "rects": [{"x": 0.1, "y": 0.1, "w": 0.2, "h": 0.02}]})
+    cuerpo = {"ruta_id": route, "unidad": 6, "seccion": 1}
+    for question in ("¿Qué es una etiqueta?", "¿Y un bucle?"):
+        assert cliente.post("/api/ayuda-libre", json={**cuerpo, "pregunta": question}, headers=ORIGEN).status_code == 200
+    # Guide steps are not remembered as questions.
+    cliente.post("/api/ayuda-libre", json={**cuerpo, "pregunta": "Siguiente paso.", "guia": True}, headers=ORIGEN)
+    assert [d["texto"] for d in cliente.get(url).json()["dudas"]] == ["¿Qué es una etiqueta?", "¿Y un bucle?"]
+    last = llamadas(ia_falsa)[-1]
+    assert "Lo que recuerdas de este alumno" in last["stdin"]
+    assert "- ¿Y un bucle?" in last["stdin"] and "p. 12: v = d / t" in last["stdin"]
+    # The third question triggers the summary after the reply.
+    cliente.post("/api/ayuda-libre", json={**cuerpo, "pregunta": "¿Qué es range?"}, headers=ORIGEN)
+    summary_call = llamadas(ia_falsa)[-1]
+    assert "notas que un tutor guarda" in summary_call["system"]
+    assert "- ¿Qué es range?" in summary_call["stdin"] and "v = d / t" in summary_call["stdin"]
+    notebook = cliente.get(url).json()
+    assert notebook["resumen"] and notebook["subrayados"] == 1 and len(notebook["dudas"]) == 3
+    assert modulo_app.PROGRESO.cuaderno(route)["pendientes"] == 0
+    assert "Notas:" in (cliente.post("/api/ayuda-libre", json={**cuerpo, "pregunta": "otra"}, headers=ORIGEN)
+                        and llamadas(ia_falsa)[-1]["stdin"])
+    assert cliente.delete(url).status_code == 403
+    assert cliente.delete(url, headers=ORIGEN).status_code == 204
+    assert cliente.get(url).json() == {"resumen": "", "dudas": [], "subrayados": 1}
+
 def test_runner_host_can_only_serve_its_static_assets():
     client = TestClient(modulo_app.app, base_url=modulo_app.RUNNER_ORIGIN)
     assert client.get("/", follow_redirects=False).headers["location"] == modulo_app.APP_ORIGIN + "/"
