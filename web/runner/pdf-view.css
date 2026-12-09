@@ -42,3 +42,5 @@ body { display: flex; flex-direction: column; }
 .textLayer ::selection { background: rgb(0 90 255 / 0.25); }
 .textLayer br::selection { background: transparent; }
 .pagina { --user-unit: 1; --total-scale-factor: calc(var(--scale-factor) * var(--user-unit)); --scale-round-x: 1px; --scale-round-y: 1px; }
+.pagina-error { position: absolute; inset: 40% 10% auto; margin: 0; text-align: center; color: #3c3c3c; font: 14px system-ui, sans-serif; }
+.pagina-error button { padding: 4px 10px; border: 1px solid #888; border-radius: 6px; background: #f2f2f2; cursor: pointer; font: inherit; }

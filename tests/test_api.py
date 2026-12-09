@@ -784,6 +784,13 @@ def test_book_notebook_remembers_questions_and_summarizes(cliente, ia_falsa, mon
     notebook = cliente.get(url).json()
     assert notebook["resumen"] and notebook["subrayados"] == 1 and len(notebook["dudas"]) == 3
     assert modulo_app.PROGRESO.cuaderno(route)["pendientes"] == 0
+    # A summary or a reply that started before Delete does not bring notes back.
+    old = modulo_app.PROGRESO.cuaderno(route)["generacion"]
+    modulo_app.PROGRESO.borrar_cuaderno(route)
+    modulo_app.PROGRESO.poner_resumen(route, "notas viejas", 1, old)
+    assert modulo_app.PROGRESO.anotar_duda(route, {"texto": "vieja"}, 30, old) == 0
+    assert modulo_app.PROGRESO.cuaderno(route) == {"resumen": "", "dudas": [], "pendientes": 0, "generacion": old + 1}
+    modulo_app.PROGRESO.poner_resumen(route, "notas nuevas", 3, old + 1)
     assert "Notas:" in (cliente.post("/api/ayuda-libre", json={**cuerpo, "pregunta": "otra"}, headers=ORIGEN)
                         and llamadas(ia_falsa)[-1]["stdin"])
     assert cliente.delete(url).status_code == 403
@@ -1676,7 +1683,7 @@ def test_study_exercises_are_validated_and_short_answers_checked(cliente, ia_fal
          "respuesta": 5, "unidad": "m/s", "tolerancia": 0, "grafica": graph},
         {**base, "tipo": "opciones", "enunciado": "¿Unidad de fuerza?", "opciones": ["N", "J", "W"], "correcta": 0},
         {**base, "tipo": "opciones", "enunciado": "Mala", "opciones": ["a", "b"], "correcta": 5},
-        {**base, "tipo": "dibujo", "enunciado": "Tipo desconocido"},
+        {**base, "tipo": "opciones", "enunciado": "Hueca", "opciones": ["", "J", "N"], "correcta": 2},
         {**base, "tipo": "corta", "enunciado": "¿Qué es la inercia?", "esperado": "Tendencia a seguir igual"},
     ]}
 
@@ -1708,6 +1715,8 @@ def test_study_exercises_are_validated_and_short_answers_checked(cliente, ia_fal
     assert result == {"correcto": True, "comentario": "Bien: tiende a seguir igual."}
     assert "## Respuesta del alumno\nSeguir igual" in calls[-1]["prompt"]
     assert "LaTeX" in calls[0]["system"] and "`grafica`" in calls[0]["system"]
+    saved = cliente.get("/api/rutas/cuaderno-python/ejercicios/6").json()["juego"]
+    assert saved["titulo"] == "Elegir etiquetas" and len(saved["ejercicios"]) == 3
     reply["ejercicios"] = [{**base, "tipo": "opciones", "enunciado": "x", "opciones": ["a"], "correcta": 0}]
     assert cliente.post("/api/estudio/ejercicios", json=body, headers=ORIGEN).json()["codigo"] == "respuesta_invalida"
 
@@ -1718,3 +1727,30 @@ def test_desktop_build_packs_every_runner_page_and_katex():
     for page in sorted(runner.iterdir()):
         assert f"web / 'runner' / '{page.name}'" in script, page.name
     assert "vendor/katex'}:servidor/web_assets/vendor/katex" in script
+    # The desktop window only lets runner-origin frames it knows navigate.
+    shell = (Path(__file__).parent.parent / "escritorio" / "src-tauri" / "src" / "main.rs").read_text(encoding="utf-8")
+    for page in sorted(runner.iterdir()):
+        if page.suffix == ".html":
+            assert f'"/runner/{page.name}"' in shell, page.name
+
+
+def test_reading_page_and_exercise_sets_are_kept_on_the_server(cliente):
+    route = "cuaderno-python"
+    route_map = cliente.get(f"/api/rutas/{route}").json()
+    unit = route_map["unidades"][0]["numero"]
+    assert route_map["paginas"] == {}
+    url = f"/api/rutas/{route}/pagina"
+    assert cliente.post(url, json={"unidad": unit, "pagina": 7}).status_code == 403
+    assert cliente.post(url, json={"unidad": unit, "pagina": 0}, headers=ORIGEN).status_code == 422
+    assert cliente.post(url, json={"unidad": 9999, "pagina": 3}, headers=ORIGEN).status_code == 404
+    assert cliente.post(url, json={"unidad": unit, "pagina": 7}, headers=ORIGEN).status_code == 204
+    assert cliente.get(f"/api/rutas/{route}").json()["paginas"] == {str(unit): 7}
+    sets = f"/api/rutas/{route}/ejercicios/{unit}"
+    assert cliente.get(sets).json() == {"juego": None}
+    modulo_app.PROGRESO.poner_ejercicios(route, unit, {"titulo": "T", "ejercicios": [{"tipo": "corta"}]})
+    assert cliente.get(sets).json()["juego"]["titulo"] == "T"
+    assert cliente.delete(sets).status_code == 403
+    assert cliente.delete(sets, headers=ORIGEN).status_code == 204
+    assert cliente.get(sets).json() == {"juego": None}
+    assert cliente.get(f"/api/rutas/{route}").json()["paginas"] == {str(unit): 7}
+

@@ -98,6 +98,7 @@ export interface RouteMap {
   tiene_libro: boolean;
   actual: number | null;
   meta: number | null;
+  paginas: Record<string, number>;
   unidades: Unit[];
   debiles: {
     errores: { tipo: string; veces: number }[];

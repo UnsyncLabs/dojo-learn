@@ -155,9 +155,11 @@ def _valid(item: dict) -> dict | None:
         return {**base, "respuesta": float(value), "unidad": str(item.get("unidad", "")).strip()[:20],
                 "tolerancia": min(float(tolerance), MAX_TOLERANCE)}
     if kind == "opciones":
-        options = [str(option).strip()[:300] for option in item.get("opciones") or [] if str(option).strip()]
+        # A blank option is rejected, not dropped: dropping it would shift the index of the right one.
+        options = [str(option).strip()[:300] for option in item.get("opciones") or []]
         right = item.get("correcta")
-        if not 2 <= len(options) <= 5 or not isinstance(right, int) or not 0 <= right < len(options):
+        if (not 2 <= len(options) <= 5 or not all(options) or isinstance(right, bool)
+                or not isinstance(right, int) or not 0 <= right < len(options)):
             return None
         return {**base, "opciones": options, "correcta": right}
     if kind == "corta":

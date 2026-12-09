@@ -38,7 +38,15 @@ const ZOOMS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
 
 const app = new URL(location.href);
 app.hostname = "127.0.0.1";
-const send = (message: PdfViewMessage) => parent.postMessage(message, app.origin);
+// Every report carries the number of the app's last open or jump (see PdfViewRequest).
+let nav = 0;
+type Report = PdfViewMessage extends infer M ? M extends { nav: number } ? Omit<M, "nav"> : M : never;
+const send = (message: Report) => parent.postMessage({ ...message, nav }, app.origin);
+const FIRST_DRAW_WAIT_MS = 10_000;
+let texts: Record<string, string> = {};
+// The open is confirmed once its first page is drawn (or after a while, if it is slow).
+let firstDraw: { page: number; done: (ok: boolean) => void } | null = null;
+let opens = 0;   // counts books opened (generation also changes on every zoom or resize)
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const pagesBox = $("paginas");
 const pageInput = $<HTMLInputElement>("pagina");
@@ -120,7 +128,28 @@ function schedule(page: number) {
   const run = generation;
   queue = queue.then(() => draw(page, item, run)).catch(() => {
     if (drawn.get(page) === item) drawn.delete(page);
+    if (run !== generation) return;
+    if (firstDraw?.page === page) firstDraw.done(false);
+    else pageFailed(page);
   });
+}
+
+// A page PDF.js could not draw: say so in its place, with a retry button.
+function pageFailed(page: number) {
+  const slot = slots[page - 1];
+  if (!slot) return;
+  const note = document.createElement("p");
+  note.className = "pagina-error";
+  note.textContent = texts.pageFailed || "";
+  const retry = document.createElement("button");
+  retry.type = "button";
+  retry.textContent = texts.retry || "↻";
+  retry.onclick = () => {
+    slot.replaceChildren();
+    schedule(page);
+  };
+  note.append(" ", retry);
+  slot.replaceChildren(note);
 }
 
 async function draw(page: number, item: Drawn, run: number) {
@@ -167,6 +196,7 @@ async function draw(page: number, item: Drawn, run: number) {
   layer.className = "textLayer";
   slot.replaceChildren(canvas, layer);
   paintHighlights(page);
+  if (firstDraw?.page === page) firstDraw.done(true);
   item.text = new pdfjs.TextLayer({ textContentSource: pdfPage.streamTextContent(), container: layer, viewport });
   await item.text.render().catch(() => {});
   pdfPage.cleanup();
@@ -269,6 +299,8 @@ new ResizeObserver(() => {
 }).observe(pagesBox);
 
 async function open(bytes: ArrayBuffer, page: number, labels: Record<string, string>) {
+  texts = labels;
+  const run = ++opens;
   for (const [id, text] of Object.entries(labels)) {
     const element = document.getElementById(id);
     if (element === askButton || element === highlightButton) {
@@ -317,7 +349,16 @@ async function open(bytes: ArrayBuffer, page: number, labels: Record<string, str
   reported = 0;
   redraw();
   for (const slot of slots) observer.observe(slot);
-  goTo(page);
+  const target = Math.min(Math.max(1, Math.round(page)), opened.numPages);
+  const shown = new Promise<boolean>((resolve) => {
+    firstDraw = { page: target, done: resolve };
+    setTimeout(() => resolve(true), FIRST_DRAW_WAIT_MS);
+  });
+  goTo(target);
+  const ok = await shown;
+  firstDraw = null;
+  if (run !== opens) return;   // another book was opened meanwhile
+  if (!ok) throw new Error("pdfViewFailed");
   send({ tipo: "abierto", paginas: opened.numPages });
 }
 
@@ -454,10 +495,12 @@ window.addEventListener("message", (event: MessageEvent<PdfViewRequest | null>) 
   if (event.origin !== app.origin || event.source !== parent) return;
   const message = event.data;
   if (message?.tipo === "abrir" && message.bytes instanceof ArrayBuffer) {
+    nav = Number.isInteger(message.nav) ? message.nav : 0;
     open(message.bytes, message.pagina, message.etiquetas ?? {}).catch((error) => {
       send({ tipo: "error", codigo: (error as Error)?.message === "pdfLimits" ? "pdfLimits" : "pdfViewFailed" });
     });
   } else if (message?.tipo === "ir" && Number.isFinite(message.pagina)) {
+    nav = Number.isInteger(message.nav) ? message.nav : nav;
     reported = 0;  // the app asked: confirm the page even if it did not change
     if (typeof message.resalte === "string") showHighlight(message.pagina, message.resalte);
     else goTo(message.pagina);

@@ -262,25 +262,69 @@ class Progreso:
         dudas = datos.get("dudas")
         return {"resumen": str(datos.get("resumen") or ""),
                 "dudas": [d for d in dudas if isinstance(d, dict)] if isinstance(dudas, list) else [],
-                "pendientes": int(datos.get("pendientes") or 0)}
+                "pendientes": int(datos.get("pendientes") or 0),
+                "generacion": int(datos.get("generacion") or 0)}
 
-    def anotar_duda(self, ruta_id: str, duda: dict, maximo: int) -> int:
+    # Deleting the notebook bumps its generation. Writes that started before
+    # (a chat reply or a summary still running) carry the old one and are dropped.
+
+    def anotar_duda(self, ruta_id: str, duda: dict, maximo: int, generacion: int) -> int:
         """Keep the question; return how many are not in the summary yet."""
         def cambiar(datos):
+            if int(datos.get("generacion") or 0) != generacion:
+                return 0
             dudas = datos.get("dudas") if isinstance(datos.get("dudas"), list) else []
             datos["dudas"] = (dudas + [duda])[-maximo:]
             datos["pendientes"] = int(datos.get("pendientes") or 0) + 1
             return datos["pendientes"]
         return self._editar_json("cuaderno:" + ruta_id, cambiar)
 
-    def poner_resumen(self, ruta_id: str, resumen: str, resumidas: int):
+    def poner_resumen(self, ruta_id: str, resumen: str, resumidas: int, generacion: int):
         def cambiar(datos):
+            if int(datos.get("generacion") or 0) != generacion:
+                return
             datos["resumen"] = resumen
             datos["pendientes"] = max(0, int(datos.get("pendientes") or 0) - resumidas)
         self._editar_json("cuaderno:" + ruta_id, cambiar)
 
+    # ---------- Reading state per route: last PDF page and last exercise set per unit ----------
+    # Kept here, not in the browser: the desktop app's page origin changes with its port,
+    # so localStorage does not survive a restart.
+
+    def lectura(self, ruta_id: str) -> dict:
+        try:
+            datos = json.loads(self.ajuste("lectura:" + ruta_id) or "{}")
+        except ValueError:
+            datos = {}
+        if not isinstance(datos, dict):
+            datos = {}
+        paginas = datos.get("paginas") if isinstance(datos.get("paginas"), dict) else {}
+        ejercicios = datos.get("ejercicios") if isinstance(datos.get("ejercicios"), dict) else {}
+        return {"paginas": paginas, "ejercicios": ejercicios}
+
+    def poner_pagina(self, ruta_id: str, unidad: int, pagina: int):
+        def cambiar(datos):
+            paginas = datos.get("paginas") if isinstance(datos.get("paginas"), dict) else {}
+            paginas[str(unidad)] = pagina
+            datos["paginas"] = paginas
+        self._editar_json("lectura:" + ruta_id, cambiar)
+
+    def poner_ejercicios(self, ruta_id: str, unidad: int, juego: dict | None):
+        def cambiar(datos):
+            juegos = datos.get("ejercicios") if isinstance(datos.get("ejercicios"), dict) else {}
+            if juego is None:
+                juegos.pop(str(unidad), None)
+            else:
+                juegos[str(unidad)] = juego
+            datos["ejercicios"] = juegos
+        self._editar_json("lectura:" + ruta_id, cambiar)
+
     def borrar_cuaderno(self, ruta_id: str):
-        self._ejecutar("DELETE FROM ajustes WHERE clave = ?", ("cuaderno:" + ruta_id,))
+        def cambiar(datos):
+            generacion = int(datos.get("generacion") or 0) + 1
+            datos.clear()
+            datos["generacion"] = generacion
+        self._editar_json("cuaderno:" + ruta_id, cambiar)
 
     # ---------- Subrayados (PDF highlights, one JSON list per route) ----------
 
