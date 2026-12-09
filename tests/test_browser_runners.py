@@ -900,6 +900,31 @@ def test_python_console_tab_in_the_practice_desk(browser):
     }
 
 
+def test_study_goal_archives_the_rest_of_the_route(browser):
+    _, navigate, evaluate = browser
+    navigate("/#mapa")
+    state = evaluate(WAIT_FOR_VIEW + """
+        const get = (id) => document.getElementById(id);
+        await until(() => !get("vista-mapa").hidden && get("mapa-meta").options.length > 2);
+        const goal = get("mapa-meta");
+        const total = document.querySelectorAll("#mapa-unidades details.unidad-caja").length;
+        goal.value = goal.options[2].value;
+        goal.dispatchEvent(new Event("change"));
+        await until(() => document.querySelector(".fuera-meta"));
+        const archive = document.querySelector(".fuera-meta");
+        const inside = document.querySelectorAll("#mapa-unidades > .unidad").length;
+        const result = { total, inside, archived: archive.querySelectorAll(".unidad").length,
+                         open: archive.open, label: archive.querySelector("summary").textContent,
+                         count: get("mapa-cuenta").textContent };
+        goal.value = "";
+        goal.dispatchEvent(new Event("change"));
+        await until(() => !document.querySelector(".fuera-meta"));
+        return result;
+    """)
+    assert state["inside"] == 2 and state["archived"] == state["total"] - 2 and not state["open"]
+    assert state["label"] == f"{state['total'] - 2} unidades fuera de tu meta"
+    assert state["count"].startswith("0 de 2 unidades hechas"), state
+
 def test_python_console_follows_the_learner_into_practice(browser):
     _, navigate, evaluate = browser
     navigate("/#mapa")

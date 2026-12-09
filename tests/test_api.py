@@ -1548,3 +1548,27 @@ def test_saved_tested_mark_needs_the_same_key(monkeypatch):
     assert ia._saved_tested() == "groq_api"
     monkeypatch.setattr(perfil, "saved_tested", lambda: {"proveedor": "otro", "clave": "nueva"})
     assert ia._saved_tested() is None
+
+
+def test_study_goal_limits_continue_and_counts(cliente):
+    route = "cuaderno-python"
+    url = f"/api/rutas/{route}/meta"
+    numbers = [unit["numero"] for unit in cliente.get(f"/api/rutas/{route}").json()["unidades"]]
+    assert len(numbers) > 2
+    first, second, third = numbers[:3]
+    assert cliente.post(url, json={"unidad": second}).status_code == 403
+    assert cliente.post(url, json={"unidad": 999}, headers=ORIGEN).status_code == 404
+    assert cliente.post(url, json={"unidad": str(second)}, headers=ORIGEN).status_code == 422
+    assert cliente.post(url, json={"unidad": second}, headers=ORIGEN).json() == {"meta": second}
+    for number in (first, second):
+        cliente.post(f"/api/rutas/{route}/unidades/{number}", json={"estado": "hecha"}, headers=ORIGEN)
+    route_map = cliente.get(f"/api/rutas/{route}").json()
+    # Everything inside the goal is done: nothing left to continue.
+    assert route_map["meta"] == second and route_map["actual"] is None
+    listed = next(item for item in cliente.get("/api/rutas").json()["rutas"] if item["id"] == route)
+    assert listed["unidades"] == 2 and listed["hechas"] == 2
+    # The last unit is the same as the whole route; null clears the goal.
+    assert cliente.post(url, json={"unidad": numbers[-1]}, headers=ORIGEN).json() == {"meta": None}
+    assert cliente.post(url, json={"unidad": None}, headers=ORIGEN).json() == {"meta": None}
+    route_map = cliente.get(f"/api/rutas/{route}").json()
+    assert route_map["meta"] is None and route_map["actual"] == third
