@@ -1982,5 +1982,39 @@ def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data, out
     """, base64.b64encode(pdf).decode(), outline)
     expected = [[1], "Seed trays"] if outline else [[2, None], "Soil preparation"]
     assert result == ["Descargar el lector de PDF", False, *expected]
+    # A route without a programming language keeps the AI chat next to the
+    # book, and selected book text can be quoted into it.
+    desk = evaluate("""
+        const panel = document.querySelector(".lector-mesa");
+        return { hidden: panel.hidden, study: panel.classList.contains("solo-chat"),
+                 editor: panel.querySelector(".mesa-editor").offsetParent !== null,
+                 placeholder: document.getElementById("mesa-pregunta").placeholder };
+    """)
+    assert desk == {"hidden": False, "study": True, "editor": False,
+                    "placeholder": "¿Qué no entiendes? La IA ve la sección que estás leyendo. (Enter manda)"}
+    selected = evaluate("""
+        const until = async (predicate) => {
+            for (let i = 0; i < 200; i++) { const value = predicate(); if (value) return value; await new Promise(r => setTimeout(r, 25)); }
+            throw new Error("Timeout in the PDF viewer");
+        };
+        const span = await until(() => [...document.querySelectorAll(".pagina[data-n='3'] .textLayer span")]
+            .find(item => item.textContent.includes("Soil preparation")));
+        const range = document.createRange();
+        range.selectNodeContents(span);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        const button = document.getElementById("preguntar");
+        await until(() => !button.hidden);
+        const label = button.textContent;
+        button.click();
+        return label;
+    """, frame="#lector-pdf-visor")
+    assert selected == "Preguntar a la IA"
+    question = evaluate("""
+        const box = document.getElementById("mesa-pregunta");
+        for (let i = 0; i < 200 && !box.value; i++) await new Promise(r => setTimeout(r, 25));
+        return { value: box.value, focused: document.activeElement === box };
+    """)
+    assert question == {"value": "Sobre este fragmento del libro (p. 3):\n«Soil preparation»\n\nMi duda: ", "focused": True}
     [stored] = (browser_data / "libros").glob("*.pdf")
     assert stored.read_bytes() == pdf

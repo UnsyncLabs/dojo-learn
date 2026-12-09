@@ -1018,8 +1018,14 @@ async function renderReading(unit: Unit, reading: Reading, restore: number | nul
   $("lector-pdf-falta").hidden = map.fuente.tipo !== "libro" || map.tiene_libro;
   $("lector-sin-leccion").hidden = !$("lector-pdf-falta").hidden;
   $("lector-practicar").hidden = !map.con_retos;
-  document.querySelector(".lector")!.classList.toggle("sin-mesa", !map.con_retos);
-  document.querySelector<HTMLElement>(".lector-mesa")!.hidden = !map.con_retos;
+  // Routes without a language (physics, history...) still get the AI chat
+  // next to the book, without the editor.
+  const studyChat = !map.con_retos && reading.mode !== "empty";
+  const deskPanel = document.querySelector<HTMLElement>(".lector-mesa")!;
+  document.querySelector(".lector")!.classList.toggle("sin-mesa", !map.con_retos && !studyChat);
+  deskPanel.hidden = !map.con_retos && !studyChat;
+  deskPanel.classList.toggle("solo-chat", studyChat);
+  $("mesa-pregunta").placeholder = t(studyChat ? "studyQuestion" : "deskQuestion");
   $("btn-reto-seccion").hidden = !map.con_retos || reading.mode === "empty"
     || (reading.mode === "pdf" && !unit.pagina);
   $("reto-seccion-dificultad").hidden = $("btn-reto-seccion").hidden;
@@ -1132,6 +1138,7 @@ function savedPdfPage(routeId: string, unit: number) {
 function showPdf(routeId: string, page: number, reading: Reading) {
   pdfViewer.show(routeId, page, {
     menos: t("pdfZoomOut"), mas: t("pdfZoomIn"), ancho: t("pdfFitWidth"), pagina: t("pdfPage"), paginas: t("book"),
+    preguntar: t("pdfAskAI"),
   }).catch(() => {
     // The viewer failed (for example a PDF.js it cannot load): use the browser's.
     if (lector !== reading) return;
@@ -1161,6 +1168,17 @@ pdfViewer.onPage = (page) => {
   }
   reading.indice = indice;
   $("lector-seccion").value = indice === null ? "" : String(indice);
+};
+
+// "Ask AI" on selected book text: quote it in the question box. Nothing is
+// sent until the learner adds the doubt and presses Send.
+pdfViewer.onSelection = (text, page) => {
+  const box = $("mesa-pregunta");
+  if (!lector || box.closest<HTMLElement>(".lector-mesa")?.hidden) return;
+  box.value = t("askAboutPassage", { page, text });
+  box.closest(".mesa-chat")?.scrollIntoView({ block: "nearest" });
+  box.focus();
+  box.setSelectionRange(box.value.length, box.value.length);
 };
 
 function irASeccion(indice: number) {

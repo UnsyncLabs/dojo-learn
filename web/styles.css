@@ -416,6 +416,9 @@ kbd { border: 1px solid var(--color-control); border-radius: 4px; padding: 1px 4
 .volver-libro { margin-bottom: 8px; }
 /* En una columna flex con scroll, los hijos no se encogen: si no, el editor queda aplastado. */
 .lector-mesa > * { flex-shrink: 0; }
+.lector-mesa.solo-chat > :not(.mesa-chat) { display: none; }
+.lector-mesa.solo-chat .mesa-chat { flex: 1 0 auto; display: flex; flex-direction: column; }
+.lector-mesa.solo-chat .chat-lista { flex: 1; }
 .mesa-modo { display: flex; flex-direction: column; gap: 8px; }
 .mesa-modo[hidden] { display: none; }
 .mesa-modos { border-bottom: 0; padding: 0; margin-right: auto; margin-left: 12px; }
