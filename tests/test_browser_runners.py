@@ -253,7 +253,9 @@ uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))
             {**blank, "tipo": "numerico", "enunciado": "Con $v = \\frac{d}{t}$: ¿velocidad?", "respuesta": 5,
              "unidad": "m/s", "tolerancia": 2, "grafica": {"titulo": "Posición", "eje_x": "t (s)", "eje_y": "x (m)",
              "series": [{"nombre": "coche", "puntos": [{"x": 0, "y": 0}, {"x": 20, "y": 100}]}]}},
-            {**blank, "tipo": "opciones", "enunciado": "¿Qué riega?", "opciones": ["Agua, $\\ce{H2O}$", "Arena"],
+            {**blank, "tipo": "opciones", "enunciado": "¿Qué riega? <img src=x onerror=alert(1)> "
+             "$\\href{javascript:alert(1)}{x}$ **$\\url{javascript:alert(2)}$**",
+             "opciones": ["Agua, $\\ce{H2O}$", "Arena"],
              "correcta": 0},
         ]}))
         env["DOJO_FALSO_RETO2"] = str(exercises)
@@ -2023,7 +2025,21 @@ def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data, out
         await openPage(1, args[1] ? 1 : 2);
         // Move inside the viewer: the app remembers the page for this chapter.
         viewer.contentWindow.postMessage({ tipo: "ir", pagina: 3 }, new URL(viewer.src).origin);
-        await until(() => shown.at(-1) === 3 && localStorage.getItem("dojo:pdf-pagina:pdf-test-path:1") === "3");
+        await until(() => shown.at(-1) === 3);
+        // Page reports that do not come from the viewer frame are ignored.
+        const sectionBefore = get("lector-seccion").value;
+        window.postMessage({ tipo: "pagina", nav: 0, pagina: 1 }, "*");
+        for (let n = 0; n < 50; n++) window.postMessage({ tipo: "pagina", nav: n, pagina: 1 }, "*");
+        await new Promise(r => setTimeout(r, 200));
+        if (get("lector-seccion").value !== sectionBefore) throw new Error("A forged page report was accepted");
+        // Saved in the progress database (localStorage does not survive desktop restarts).
+        let saved = null;
+        for (let i = 0; i < 200 && saved !== 3; i++) {
+            saved = (await (await fetch("/api/rutas/pdf-test-path")).json()).paginas?.["1"] ?? null;
+            if (saved !== 3) await new Promise(r => setTimeout(r, 25));
+        }
+        if (saved !== 3) throw new Error("Page not saved: " + saved);
+        if (Object.keys(localStorage).some(key => key.includes("pdf-pagina"))) throw new Error("Page kept in localStorage");
         if (!args[1]) {
             get("lector-mapa").click();
             await openPage(2, 1);
@@ -2124,11 +2140,16 @@ def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data, out
         await wait(() => list.querySelectorAll(".msg-claude.guia").length === 2);
         const after = button.textContent;
         const label = list.querySelector(".msg-alumno small").textContent;
+        // End guide: a normal question afterwards is not a guide step.
+        const end = document.getElementById("btn-mesa-guia-fin");
+        const endShown = !end.hidden;
+        end.click();
+        const ended = [button.textContent, end.hidden];
         document.getElementById("btn-mesa-chat-nuevo").click();
         await wait(() => button.textContent === "Guíame" || null);
-        return [before, label, during, after, button.textContent];
+        return [before, label, during, after, endShown, ended, button.textContent];
     """)
-    assert guide == ["Guíame", "Guíame", "Siguiente paso", "Siguiente paso", "Guíame"]
+    assert guide == ["Guíame", "Guíame", "Siguiente paso", "Siguiente paso", True, ["Guíame", True], "Guíame"]
     # A normal question is remembered for this book.
     memory = evaluate("""
         const panel = document.getElementById("mesa-memoria");
@@ -2167,14 +2188,17 @@ def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data, out
         return { hiddenSolution, solutionAfter: !solution.hidden, unit: numeric.querySelector(".ejercicio-respuesta span").textContent,
                  formula: !!numeric.querySelector(".msg-texto .katex .mfrac"),
                  // Without the mhchem extension KaTeX marks \\ce as an error.
-                 chemistry: !!choice.querySelector("label .katex") && !choice.querySelector(".katex-error"),
+                 chemistry: !!choice.querySelector("label .katex") && !choice.querySelector("label .katex-error"),
+                 // Book and AI text never becomes markup or a javascript: link, even through KaTeX.
+                 inert: !document.querySelector(".ejercicio-estudio img, .ejercicio-estudio a[href], .ejercicio-estudio script")
+                        && choice.querySelector(".msg-texto").textContent.includes("<img src=x"),
                  chart: [numeric.querySelectorAll(".grafica-estudio circle").length,
                          numeric.querySelector(".grafica-estudio figcaption").textContent,
                          numeric.querySelectorAll(".grafica-estudio tbody tr").length],
                  numeric: result(numeric).textContent, choice: result(choice).textContent };
     """)
     assert practice == {"hiddenSolution": True, "solutionAfter": True, "unit": "m/s",
-                        "formula": True, "chart": [2, "Posición", 2], "chemistry": True,
+                        "formula": True, "chart": [2, "Posición", 2], "chemistry": True, "inert": True,
                         "numeric": "Correcto.", "choice": "Correcto."}
     [stored] = (browser_data / "libros").glob("*.pdf")
     assert stored.read_bytes() == pdf

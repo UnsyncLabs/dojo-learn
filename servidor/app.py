@@ -20,6 +20,8 @@ Rutas de la API:
 - GET/POST /api/rutas/{id}/subrayados | DELETE .../{sid}   subrayados del libro PDF
 - GET/DELETE /api/rutas/{id}/cuaderno   lo que Dojo recuerda del libro (notas, dudas)
 - POST /api/estudio/ejercicios | /api/estudio/corregir   práctica de libros sin código
+- GET/DELETE /api/rutas/{id}/ejercicios/{n}   último juego de ejercicios de la unidad
+- POST /api/rutas/{id}/pagina           página del PDF en pantalla (para reabrir ahí)
 - POST /api/rutas/libro                 importa un libro EPUB, MD, HTML o ZIP
 - POST /api/rutas/libro/pdf             importa un PDF y su extracción
 - POST /api/rutas/ia                    crea una ruta con IA a partir de un tema
@@ -888,6 +890,8 @@ def mapa_ruta(ruta_id: str, request: Request):
         "tiene_libro": archivo_libro(ruta) is not None,
         "actual": (en_curso or pendientes or [None])[0],
         "meta": meta,
+        # Last page read in each unit's PDF, by unit number.
+        "paginas": {k: v for k, v in PROGRESO.lectura(ruta_id)["paginas"].items() if isinstance(v, int)},
         "unidades": unidades,
         "debiles": PROGRESO.puntos_debiles(RETOS, ruta_id, language=request.state.language),
     }, request.state.language)
@@ -958,6 +962,21 @@ def poner_meta(ruta_id: str, peticion: PeticionMeta, request: Request):
         raise HTTPException(404, "unit_missing")
     PROGRESO.poner_ajuste("meta:" + ruta_id, "" if peticion.unidad is None else str(peticion.unidad))
     return {"meta": route_goal(ruta)}
+
+
+class ReadPage(BaseModel):
+    unidad: int = Field(strict=True)
+    pagina: int = Field(ge=1, le=pdf_reader.MAX_PAGES, strict=True)
+
+
+@app.post("/api/rutas/{ruta_id}/pagina", status_code=204)
+def save_read_page(ruta_id: str, peticion: ReadPage, request: Request):
+    """The page on screen in a unit's PDF, so the chapter reopens there."""
+    exigir_origen(request)
+    ruta = buscar_ruta(ruta_id)
+    if modulo_rutas.unidad(ruta, peticion.unidad) is None:
+        raise HTTPException(404, "unit_missing")
+    PROGRESO.poner_pagina(ruta_id, peticion.unidad, peticion.pagina)
 
 
 def archivo_libro(ruta: dict) -> Path | None:
@@ -1138,7 +1157,7 @@ def summarize_notebook(ruta_id: str, idioma: str):
             return
         resumen = tutor.resumir_cuaderno(tutor.prompt_cuaderno(cuaderno, PROGRESO.subrayados(ruta_id)), idioma)
         if resumen:
-            PROGRESO.poner_resumen(ruta_id, resumen, cuaderno["pendientes"])
+            PROGRESO.poner_resumen(ruta_id, resumen, cuaderno["pendientes"], cuaderno["generacion"])
     except ia.ErrorIA:
         pass   # tried again after the next question
     finally:
@@ -1184,7 +1203,23 @@ async def study_exercises(peticion: StudyExercisesRequest, request: Request):
         items = await run_in_threadpool(estudio.ejercicios, ruta, u, seccion, request.state.language)
     except ia.ErrorIA as e:
         return error_ai(request, e)
-    return {"ejercicios": items}
+    juego = {"titulo": seccion["titulo"][:120] if seccion else "", "ejercicios": items}
+    await run_in_threadpool(PROGRESO.poner_ejercicios, peticion.ruta_id, peticion.unidad, juego)
+    return juego
+
+
+@app.get("/api/rutas/{ruta_id}/ejercicios/{unidad}")
+def saved_exercises(ruta_id: str, unidad: int):
+    """The last exercise set made for this unit, or null."""
+    buscar_ruta(ruta_id)
+    return {"juego": PROGRESO.lectura(ruta_id)["ejercicios"].get(str(unidad))}
+
+
+@app.delete("/api/rutas/{ruta_id}/ejercicios/{unidad}", status_code=204)
+def close_exercises(ruta_id: str, unidad: int, request: Request):
+    exigir_origen(request)
+    buscar_ruta(ruta_id)
+    PROGRESO.poner_ejercicios(ruta_id, unidad, None)
 
 
 class ShortAnswerRequest(BaseModel):
@@ -1220,6 +1255,7 @@ async def ayuda_libre(peticion: PeticionAyudaLibre, request: Request, tareas: Ba
                                 peticion.salida[:MAX_TEXTO], peticion.error[:MAX_TEXTO], peticion.pregunta,
                                 [m.model_dump() for m in peticion.historial], idioma=request.state.language,
                                 memoria=await run_in_threadpool(notebook_context, peticion.ruta_id))
+    generation = (await run_in_threadpool(PROGRESO.cuaderno, peticion.ruta_id))["generacion"]
     try:
         texto = await run_in_threadpool(tutor.ayuda_libre, prompt, request.state.language,
                                         not ruta.get("lenguaje"), peticion.guia)
@@ -1228,7 +1264,8 @@ async def ayuda_libre(peticion: PeticionAyudaLibre, request: Request, tareas: Ba
     question = peticion.pregunta.strip()
     if question and not peticion.guia:
         duda = {"texto": question[:300], "unidad": peticion.unidad, "fecha": time.strftime("%Y-%m-%dT%H:%M:%S")}
-        pending = await run_in_threadpool(PROGRESO.anotar_duda, peticion.ruta_id, duda, MAX_NOTEBOOK_QUESTIONS)
+        pending = await run_in_threadpool(PROGRESO.anotar_duda, peticion.ruta_id, duda, MAX_NOTEBOOK_QUESTIONS,
+                                          generation)
         if pending >= SUMMARY_EVERY:
             tareas.add_task(summarize_notebook, peticion.ruta_id, request.state.language)
     return {"respuesta": texto}

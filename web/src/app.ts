@@ -1084,7 +1084,7 @@ async function renderReading(unit: Unit, reading: Reading, restore: number | nul
   if (frame.hidden) frame.removeAttribute("src");
   if (reading.mode === "pdf") {
     const start = unit.pagina ?? 1;
-    const page = savedPdfPage(map.id, unit.numero) ?? start;
+    const page = savedPdfPage(map, unit.numero) ?? start;
     if (reading.viewer) {
       if (restore === null) showPdf(map.id, page, reading);
     } else if (restore === null || !frame.getAttribute("src")) {
@@ -1123,6 +1123,8 @@ async function renderReading(unit: Unit, reading: Reading, restore: number | nul
       for (const sec of sections) {
         select.append(new Option(t("sectionPage", { title: sec.titulo, page: sec.pagina }), String(sec.indice)));
       }
+      // The viewer may have reported its page before the sections arrived.
+      if (reading.viewer && pdfViewer.lastPage) pdfViewer.onPage(pdfViewer.lastPage);
     } else if (reading.mode === "lesson") {
       const lesson = await api<Lesson>(`${base}${encodeURIComponent(unit.id)}/leccion`);
       if (lector !== reading) return;
@@ -1178,18 +1180,21 @@ function urlLibro(routeId: string, pagina: number) {
 }
 
 const pdfViewer = new PdfViewHost($("lector-pdf-visor"));
-const pdfPageKey = (routeId: string, unit: number) => `pdf-pagina:${routeId}:${unit}`;
-
-function savedPdfPage(routeId: string, unit: number) {
-  const page = Number(guardado.leer(pdfPageKey(routeId, unit)));
+// The last page read in each unit lives in the progress database (the map
+// brings it), so it survives restarts of the desktop app.
+function savedPdfPage(map: RouteMap, unit: number) {
+  const page = map.paginas?.[String(unit)];
   return Number.isInteger(page) && page >= 1 ? page : null;
 }
 
 function showPdf(routeId: string, page: number, reading: Reading) {
   pdfViewer.show(routeId, page, {
     menos: t("pdfZoomOut"), mas: t("pdfZoomIn"), ancho: t("pdfFitWidth"), pagina: t("pdfPage"), paginas: t("book"),
-    preguntar: t("pdfAskAI"), subrayar: t("pdfHighlight"),
-  }).then(() => loadHighlights(routeId)).catch(() => {
+    preguntar: t("pdfAskAI"), subrayar: t("pdfHighlight"), pageFailed: t("pdfPageFailed"), retry: t("retry"),
+  }).then(() => {
+    // Highlights are extra: failing to load them must not drop the viewer.
+    void loadHighlights(routeId).catch(() => {});
+  }, () => {
     // The viewer failed (for example a PDF.js it cannot load): use the browser's.
     if (lector !== reading) return;
     reading.viewer = false;
@@ -1248,13 +1253,18 @@ function goToPdfPage(page: number) {
 pdfViewer.onPage = (page) => {
   const reading = lector;
   if (!reading || reading.mode !== "pdf" || !rutaId) return;
-  guardado.escribir(pdfPageKey(rutaId, reading.unidad), String(page));
+  if (mapa?.id === rutaId && mapa.paginas?.[String(reading.unidad)] !== page) {
+    mapa.paginas = { ...mapa.paginas, [String(reading.unidad)]: page };
+    void api(`/api/rutas/${encodeURIComponent(rutaId)}/pagina`, { metodo: "POST",
+      cuerpo: { unidad: reading.unidad, pagina: page } }).catch(() => {});
+  }
   let indice: number | null = null;
   for (const [position, section] of reading.secciones.entries()) {
     if ("pagina" in section && section.pagina !== null && section.pagina <= page) indice = section.indice ?? position;
   }
   reading.indice = indice;
   $("lector-seccion").value = indice === null ? "" : String(indice);
+  paintGuideButton();
 };
 
 // "Ask AI" on selected book text: quote it in the question box. Nothing is
@@ -1376,8 +1386,14 @@ const chatMesa = new Chat({
   enviar: (pregunta, historial) => askDesk(pregunta, historial, guiding()),
 });
 
+// The guide belongs to one section: it ends when the learner moves to another
+// section, opens another unit, or chooses End guide.
+let guideFor: string | null = null;
+const guideKey = () => (lector && rutaId ? `${rutaId}:${lector.unidad}:${lector.mode === "lesson" ? "-" : lector.indice}` : "");
+
 function guiding(): boolean {
-  return [...chatMesa.mensajes].reverse().find((line) => line.rol === "claude")?.clase === "guia";
+  return guideFor !== null && guideFor === guideKey()
+    && [...chatMesa.mensajes].reverse().find((line) => line.rol === "claude")?.clase === "guia";
 }
 
 async function askDesk(pregunta: string, historial: { rol: "alumno" | "claude"; texto: string }[], guia: boolean): Promise<string> {
@@ -1420,8 +1436,10 @@ $("btn-mesa-memoria-borrar").onclick = async () => {
 
 // Study practice: exercises about the open section of a book without code.
 // The last set per unit is kept in localStorage so it survives a reopen.
+// The last set per unit is kept in the progress database.
 type SavedExercises = { titulo: string; ejercicios: StudyExercise[] };
-const exercisesKey = () => (lector ? `ejercicios:${rutaId}:${lector.unidad}` : "");
+const exercisesUrl = (routeId: string, unit: number) =>
+  `/api/rutas/${encodeURIComponent(routeId)}/ejercicios/${unit}`;
 
 function showExercises(saved: SavedExercises | null) {
   $("mesa-ejercicios").hidden = !saved;
@@ -1434,15 +1452,16 @@ function showExercises(saved: SavedExercises | null) {
 
 function restoreExercises() {
   $("mesa-ejercicios-estado").textContent = "";
-  let saved: SavedExercises | null = null;
-  try {
-    saved = JSON.parse(guardado.leer(exercisesKey()) || "null");
-  } catch { /* nothing saved */ }
-  showExercises(saved && Array.isArray(saved.ejercicios) ? saved : null);
+  showExercises(null);
+  const reading = lector;
+  if (!reading || !rutaId) return;
+  void api<{ juego: SavedExercises | null }>(exercisesUrl(rutaId, reading.unidad)).then(({ juego }) => {
+    if (lector === reading && juego && Array.isArray(juego.ejercicios)) showExercises(juego);
+  }).catch(() => {});
 }
 
 $("btn-mesa-ejercicios-cerrar").onclick = () => {
-  guardado.borrar(exercisesKey());
+  if (lector && rutaId) void api(exercisesUrl(rutaId, lector.unidad), { metodo: "DELETE" }).catch(() => {});
   showExercises(null);
 };
 
@@ -1453,8 +1472,6 @@ $("btn-mesa-practicar").onclick = async () => {
     return;
   }
   const current = lector;
-  const key = exercisesKey();
-  const title = current.indice === null ? "" : current.secciones[current.indice]?.titulo || "";
   const trigger = $("btn-mesa-practicar");
   trigger.disabled = true;
   const start = Date.now();
@@ -1462,11 +1479,9 @@ $("btn-mesa-practicar").onclick = async () => {
   status();
   const clock = setInterval(status, 1000);
   try {
-    const { ejercicios } = await api<{ ejercicios: StudyExercise[] }>("/api/estudio/ejercicios", { metodo: "POST",
+    const saved = await api<SavedExercises>("/api/estudio/ejercicios", { metodo: "POST",
       cuerpo: { ruta_id: rutaId, unidad: current.unidad, seccion: current.mode === "lesson" ? null : current.indice } });
-    const saved = { titulo: title, ejercicios };
-    guardado.escribir(key, JSON.stringify(saved));
-    if (exercisesKey() === key) {
+    if (lector === current) {
       showExercises(saved);
       $("mesa-ejercicios-estado").textContent = "";
     }
@@ -1480,8 +1495,14 @@ $("btn-mesa-practicar").onclick = async () => {
 
 // Guided reading: the AI explains the open section one step at a time.
 function paintGuideButton() {
-  $("btn-mesa-guia").textContent = t(guiding() ? "guideNext" : "guideStart");
+  const active = guiding();
+  $("btn-mesa-guia").textContent = t(active ? "guideNext" : "guideStart");
+  $("btn-mesa-guia-fin").hidden = !active;
 }
+$("btn-mesa-guia-fin").onclick = () => {
+  guideFor = null;
+  paintGuideButton();
+};
 new MutationObserver(paintGuideButton).observe($("mesa-chat-lista"), { childList: true });
 $("btn-mesa-guia").onclick = async () => {
   if (!requireAI() || !lector) return;
@@ -1490,6 +1511,7 @@ $("btn-mesa-guia").onclick = async () => {
     return;
   }
   const next = guiding();
+  guideFor = guideKey();
   await chatMesa.mandar(t(next ? "guideNextRequest" : "guideStartRequest"), {
     etiqueta: { key: next ? "guideNext" : "guideStart" }, clase: "guia",
     enviar: (pregunta: string, historial: { rol: "alumno" | "claude"; texto: string }[]) => askDesk(pregunta, historial, true),
@@ -2169,6 +2191,7 @@ $("lector-mapa").onclick = () => irAlMapa();
 $("lector-anterior").onclick = () => moverSeccion(-1);
 $("lector-siguiente").onclick = () => moverSeccion(1);
 $("lector-seccion").onchange = () => {
+  queueMicrotask(paintGuideButton);
   const reading = lector;
   if (!reading) return;
   const { value } = $("lector-seccion");

@@ -29,4 +29,7 @@ test("chart ticks are round and cover the data", () => {
   assert.deepEqual(niceTicks(-3, 3), [-4, -2, 0, 2, 4]);
   assert.deepEqual(niceTicks(0.1, 0.35), [0.1, 0.15, 0.2, 0.25, 0.3, 0.35]);
   assert.deepEqual(niceTicks(5, 5), [4.4, 4.6, 4.8, 5, 5.2, 5.4, 5.6]);
+  // Ranges too narrow for their magnitude, or not finite, give no axis instead of looping.
+  assert.deepEqual(niceTicks(1e17, 1e17 + 16), []);
+  assert.deepEqual(niceTicks(0, Infinity), []);
 });

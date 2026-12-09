@@ -17,8 +17,10 @@ export class PdfViewHost {
   private ready: Promise<void> | null = null;
   private resolveReady: (() => void) | null = null;
   private route: string | null = null;
-  private opening: { resolve: () => void; reject: (error: Error) => void } | null = null;
+  private opening: { nav: number; resolve: () => void; reject: (error: Error) => void } | null = null;
   private request = 0;
+  private nav = 0;          // the last open or jump sent; older replies are dropped
+  lastPage: number | null = null;
   onPage: (page: number) => void = () => {};
   onSelection: (text: string, page: number) => void = () => {};
   onHighlight: (text: string, page: number, rects: PdfHighlightRect[]) => void = () => {};
@@ -31,15 +33,22 @@ export class PdfViewHost {
     addEventListener("message", (event: MessageEvent<PdfViewMessage | null>) => {
       if (event.origin !== this.origin || event.source !== this.frame.contentWindow) return;
       const message = event.data;
-      if (message?.tipo === "listo") this.resolveReady?.();
-      else if (message?.tipo === "pagina" && Number.isInteger(message.pagina)) this.onPage(message.pagina);
+      if (message?.tipo === "listo") {
+        this.resolveReady?.();
+        return;
+      }
+      if (!message || message.nav !== this.nav) return;
+      if (message.tipo === "pagina" && Number.isInteger(message.pagina)) {
+        this.lastPage = message.pagina;
+        this.onPage(message.pagina);
+      }
       else if (message?.tipo === "seleccion" && typeof message.texto === "string" && Number.isInteger(message.pagina)) {
         this.onSelection(message.texto.slice(0, 1500), message.pagina);
       } else if (message?.tipo === "subrayar" && typeof message.texto === "string"
         && Number.isInteger(message.pagina) && Array.isArray(message.rects)) {
         this.onHighlight(message.texto.slice(0, 1500), message.pagina, message.rects.slice(0, 60));
-      } else if (message?.tipo === "abierto") this.opening?.resolve();
-      else if (message?.tipo === "error") this.opening?.reject(new Error(message.codigo));
+      } else if (message.tipo === "abierto" && this.opening?.nav === message.nav) this.opening.resolve();
+      else if (message.tipo === "error" && this.opening?.nav === message.nav) this.opening.reject(new Error(message.codigo));
     });
   }
 
@@ -69,32 +78,37 @@ export class PdfViewHost {
     await this.load();
     if (request !== this.request) return;
     if (this.route === routeId) {
-      this.post({ tipo: "ir", pagina: page });
+      this.go(page);
       return;
     }
     this.route = null;
+    this.lastPage = null;
     const response = await fetch(`/api/rutas/${encodeURIComponent(routeId)}/libro`);
     if (!response.ok) throw new Error("pdfViewFailed");
     const bytes = await response.arrayBuffer();
     if (request !== this.request) return;
+    // A newer open replaces this one: the older caller just returns.
+    this.opening?.resolve();
+    const nav = ++this.nav;
     const opened = new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("pdfViewFailed")), OPEN_TIMEOUT_MS);
       this.opening = {
+        nav,
         resolve: () => { clearTimeout(timer); resolve(); },
         reject: (error) => { clearTimeout(timer); reject(error); },
       };
     });
-    this.post({ tipo: "abrir", bytes, pagina: page, etiquetas: labels }, [bytes]);
+    this.post({ tipo: "abrir", nav, bytes, pagina: page, etiquetas: labels }, [bytes]);
     try {
       await opened;
       if (request === this.request) this.route = routeId;
     } finally {
-      this.opening = null;
+      if (this.opening?.nav === nav) this.opening = null;
     }
   }
 
   go(page: number) {
-    if (this.route) this.post({ tipo: "ir", pagina: page });
+    if (this.route) this.post({ tipo: "ir", nav: ++this.nav, pagina: page });
   }
 
   get openRoute() {
@@ -106,13 +120,16 @@ export class PdfViewHost {
   }
 
   goToHighlight(item: PdfHighlight) {
-    if (this.route) this.post({ tipo: "ir", pagina: item.pagina, resalte: item.id });
+    if (this.route) this.post({ tipo: "ir", nav: ++this.nav, pagina: item.pagina, resalte: item.id });
   }
 
   // Free the book's memory, for example when another route opens.
   close() {
     this.request++;
+    this.nav++;
+    this.opening?.resolve();
     this.route = null;
+    this.lastPage = null;
     this.ready = null;
     this.resolveReady = null;
     this.frame.removeAttribute("src");

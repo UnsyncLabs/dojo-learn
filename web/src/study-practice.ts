@@ -63,8 +63,10 @@ function svg<K extends keyof SVGElementTagNameMap>(tag: K, attributes: Record<st
   return element;
 }
 
-// About five round ticks covering [low, high].
+// About five round ticks covering [low, high]. Empty when the range cannot be
+// drawn (not finite, or too narrow for its magnitude to step through).
 export function niceTicks(low: number, high: number, count = 5): number[] {
+  if (!Number.isFinite(low) || !Number.isFinite(high)) return [];
   if (low === high) {
     const pad = Math.abs(low) / 10 || 1;
     low -= pad;
@@ -73,12 +75,18 @@ export function niceTicks(low: number, high: number, count = 5): number[] {
   const raw = (high - low) / count;
   const power = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 2.5, 5, 10].map((f) => f * power).find((s) => s >= raw)!;
+  if (!Number.isFinite(step) || step <= 0) return [];
+  const first = Math.floor(low / step) * step;
   const ticks: number[] = [];
-  for (let value = Math.floor(low / step) * step; value <= high + step * 1e-9; value += step) {
-    ticks.push(Number(value.toPrecision(12)));
+  // Count steps instead of adding to a running value, which can stop moving
+  // at large magnitudes; at most 12 ticks.
+  for (let i = 0; i <= 12; i++) {
+    const value = Number((first + i * step).toPrecision(12));
+    if (ticks.length && value <= ticks[ticks.length - 1]) return [];
+    ticks.push(value);
+    if (value >= high) return ticks.length >= 2 ? ticks : [];
   }
-  if (ticks[ticks.length - 1] < high) ticks.push(Number((ticks[ticks.length - 1] + step).toPrecision(12)));
-  return ticks;
+  return [];
 }
 
 const label = (value: number) => Number(value.toPrecision(6)).toString();
@@ -92,6 +100,7 @@ function chart(graph: StudyGraph) {
   // Start the y axis at 0 when the data sits not far above it.
   const [low, high] = [Math.min(...points.map((p) => p.y)), Math.max(...points.map((p) => p.y))];
   const ys = niceTicks(low >= 0 && low <= high / 2 ? 0 : low, high);
+  const plotted = xs.length >= 2 && ys.length >= 2;
   const [x0, x1, y0, y1] = [xs[0], xs[xs.length - 1], ys[0], ys[ys.length - 1]];
   const px = (x: number) => left + (x - x0) / (x1 - x0) * (width - left - right);
   const py = (y: number) => height - bottom - (y - y0) / (y1 - y0) * (height - top - bottom);
@@ -130,7 +139,9 @@ function chart(graph: StudyGraph) {
   });
   const caption = document.createElement("figcaption");
   caption.textContent = graph.titulo;
-  figure.append(caption, root);
+  figure.append(caption);
+  // A range that cannot be drawn keeps only the table, opened.
+  if (plotted) figure.append(root);
   if (graph.series.length > 1) {
     const legend = document.createElement("ul");
     legend.className = "leyenda";
@@ -163,6 +174,7 @@ function chart(graph: StudyGraph) {
     }
   }
   details.append(summary, table);
+  details.open = !plotted;
   figure.append(details);
   return figure;
 }
