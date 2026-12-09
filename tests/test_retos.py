@@ -508,3 +508,17 @@ def test_unreleased_version_three_without_cards_gets_its_tables(tmp_path):
     with closing(progreso.Progreso(path)) as tracker:
         assert tracker.resumen_tarjetas("r", "2026-12-09T00:00:00") == {"total": 0, "pendientes": 0, "proxima": None}
         assert tracker.valor("chat:x") == "[]"
+
+
+def test_unreleased_cards_table_without_mistakes_gets_the_column(tmp_path):
+    path = tmp_path / "dojo.sqlite"
+    with closing(progreso.Progreso(path)):
+        pass
+    old = progreso.CARD_SCHEMA.replace(",\n    errores     INTEGER NOT NULL DEFAULT 0", "")
+    assert "errores" not in old
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("DROP TABLE tarjetas")
+        db.execute(old)
+    with closing(progreso.Progreso(path)) as tracker:
+        card, added = tracker.agregar_tarjeta("r", None, {"tipo": "pregunta", "frente": "a", "reverso": "b"}, fallo=True)
+        assert added and card["errores"] == 1

@@ -355,6 +355,11 @@
 
   <dialog id="dialogo-repaso" class="dialogo dialogo-repaso" aria-labelledby="repaso-titulo" aria-describedby="repaso-ayuda">
     <h2 id="repaso-titulo" data-i18n="reviewTitle"></h2>
+    <div class="repaso-modos" role="group" data-i18n-aria-label="reviewModes">
+      <button type="button" class="btn btn-pequeno" data-modo="repaso" aria-selected="true" data-i18n="reviewTabDue"></button>
+      <button type="button" class="btn btn-pequeno" data-modo="simulacro" aria-selected="false" data-i18n="reviewTabExam"></button>
+      <button type="button" class="btn btn-pequeno" data-modo="errores" aria-selected="false" data-i18n="reviewTabMistakes"></button>
+    </div>
     <p id="repaso-ayuda" class="nota" data-i18n="reviewHelp"></p>
     <p id="repaso-cuenta" aria-live="polite"></p>
     <div id="repaso-tarjeta"></div>

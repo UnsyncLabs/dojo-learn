@@ -1391,16 +1391,43 @@ def test_spaced_review_asks_due_cards_and_grades_them(browser):
             await until(() => get("repaso-notas").hidden);
         }
         const done = await until(() => get("repaso-cuenta").textContent.startsWith("Repaso hecho") && get("repaso-cuenta").textContent);
-        const waits = await (await fetch(`/api/rutas/${encodeURIComponent(activa)}/repaso`)).json();
+        // Practice exam: both cards, one missed. The miss is due again today and listed.
+        dialog.querySelector('[data-modo="simulacro"]').click();
+        const five = await until(() => [...get("repaso-tarjeta").querySelectorAll("button")].find(b => b.textContent === "5 preguntas"));
+        five.click();
+        for (let round = 0; round < 2; round++) {
+            await until(() => get("repaso-cuenta").textContent.startsWith("Pregunta " + (round + 1)));
+            const box = get("repaso-tarjeta");
+            if (box.querySelector("input")) {
+                box.querySelector("input").value = "9";
+                [...box.querySelectorAll("button")].find(b => b.textContent === "Comprobar").click();
+                const next = await until(() => [...get("repaso-notas").querySelectorAll("button")].find(b => b.textContent === "Siguiente"));
+                next.click();
+            } else {
+                [...box.querySelectorAll("button")].find(b => b.textContent === "Ver respuesta").click();
+                const knew = await until(() => [...get("repaso-notas").querySelectorAll("button")].find(b => b.textContent === "La sabía"));
+                knew.click();
+            }
+        }
+        const score = await until(() => get("repaso-cuenta").textContent.startsWith("Nota") && get("repaso-cuenta").textContent);
+        const missedNote = get("repaso-tarjeta").querySelector(".nota").textContent;
+        dialog.querySelector('[data-modo="errores"]').click();
+        const mistakes = await until(() => get("repaso-tarjeta").querySelectorAll(".lista-errores li").length
+            && [...get("repaso-tarjeta").querySelectorAll(".lista-errores .nota")].map(n => n.textContent));
         dialog.close();
-        const after = await until(() => get("btn-repaso").textContent.includes("al día") && get("btn-repaso").textContent);
-        return { label, seen: seen.sort(), done, due: waits.pendientes, total: waits.total, after };
+        const after = await until(() => get("btn-repaso").textContent !== label && get("btn-repaso").textContent);
+        const waits = await (await fetch(`/api/rutas/${encodeURIComponent(activa)}/repaso`)).json();
+        return { label, seen: seen.sort(), done, due: waits.pendientes, total: waits.total, after, score, missedNote, mistakes };
     """)
     assert result["label"] == "Repasar (2)"
     assert result["seen"] == ["back:velocidad", "exercise", "question:true", "suggested 3"]
     assert result["done"].startswith("Repaso hecho: 2 respuestas.")
-    assert (result["due"], result["total"]) == (0, 2)
-    assert result["after"] == "Repaso: al día"
+    assert (result["due"], result["total"]) == (1, 2)   # the exam miss is due today
+    assert result["score"] == "Nota: 1 de 2 (50 %)."
+    assert result["missedNote"] == "Lo que fallaste (1) ya está en tu repaso de hoy."
+    assert result["mistakes"] == ["Sin capítulo · fallos: 1"]
+    # The missed exercise is due again today.
+    assert result["after"] == "Repasar (1)"
 
 
 def test_help_and_settings_have_distinct_controls(browser):

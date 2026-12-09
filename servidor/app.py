@@ -1251,7 +1251,7 @@ def now_iso() -> str:
 
 def card_view(card: dict, now: datetime) -> dict:
     return {"id": card["id"], "unidad": card["unidad"], "contenido": card["contenido"],
-            "repasos": card["repasos"], "fallos": card["fallos"], "vence": card["vence"],
+            "repasos": card["repasos"], "fallos": card["fallos"], "errores": card.get("errores", 0), "vence": card["vence"],
             "intervalos": repaso.preview(card, now)}
 
 
@@ -1260,6 +1260,7 @@ class NewCard(BaseModel):
     ejercicio: dict | None = None
     frente: str | None = Field(default=None, max_length=repaso.MAX_FRONT)
     reverso: str | None = Field(default=None, max_length=repaso.MAX_BACK)
+    fallo: bool = False   # added by a wrong answer in Practice
 
 
 class CardFromHighlight(BaseModel):
@@ -1270,8 +1271,8 @@ class CardAnswer(BaseModel):
     nota: int = Field(ge=1, le=4, strict=True)
 
 
-def store_card(ruta_id: str, unidad: int | None, contenido: dict):
-    card, added = PROGRESO.agregar_tarjeta(ruta_id, unidad, contenido)
+def store_card(ruta_id: str, unidad: int | None, contenido: dict, fallo: bool = False):
+    card, added = PROGRESO.agregar_tarjeta(ruta_id, unidad, contenido, fallo)
     if card is None:
         raise HTTPException(409, "too_many_cards")
     return {"tarjeta": card_view(card, datetime.now()), "nueva": added}
@@ -1309,7 +1310,47 @@ def add_card(ruta_id: str, peticion: NewCard, request: Request):
         contenido = repaso.question_card(peticion.frente, peticion.reverso)
         if contenido is None:
             raise HTTPException(422, "invalid_request")
-    return store_card(ruta_id, peticion.unidad, contenido)
+    return store_card(ruta_id, peticion.unidad, contenido, peticion.fallo)
+
+
+EXAM_SIZES = (5, 10, 20)
+MAX_ERROR_LIST = 200
+
+
+@app.get("/api/rutas/{ruta_id}/simulacro")
+def practice_exam(ruta_id: str, n: int = 10):
+    """A practice exam: cards from the whole route, mixed, favouring the ones
+    missed more often or less settled. It does not change when cards come back."""
+    buscar_ruta(ruta_id)
+    if n not in EXAM_SIZES:
+        raise HTTPException(422, "invalid_request")
+    now = datetime.now()
+    cards = PROGRESO.tarjetas_ruta(ruta_id)
+    # Weighted draw without replacement: key = random ** (1 / weight).
+    def weight(card):
+        return 1 + card.get("errores", 0) + 2 * card["fallos"] + 3 / max(card["estabilidad"] or 1, 1)
+    chosen = sorted(cards, key=lambda card: random.random() ** (1 / weight(card)), reverse=True)[:n]
+    return {"tarjetas": [card_view(card, now) for card in chosen], "total": len(cards)}
+
+
+@app.get("/api/rutas/{ruta_id}/errores")
+def route_mistakes(ruta_id: str):
+    """The cards missed most, for the Mistakes list."""
+    buscar_ruta(ruta_id)
+    now = datetime.now()
+    return {"tarjetas": [card_view(card, now) for card in PROGRESO.errores_ruta(ruta_id, MAX_ERROR_LIST)]}
+
+
+class CardNow(BaseModel):
+    fallo: bool = False
+
+
+@app.post("/api/tarjetas/{card_id}/ahora", status_code=204)
+def card_due_now(card_id: str, peticion: CardNow, request: Request):
+    """Bring a card into today's review; fallo=true also counts a miss (practice exam)."""
+    exigir_origen(request)
+    if not PROGRESO.adelantar_tarjeta(card_id, now_iso(), peticion.fallo):
+        raise HTTPException(404, "not_found")
 
 
 @app.post("/api/rutas/{ruta_id}/tarjetas/subrayado")
