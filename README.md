@@ -66,6 +66,8 @@ If you choose a programming language, **Create challenges from book exercises** 
 
 On Windows, macOS and Linux, the [on-demand PDF reader](INSTALL.md#pdf-import-and-generated-challenges) uses PDF.js to extract selectable text and bookmarks locally. Your configured AI provider builds the path from the book's index and excerpts. PDFs with bookmarks let you jump to chapters from the map. For DRM-free DOCX, MOBI, AZW3, or Kindle files, convert to EPUB with Calibre.
 
+Books without a programming language get a study desk next to the book: an AI tutor, highlights, guided reading and short exercises with formulas, chemistry and charts. **Review** on the map brings back exercises you missed, questions the AI writes from your highlights and cards you write yourself, each one just before you would forget it (the FSRS spaced repetition model).
+
 ## Privacy and security
 
 Your progress, code drafts, profile and imported books are stored on your computer. With AI off, lessons and practice run locally. Python executes in a browser sandbox, and Rust, C++, Java and generated-code validation use Bubblewrap on Linux. Dojo's API listens only on your computer.

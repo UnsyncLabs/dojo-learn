@@ -21,6 +21,7 @@ The installer includes CodeMirror and KaTeX (script, stylesheet, the mhchem chem
 | KaTeX | 0.19.1 | MIT | [KaTeX](https://github.com/KaTeX/KaTeX) |
 | Jedi | 0.19.2 | MIT | [Jedi](https://github.com/davidhalter/jedi) |
 | Parso | 0.8.6 | MIT | [Parso](https://github.com/davidhalter/parso) |
+| FSRS-5 model and default weights (reimplemented in `servidor/repaso.py`, no code copied) | 5 | MIT | [open-spaced-repetition](https://github.com/open-spaced-repetition/fsrs4anki/wiki/The-Algorithm) |
 
 After the learner consents, Dojo downloads the unmodified PDF.js legacy modules for the PDF reader from [jsDelivr](https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/). Their sizes and SHA-256 hashes are pinned in the server. Both modules retain the Mozilla Foundation copyright and Apache-2.0 notice at the top of the files in `pdf-reader/6.5.438/` inside the Dojo data directory. The full license text is linked in the table above.
 

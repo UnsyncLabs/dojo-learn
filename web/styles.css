@@ -845,3 +845,15 @@ li.CodeMirror-hint-active .pista-firma, li.CodeMirror-hint-active .pista-icono {
 
 /* Editor comments: the theme's #545454 is about 2.3:1 on our background. This grey is about 5.6:1 (WCAG asks 4.5:1) and still reads quieter than code. */
 .cm-s-material-darker span.cm-comment { color: #8b929a; }
+
+/* Spaced review */
+.dialogo-repaso { width: min(720px, calc(100% - 24px)); }
+.repaso-notas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+.repaso-notas button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px; }
+.repaso-notas small { opacity: 0.8; font-weight: normal; }
+.tarjeta-reverso { border-top: 1px solid var(--color-edge); margin-top: 10px; padding-top: 10px; }
+.repaso-form { display: grid; gap: 8px; margin-top: 8px; }
+.repaso-form label { display: grid; gap: 4px; }
+.repaso-form textarea { width: 100%; box-sizing: border-box; }
+#repaso-nueva { margin: 12px 0; }
+@media (max-width: 520px) { .repaso-notas { grid-template-columns: repeat(2, 1fr); } }

@@ -99,6 +99,7 @@ export interface RouteMap {
   actual: number | null;
   meta: number | null;
   paginas: Record<string, number>;
+  repaso: { total: number; pendientes: number; proxima: string | null };
   unidades: Unit[];
   debiles: {
     errores: { tipo: string; veces: number }[];

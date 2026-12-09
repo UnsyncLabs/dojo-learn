@@ -1346,6 +1346,63 @@ def test_old_browser_data_moves_to_the_server_once(browser):
     assert kept == "no"
 
 
+def test_spaced_review_asks_due_cards_and_grades_them(browser):
+    _, navigate, evaluate = browser
+    navigate("/#mapa")
+    evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        await until(() => !get("vista-mapa").hidden);
+        const { activa } = await (await fetch("/api/rutas")).json();
+        const post = (body) => fetch(`/api/rutas/${encodeURIComponent(activa)}/tarjetas`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        await post({ ejercicio: { tipo: "numerico", enunciado: "¿Cuánto es $2 + 2$?", pista: "suma", solucion: "4",
+                                  respuesta: 4, unidad: "", tolerancia: 1 } });
+        await post({ frente: "¿Qué mide $v$?", reverso: "La **velocidad**." });
+    """)
+    navigate("/?reload=review#mapa")
+    result = evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        await until(() => !get("vista-mapa").hidden);
+        const { activa } = await (await fetch("/api/rutas")).json();
+        const button = await until(() => !get("btn-repaso").hidden && get("btn-repaso"));
+        const label = button.textContent;
+        button.click();
+        const dialog = get("dialogo-repaso");
+        await until(() => dialog.open && get("repaso-tarjeta").children.length);
+        const seen = [];
+        for (let round = 0; round < 2; round++) {
+            const box = get("repaso-tarjeta");
+            if (box.querySelector("input")) {
+                seen.push("exercise");
+                box.querySelector("input").value = "4";
+                [...box.querySelectorAll("button")].find(b => b.textContent === "Comprobar").click();
+                await until(() => !get("repaso-notas").hidden);
+                const suggested = get("repaso-notas").querySelector(".btn-run").dataset.nota;
+                seen.push("suggested " + suggested);
+                get("repaso-notas").querySelector('[data-nota="3"]').click();
+            } else {
+                seen.push("question:" + (box.querySelector(".msg-texto .katex") !== null));
+                [...box.querySelectorAll("button")].find(b => b.textContent === "Ver respuesta").click();
+                await until(() => !get("repaso-notas").hidden);
+                seen.push("back:" + box.querySelector(".tarjeta-reverso strong")?.textContent);
+                // Key 4: easy.
+                dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "4", bubbles: true }));
+            }
+            await until(() => get("repaso-notas").hidden);
+        }
+        const done = await until(() => get("repaso-cuenta").textContent.startsWith("Repaso hecho") && get("repaso-cuenta").textContent);
+        const waits = await (await fetch(`/api/rutas/${encodeURIComponent(activa)}/repaso`)).json();
+        dialog.close();
+        const after = await until(() => get("btn-repaso").textContent.includes("al día") && get("btn-repaso").textContent);
+        return { label, seen: seen.sort(), done, due: waits.pendientes, total: waits.total, after };
+    """)
+    assert result["label"] == "Repasar (2)"
+    assert result["seen"] == ["back:velocidad", "exercise", "question:true", "suggested 3"]
+    assert result["done"].startswith("Repaso hecho: 2 respuestas.")
+    assert (result["due"], result["total"]) == (0, 2)
+    assert result["after"] == "Repaso: al día"
+
+
 def test_help_and_settings_have_distinct_controls(browser):
     _, navigate, evaluate = browser
     evaluate.resize(1440, 900)
@@ -2229,6 +2286,10 @@ def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data, out
         numeric.querySelector("input").value = "7";
         checkButton(numeric).click();
         await wait(() => result(numeric).classList.contains("mal"));
+        // A wrong answer goes to the spaced review on its own.
+        const addedNote = await wait(() => document.getElementById("mesa-ejercicios-estado").textContent);
+        const addButton = [...numeric.querySelectorAll(".ejercicio-acciones button")].at(-1);
+        const reviewAfterWrong = [addedNote, addButton.textContent, addButton.disabled];
         numeric.querySelector("input").value = "5.02";
         checkButton(numeric).click();
         await wait(() => result(numeric).classList.contains("ok"));
@@ -2245,8 +2306,9 @@ def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data, out
                  chart: [numeric.querySelectorAll(".grafica-estudio circle").length,
                          numeric.querySelector(".grafica-estudio figcaption").textContent,
                          numeric.querySelectorAll(".grafica-estudio tbody tr").length],
-                 numeric: result(numeric).textContent, choice: result(choice).textContent };
+                 numeric: result(numeric).textContent, choice: result(choice).textContent, reviewAfterWrong };
     """)
+    assert practice.pop("reviewAfterWrong") == ["Se añadió al repaso para practicarlo otra vez.", "En el repaso", True]
     assert practice == {"hiddenSolution": True, "solutionAfter": True, "unit": "m/s",
                         "formula": True, "chart": [2, "Posición", 2], "chemistry": True, "inert": True,
                         "numeric": "Correcto.", "choice": "Correcto."}

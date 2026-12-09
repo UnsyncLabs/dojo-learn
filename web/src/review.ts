@@ -1,0 +1,232 @@
+// SPDX-License-Identifier: MIT
+// Copyright Joshua Garcia Nieves (Y0shm4st3r)
+// Escrito con Claude (Opus 5.5)
+//
+// Spaced review of a route's cards (exercises and questions from the book).
+// The server (servidor/repaso.py) picks when each card comes back; this dialog
+// asks the cards that are due, mixed across units, and sends how it went:
+// 1 again, 2 hard, 3 good, 4 easy (keys 1 to 4 work too).
+
+import { errorMessage, t } from "./i18n.js";
+import { aHtml } from "./markdown.js";
+import { renderExercises, type ShortCheck, type StudyExercise } from "./study-practice.js";
+
+export type ReviewContent =
+  | { tipo: "ejercicio"; ejercicio: StudyExercise }
+  | { tipo: "pregunta"; frente: string; reverso: string; fuente?: { pagina: number; texto: string } };
+export interface ReviewCard {
+  id: string;
+  unidad: number | null;
+  contenido: ReviewContent;
+  repasos: number;
+  fallos: number;
+  vence: string;
+  intervalos: Record<"1" | "2" | "3" | "4", number>;
+}
+export interface ReviewSummary { total: number; pendientes: number; proxima: string | null }
+type Api = <T>(path: string, options?: { metodo?: string; cuerpo?: unknown }) => Promise<T>;
+
+const GRADES = [["1", "gradeAgain"], ["2", "gradeHard"], ["3", "gradeGood"], ["4", "gradeEasy"]] as const;
+const md = (text: string) => aHtml(text, { math: true });
+
+// "10 min", "3 days", "2 months": the time until a card comes back.
+export function formatWait(minutes: number, language = "es") {
+  const steps: [Intl.NumberFormatOptions["unit"], number][] = [
+    ["year", 525_600], ["month", 43_200], ["week", 10_080], ["day", 1_440], ["hour", 60], ["minute", 1]];
+  for (const [unit, size] of steps) {
+    if (minutes >= size || unit === "minute") {
+      const value = Math.max(1, Math.round(minutes / size));
+      return new Intl.NumberFormat(language, { style: "unit", unit, unitDisplay: "short" }).format(value);
+    }
+  }
+  return "";
+}
+
+export class Review {
+  private routeId = "";
+  private cards: ReviewCard[] = [];
+  private index = 0;
+  private answered = 0;
+  private summary: ReviewSummary | null = null;
+
+  constructor(private readonly deps: {
+    dialog: HTMLDialogElement;
+    api: Api;
+    check: ShortCheck;
+    language: () => string | undefined;
+    onChange: () => void;   // the map repaints its count
+  }) {
+    const { dialog } = deps;
+    dialog.addEventListener("keydown", (event) => {
+      const target = event.target as HTMLElement;
+      if (target.closest("input, textarea, select") || event.ctrlKey || event.metaKey || event.altKey) return;
+      const button = dialog.querySelector<HTMLButtonElement>(`.repaso-notas button[data-nota="${event.key}"]`);
+      if (button && !button.closest<HTMLElement>(".repaso-notas")!.hidden) {
+        event.preventDefault();
+        button.click();
+      }
+    });
+    dialog.addEventListener("close", () => deps.onChange());
+    const form = dialog.querySelector<HTMLFormElement>("#form-repaso-nueva")!;
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      void this.addQuestion(form);
+    };
+  }
+
+  private $<T extends HTMLElement = HTMLElement>(id: string) {
+    return this.deps.dialog.querySelector<T>("#" + id)!;
+  }
+
+  async open(routeId: string) {
+    this.routeId = routeId;
+    this.cards = [];
+    this.index = 0;
+    this.answered = 0;
+    this.$("repaso-tarjeta").replaceChildren();
+    this.$("repaso-notas").hidden = true;
+    this.$("repaso-cuenta").textContent = t("loading");
+    if (!this.deps.dialog.open) this.deps.dialog.showModal();
+    try {
+      const data = await this.deps.api<ReviewSummary & { tarjetas: ReviewCard[] }>(
+        `/api/rutas/${encodeURIComponent(routeId)}/repaso`);
+      if (this.routeId !== routeId) return;
+      this.cards = data.tarjetas;
+      this.summary = data;
+      this.show();
+    } catch (error) {
+      this.$("repaso-cuenta").textContent = errorMessage(error) || String(error);
+    }
+  }
+
+  private show() {
+    const box = this.$("repaso-tarjeta");
+    this.$("repaso-notas").hidden = true;
+    const card = this.cards[this.index];
+    if (!card) {
+      box.replaceChildren();
+      const next = this.summary?.proxima ? new Date(this.summary.proxima) : null;
+      const nextText = next && !Number.isNaN(next.getTime())
+        ? t("reviewNext", { when: next.toLocaleString(this.deps.language(), { dateStyle: "medium", timeStyle: "short" }) })
+        : "";
+      this.$("repaso-cuenta").textContent = [this.answered ? t("reviewDone", { count: this.answered })
+        : this.summary?.total ? t("reviewNothingDue") : t("reviewEmpty"), nextText].filter(Boolean).join(" ");
+      return;
+    }
+    this.$("repaso-cuenta").textContent = t("reviewProgress", { n: this.index + 1, total: this.cards.length });
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "btn btn-pequeno repaso-quitar";
+    remove.textContent = t("reviewRemove");
+    remove.onclick = async () => {
+      remove.disabled = true;
+      try {
+        await this.deps.api(`/api/tarjetas/${encodeURIComponent(card.id)}`, { metodo: "DELETE" });
+        if (this.summary) this.summary.total--;
+        this.cards.splice(this.index, 1);
+        this.show();
+      } catch (error) {
+        remove.disabled = false;
+        this.$("repaso-cuenta").textContent = errorMessage(error) || String(error);
+      }
+    };
+    if (card.contenido.tipo === "ejercicio") {
+      renderExercises(box, [card.contenido.ejercicio], this.deps.check, {
+        title: () => t("reviewExercise"),
+        onResult: (_item, right) => this.grades(card, right ? "3" : "1"),
+      });
+      box.querySelector(".ejercicio-acciones")?.append(remove);
+      return;
+    }
+    const { frente, reverso, fuente } = card.contenido;
+    const article = document.createElement("article");
+    article.className = "ejercicio-estudio tarjeta-repaso";
+    const front = document.createElement("div");
+    front.className = "msg-texto";
+    front.innerHTML = md(frente);
+    const back = document.createElement("div");
+    back.className = "msg-texto tarjeta-reverso";
+    back.hidden = true;
+    back.innerHTML = md(reverso);
+    if (fuente) {
+      const source = document.createElement("p");
+      source.className = "nota";
+      source.textContent = t("reviewSource", { page: fuente.pagina });
+      back.append(source);
+    }
+    const reveal = document.createElement("button");
+    reveal.type = "button";
+    reveal.className = "btn btn-run btn-pequeno";
+    reveal.textContent = t("reviewShowAnswer");
+    reveal.onclick = () => {
+      back.hidden = false;
+      reveal.hidden = true;
+      this.grades(card, null);
+    };
+    const actions = document.createElement("div");
+    actions.className = "ejercicio-acciones";
+    actions.append(reveal, remove);
+    article.append(front, actions, back);
+    box.replaceChildren(article);
+    reveal.focus();
+  }
+
+  // How did it go? Each button says when the card would come back.
+  private grades(card: ReviewCard, suggested: string | null) {
+    const row = this.$("repaso-notas");
+    const language = this.deps.language();
+    row.replaceChildren(...GRADES.map(([grade, key]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.nota = grade;
+      button.className = "btn btn-pequeno" + (grade === suggested ? " btn-run" : "");
+      const name = document.createElement("strong");
+      name.textContent = t(key);
+      const wait = document.createElement("small");
+      wait.textContent = formatWait(card.intervalos[grade], language);
+      button.append(name, wait);
+      button.title = t("reviewKey", { key: grade });
+      button.onclick = () => void this.answer(card, Number(grade), row);
+      return button;
+    }));
+    row.hidden = false;
+    row.querySelector<HTMLButtonElement>(suggested ? `[data-nota="${suggested}"]` : `[data-nota="3"]`)?.focus();
+  }
+
+  private async answer(card: ReviewCard, grade: number, row: HTMLElement) {
+    for (const button of row.querySelectorAll("button")) button.disabled = true;
+    try {
+      await this.deps.api(`/api/tarjetas/${encodeURIComponent(card.id)}/respuesta`, { metodo: "POST", cuerpo: { nota: grade } });
+      this.answered++;
+      if (this.summary) this.summary.pendientes = Math.max(0, this.summary.pendientes - 1);
+      // "Again" comes back in a few minutes: ask it again at the end of this round.
+      if (grade === 1) this.cards.push({ ...card, intervalos: { ...card.intervalos } });
+      this.index++;
+      this.show();
+    } catch (error) {
+      for (const button of row.querySelectorAll("button")) button.disabled = false;
+      this.$("repaso-cuenta").textContent = errorMessage(error) || String(error);
+    }
+  }
+
+  private async addQuestion(form: HTMLFormElement) {
+    const front = this.$<HTMLTextAreaElement>("repaso-frente");
+    const back = this.$<HTMLTextAreaElement>("repaso-reverso");
+    const status = this.$("repaso-nueva-estado");
+    const button = form.querySelector("button")!;
+    button.disabled = true;
+    try {
+      const { nueva } = await this.deps.api<{ nueva: boolean }>(
+        `/api/rutas/${encodeURIComponent(this.routeId)}/tarjetas`,
+        { metodo: "POST", cuerpo: { frente: front.value, reverso: back.value } });
+      status.textContent = t(nueva ? "reviewAdded" : "reviewAlreadyThere");
+      front.value = "";
+      back.value = "";
+      if (nueva && this.summary) this.summary.total++;
+    } catch (error) {
+      status.textContent = errorMessage(error) || String(error);
+    } finally {
+      button.disabled = false;
+    }
+  }
+}

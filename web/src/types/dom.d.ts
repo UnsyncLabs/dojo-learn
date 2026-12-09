@@ -75,6 +75,8 @@ export interface DojoElements {
   "lector-subrayados": HTMLDetailsElement;
   "btn-mesa-guia": HTMLButtonElement;
   "btn-mesa-guia-fin": HTMLButtonElement;
+  "btn-repaso": HTMLButtonElement;
+  "dialogo-repaso": HTMLDialogElement;
   "btn-mesa-practicar": HTMLButtonElement;
   "mesa-ejercicios": HTMLElement;
   "mesa-ejercicios-titulo": HTMLElement;
