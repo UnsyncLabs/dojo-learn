@@ -423,6 +423,11 @@ kbd { border: 1px solid var(--color-control); border-radius: 4px; padding: 1px 4
   background: var(--color-bg); border: 1px solid var(--color-edge); border-radius: 6px; padding: 8px 10px;
   min-height: 8em; max-height: 360px; overflow: auto; margin: 0;
 }
+/* Read keeps the console under the practice desk; Practice gives it the whole results panel. */
+.consola-ui { display: flex; flex-direction: column; gap: 8px; }
+.panel-consola:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; }
+.panel-consola .consola-ui { flex: 1; min-height: 0; }
+.panel-consola .consola-registro { flex: 1; min-height: 4em; max-height: none; }
 .consola-registro:empty::before { content: attr(data-vacio); color: var(--color-muted); font-style: italic; }
 .consola-registro .consola-codigo { color: var(--color-muted); }
 .consola-registro .consola-error { color: #ffb4ae; }
@@ -768,3 +773,6 @@ li.CodeMirror-hint-active .pista-firma, li.CodeMirror-hint-active .pista-icono {
 @media (height < 760px) and (width >= 700px) {
   .bienvenida-contenido { padding-block: 32px; }
 }
+
+/* Editor comments: the theme's #545454 is about 2.3:1 on our background. This grey is about 5.6:1 (WCAG asks 4.5:1) and still reads quieter than code. */
+.cm-s-material-darker span.cm-comment { color: #8b929a; }

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex (gpt-6.2-sol)
+# Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 """Verify and install pinned files for the browser toolchains."""
 
 import hashlib
@@ -52,13 +52,15 @@ def verified_for_serving(path, receipt, verify=verified):
 
 
 def cache_size(root):
+    # The cache can be removed while the app polls its status. os.walk skips
+    # folders that disappear mid-walk; Path.rglob raised and the API answered 500.
     total = 0
-    for path in root.rglob("*"):
-        try:
-            if path.is_file():
-                total += path.stat().st_size
-        except FileNotFoundError:
-            continue
+    for folder, _, files in os.walk(root):
+        for name in files:
+            try:
+                total += os.stat(os.path.join(folder, name), follow_symlinks=False).st_size
+            except FileNotFoundError:
+                continue
     return total
 
 

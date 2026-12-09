@@ -155,6 +155,8 @@
           <pre id="mesa-salida" class="salida mesa-salida"></pre>
           </div>
           <div id="mesa-consola" class="mesa-modo" role="tabpanel" aria-labelledby="mesa-modo-consola" hidden>
+            <!-- One console for Read and Practice: app.ts moves this block to the open view. -->
+            <div id="consola-ui" class="consola-ui">
             <div id="consola-registro" class="salida consola-registro" role="log" aria-live="polite"></div>
             <div class="consola-linea">
               <span id="consola-prompt" class="consola-prompt" aria-hidden="true">&gt;&gt;&gt;</span>
@@ -164,6 +166,7 @@
             <div class="mesa-botones">
               <button type="button" id="btn-consola-limpiar" class="btn" data-i18n="consoleClear" data-i18n-title="consoleClearHint"></button>
               <button type="button" id="btn-consola-reiniciar" class="btn" data-i18n="consoleRestart" data-i18n-title="consoleRestartHint"></button>
+            </div>
             </div>
           </div>
 
@@ -188,7 +191,7 @@
       <main id="vista-practica" class="principal" hidden>
         <div id="practica-barra" class="practica-barra">
           <select id="selector" data-i18n-aria-label="chooseChallengeLabel"></select>
-          <button id="btn-generar" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-spark"/></svg><span data-i18n="generate"></span></button>
+          <button id="btn-generar" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-spark"/></svg><span data-i18n="newAiChallenge"></span></button>
           <span id="practica-ia" class="nota" data-i18n="aiUnavailable" hidden></span>
         </div>
         <div id="practica-vacia" class="practica-vacia" hidden>
@@ -235,6 +238,7 @@
             <nav class="pestanas" data-i18n-aria-label="resultsPanels">
               <button class="pestana activa" data-panel="panel-resultado" data-i18n="result"></button>
               <button class="pestana" data-panel="panel-ayuda" data-i18n="aiTab"></button>
+              <button id="pestana-consola" class="pestana" data-panel="panel-consola" data-i18n="deskConsole" hidden></button>
             </nav>
 
             <div id="panel-resultado" class="panel">
@@ -253,6 +257,8 @@
                 </div>
               </div>
             </div>
+
+            <div id="panel-consola" class="panel panel-consola" hidden></div>
 
             <div id="panel-ayuda" class="panel panel-chat" hidden>
               <div class="ayuda-controles">
