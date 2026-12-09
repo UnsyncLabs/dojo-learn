@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex (gpt-6.2-sol)
+# Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
 import base64
 from hashlib import sha256, sha512
@@ -38,7 +38,9 @@ def test_vendor_download_keeps_license_texts(tmp_path, monkeypatch, npm_pyodide_
     source = SCRIPT.read_text(encoding="utf-8")
     pyodide_version = re.search(r'PYODIDE_VER="([^"]+)"', source)[1]
     cm_version = re.search(r'CM_VER="([^"]+)"', source)[1]
-    licenses = {name: f"{name} test license\n".encode() for name in ("Pyodide", "CodeMirror", "jedi", "parso")}
+    katex_version = re.search(r'KATEX_VER="([^"]+)"', source)[1]
+    licenses = {name: f"{name} test license\n".encode()
+                for name in ("Pyodide", "CodeMirror", "KaTeX", "jedi", "parso")}
     wheels = {}
     for package, member in (("jedi", "LICENSE.txt"), ("parso", "licenses/LICENSE.txt")):
         wheel = downloads / f"{package}-1-py3-none-any.whl"
@@ -61,9 +63,13 @@ def test_vendor_download_keeps_license_texts(tmp_path, monkeypatch, npm_pyodide_
          "addon/hint/show-hint.css", "theme/material-darker.css"), b"asset",
     )
     cm["LICENSE"] = licenses["CodeMirror"]
+    katex = dict.fromkeys(("dist/katex.min.js", "dist/katex.min.css", "dist/contrib/mhchem.min.js",
+                           "dist/fonts/KaTeX_Main-Regular.woff2"), b"asset")
+    katex["LICENSE"] = licenses["KaTeX"]
     for name, digest in (
         ("PYODIDE", make_tar(downloads / f"pyodide-{pyodide_version}.tgz", pyodide)),
         ("CM", make_tar(downloads / f"codemirror-{cm_version}.tgz", cm)),
+        ("KATEX", make_tar(downloads / f"katex-{katex_version}.tgz", katex)),
     ):
         source = re.sub(rf'{name}_SHA="[^"]+"', f'{name}_SHA="{digest}"', source)
 
@@ -80,5 +86,7 @@ def test_vendor_download_keeps_license_texts(tmp_path, monkeypatch, npm_pyodide_
 
     subprocess.run(["bash", str(script)], check=True, timeout=20)
     assert (tmp_path / "web/vendor/codemirror/clike.js").is_file()
+    assert (tmp_path / "web/vendor/katex/mhchem.min.js").is_file()
+    assert (tmp_path / "web/vendor/katex/fonts/KaTeX_Main-Regular.woff2").is_file()
     dest = tmp_path / "web/vendor/LICENSES"
     assert {file.stem: file.read_bytes() for file in dest.iterdir()} == licenses

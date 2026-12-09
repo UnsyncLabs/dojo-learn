@@ -27,6 +27,8 @@ PYODIDE_SHA="74Wq1kXOC+CCEzAfxuRAO701nAcCMLjf8NrwvWpu8S41dVMXwXmLQ05dYB+F4e46Adn
 vendor_python="${DOJO_VENDOR_PYTHON:-python3}"
 CM_VER="5.65.21"
 CM_SHA="6teYk0bA0nR3QP0ihGMoxuKzpl5W80FpnHpBJpgy66NK3cZv5b/d/HY8PnRvfSsCG1MTfr92u2WUl+wT0E40mQ=="
+KATEX_VER="0.19.1"
+KATEX_SHA="jG8uKntjSEcm2EpQOh0XturpPuuC9r3Sq5HLHdsFdWZT27E672SF19QEi+of0/YeOy15lDgRhKvr5614uRrEfA=="
 
 # bajar URL ARCHIVO SUMA: descarga y aborta si la suma no coincide.
 bajar() {
@@ -53,6 +55,18 @@ cp "$TMP/cm/package/lib/codemirror.js" "$TMP/cm/package/lib/codemirror.css" \
    "$TMP/cm/package/addon/hint/show-hint.js" "$TMP/cm/package/addon/hint/show-hint.css" \
    "$TMP/cm/package/theme/material-darker.css" "$VENDOR/codemirror/"
 cp "$TMP/cm/package/LICENSE" "$LICENSES/CodeMirror.txt"
+
+# KaTeX: formulas in the AI chat and study exercises. Script, stylesheet, the
+# mhchem extension for chemistry (\ce{...}) and the woff2 fonts (the
+# stylesheet finds them in fonts/ next to it).
+echo "Descargando KaTeX $KATEX_VER..."
+bajar "https://registry.npmjs.org/katex/-/katex-$KATEX_VER.tgz" "$TMP/katex.tgz" "$KATEX_SHA"
+mkdir "$TMP/katex" "$VENDOR/katex" "$VENDOR/katex/fonts"
+tar -xzf "$TMP/katex.tgz" -C "$TMP/katex"
+cp "$TMP/katex/package/dist/katex.min.js" "$TMP/katex/package/dist/katex.min.css" \
+   "$TMP/katex/package/dist/contrib/mhchem.min.js" "$VENDOR/katex/"
+cp "$TMP"/katex/package/dist/fonts/*.woff2 "$VENDOR/katex/fonts/"
+cp "$TMP/katex/package/LICENSE" "$LICENSES/KaTeX.txt"
 
 if "$with_pyodide"; then
   echo "Descargando Pyodide $PYODIDE_VER..."

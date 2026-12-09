@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkNumber, parseNumber } from "../../web/dist/study-practice.js";
+import { checkNumber, niceTicks, parseNumber } from "../../web/dist/study-practice.js";
 
 test("study answers read decimal points, a lone comma and scientific notation", () => {
   assert.equal(parseNumber(" 1.5 "), 1.5);
@@ -22,4 +22,11 @@ test("numeric study answers pass within the tolerance in percent", () => {
   assert.equal(checkNumber(item, "mucho"), null);
   assert.equal(checkNumber({ respuesta: 0, tolerancia: 2 }, "0"), true);
   assert.equal(checkNumber({ respuesta: 0, tolerancia: 2 }, "0.01"), false);
+});
+
+test("chart ticks are round and cover the data", () => {
+  assert.deepEqual(niceTicks(0, 9.8), [0, 2, 4, 6, 8, 10]);
+  assert.deepEqual(niceTicks(-3, 3), [-4, -2, 0, 2, 4]);
+  assert.deepEqual(niceTicks(0.1, 0.35), [0.1, 0.15, 0.2, 0.25, 0.3, 0.35]);
+  assert.deepEqual(niceTicks(5, 5), [4.4, 4.6, 4.8, 5, 5.2, 5.4, 5.6]);
 });

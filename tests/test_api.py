@@ -1664,11 +1664,16 @@ def test_study_exercises_are_validated_and_short_answers_checked(cliente, ia_fal
     from servidor import estudio
     monkeypatch.setattr(modulo_app, "secciones_unidad", lambda ruta, n: SECCIONES_FALSAS)
     calls = []
+    no_graph = {"titulo": "", "eje_x": "", "eje_y": "", "series": []}
     base = {"pista": "Piensa en v = d / t", "solucion": "v = 100 / 20 = 5 m/s", "opciones": [], "correcta": -1,
-            "respuesta": 0, "unidad": "", "tolerancia": 0, "esperado": ""}
+            "respuesta": 0, "unidad": "", "tolerancia": 0, "esperado": "", "grafica": no_graph}
+    graph = {"titulo": "Posición", "eje_x": "t (s)", "eje_y": "x (m)", "series": [
+        {"nombre": "coche", "puntos": [{"x": 20, "y": 100}, {"x": 0, "y": 0}, {"x": 10, "y": 50}]},
+        {"nombre": "un punto", "puntos": [{"x": 1, "y": 1}]},
+    ]}
     reply = {"ejercicios": [
         {**base, "tipo": "numerico", "enunciado": "Un coche recorre 100 m en 20 s. ¿Velocidad?",
-         "respuesta": 5, "unidad": "m/s", "tolerancia": 0},
+         "respuesta": 5, "unidad": "m/s", "tolerancia": 0, "grafica": graph},
         {**base, "tipo": "opciones", "enunciado": "¿Unidad de fuerza?", "opciones": ["N", "J", "W"], "correcta": 0},
         {**base, "tipo": "opciones", "enunciado": "Mala", "opciones": ["a", "b"], "correcta": 5},
         {**base, "tipo": "dibujo", "enunciado": "Tipo desconocido"},
@@ -1690,6 +1695,10 @@ def test_study_exercises_are_validated_and_short_answers_checked(cliente, ia_fal
     assert [item["tipo"] for item in items] == ["numerico", "opciones", "corta"]
     assert items[0]["respuesta"] == 5.0 and items[0]["tolerancia"] == 2.0 and items[0]["unidad"] == "m/s"
     assert "opciones" not in items[0] and "respuesta" not in items[1]
+    # Points sorted by x; a series with fewer than two points is dropped; no empty graph.
+    assert items[0]["grafica"] == {"titulo": "Posición", "eje_x": "t (s)", "eje_y": "x (m)", "series": [
+        {"nombre": "coche", "puntos": [{"x": 0.0, "y": 0.0}, {"x": 10.0, "y": 50.0}, {"x": 20.0, "y": 100.0}]}]}
+    assert "grafica" not in items[1]
     assert "Sección que está leyendo: Elegir etiquetas (página 12)" in calls[0]["prompt"]
     assert calls[0]["nivel"] == "listo" and "ejercicios cortos" in calls[0]["system"]
     check = {"enunciado": items[2]["enunciado"], "esperado": items[2]["esperado"], "respuesta": "Seguir igual"}
@@ -1698,5 +1707,14 @@ def test_study_exercises_are_validated_and_short_answers_checked(cliente, ia_fal
     result = cliente.post("/api/estudio/corregir", json=check, headers=ORIGEN).json()
     assert result == {"correcto": True, "comentario": "Bien: tiende a seguir igual."}
     assert "## Respuesta del alumno\nSeguir igual" in calls[-1]["prompt"]
+    assert "LaTeX" in calls[0]["system"] and "`grafica`" in calls[0]["system"]
     reply["ejercicios"] = [{**base, "tipo": "opciones", "enunciado": "x", "opciones": ["a"], "correcta": 0}]
     assert cliente.post("/api/estudio/ejercicios", json=body, headers=ORIGEN).json()["codigo"] == "respuesta_invalida"
+
+
+def test_desktop_build_packs_every_runner_page_and_katex():
+    script = (Path(__file__).parent.parent / "escritorio" / "construir_sidecar.py").read_text(encoding="utf-8")
+    runner = Path(__file__).parent.parent / "web" / "runner"
+    for page in sorted(runner.iterdir()):
+        assert f"web / 'runner' / '{page.name}'" in script, page.name
+    assert "vendor/katex'}:servidor/web_assets/vendor/katex" in script
