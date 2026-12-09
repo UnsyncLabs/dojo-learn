@@ -308,6 +308,8 @@ def profile_preferences(saved: dict, language: str) -> dict:
     return {"idioma": language, "buscar_actualizaciones": perfil.check_updates(saved),
             "respaldo_proveedor_gratis": perfil.free_fallback_enabled(saved),
             "animaciones": saved.get("animaciones") is not False,
+            # False until the learner picks: the app may then start light on a modest computer.
+            "animaciones_elegidas": isinstance(saved.get("animaciones"), bool),
             "recorrido_visto": saved.get("recorrido_visto") is True}
 
 

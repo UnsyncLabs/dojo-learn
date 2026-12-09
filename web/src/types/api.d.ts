@@ -43,6 +43,7 @@ export interface Profile {
   idioma: string;
   buscar_actualizaciones: boolean;
   animaciones: boolean;
+  animaciones_elegidas?: boolean;
   recorrido_visto: boolean;
   version: string;
   escritorio: boolean;

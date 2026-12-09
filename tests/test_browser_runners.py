@@ -901,6 +901,22 @@ def test_python_console_tab_in_the_practice_desk(browser):
     }
 
 
+@pytest.mark.skipif(WEBKIT, reason="Uses Chromium DevTools to fake a modest computer")
+def test_modest_computer_starts_without_animations(browser):
+    _, navigate, evaluate = browser
+    evaluate.cdp("Page.addScriptToEvaluateOnNewDocument", source="""
+        Object.defineProperty(Navigator.prototype, "hardwareConcurrency", { get: () => 2 });
+    """)
+    navigate("/")
+    state = evaluate(WAIT_FOR_VIEW + """
+        const notice = document.getElementById("aviso-animaciones");
+        await until(() => document.documentElement.dataset.animaciones && !notice.hidden && notice.textContent.includes("modesto"));
+        return { animations: document.documentElement.dataset.animaciones, notice: notice.textContent,
+                 toggle: document.getElementById("animaciones-ajustes").checked };
+    """)
+    assert state == {"animations": "false", "toggle": False,
+                     "notice": "Animaciones apagadas porque este equipo parece modesto. Puedes activarlas en Ajustes."}
+
 def test_study_goal_archives_the_rest_of_the_route(browser):
     _, navigate, evaluate = browser
     navigate("/#mapa")

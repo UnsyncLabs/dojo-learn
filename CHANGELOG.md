@@ -22,6 +22,7 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- On a modest computer (two cores or 4 GB of memory or less) Dojo starts with animations off and says so, until you choose in Settings. With animations off, the blur behind panels is also dropped, which is costly on weak graphics.
 - Comments in the editor are easier to read. The theme's dark grey had about 2.3:1 contrast on the editor background; the new grey has about 5.6:1 and still reads quieter than code.
 - The AI settings remember a successful connection test after Dojo restarts, so a working provider no longer shows "Tested: No" when you open them again. The mark is tied to the key that passed: a different key, or any change to the provider, clears it.
 - Clearer labels on the challenge screen: the button next to the challenge list says "New AI challenge", the fixed hints are "Challenge hints", and the AI tab's button says "Ask AI for a hint".

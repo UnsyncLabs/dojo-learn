@@ -440,6 +440,7 @@
   "animations": "Animaciones",
   "animationsReduced": "Tu sistema tiene activada la opción de reducir el movimiento.",
   "animationsAdapted": "Animaciones reducidas para que la app vaya fluida",
+  "animationsLowEnd": "Animaciones apagadas porque este equipo parece modesto. Puedes activarlas en Ajustes.",
   "animationsFull": "Forzar animaciones completas",
   "openWelcome": "Dojo: abrir la bienvenida",
   "openWalkthrough": "Ver recorrido",
