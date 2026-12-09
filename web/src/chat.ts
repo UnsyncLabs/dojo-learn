@@ -2,7 +2,7 @@
 // Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 //
 // AI chat for challenges and the reader's practice desk.
-// Chat history lives in localStorage. Recent messages are sent with each request.
+// Chat history is kept by the Dojo server (store.ts). Recent messages are sent with each request.
 //
 //   const chat = new Chat({ lista, entrada, boton, enviar })
 //   chat.abrir(clave)              carga y pinta la conversación guardada con esa clave
@@ -14,6 +14,7 @@
 
 import { errorMessage, t, type MessageValues } from "./i18n.js";
 import { aHtml } from "./markdown.js";
+import { bodyBytes, MAX_STORED_BYTES, store } from "./store.js";
 
 type Label = string | { key: string; values?: MessageValues };
 interface ChatLine {
@@ -35,7 +36,27 @@ interface ChatOptions {
   math?: () => boolean;
 }
 
-const MAX_GUARDADOS = 60;   // mensajes por conversación en localStorage
+const MAX_GUARDADOS = 60;   // mensajes por conversación guardada
+
+function parse(text: string | null): ChatLine[] {
+  try {
+    const lines: unknown = JSON.parse(text || "[]");
+    return Array.isArray(lines) ? lines.filter((line) => line && typeof line.texto === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+// The last messages that fit in one save.
+function serialize(lines: ChatLine[]) {
+  let kept = lines.slice(-MAX_GUARDADOS);
+  let text = JSON.stringify(kept);
+  while (kept.length && bodyBytes(text) > MAX_STORED_BYTES) {
+    kept = kept.slice(1);
+    text = JSON.stringify(kept);
+  }
+  return text;
+}
 
 export class Chat {
   private lista: HTMLElement;
@@ -46,6 +67,7 @@ export class Chat {
   private replyClass?: () => string | undefined;
   private math?: () => boolean;
   private clave: string | null = null;
+  private cargado = true;   // false while the saved conversation is on its way
   mensajes: ChatLine[] = [];
   ocupado = false;
 
@@ -70,19 +92,26 @@ export class Chat {
 
   abrir(clave: string) {
     this.clave = clave;
-    try {
-      this.mensajes = JSON.parse(localStorage.getItem("dojo:" + clave) || "[]");
-    } catch {
-      this.mensajes = [];
-    }
+    this.cargado = store.known(clave);
+    this.mensajes = this.cargado ? parse(store.read(clave)) : [];
     this.pintar();
+    if (this.cargado) return;
+    // Messages written before the saved ones arrive go after them.
+    const done = (saved: ChatLine[]) => {
+      if (this.clave !== clave || this.cargado) return;
+      this.cargado = true;
+      const added = this.mensajes.length;
+      this.mensajes = [...saved, ...this.mensajes];
+      if (added) this.guardar();
+      this.pintar();
+    };
+    store.load(clave).then((text) => done(parse(text)), () => done([]));
   }
 
   guardar() {
-    if (!this.clave) return;
-    try {
-      localStorage.setItem("dojo:" + this.clave, JSON.stringify(this.mensajes.slice(-MAX_GUARDADOS)));
-    } catch { /* sin guardado */ }
+    // Saving before the old conversation arrived would overwrite it.
+    if (!this.clave || !this.cargado) return;
+    store.write(this.clave, serialize(this.mensajes));
   }
 
   vaciar() {
@@ -150,11 +179,9 @@ export class Chat {
       const nuevo: ChatLine = { rol: "claude", texto: respuesta, clase };
       if (this.clave !== clave) {
         // Cambió de reto mientras la IA pensaba: la respuesta va a su conversación.
-        try {
-          const otros: ChatLine[] = JSON.parse(localStorage.getItem("dojo:" + clave) || "[]");
-          otros.push({ rol: "alumno", texto, etiqueta: opciones.etiqueta }, nuevo);
-          localStorage.setItem("dojo:" + clave, JSON.stringify(otros.slice(-MAX_GUARDADOS)));
-        } catch { /* sin guardado */ }
+        const otros = parse(await store.load(clave).catch(() => null));
+        otros.push({ rol: "alumno", texto, etiqueta: opciones.etiqueta }, nuevo);
+        store.write(clave, serialize(otros));
         return true;
       }
       this.mensajes.push(nuevo);

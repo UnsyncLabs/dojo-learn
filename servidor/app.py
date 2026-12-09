@@ -373,6 +373,50 @@ class Draft(BaseModel):
     entrada: str = ""
 
 
+# Page storage. The web page used localStorage, which the desktop app loses on
+# every start (its address changes with the port). Chats are fetched one by one;
+# GET /api/almacen returns the rest (small preferences) in one go.
+STORE_KEY = re.compile(r"[A-Za-z0-9_.:\-]{1,200}")
+MAX_STORE_VALUE = 90_000
+CHAT_PREFIXES = ("chat:", "chat-mesa:")
+
+
+class StoreValue(BaseModel):
+    valor: str = Field(max_length=MAX_STORE_VALUE)
+
+
+def validate_store_key(clave: str):
+    if not STORE_KEY.fullmatch(clave):
+        raise HTTPException(422, "invalid_request")
+
+
+@app.get("/api/almacen")
+def store_values():
+    """Stored preferences (not chats)."""
+    return {"valores": PROGRESO.valores(excluir=CHAT_PREFIXES)}
+
+
+@app.get("/api/almacen/{clave}")
+def store_value(clave: str):
+    validate_store_key(clave)
+    return {"valor": PROGRESO.valor(clave)}
+
+
+@app.put("/api/almacen/{clave}", status_code=204)
+def put_store_value(clave: str, peticion: StoreValue, request: Request, solo_si_falta: bool = False):
+    """Save one value; solo_si_falta=true only fills a missing key (moving old browser data)."""
+    exigir_origen(request)
+    validate_store_key(clave)
+    PROGRESO.poner_valor(clave, peticion.valor, solo_si_falta)
+
+
+@app.delete("/api/almacen/{clave}", status_code=204)
+def delete_store_value(clave: str, request: Request):
+    exigir_origen(request)
+    validate_store_key(clave)
+    PROGRESO.borrar_valor(clave)
+
+
 @app.get("/api/borradores/{clave:path}")
 def get_draft(clave: str):
     validate_draft_key(clave)

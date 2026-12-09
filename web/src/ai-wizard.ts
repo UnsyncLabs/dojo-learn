@@ -6,6 +6,7 @@
 import { errorMessage, t } from "./i18n.js";
 import type { AIStatus, Api } from "./types/api.js";
 import type { DojoElements } from "./types/dom.js";
+import { store } from "./store.js";
 
 // These controls are declared in index.html.
 function byId<K extends string>(id: K): K extends keyof DojoElements ? DojoElements[K] : HTMLElement {
@@ -633,13 +634,13 @@ export class AIWizard {
   }
 
   agree(provider: string) {
-    const storageKey = `dojo:ai-disclosure-v2:${provider}`;
-    try { if (localStorage.getItem(storageKey) === "yes") return true; } catch { /* optional */ }
+    const storageKey = `ai-disclosure-v2:${provider}`;
+    if (store.read(storageKey) === "yes") return true;
     if (this.accepted.has(provider)) return true;
     const claude = provider === "claude_cli" ? "\n\n" + t("aiClaudeTerms") : "";
     if (!window.confirm(t("aiSubscriptionDisclosure", { provider: t(`aiProvider.${provider}`) }) + claude)) return false;
     this.accepted.add(provider);
-    try { localStorage.setItem(storageKey, "yes"); } catch { /* optional */ }
+    store.write(storageKey, "yes");
     return true;
   }
 
