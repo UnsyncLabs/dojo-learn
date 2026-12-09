@@ -2116,5 +2116,15 @@ def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data, out
         return [before, label, during, after, button.textContent];
     """)
     assert guide == ["Guíame", "Guíame", "Siguiente paso", "Siguiente paso", "Guíame"]
+    # A normal question is remembered for this book.
+    memory = evaluate("""
+        const panel = document.getElementById("mesa-memoria");
+        const hiddenBefore = panel.hidden;
+        document.getElementById("mesa-pregunta").value = "¿Qué es el riego?";
+        document.getElementById("btn-mesa-ayuda").click();
+        for (let i = 0; i < 400 && panel.hidden; i++) await new Promise(r => setTimeout(r, 25));
+        return [hiddenBefore, panel.querySelector("summary").textContent, document.getElementById("mesa-memoria-dudas").textContent];
+    """)
+    assert memory == [True, "Lo que Dojo recuerda de este libro · preguntas: 1 · subrayados: 0", "¿Qué es el riego?"]
     [stored] = (browser_data / "libros").glob("*.pdf")
     assert stored.read_bytes() == pdf

@@ -1015,6 +1015,7 @@ async function abrirLector(numero: number, indice: number | null = null) {
     $("mesa-salida").textContent = "";
     $("mesa-error").hidden = true;
     chatMesa.abrir(`chat-mesa:${rutaId}:${numero}`);
+    void loadNotebook();
     const reading = lector;
     await renderReading(u, reading);
     if (lector !== reading || request !== viewRequest) return;
@@ -1200,6 +1201,7 @@ async function loadHighlights(routeId: string) {
     `/api/rutas/${encodeURIComponent(routeId)}/subrayados`);
   if (pdfViewer.openRoute !== routeId) return;
   pdfViewer.showHighlights(routeId, subrayados);
+  void loadNotebook();
   const tray = $("lector-subrayados");
   tray.hidden = !subrayados.length;
   tray.querySelector("summary")!.textContent = t("highlights", { count: subrayados.length });
@@ -1379,8 +1381,36 @@ async function askDesk(pregunta: string, historial: { rol: "alumno" | "claude"; 
     ruta_id: rutaId, unidad: lector.unidad, seccion: lector.mode === "lesson" ? null : lector.indice,
     codigo: editorMesa.getValue(), entrada: ultimo?.entrada || "", salida: ultimo?.salida || "",
     error: ultimo?.error || "", pregunta, historial, guia } });
+  void loadNotebook();
   return datos.respuesta;
 }
+
+// What Dojo remembers about this book: notes, recent questions, highlights.
+// Stored locally; sent to the AI with each question in this book's chat.
+async function loadNotebook() {
+  const routeId = rutaId;
+  const panel = $("mesa-memoria");
+  if (!routeId) {
+    panel.hidden = true;
+    return;
+  }
+  const data = await api<{ resumen: string; dudas: { texto: string }[]; subrayados: number }>(
+    `/api/rutas/${encodeURIComponent(routeId)}/cuaderno`).catch(() => null);
+  if (routeId !== rutaId || !data) return;
+  panel.hidden = !data.resumen && !data.dudas.length && !data.subrayados;
+  panel.querySelector("summary")!.textContent = t("memoryTitle", { questions: data.dudas.length, highlights: data.subrayados });
+  $("mesa-memoria-resumen").innerHTML = data.resumen ? aHtml(data.resumen) : "";
+  $("mesa-memoria-dudas").replaceChildren(...data.dudas.slice(-5).map((item) => {
+    const row = document.createElement("li");
+    row.textContent = item.texto;
+    return row;
+  }));
+}
+$("btn-mesa-memoria-borrar").onclick = async () => {
+  if (!rutaId) return;
+  await api(`/api/rutas/${encodeURIComponent(rutaId)}/cuaderno`, { metodo: "DELETE" }).catch(() => {});
+  await loadNotebook();
+};
 
 // Guided reading: the AI explains the open section one step at a time.
 function paintGuideButton() {
