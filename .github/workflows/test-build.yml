@@ -1,0 +1,112 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Claude (Opus 5.5)
+
+# Test installers for any branch, started by hand from the Actions tab
+# (Run workflow) or with:  gh workflow run test-build.yml -r <branch> -f plataforma=windows
+# No tag, no release, no version change: the installers are kept as artifacts
+# of the run for 14 days. They carry the version in tauri.conf.json, are not
+# signed and do not include the updater files, so they are for testing only.
+
+name: Test build
+"on":
+  workflow_dispatch:
+    inputs:
+      plataforma:
+        description: Platform to build
+        type: choice
+        default: windows
+        options: [windows, linux, macos, todas]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-build-${{ github.ref }}-${{ inputs.plataforma }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - id: pick
+        shell: bash
+        env:
+          PLATAFORMA: ${{ inputs.plataforma }}
+        run: |
+          windows='{"name":"windows","os":"windows-latest","bundles":"msi,nsis"}'
+          linux='{"name":"linux","os":"ubuntu-22.04","bundles":"appimage,deb"}'
+          macos='{"name":"macos","os":"macos-15","bundles":"dmg"}'
+          case "$PLATAFORMA" in
+            windows) list="$windows" ;;
+            linux) list="$linux" ;;
+            macos) list="$macos" ;;
+            todas) list="$windows,$linux,$macos" ;;
+            *) echo "Unknown platform: $PLATAFORMA" >&2; exit 1 ;;
+          esac
+          echo "matrix={\"include\":[$list]}" >> "$GITHUB_OUTPUT"
+
+  bundle:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils
+      - name: Build the web
+        run: |
+          npm ci
+          npm run build
+      - name: Prepare bundled CodeMirror assets
+        shell: bash
+        run: bash herramientas/descargar_vendor.sh --codemirror-only
+      - name: Build the native sidecar
+        shell: bash
+        run: |
+          python -m pip install -c escritorio/sidecar-constraints.txt . "PyInstaller==6.22.3"
+          python escritorio/construir_sidecar.py
+      - name: Skip the updater files (they need the release signing key)
+        shell: bash
+        run: |
+          python - <<'EOF'
+          import json, pathlib
+          path = pathlib.Path("escritorio/src-tauri/tauri.conf.json")
+          conf = json.loads(path.read_text(encoding="utf-8"))
+          conf["bundle"]["createUpdaterArtifacts"] = False
+          path.write_text(json.dumps(conf, indent=2) + "\n", encoding="utf-8")
+          EOF
+      - name: Build the installers
+        uses: tauri-apps/tauri-action@v1
+        with:
+          projectPath: escritorio
+          args: --bundles ${{ matrix.bundles }}
+      - name: Keep the installers
+        uses: actions/upload-artifact@v7
+        with:
+          name: dojo-${{ matrix.name }}-${{ github.sha }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            escritorio/src-tauri/target/release/bundle/msi/*.msi
+            escritorio/src-tauri/target/release/bundle/nsis/*.exe
+            escritorio/src-tauri/target/release/bundle/appimage/*.AppImage
+            escritorio/src-tauri/target/release/bundle/deb/*.deb
+            escritorio/src-tauri/target/release/bundle/dmg/*.dmg
