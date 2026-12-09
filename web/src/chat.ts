@@ -2,7 +2,7 @@
 // Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 //
 // AI chat for challenges and the reader's practice desk.
-// Chat history lives in localStorage. Recent messages are sent with each request.
+// Chat history is kept by the Dojo server (store.ts). Recent messages are sent with each request.
 //
 //   const chat = new Chat({ lista, entrada, boton, enviar })
 //   chat.abrir(clave)              carga y pinta la conversación guardada con esa clave
@@ -14,6 +14,7 @@
 
 import { errorMessage, t, type MessageValues } from "./i18n.js";
 import { aHtml } from "./markdown.js";
+import { fits, MAX_STORED_CHARS, store } from "./store.js";
 
 type Label = string | { key: string; values?: MessageValues };
 interface ChatLine {
@@ -35,7 +36,40 @@ interface ChatOptions {
   math?: () => boolean;
 }
 
-const MAX_GUARDADOS = 60;   // mensajes por conversación en localStorage
+const MAX_GUARDADOS = 60;   // mensajes por conversación guardada
+
+function parse(text: string | null): ChatLine[] {
+  try {
+    const lines: unknown = JSON.parse(text || "[]");
+    return Array.isArray(lines) ? lines.filter((line) => line && typeof line.texto === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+// The last messages that fit in one save. A single message too long for it is
+// shortened rather than dropped.
+// trimmed: older messages were left out, or one message was shortened, to fit.
+function serialize(lines: ChatLine[]): { text: string; trimmed: boolean } {
+  let kept = lines.slice(-MAX_GUARDADOS);
+  let text = JSON.stringify(kept);
+  while (kept.length > 1 && !fits(text)) {
+    kept = kept.slice(1);
+    text = JSON.stringify(kept);
+  }
+  if (kept.length === 1 && !fits(text)) {
+    const [only] = kept;
+    let size = Math.floor(MAX_STORED_CHARS / 4);
+    do {
+      text = JSON.stringify([{ ...only, texto: only.texto.slice(0, size) + " …" }]);
+      size = Math.floor(size / 2);
+    } while (!fits(text) && size > 100);
+    return { text, trimmed: true };
+  }
+  return { text, trimmed: kept.length < lines.length };
+}
+
+const trimmedChats = new Set<string>();   // conversations kept shorter than written (this page load)
 
 export class Chat {
   private lista: HTMLElement;
@@ -46,6 +80,7 @@ export class Chat {
   private replyClass?: () => string | undefined;
   private math?: () => boolean;
   private clave: string | null = null;
+  private cargado = true;   // false while the saved conversation is on its way
   mensajes: ChatLine[] = [];
   ocupado = false;
 
@@ -70,23 +105,43 @@ export class Chat {
 
   abrir(clave: string) {
     this.clave = clave;
-    try {
-      this.mensajes = JSON.parse(localStorage.getItem("dojo:" + clave) || "[]");
-    } catch {
-      this.mensajes = [];
-    }
+    this.cargado = store.known(clave);
+    this.mensajes = this.cargado ? parse(store.read(clave)) : [];
     this.pintar();
+    if (this.cargado) return;
+    // Messages written before the saved ones arrive go after them. If the saved
+    // conversation cannot be read, nothing is saved over it: it is tried again,
+    // and until then new messages stay on screen only.
+    const done = (saved: ChatLine[]) => {
+      if (this.clave !== clave || this.cargado) return;
+      this.cargado = true;
+      const added = this.mensajes.length;
+      this.mensajes = [...saved, ...this.mensajes];
+      if (added) this.guardar();
+      this.pintar();
+    };
+    let failures = 0;
+    const attempt = () => {
+      store.load(clave).then((text) => done(parse(text)), () => {
+        if (this.clave !== clave || this.cargado) return;
+        if (++failures === 3) this.aviso(t("chatHistoryUnavailable"));
+        setTimeout(attempt, failures < 3 ? 2000 : 15000);
+      });
+    };
+    attempt();
   }
 
   guardar() {
-    if (!this.clave) return;
-    try {
-      localStorage.setItem("dojo:" + this.clave, JSON.stringify(this.mensajes.slice(-MAX_GUARDADOS)));
-    } catch { /* sin guardado */ }
+    // Saving before the old conversation arrived would overwrite it.
+    if (!this.clave || !this.cargado) return;
+    const { text, trimmed } = serialize(this.mensajes);
+    store.write(this.clave, text);
+    if (trimmed) trimmedChats.add(this.clave);
   }
 
   vaciar() {
     this.mensajes = [];
+    this.cargado = true;   // a new conversation: the old one, if still loading, is not wanted
     this.guardar();
     this.pintar();
     this.entrada.focus();
@@ -101,6 +156,7 @@ export class Chat {
       this.lista.append(vacio);
     }
     for (const m of this.mensajes) this.lista.append(this.burbuja(m));
+    if (this.clave && trimmedChats.has(this.clave)) this.aviso(t("chatTrimmed", { count: MAX_GUARDADOS }));
     this.bajar();
   }
 
@@ -119,6 +175,15 @@ export class Chat {
     else cuerpo.textContent = m.texto;
     div.append(cuerpo);
     return div;
+  }
+
+  // A note under the conversation (not saved).
+  aviso(texto: string) {
+    const note = document.createElement("p");
+    note.className = "nota chat-aviso";
+    note.textContent = texto;
+    this.lista.append(note);
+    this.bajar();
   }
 
   bajar() {
@@ -150,11 +215,18 @@ export class Chat {
       const nuevo: ChatLine = { rol: "claude", texto: respuesta, clase };
       if (this.clave !== clave) {
         // Cambió de reto mientras la IA pensaba: la respuesta va a su conversación.
-        try {
-          const otros: ChatLine[] = JSON.parse(localStorage.getItem("dojo:" + clave) || "[]");
-          otros.push({ rol: "alumno", texto, etiqueta: opciones.etiqueta }, nuevo);
-          localStorage.setItem("dojo:" + clave, JSON.stringify(otros.slice(-MAX_GUARDADOS)));
-        } catch { /* sin guardado */ }
+        // If that conversation cannot be read, the reply is not saved over it.
+        let saved: ChatLine[] | null = null;
+        for (let tries = 0; tries < 5 && !saved; tries++) {
+          if (tries) await new Promise((resolve) => setTimeout(resolve, 3000));
+          saved = await store.load(clave).then((text) => parse(text), () => null);
+        }
+        if (saved) {
+          saved.push({ rol: "alumno", texto, etiqueta: opciones.etiqueta }, nuevo);
+          const { text, trimmed } = serialize(saved);
+          store.write(clave, text);
+          if (trimmed) trimmedChats.add(clave);
+        }
         return true;
       }
       this.mensajes.push(nuevo);

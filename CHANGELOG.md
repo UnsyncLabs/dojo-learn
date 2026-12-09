@@ -12,6 +12,10 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Dojo now says when it keeps less than you wrote: a long conversation notes that only its last messages are kept, and a notice appears when old saved items (old chats) were removed to make room.
+- Make review cards from a book's notebook: in the reader's memory panel, Make review cards asks the AI for up to five question-and-answer cards about what you asked, noted and highlighted most. Cards already in your review are not added twice.
+- Practice exam and My mistakes in Review. A practice exam asks 5, 10 or 20 cards from the whole route, mixed and weighted towards the ones you miss, and ends with a score per chapter; it does not change when cards come back, but what you miss joins today's review. My mistakes lists the cards you miss most (in Practice, practice exams and review), to review today or remove.
+- Spaced review for any book: **Review** on the map asks the cards that are due, mixed across chapters, and you say how it went (again, hard, good, easy; keys 1 to 4). Each card comes back just before you would forget it, using the FSRS-5 model. Cards come from exercises in Practice (a wrong answer is added on its own, or choose Add to review), from a highlight (the AI writes a question and its answer) or from a question you write yourself. Exercises are checked as in Practice; formulas and chemistry are drawn.
 - PDF books open in Dojo's own viewer when the PDF reader is installed. A chapter opens at its first page in every app, including Windows, where the built-in viewer always started at page 1. Each chapter reopens at the page where you left it, and the section list follows the page you are reading. The viewer only draws the pages near the screen, so long books use less memory, and the text can still be selected and copied. It has zoom, fit to width and a page box. Without the PDF reader, or if a PDF cannot be drawn, the browser's viewer is used as before.
 - Highlight text in a PDF book: select it and choose Highlight. Highlights are saved with your progress, stay in place at any zoom, and are listed above the book; choose one to jump to it, or × to delete it.
 - Select text in a PDF book and choose "Ask AI about this": the passage and its page are quoted in the chat box, ready for your question. Nothing is sent until you press Send.
@@ -35,6 +39,7 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- AI chats, the AI notice you already accepted and preferences such as autocompletion and the challenge level are now kept by Dojo with your progress instead of in the browser. The desktop app lost them on every start, because its page address changes each time. What an older Dojo kept in the browser is moved over once.
 - The desktop app now packs the PDF viewer page and its stylesheet and lets the window load it; both were missing, so the viewer works there too.
 - In the desktop app, the last page read in each chapter and the last exercise set are kept with your progress, so they survive restarts (the window's address changes on every start).
 - Request bodies sent without a stated size are now held to the same size limit as the rest.

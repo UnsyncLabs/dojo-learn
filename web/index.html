@@ -38,6 +38,7 @@
   <p id="estado-idioma" class="nota estado-idioma" role="status"></p>
   <p id="aviso-ia" class="nota estado-idioma" role="status" hidden></p>
   <p id="estado-borrador" class="nota estado-idioma" role="status"></p>
+  <p id="aviso-almacen" class="nota estado-idioma" role="status"></p>
   <p id="terminal-running" class="nota estado-idioma" role="status" data-i18n="terminalRunning" hidden></p>
   <p id="aviso-animaciones" class="nota estado-idioma" role="status" hidden></p>
   <p id="aviso-actualizacion" class="aviso aviso-en-linea" role="status" hidden>
@@ -74,6 +75,7 @@
               <button id="btn-continuar" class="btn btn-run" aria-describedby="mapa-actual"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow"/></svg><span id="mapa-seguir"></span></button>
             </section>
             <div class="mapa-acciones">
+              <button id="btn-repaso" class="btn" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow"/></svg><span id="btn-repaso-texto"></span></button>
               <button id="btn-nueva-ruta" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-plus"/></svg><span data-i18n="newRoute"></span></button>
               <div id="mapa-debiles" class="debiles"></div>
             </div>
@@ -207,7 +209,9 @@
               <p class="nota" data-i18n="memoryNote"></p>
               <div id="mesa-memoria-resumen" class="msg-texto"></div>
               <ul id="mesa-memoria-dudas"></ul>
+              <button id="btn-mesa-memoria-tarjetas" class="btn btn-pequeno" type="button" data-i18n="memoryCards"></button>
               <button id="btn-mesa-memoria-borrar" class="btn btn-pequeno" type="button" data-i18n="memoryClear"></button>
+              <p id="mesa-memoria-estado" class="nota" aria-live="polite"></p>
             </details>
             <div id="mesa-chat-lista" class="chat-lista"></div>
             <div class="chat-escribir">
@@ -351,6 +355,31 @@
       </main>
     </div>
   </div>
+
+  <dialog id="dialogo-repaso" class="dialogo dialogo-repaso" aria-labelledby="repaso-titulo" aria-describedby="repaso-ayuda">
+    <h2 id="repaso-titulo" data-i18n="reviewTitle"></h2>
+    <div class="repaso-modos" role="group" data-i18n-aria-label="reviewModes">
+      <button type="button" class="btn btn-pequeno" data-modo="repaso" aria-selected="true" data-i18n="reviewTabDue"></button>
+      <button type="button" class="btn btn-pequeno" data-modo="simulacro" aria-selected="false" data-i18n="reviewTabExam"></button>
+      <button type="button" class="btn btn-pequeno" data-modo="errores" aria-selected="false" data-i18n="reviewTabMistakes"></button>
+    </div>
+    <p id="repaso-ayuda" class="nota" data-i18n="reviewHelp"></p>
+    <p id="repaso-cuenta" aria-live="polite"></p>
+    <div id="repaso-tarjeta"></div>
+    <div id="repaso-notas" class="repaso-notas" role="group" data-i18n-aria-label="reviewHowItWent" hidden></div>
+    <details id="repaso-nueva">
+      <summary data-i18n="reviewNewCard"></summary>
+      <form id="form-repaso-nueva" class="repaso-form">
+        <label><span data-i18n="reviewFront"></span><textarea id="repaso-frente" rows="2" maxlength="1500" required></textarea></label>
+        <label><span data-i18n="reviewBack"></span><textarea id="repaso-reverso" rows="3" maxlength="2000" required></textarea></label>
+        <button class="btn btn-pequeno" data-i18n="reviewAdd"></button>
+        <p id="repaso-nueva-estado" class="nota" aria-live="polite"></p>
+      </form>
+    </details>
+    <form method="dialog" class="dialogo-botones">
+      <button class="btn" data-i18n="aiClose"></button>
+    </form>
+  </dialog>
 
   <dialog id="dialogo-atajos" class="dialogo" aria-labelledby="ayuda-titulo">
     <h2 id="ayuda-titulo" data-i18n="helpDialog"></h2>

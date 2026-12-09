@@ -364,7 +364,7 @@ WAIT_FOR_VIEW = """
             if (result) return result;
             await pause();
         }
-        throw new Error("Timeout waiting for draft: " + document.title);
+        throw new Error("Timeout waiting for draft: " + document.title + " · " + String(predicate).slice(0, 160));
     };
     const desk = document.getElementById("vista-lector");
     const editor = () => desk.querySelector(".CodeMirror").CodeMirror;
@@ -1299,7 +1299,9 @@ def test_logo_opens_welcome_and_history_restores_the_map(browser):
         }
         logo.click();
         await until(() => !get("vista-vacia").hidden && !get("entorno-componentes").hidden);
-        if (location.hash !== "#inicio" || localStorage.getItem("dojo:visited") !== "yes") {
+        // Preferences are kept by the server (the desktop app loses localStorage).
+        const visited = await until(async () => (await (await fetch("/api/almacen")).json()).valores.visited);
+        if (location.hash !== "#inicio" || visited !== "yes" || localStorage.getItem("dojo:visited") !== null) {
             throw new Error("Welcome changed visit history");
         }
         history.back();
@@ -1311,6 +1313,121 @@ def test_logo_opens_welcome_and_history_restores_the_map(browser):
     evaluate(WAIT_FOR_VIEW + """
         await until(() => !document.getElementById("vista-vacia").hidden);
     """)
+
+
+def test_old_browser_data_moves_to_the_server_once(browser):
+    # Chats and preferences used to live in localStorage, which the desktop app
+    # loses on every start. An older Dojo's data is moved to the server once.
+    _, navigate, evaluate = browser
+    navigate("/#mapa")
+    evaluate(WAIT_FOR_VIEW + """
+        await until(() => !document.getElementById("vista-mapa").hidden);
+        localStorage.setItem("dojo:chat:reto-viejo", JSON.stringify([{ rol: "alumno", texto: "pregunta vieja" }]));
+        localStorage.setItem("dojo:autocompletar", "no");
+        localStorage.setItem("dojo:mesa:python-start:1", "print('draft stays for the drafts module')");
+        // The mark is per browser: each browser profile moves its own data.
+        localStorage.removeItem("dojo:almacen-movido");
+    """)
+    navigate("/?reload=store#mapa")
+    moved = evaluate(WAIT_FOR_VIEW + """
+        await until(() => !document.getElementById("vista-mapa").hidden);
+        const get = async (key) => (await (await fetch("/api/almacen/" + encodeURIComponent(key))).json()).valor;
+        await until(() => localStorage.getItem("dojo:almacen-movido") === "yes");
+        return [await get("chat:reto-viejo"), await get("autocompletar"), await get("mesa:python-start:1")];
+    """)
+    assert moved == ['[{"rol":"alumno","texto":"pregunta vieja"}]', "no", None]
+    # Without the browser copy the preference still holds.
+    evaluate("localStorage.clear(); return 1;")
+    navigate("/?reload=store2#mapa")
+    kept = evaluate(WAIT_FOR_VIEW + """
+        await until(() => !document.getElementById("vista-mapa").hidden);
+        return (await (await fetch("/api/almacen")).json()).valores.autocompletar;
+    """)
+    assert kept == "no"
+
+
+def test_spaced_review_asks_due_cards_and_grades_them(browser):
+    _, navigate, evaluate = browser
+    navigate("/#mapa")
+    evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        await until(() => !get("vista-mapa").hidden);
+        const { activa } = await (await fetch("/api/rutas")).json();
+        const post = (body) => fetch(`/api/rutas/${encodeURIComponent(activa)}/tarjetas`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        await post({ ejercicio: { tipo: "numerico", enunciado: "¿Cuánto es $2 + 2$?", pista: "suma", solucion: "4",
+                                  respuesta: 4, unidad: "", tolerancia: 1 } });
+        await post({ frente: "¿Qué mide $v$?", reverso: "La **velocidad**." });
+    """)
+    navigate("/?reload=review#mapa")
+    result = evaluate(WAIT_FOR_VIEW + """
+        const get = id => document.getElementById(id);
+        await until(() => !get("vista-mapa").hidden);
+        const { activa } = await (await fetch("/api/rutas")).json();
+        const button = await until(() => !get("btn-repaso").hidden && get("btn-repaso"));
+        const label = button.textContent;
+        button.click();
+        const dialog = get("dialogo-repaso");
+        await until(() => dialog.open && get("repaso-tarjeta").children.length);
+        const seen = [];
+        for (let round = 0; round < 2; round++) {
+            const box = get("repaso-tarjeta");
+            if (box.querySelector("input")) {
+                seen.push("exercise");
+                box.querySelector("input").value = "4";
+                [...box.querySelectorAll("button")].find(b => b.textContent === "Comprobar").click();
+                await until(() => !get("repaso-notas").hidden);
+                const suggested = get("repaso-notas").querySelector(".btn-run").dataset.nota;
+                seen.push("suggested " + suggested);
+                get("repaso-notas").querySelector('[data-nota="3"]').click();
+            } else {
+                seen.push("question:" + (box.querySelector(".msg-texto .katex") !== null));
+                [...box.querySelectorAll("button")].find(b => b.textContent === "Ver respuesta").click();
+                await until(() => !get("repaso-notas").hidden);
+                seen.push("back:" + box.querySelector(".tarjeta-reverso strong")?.textContent);
+                // Key 4: easy.
+                dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "4", bubbles: true }));
+            }
+            await until(() => get("repaso-notas").hidden);
+        }
+        const done = await until(() => get("repaso-cuenta").textContent.startsWith("Repaso hecho") && get("repaso-cuenta").textContent);
+        // Practice exam: both cards, one missed. The miss is due again today and listed.
+        dialog.querySelector('[data-modo="simulacro"]').click();
+        const five = await until(() => [...get("repaso-tarjeta").querySelectorAll("button")].find(b => b.textContent === "5 preguntas"));
+        five.click();
+        for (let round = 0; round < 2; round++) {
+            await until(() => get("repaso-cuenta").textContent.startsWith("Pregunta " + (round + 1)));
+            const box = get("repaso-tarjeta");
+            if (box.querySelector("input")) {
+                box.querySelector("input").value = "9";
+                [...box.querySelectorAll("button")].find(b => b.textContent === "Comprobar").click();
+                const next = await until(() => [...get("repaso-notas").querySelectorAll("button")].find(b => b.textContent === "Siguiente"));
+                next.click();
+            } else {
+                [...box.querySelectorAll("button")].find(b => b.textContent === "Ver respuesta").click();
+                const knew = await until(() => [...get("repaso-notas").querySelectorAll("button")].find(b => b.textContent === "La sabía"));
+                knew.click();
+            }
+        }
+        const score = await until(() => get("repaso-cuenta").textContent.startsWith("Nota") && get("repaso-cuenta").textContent);
+        const missedNote = get("repaso-tarjeta").querySelector(".nota").textContent;
+        dialog.querySelector('[data-modo="errores"]').click();
+        const mistakes = await until(() => get("repaso-tarjeta").querySelectorAll(".lista-errores li").length
+            && [...get("repaso-tarjeta").querySelectorAll(".lista-errores .nota")].map(n => n.textContent));
+        dialog.close();
+        const after = await until(() => get("btn-repaso").textContent !== label && get("btn-repaso").textContent);
+        const waits = await (await fetch(`/api/rutas/${encodeURIComponent(activa)}/repaso`)).json();
+        return { label, seen: seen.sort(), done, due: waits.pendientes, total: waits.total, after, score, missedNote, mistakes };
+    """)
+    assert result["label"] == "Repasar (2)"
+    assert result["seen"] == ["back:velocidad", "exercise", "question:true", "suggested 3"]
+    assert result["done"].startswith("Repaso hecho: 2 respuestas.")
+    assert (result["due"], result["total"]) == (1, 2)   # the exam miss is due today
+    assert result["score"] == "Nota: 1 de 2 (50 %)."
+    assert result["missedNote"] == "Lo que fallaste (1) ya está en tu repaso de hoy."
+    assert result["mistakes"] == ["Sin capítulo · fallos: 1"]
+    # The missed exercise is due again today.
+    assert result["after"] == "Repasar (1)"
 
 
 def test_help_and_settings_have_distinct_controls(browser):
@@ -2196,6 +2313,10 @@ def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data, out
         numeric.querySelector("input").value = "7";
         checkButton(numeric).click();
         await wait(() => result(numeric).classList.contains("mal"));
+        // A wrong answer goes to the spaced review on its own.
+        const addedNote = await wait(() => document.getElementById("mesa-ejercicios-estado").textContent);
+        const addButton = [...numeric.querySelectorAll(".ejercicio-acciones button")].at(-1);
+        const reviewAfterWrong = [addedNote, addButton.textContent, addButton.disabled];
         numeric.querySelector("input").value = "5.02";
         checkButton(numeric).click();
         await wait(() => result(numeric).classList.contains("ok"));
@@ -2212,8 +2333,9 @@ def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data, out
                  chart: [numeric.querySelectorAll(".grafica-estudio circle").length,
                          numeric.querySelector(".grafica-estudio figcaption").textContent,
                          numeric.querySelectorAll(".grafica-estudio tbody tr").length],
-                 numeric: result(numeric).textContent, choice: result(choice).textContent };
+                 numeric: result(numeric).textContent, choice: result(choice).textContent, reviewAfterWrong };
     """)
+    assert practice.pop("reviewAfterWrong") == ["Se añadió al repaso para practicarlo otra vez.", "En el repaso", True]
     assert practice == {"hiddenSolution": True, "solutionAfter": True, "unit": "m/s",
                         "formula": True, "chart": [2, "Posición", 2], "chemistry": True, "inert": True,
                         "numeric": "Correcto.", "choice": "Correcto."}

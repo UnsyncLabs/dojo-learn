@@ -8,8 +8,12 @@ SQLite es una base de datos en un solo archivo, sin servidor: la librería
 - unidades: estado de cada unidad de una ruta (pendiente, en_curso, hecha)
 - ajustes:  clave y valor (por ejemplo la ruta activa)
 - borradores: código y entrada de la unidad o del reto
+- tarjetas: repaso espaciado (servidor/repaso.py): ejercicios y preguntas del libro
+- almacen:  lo que la página guardaba antes en el navegador (chats, preferencias).
+  En escritorio el origen cambia con el puerto, así que el navegador lo perdía.
 """
 
+import hashlib
 import json
 import re
 import sqlite3
@@ -22,8 +26,10 @@ from servidor import i18n
 from servidor.paths import data_dir
 from servidor.rutas import legacy_unit_id
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 MAX_DRAFTS = 1000
+MAX_STORE_KEYS = 2000
+MAX_CARDS = 3000      # por ruta
 ESTADOS = ("pendiente", "en_curso", "hecha")
 
 ESQUEMA = """
@@ -54,6 +60,32 @@ CREATE TABLE IF NOT EXISTS unidades (
     PRIMARY KEY (ruta_id, unidad_id)
 )
 """
+
+STORE_SCHEMA = """
+CREATE TABLE IF NOT EXISTS almacen (
+    clave TEXT PRIMARY KEY,
+    valor TEXT NOT NULL,
+    actualizado TEXT NOT NULL
+)
+"""
+
+CARD_SCHEMA = """
+CREATE TABLE IF NOT EXISTS tarjetas (
+    id          TEXT PRIMARY KEY,
+    ruta_id     TEXT NOT NULL,
+    unidad      INTEGER,
+    contenido   TEXT NOT NULL,
+    creada      TEXT NOT NULL,
+    vence       TEXT NOT NULL,
+    estabilidad REAL,
+    dificultad  REAL,
+    repasos     INTEGER NOT NULL DEFAULT 0,
+    fallos      INTEGER NOT NULL DEFAULT 0,
+    ultimo      TEXT,
+    errores     INTEGER NOT NULL DEFAULT 0
+)
+"""
+CARD_INDEX = "CREATE INDEX IF NOT EXISTS tarjetas_vence ON tarjetas (ruta_id, vence)"
 
 DRAFT_SCHEMA = """
 CREATE TABLE borradores (
@@ -98,13 +130,23 @@ class Progreso:
     def close(self) -> None:
         self._db.close()
 
+    def _create_store_tables(self) -> None:
+        for statement in (STORE_SCHEMA, CARD_SCHEMA, CARD_INDEX):
+            self._db.execute(statement)
+        # "errores" (misses in Practice and practice exams) came later in unreleased version 3.
+        if "errores" not in {c["name"] for c in self._db.execute("PRAGMA table_info(tarjetas)")}:
+            self._db.execute("ALTER TABLE tarjetas ADD COLUMN errores INTEGER NOT NULL DEFAULT 0")
+
     def _initialize(self, path: Path, routes: dict) -> None:
         with self._db:
             self._db.execute("BEGIN IMMEDIATE")
             version = self._db.execute("PRAGMA user_version").fetchone()[0]
             if version == SCHEMA_VERSION:
+                # Version 3 grew while unreleased: a development copy may lack the
+                # later tables. Creating them is harmless when they exist.
+                self._create_store_tables()
                 return
-            if version not in (0, 1):
+            if version not in (0, 1, 2):
                 raise ValueError(f"Versión de la base de Dojo desconocida: {version}")
             if version == 0:
                 if self._db.execute("PRAGMA table_info(unidades)").fetchall():
@@ -115,7 +157,9 @@ class Progreso:
                 for statement in ESQUEMA.split(";"):
                     if statement.strip():
                         self._db.execute(statement)
-            self._db.execute(DRAFT_SCHEMA)
+            if version < 2:
+                self._db.execute(DRAFT_SCHEMA)
+            self._create_store_tables()
             self._db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
     def _migrate_units(self, routes: dict) -> None:
@@ -386,6 +430,125 @@ class Progreso:
 
     def borrar_borrador(self, clave: str) -> None:
         self._ejecutar("DELETE FROM borradores WHERE clave = ?", (clave,))
+
+    # Page storage: chats and small preferences, one text value per key.
+    def valores(self, excluir: tuple[str, ...] = (), largo_maximo: int = 4000) -> dict[str, str]:
+        """Small values whose key does not start with one of `excluir` (chats are fetched one by one)."""
+        condiciones = " AND ".join(["substr(clave, 1, ?) != ?"] * len(excluir)) or "1"
+        parametros = [x for prefijo in excluir for x in (len(prefijo), prefijo)]
+        # At most 200 000 characters in all, counted by SQLite before anything is read.
+        filas = self._ejecutar(
+            f"SELECT clave, valor FROM (SELECT clave, valor, SUM(length(valor)) OVER (ORDER BY clave) AS total "
+            f"FROM almacen WHERE {condiciones} AND length(valor) <= ?) WHERE total <= 200000",
+            (*parametros, largo_maximo))
+        return {f["clave"]: f["valor"] for f in filas}
+
+    def valor(self, clave: str) -> str | None:
+        filas = self._ejecutar("SELECT valor FROM almacen WHERE clave = ?", (clave,))
+        return filas[0]["valor"] if filas else None
+
+    def poner_valor(self, clave: str, valor: str, solo_si_falta: bool = False) -> int:
+        """Save a value. Past MAX_STORE_KEYS the oldest chats make room (preferences and
+        notices are never dropped); returns how many chats went."""
+        with self._candado, self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            existing = self._db.execute("SELECT 1 FROM almacen WHERE clave = ?", (clave,)).fetchone()
+            if existing and solo_si_falta:
+                return 0
+            evicted = 0
+            if not existing:
+                extra = self._db.execute("SELECT COUNT(*) FROM almacen").fetchone()[0] - MAX_STORE_KEYS + 1
+                if extra > 0:
+                    evicted = self._db.execute(
+                        "DELETE FROM almacen WHERE clave IN (SELECT clave FROM almacen WHERE clave != ? AND "
+                        "(substr(clave, 1, 5) = 'chat:' OR substr(clave, 1, 10) = 'chat-mesa:') "
+                        "ORDER BY actualizado, clave LIMIT ?)", (clave, extra)).rowcount
+            self._db.execute(
+                "INSERT INTO almacen (clave, valor, actualizado) VALUES (?, ?, ?) "
+                "ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor, actualizado = excluded.actualizado",
+                (clave, valor, _ahora()))
+            return evicted
+
+    def borrar_valor(self, clave: str) -> None:
+        self._ejecutar("DELETE FROM almacen WHERE clave = ?", (clave,))
+
+    # Spaced review cards. The id comes from the content, so the same exercise
+    # or question is never added twice to a route.
+    @staticmethod
+    def _tarjeta(fila) -> dict:
+        datos = dict(fila)
+        datos["contenido"] = json.loads(datos["contenido"])
+        return datos
+
+    def agregar_tarjeta(self, ruta_id: str, unidad: int | None, contenido: dict,
+                        fallo: bool = False) -> tuple[dict | None, bool]:
+        """(card, added). card is None when the route is full. fallo counts a wrong answer in Practice."""
+        texto = json.dumps(contenido, ensure_ascii=False, sort_keys=True)
+        card_id = hashlib.sha256(f"{ruta_id}\n{texto}".encode()).hexdigest()[:24]
+        with self._candado, self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            fila = self._db.execute("SELECT * FROM tarjetas WHERE id = ?", (card_id,)).fetchone()
+            if fila:
+                if fallo:
+                    self._db.execute("UPDATE tarjetas SET errores = errores + 1 WHERE id = ?", (card_id,))
+                    fila = self._db.execute("SELECT * FROM tarjetas WHERE id = ?", (card_id,)).fetchone()
+                return self._tarjeta(fila), False
+            if self._db.execute("SELECT COUNT(*) FROM tarjetas WHERE ruta_id = ?", (ruta_id,)).fetchone()[0] >= MAX_CARDS:
+                return None, False
+            ahora = _ahora()
+            self._db.execute("INSERT INTO tarjetas (id, ruta_id, unidad, contenido, creada, vence, errores) "
+                             "VALUES (?, ?, ?, ?, ?, ?, ?)", (card_id, ruta_id, unidad, texto, ahora, ahora, int(fallo)))
+            return self._tarjeta(self._db.execute("SELECT * FROM tarjetas WHERE id = ?", (card_id,)).fetchone()), True
+
+    def tarjeta(self, card_id: str) -> dict | None:
+        filas = self._ejecutar("SELECT * FROM tarjetas WHERE id = ?", (card_id,))
+        return self._tarjeta(filas[0]) if filas else None
+
+    def tarjetas_pendientes(self, ruta_id: str, ahora: str, maximo: int) -> list[dict]:
+        filas = self._ejecutar("SELECT * FROM tarjetas WHERE ruta_id = ? AND vence <= ? ORDER BY vence LIMIT ?",
+                               (ruta_id, ahora, maximo))
+        return [self._tarjeta(f) for f in filas]
+
+    def resumen_tarjetas(self, ruta_id: str, ahora: str) -> dict:
+        fila = self._ejecutar("SELECT COUNT(*) AS total, SUM(vence <= ?) AS pendientes, "
+                              "MIN(CASE WHEN vence > ? THEN vence END) AS proxima FROM tarjetas WHERE ruta_id = ?",
+                              (ahora, ahora, ruta_id))[0]
+        return {"total": fila["total"], "pendientes": fila["pendientes"] or 0, "proxima": fila["proxima"]}
+
+    def repasar_tarjeta(self, card_id: str, nota: int, ahora: datetime, planificar) -> dict | None:
+        """Grade a due card in one step. None if it is missing or not due (answered elsewhere)."""
+        with self._candado, self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            fila = self._db.execute("SELECT * FROM tarjetas WHERE id = ?", (card_id,)).fetchone()
+            if not fila or fila["vence"] > ahora.isoformat(timespec="seconds"):
+                return None
+            estado = planificar(dict(fila), nota, ahora)
+            # FSRS counts a lapse only after a card was learnt; any other "Again" is a mistake too.
+            extra_miss = int(nota == 1 and estado["fallos"] == fila["fallos"])
+            self._db.execute("UPDATE tarjetas SET vence = ?, estabilidad = ?, dificultad = ?, repasos = ?, fallos = ?, "
+                             "ultimo = ?, errores = errores + ? WHERE id = ?",
+                             (estado["vence"], estado["estabilidad"], estado["dificultad"], estado["repasos"],
+                              estado["fallos"], estado["ultimo"], extra_miss, card_id))
+            return estado
+
+    def tarjetas_ruta(self, ruta_id: str) -> list[dict]:
+        return [self._tarjeta(f) for f in self._ejecutar("SELECT * FROM tarjetas WHERE ruta_id = ?", (ruta_id,))]
+
+    def errores_ruta(self, ruta_id: str, maximo: int) -> list[dict]:
+        """Cards missed most (Practice, practice exams and review lapses)."""
+        filas = self._ejecutar("SELECT * FROM tarjetas WHERE ruta_id = ? AND errores + fallos > 0 "
+                               "ORDER BY errores + fallos DESC, ultimo DESC LIMIT ?", (ruta_id, maximo))
+        return [self._tarjeta(f) for f in filas]
+
+    def adelantar_tarjeta(self, card_id: str, ahora: str, fallo: bool) -> bool:
+        """Due now; fallo also counts a miss (a practice exam)."""
+        with self._candado, self._db:
+            cursor = self._db.execute("UPDATE tarjetas SET vence = MIN(vence, ?), errores = errores + ? WHERE id = ?",
+                                      (ahora, int(fallo), card_id))
+            return cursor.rowcount > 0
+
+    def borrar_tarjeta(self, card_id: str) -> None:
+        self._ejecutar("DELETE FROM tarjetas WHERE id = ?", (card_id,))
 
 
 def tipo_de_error(texto: str) -> str | None:

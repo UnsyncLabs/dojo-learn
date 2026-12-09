@@ -156,7 +156,10 @@ def _valid(item: dict) -> dict | None:
                 "tolerancia": min(float(tolerance), MAX_TOLERANCE)}
     if kind == "opciones":
         # A blank option is rejected, not dropped: dropping it would shift the index of the right one.
-        options = [str(option).strip()[:300] for option in item.get("opciones") or []]
+        raw = item.get("opciones")
+        if not isinstance(raw, list) or len(raw) > 5:
+            return None
+        options = [str(option).strip()[:300] for option in raw]
         right = item.get("correcta")
         if (not 2 <= len(options) <= 5 or not all(options) or isinstance(right, bool)
                 or not isinstance(right, int) or not 0 <= right < len(options)):
@@ -166,6 +169,10 @@ def _valid(item: dict) -> dict | None:
         expected = str(item.get("esperado", "")).strip()[:800]
         return {**base, "esperado": expected} if expected else None
     return None
+
+
+# Cards for spaced review reuse the same checks.
+validar = _valid
 
 
 def ejercicios(ruta: dict, unidad: dict, seccion: dict | None, idioma: str = "es") -> list[dict]:
