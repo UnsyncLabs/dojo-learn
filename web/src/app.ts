@@ -1268,17 +1268,19 @@ pdfViewer.onPage = (page) => {
 
 // Page saves go one at a time so an older page never lands after a newer one.
 // A failed save is retried with the next page change or the next save.
+// One pending page per route and unit; a failed save stays pending.
 let pageSaving: Promise<void> = Promise.resolve();
-let pageWanted: { route: string; unit: number; page: number } | null = null;
+const pagesWanted = new Map<string, { route: string; unit: number; page: number }>();
 function savePage(route: string, unit: number, page: number) {
-  pageWanted = { route, unit, page };
+  const key = `${route}\n${unit}`;
+  pagesWanted.set(key, { route, unit, page });
   pageSaving = pageSaving.then(async () => {
-    const wanted = pageWanted;
+    const wanted = pagesWanted.get(key);
     if (!wanted) return;
-    pageWanted = null;
+    pagesWanted.delete(key);
     await api(`/api/rutas/${encodeURIComponent(wanted.route)}/pagina`, { metodo: "POST",
       cuerpo: { unidad: wanted.unit, pagina: wanted.page } }).catch(() => {
-      pageWanted ??= wanted;
+      if (!pagesWanted.has(key)) pagesWanted.set(key, wanted);
     });
   });
 }
@@ -1494,6 +1496,7 @@ $("btn-mesa-practicar").onclick = async () => {
     return;
   }
   const current = lector;
+  const route = rutaId;
   const closed = exercisesClosed;
   const trigger = $("btn-mesa-practicar");
   trigger.disabled = true;
@@ -1503,10 +1506,10 @@ $("btn-mesa-practicar").onclick = async () => {
   const clock = setInterval(status, 1000);
   try {
     const saved = await api<SavedExercises>("/api/estudio/ejercicios", { metodo: "POST",
-      cuerpo: { ruta_id: rutaId, unidad: current.unidad, seccion: current.mode === "lesson" ? null : current.indice } });
-    if (closed !== exercisesClosed) {
+      cuerpo: { ruta_id: route, unidad: current.unidad, seccion: current.mode === "lesson" ? null : current.indice } });
+    if (closed !== exercisesClosed && lector === current) {
       // Closed while it was being written: the server kept it, so remove it there too.
-      if (rutaId) void api(exercisesUrl(rutaId, current.unidad), { metodo: "DELETE" }).catch(() => {});
+      if (route) void api(exercisesUrl(route, current.unidad), { metodo: "DELETE" }).catch(() => {});
     } else if (lector === current) {
       showExercises(saved);
       $("mesa-ejercicios-estado").textContent = "";

@@ -81,6 +81,7 @@ export class PdfViewHost {
   // Show the route's book at a page. The book is sent only when it changes.
   async show(routeId: string, page: number, labels: Record<string, string>) {
     const request = ++this.request;
+    this.nav++;   // reports about the page shown before are stale from now on
     await this.load();
     if (request !== this.request) return;
     if (this.route === routeId) {
