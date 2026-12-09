@@ -1371,6 +1371,29 @@ async def add_card_from_highlight(ruta_id: str, peticion: CardFromHighlight, req
     return store_card(ruta_id, None, contenido)
 
 
+@app.post("/api/rutas/{ruta_id}/tarjetas/cuaderno")
+async def add_cards_from_notebook(ruta_id: str, request: Request):
+    """The AI writes up to five cards from the book's notebook (notes, questions, highlights)."""
+    exigir_origen(request)
+    ruta = buscar_ruta(ruta_id)
+    notebook = PROGRESO.cuaderno(ruta_id)
+    highlights = PROGRESO.subrayados(ruta_id)
+    if not notebook["resumen"] and not notebook["dudas"] and not highlights:
+        raise HTTPException(409, "notebook_empty")
+    try:
+        cards = await run_in_threadpool(repaso.cards_from_notebook, i18n.content(ruta, request.state.language)["titulo"],
+                                        tutor.prompt_cuaderno(notebook, highlights), request.state.language)
+    except ia.ErrorIA as e:
+        return error_ai(request, e)
+    added = 0
+    for card in cards:
+        stored, new = PROGRESO.agregar_tarjeta(ruta_id, None, card)
+        if stored is None:
+            break
+        added += new
+    return {"nuevas": added, "total": len(cards)}
+
+
 @app.post("/api/tarjetas/{card_id}/respuesta")
 def answer_card(card_id: str, peticion: CardAnswer, request: Request):
     """1 again, 2 hard, 3 good, 4 easy: sets when the card comes back."""

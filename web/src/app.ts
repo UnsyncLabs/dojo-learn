@@ -1472,6 +1472,23 @@ async function loadNotebook() {
     return row;
   }));
 }
+$("btn-mesa-memoria-tarjetas").onclick = async () => {
+  const routeId = rutaId;
+  if (!routeId || !requireAI()) return;
+  const button = $("btn-mesa-memoria-tarjetas");
+  const status = $("mesa-memoria-estado");
+  button.disabled = true;
+  status.textContent = t("writingCards");
+  try {
+    const { nuevas } = await api<{ nuevas: number }>(`/api/rutas/${encodeURIComponent(routeId)}/tarjetas/cuaderno`,
+      { metodo: "POST" });
+    if (rutaId === routeId) status.textContent = t(nuevas ? "memoryCardsDone" : "memoryCardsNone", { count: nuevas });
+  } catch (error) {
+    if (rutaId === routeId) status.textContent = errorMessage(error) || String(error);
+  } finally {
+    button.disabled = false;
+  }
+};
 $("btn-mesa-memoria-borrar").onclick = async () => {
   if (!rutaId) return;
   await api(`/api/rutas/${encodeURIComponent(rutaId)}/cuaderno`, { metodo: "DELETE" }).catch(() => {});
@@ -1479,7 +1496,6 @@ $("btn-mesa-memoria-borrar").onclick = async () => {
 };
 
 // Study practice: exercises about the open section of a book without code.
-// The last set per unit is kept in localStorage so it survives a reopen.
 // The last set per unit is kept in the progress database.
 type SavedExercises = { titulo: string; ejercicios: StudyExercise[] };
 const exercisesUrl = (routeId: string, unit: number) =>

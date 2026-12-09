@@ -592,5 +592,9 @@
   "mistakesEmpty": "Sin errores apuntados todavía.",
   "mistakeMeta": "{unit} · fallos: {count}",
   "mistakeReviewToday": "Repasar hoy",
-  "mistakeInToday": "En el repaso de hoy"
+  "mistakeInToday": "En el repaso de hoy",
+  "memoryCards": "Crear tarjetas de repaso",
+  "writingCards": "Escribiendo tarjetas…",
+  "memoryCardsDone": "{count} tarjetas nuevas; están en Repasar, en el mapa.",
+  "memoryCardsNone": "Esas tarjetas ya estaban en tu repaso."
 }
