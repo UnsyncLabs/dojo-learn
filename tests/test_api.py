@@ -1892,3 +1892,15 @@ def test_review_cards_from_the_book_notebook(cliente, ia_falsa, tmp_path, monkey
     # Asked again, the same card is not added twice.
     assert cliente.post(url, headers=ORIGEN).json() == {"nuevas": 0, "total": 1}
     assert cliente.get(f"/api/rutas/{route}/repaso").json()["total"] == 1
+
+
+def test_store_says_when_old_keys_make_room(cliente, monkeypatch):
+    monkeypatch.setattr(progreso, "MAX_STORE_KEYS", 3)
+    for n in range(3):
+        answer = cliente.put(f"/api/almacen/chat:{n}", json={"valor": "x"}, headers=ORIGEN)
+        assert answer.status_code == 204 and "X-Dojo-Desalojadas" not in answer.headers
+    answer = cliente.put("/api/almacen/chat:3", json={"valor": "x"}, headers=ORIGEN)
+    assert answer.headers["X-Dojo-Desalojadas"] == "1"
+    # Overwriting a key that exists drops nothing.
+    answer = cliente.put("/api/almacen/chat:3", json={"valor": "y"}, headers=ORIGEN)
+    assert "X-Dojo-Desalojadas" not in answer.headers

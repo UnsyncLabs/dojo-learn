@@ -49,7 +49,8 @@ function parse(text: string | null): ChatLine[] {
 
 // The last messages that fit in one save. A single message too long for it is
 // shortened rather than dropped.
-function serialize(lines: ChatLine[]) {
+// trimmed: older messages were left out, or one message was shortened, to fit.
+function serialize(lines: ChatLine[]): { text: string; trimmed: boolean } {
   let kept = lines.slice(-MAX_GUARDADOS);
   let text = JSON.stringify(kept);
   while (kept.length > 1 && !fits(text)) {
@@ -63,9 +64,12 @@ function serialize(lines: ChatLine[]) {
       text = JSON.stringify([{ ...only, texto: only.texto.slice(0, size) + " …" }]);
       size = Math.floor(size / 2);
     } while (!fits(text) && size > 100);
+    return { text, trimmed: true };
   }
-  return text;
+  return { text, trimmed: kept.length < lines.length };
 }
+
+const warnedTrim = new Set<string>();   // one notice per conversation and page load
 
 export class Chat {
   private lista: HTMLElement;
@@ -130,7 +134,12 @@ export class Chat {
   guardar() {
     // Saving before the old conversation arrived would overwrite it.
     if (!this.clave || !this.cargado) return;
-    store.write(this.clave, serialize(this.mensajes));
+    const { text, trimmed } = serialize(this.mensajes);
+    store.write(this.clave, text);
+    if (trimmed && !warnedTrim.has(this.clave)) {
+      warnedTrim.add(this.clave);
+      this.aviso(t("chatTrimmed", { count: MAX_GUARDADOS }));
+    }
   }
 
   vaciar() {
@@ -216,7 +225,7 @@ export class Chat {
         }
         if (saved) {
           saved.push({ rol: "alumno", texto, etiqueta: opciones.etiqueta }, nuevo);
-          store.write(clave, serialize(saved));
+          store.write(clave, serialize(saved).text);
         }
         return true;
       }

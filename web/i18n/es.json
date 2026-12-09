@@ -596,5 +596,7 @@
   "memoryCards": "Crear tarjetas de repaso",
   "writingCards": "Escribiendo tarjetas…",
   "memoryCardsDone": "{count} tarjetas nuevas; están en Repasar, en el mapa.",
-  "memoryCardsNone": "Esas tarjetas ya estaban en tu repaso."
+  "memoryCardsNone": "Esas tarjetas ya estaban en tu repaso.",
+  "chatTrimmed": "Esta conversación es larga: se guardan los últimos {count} mensajes (o menos si son muy largos).",
+  "storeEvicted": "Dojo borró {count} datos guardados antiguos (chats viejos) para hacer sitio."
 }

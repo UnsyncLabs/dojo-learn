@@ -12,6 +12,7 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Dojo now says when it keeps less than you wrote: a long conversation notes that only its last messages are kept, and a notice appears when old saved items (old chats) were removed to make room.
 - Make review cards from a book's notebook: in the reader's memory panel, Make review cards asks the AI for up to five question-and-answer cards about what you asked, noted and highlighted most. Cards already in your review are not added twice.
 - Practice exam and My mistakes in Review. A practice exam asks 5, 10 or 20 cards from the whole route, mixed and weighted towards the ones you miss, and ends with a score per chapter; it does not change when cards come back, but what you miss joins today's review. My mistakes lists the cards you miss most (in Practice, practice exams and review), to review today or remove.
 - Spaced review for any book: **Review** on the map asks the cards that are due, mixed across chapters, and you say how it went (again, hard, good, easy; keys 1 to 4). Each card comes back just before you would forget it, using the FSRS-5 model. Cards come from exercises in Practice (a wrong answer is added on its own, or choose Add to review), from a highlight (the AI writes a question and its answer) or from a question you write yourself. Exercises are checked as in Practice; formulas and chemistry are drawn.
