@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+// Copyright (C) 2026 Yadiel Abner Rodríguez Jorge
 // Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
 export type RunnerState = "" | "ok" | "mal" | "downloadable";
@@ -40,6 +41,15 @@ export interface RunRequest {
   casos: RunCase[];
   inputExhausted: string;
   wasm?: Uint8Array;
+  // Interactive input(): the server session the worker reads extra lines from.
+  stdin?: string;
+}
+
+// The worker is waiting in input(); salida is the output printed since the last message.
+export interface InputRequest {
+  tipo: "entrada";
+  id: string;
+  salida: string;
 }
 
 // One line typed in the interactive console, or a request to clear its variables.
@@ -80,4 +90,4 @@ export interface WorkerProtocol {
 export type RequestType = keyof WorkerProtocol;
 export type WorkerReply<T extends RequestType> = { tipo: T; id: string } & WorkerProtocol[T]["response"];
 export type WorkerStatus = { tipo: "listo" } | { tipo: "fallo_carga"; mensaje?: string };
-export type WorkerMessage = WorkerStatus | WorkerReply<"resultado"> | WorkerReply<"completado"> | WorkerReply<"consola"> | WorkerReply<"pdf">;
+export type WorkerMessage = WorkerStatus | InputRequest | WorkerReply<"resultado"> | WorkerReply<"completado"> | WorkerReply<"consola"> | WorkerReply<"pdf">;

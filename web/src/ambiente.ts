@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
+// Copyright (C) 2026 Yadiel Abner Rodríguez Jorge
 // Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 
 const COUNT = 22;
@@ -33,6 +34,8 @@ function savedLevel(size: string) {
   } catch { /* Storage may be unavailable. */ }
   return undefined;
 }
+
+const RESIZE_SETTLE_MS = 150;
 
 export function ambient(canvas: HTMLCanvasElement, stopped: () => void) {
   const ctx = canvas.getContext("2d");
@@ -226,9 +229,15 @@ export function ambient(canvas: HTMLCanvasElement, stopped: () => void) {
     if (active && !document.hidden && quality === levels.length - 1) stopped();
   }
 
+  // While a window is being dragged or tiled, the canvases stretch with CSS and
+  // are rebuilt once it settles, instead of reallocating them on every frame.
+  let settle: ReturnType<typeof setTimeout> | undefined;
   new ResizeObserver(() => {
     sync();
-    if (!canvas.hidden && (width !== area.clientWidth || height !== area.clientHeight)) resize();
+    clearTimeout(settle);
+    settle = setTimeout(() => {
+      if (!canvas.hidden && (width !== area.clientWidth || height !== area.clientHeight)) resize();
+    }, RESIZE_SETTLE_MS);
   }).observe(area);
   window.addEventListener("resize", sync);
   document.addEventListener("visibilitychange", sync);

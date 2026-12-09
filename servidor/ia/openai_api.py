@@ -1,5 +1,6 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
-# Escrito con Codex (gpt-6.2-sol)
+# Copyright (C) 2026 Yadiel Abner Rodríguez Jorge
+# Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 """OpenAI Responses and OpenAI-compatible Chat Completions adapters."""
 
 import json
@@ -49,13 +50,14 @@ def _retry_error(response):
         return None
 
 
-def chat_complete(provider, prompt, system, schema, model, timeout_s, key, *, retries=1):
+def chat_complete(provider, prompt, system, schema, model, timeout_s, key, *, retries=1, endpoint=None):
     body = {"model": model}
     if schema is not None:
         system += "\nReturn only a JSON object matching this schema:\n" + json.dumps(schema, ensure_ascii=False)
         body["response_format"] = {"type": "json_object"}
     body["messages"] = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
-    result = rest.post(CHAT_ENDPOINTS[provider], {"Authorization": f"Bearer {key}"}, body, timeout_s, key,
+    headers = {"Authorization": f"Bearer {key}"} if key else {}
+    result = rest.post(endpoint or CHAT_ENDPOINTS[provider], headers, body, timeout_s, key,
                        retry_error=_retry_error, retries=retries)
     if isinstance(error := result.get("error"), dict):
         status = error.get("code")

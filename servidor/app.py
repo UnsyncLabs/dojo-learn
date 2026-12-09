@@ -1,4 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Copyright (C) 2026 Yadiel Abner Rodríguez Jorge
 # Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 """Servidor del Dojo (FastAPI): plataforma local de aprendizaje con rutas y retos.
 
@@ -6,7 +7,7 @@ Rutas de la API:
 - GET  /api/lenguajes                   lenguajes con retos y disponibilidad
 - GET  /api/estado                      diagnóstico de dependencias y estado de IA
 - GET  /api/entorno                     estado resumido para la bienvenida
-- GET/POST /api/ia | POST /api/ia/probar  configurar IA y probar el proveedor
+- GET/POST /api/ia | POST /api/ia/probar | POST /api/ia/local/modelos  configurar IA, probarla y listar modelos locales
 - POST /api/ejecutar                    ejecutar un trabajo compilado aislado
 - GET  /api/rutas                       rutas de aprendizaje y cuál está activa
 - GET  /api/rutas/{id}                  mapa: unidades con estado, retos y progreso
@@ -21,6 +22,7 @@ Rutas de la API:
 - GET  /api/retos?ruta=ID               retos de una ruta (sin enunciado ni solución)
 - GET  /api/retos/{id}                  un reto completo, SIN solución ni trampas
 - POST /api/intentos                    guarda el resultado de un Run
+- POST/DELETE /api/stdin[/token] | GET /runner/stdin/token   input() interactivo de la Mesa
 - POST /api/ayuda | /api/explicar | /api/revisar    Tutor del reto
 - POST /api/generar                     La IA crea un reto de una unidad; se valida y se guarda
 
@@ -63,10 +65,11 @@ from pydantic import BaseModel, Field, ValidationError
 from herramientas import doctor
 from servidor import ia, compiled_client, creador_rutas, generador, lenguajes, progreso, runner_rust, rust_client, tutor
 from servidor import actualizaciones, cpp_wasm, ejecutor, i18n, java_wasm, libros, pdf_reader, perfil, python_wasm, rust_wasm, terminal, terminal_command, wasm_assets
-from servidor.ia import cli, conexion
+from servidor.ia import cli, conexion, local_api
 from servidor import retos as modulo_retos
 from servidor.paths import ROOT, WEB, data_dir
 from servidor import rutas as modulo_rutas
+from servidor import stdin as modulo_stdin
 
 PUERTO = int(os.environ.get("DOJO_PUERTO", "8810"))   # otro puerto para pruebas aparte
 APP_HOST = f"127.0.0.1:{PUERTO}"
@@ -527,7 +530,7 @@ def wasm_asset(root: Path, assets: dict[str, tuple[int, str]], name: str):
 
 
 AIProvider = Literal["anthropic_api", "openai_api", "gemini_api", "groq_api", "openrouter_api",
-                     "codex_cli", "antigravity_cli", "claude_cli"]
+                     "codex_cli", "antigravity_cli", "claude_cli", "local_api"]
 
 
 class AISettings(BaseModel):
@@ -537,6 +540,7 @@ class AISettings(BaseModel):
     modelo: str | None = None
     nivel_modelos: dict[Literal["rapido", "listo"], str] | None = None
     respaldo_flash: bool | None = Field(default=None, strict=True)
+    url: str | None = Field(default=None, min_length=1, max_length=300)
 
 
 @app.get("/api/ia")
@@ -568,7 +572,8 @@ async def configure_ai(request: Request):
         settings = AISettings.model_validate_json(body)
         preferences = await run_in_threadpool(
             ia.configure, settings.proveedor, settings.clave, model=settings.modelo,
-            models=settings.nivel_modelos, flash_fallback=settings.respaldo_flash, append=settings.agregar)
+            models=settings.nivel_modelos, flash_fallback=settings.respaldo_flash, append=settings.agregar,
+            url=settings.url)
     except ia.ErrorIA as exc:
         raise HTTPException(422, exc.codigo) from None
     except ValueError:
@@ -580,6 +585,21 @@ async def configure_ai(request: Request):
     except OSError:
         raise HTTPException(500, "profile_save") from None
     return {"clave_guardada": settings.clave is not None, **preferences}
+
+
+class LocalAIServer(BaseModel):
+    url: str = Field(min_length=1, max_length=300)
+
+
+@app.post("/api/ia/local/modelos")
+async def local_ai_models(server: LocalAIServer, request: Request):
+    exigir_origen(request)
+    try:
+        return {"modelos": await run_in_threadpool(local_api.list_models, server.url)}
+    except ValueError:
+        raise HTTPException(422, "invalid_request") from None
+    except ia.ErrorIA as exc:
+        raise HTTPException(502, exc.codigo) from None
 
 
 @app.delete("/api/ia/claves/{provider}", status_code=204)
@@ -1571,6 +1591,41 @@ async def generar(peticion: PeticionGenerar, request: Request):
     RETOS[reto["id"]] = reto
     return {"id": reto["id"], "titulo": reto["titulo"], "intentos_fallidos": [i18n.message("attempt_failed", request.state.language, number=i)
                                  for i in range(1, len(notas) + 1)]}
+
+
+class StdinLine(BaseModel):
+    linea: str = Field(max_length=modulo_stdin.MAX_LINE)
+
+
+@app.post("/api/stdin")
+def open_stdin(request: Request):
+    exigir_origen(request)
+    return {"token": modulo_stdin.open_session()}
+
+
+# async: the stdin queues are asyncio objects and must only be touched from the event loop.
+@app.post("/api/stdin/{token}", status_code=204)
+async def send_stdin(token: str, line: StdinLine, request: Request):
+    exigir_origen(request)
+    if not modulo_stdin.send(token, line.linea):
+        raise HTTPException(404, "not_found")
+
+
+@app.delete("/api/stdin/{token}", status_code=204)
+async def close_stdin(token: str, request: Request):
+    exigir_origen(request)
+    modulo_stdin.close(token)
+
+
+# The Python worker waits here, on the runner origin, for the next input() line.
+@app.get("/runner/stdin/{token}")
+async def wait_stdin(token: str):
+    line = await modulo_stdin.wait_line(token)
+    if line is False:
+        return Response(status_code=204, headers={"Cache-Control": "no-store"})
+    if line is None:
+        return Response(status_code=410, headers={"Cache-Control": "no-store"})
+    return Response(line, media_type="text/plain; charset=utf-8", headers={"Cache-Control": "no-store"})
 
 
 # Serve only the public assets from a checkout, where web/src also exists.

@@ -1532,3 +1532,26 @@ def test_saved_tested_mark_needs_the_same_key(monkeypatch):
     assert ia._saved_tested() == "groq_api"
     monkeypatch.setattr(perfil, "saved_tested", lambda: {"proveedor": "otro", "clave": "nueva"})
     assert ia._saved_tested() is None
+
+
+def test_typed_line_reaches_a_waiting_input(cliente):
+    # The page posts on the app origin while the worker waits on the runner
+    # origin: the line must reach the waiting request through the server.
+    import threading
+    import time
+    token = cliente.post("/api/stdin", headers=ORIGEN).json()["token"]
+    answer = {}
+
+    def wait():
+        started = time.monotonic()
+        response = cliente.get(f"/runner/stdin/{token}", headers={"Host": modulo_app.RUNNER_HOST})
+        answer.update(status=response.status_code, text=response.text, seconds=time.monotonic() - started)
+
+    waiter = threading.Thread(target=wait)
+    waiter.start()
+    time.sleep(0.3)
+    assert cliente.post(f"/api/stdin/{token}", json={"linea": "30"}, headers=ORIGEN).status_code == 204
+    waiter.join(10)
+    assert answer["status"] == 200 and answer["text"] == "30", answer
+    assert answer["seconds"] < 3, answer
+    assert cliente.delete(f"/api/stdin/{token}", headers=ORIGEN).status_code == 204

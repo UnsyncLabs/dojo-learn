@@ -1,4 +1,5 @@
 // Copyright Joshua Garcia Nieves (Y0shm4st3r)
+// Copyright (C) 2026 Yadiel Abner Rodríguez Jorge
 // Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
 //
 // The iframe and its workers use the dedicated localhost origin.
@@ -14,6 +15,7 @@ export const TIMEOUT_COMPLETAR_MS = 4000;
 export class Runner implements LanguageRunner {
   listo = false;
   private bridge!: WorkerFrame;
+  private stdin: string | null = null;
   promesaListo!: Promise<void>;
 
   constructor(private alCambiarEstado: RunnerStatus) {
@@ -45,6 +47,48 @@ export class Runner implements LanguageRunner {
         error: t("pythonTimeout", { seconds: TIMEOUT_MS / 1000 }) };
     }
   }
+
+  // Run with a live input(): lines from the box first, then the learner types
+  // the rest while the program waits. alEsperar gets the output printed so far.
+  async correrInteractivo(codigo: string, entrada: string[], alEsperar: (salida: string) => void): Promise<RunResult> {
+    let token: string;
+    try {
+      const respuesta = await fetch("/api/stdin", { method: "POST" });
+      if (!respuesta.ok) throw new Error(String(respuesta.status));
+      ({ token } = await respuesta.json());
+    } catch {
+      return this.correr(codigo, entrada);
+    }
+    this.stdin = token;
+    try {
+      const { resultados } = await this.bridge.request({ codigo, casos: [{ entrada }],
+        inputExhausted: t("inputExhausted"), stdin: token }, "resultado", TIMEOUT_MS, [],
+      (mensaje) => alEsperar(mensaje.salida));
+      return resultados[0];
+    } catch (error) {
+      if (!(error instanceof RequestTimeout)) throw error;
+      return { salida: "", stderr: "", cortada: false, agotado: true,
+        error: t("pythonTimeout", { seconds: TIMEOUT_MS / 1000 }) };
+    } finally {
+      this.stdin = null;
+      void fetch(`/api/stdin/${encodeURIComponent(token)}`, { method: "DELETE" }).catch(() => {});
+    }
+  }
+
+  async enviarLinea(linea: string) {
+    if (!this.stdin) return false;
+    this.bridge.resumeTimer();
+    const respuesta = await fetch(`/api/stdin/${encodeURIComponent(this.stdin)}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ linea }),
+    });
+    return respuesta.ok;
+  }
+
+  // Stop button: replace the worker, which also ends a program waiting in input().
+  cancelar = () => {
+    this.bridge.close(localizedError("pythonStopped"), false);
+    this.createFrame();
+  };
 
   // One line of the interactive console. A line that runs out of time
   // replaces the worker, so the console's variables are gone.

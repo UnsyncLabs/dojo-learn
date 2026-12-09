@@ -1,4 +1,5 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Copyright (C) 2026 Yadiel Abner Rodríguez Jorge
 # Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5)
 
 import base64
@@ -896,7 +897,7 @@ def test_python_console_tab_in_the_practice_desk(browser):
         "recalled": "    print(i)",
         "cleared": True,
         "back": True,
-        "label": "Datos para input(), uno por línea (no es código)",
+        "label": "Datos para input(), uno por línea (opcional: si faltan, se te pedirán al ejecutar)",
     }
 
 
