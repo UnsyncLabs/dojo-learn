@@ -129,11 +129,18 @@ class Progreso:
     def close(self) -> None:
         self._db.close()
 
+    def _create_store_tables(self) -> None:
+        for statement in (STORE_SCHEMA, CARD_SCHEMA, CARD_INDEX):
+            self._db.execute(statement)
+
     def _initialize(self, path: Path, routes: dict) -> None:
         with self._db:
             self._db.execute("BEGIN IMMEDIATE")
             version = self._db.execute("PRAGMA user_version").fetchone()[0]
             if version == SCHEMA_VERSION:
+                # Version 3 grew while unreleased: a development copy may lack the
+                # later tables. Creating them is harmless when they exist.
+                self._create_store_tables()
                 return
             if version not in (0, 1, 2):
                 raise ValueError(f"Versión de la base de Dojo desconocida: {version}")
@@ -148,9 +155,7 @@ class Progreso:
                         self._db.execute(statement)
             if version < 2:
                 self._db.execute(DRAFT_SCHEMA)
-            self._db.execute(STORE_SCHEMA)
-            self._db.execute(CARD_SCHEMA)
-            self._db.execute(CARD_INDEX)
+            self._create_store_tables()
             self._db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
     def _migrate_units(self, routes: dict) -> None:
@@ -423,9 +428,13 @@ class Progreso:
         self._ejecutar("DELETE FROM borradores WHERE clave = ?", (clave,))
 
     # Page storage: chats and small preferences, one text value per key.
-    def valores(self, excluir: tuple[str, ...] = ()) -> dict[str, str]:
-        filas = self._ejecutar("SELECT clave, valor FROM almacen")
-        return {f["clave"]: f["valor"] for f in filas if not f["clave"].startswith(excluir)}
+    def valores(self, excluir: tuple[str, ...] = (), largo_maximo: int = 4000) -> dict[str, str]:
+        """Small values whose key does not start with one of `excluir` (chats are fetched one by one)."""
+        condiciones = " AND ".join(["substr(clave, 1, ?) != ?"] * len(excluir)) or "1"
+        parametros = [x for prefijo in excluir for x in (len(prefijo), prefijo)]
+        filas = self._ejecutar(f"SELECT clave, valor FROM almacen WHERE {condiciones} AND length(valor) <= ?",
+                               (*parametros, largo_maximo))
+        return {f["clave"]: f["valor"] for f in filas}
 
     def valor(self, clave: str) -> str | None:
         filas = self._ejecutar("SELECT valor FROM almacen WHERE clave = ?", (clave,))
@@ -490,10 +499,18 @@ class Progreso:
                               (ahora, ahora, ruta_id))[0]
         return {"total": fila["total"], "pendientes": fila["pendientes"] or 0, "proxima": fila["proxima"]}
 
-    def repasar_tarjeta(self, card_id: str, estado: dict) -> None:
-        self._ejecutar("UPDATE tarjetas SET vence = ?, estabilidad = ?, dificultad = ?, repasos = ?, fallos = ?, "
-                       "ultimo = ? WHERE id = ?", (estado["vence"], estado["estabilidad"], estado["dificultad"],
-                                                   estado["repasos"], estado["fallos"], estado["ultimo"], card_id))
+    def repasar_tarjeta(self, card_id: str, nota: int, ahora: datetime, planificar) -> dict | None:
+        """Grade a due card in one step. None if it is missing or not due (answered elsewhere)."""
+        with self._candado, self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            fila = self._db.execute("SELECT * FROM tarjetas WHERE id = ?", (card_id,)).fetchone()
+            if not fila or fila["vence"] > ahora.isoformat(timespec="seconds"):
+                return None
+            estado = planificar(dict(fila), nota, ahora)
+            self._db.execute("UPDATE tarjetas SET vence = ?, estabilidad = ?, dificultad = ?, repasos = ?, fallos = ?, "
+                             "ultimo = ? WHERE id = ?", (estado["vence"], estado["estabilidad"], estado["dificultad"],
+                                                         estado["repasos"], estado["fallos"], estado["ultimo"], card_id))
+            return estado
 
     def borrar_tarjeta(self, card_id: str) -> None:
         self._ejecutar("DELETE FROM tarjetas WHERE id = ?", (card_id,))

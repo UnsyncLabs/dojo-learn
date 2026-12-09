@@ -1501,7 +1501,7 @@ const review = new Review({
 function paintReviewButton(map: RouteMap) {
   const summary = map.repaso;
   const button = $("btn-repaso");
-  button.hidden = !summary?.total;
+  button.hidden = false;   // also empty: the dialog is where a first card can be written
   $("btn-repaso-texto").textContent = summary?.pendientes
     ? t("reviewButton", { count: summary.pendientes }) : t("reviewButtonNone");
   button.classList.toggle("btn-run", Boolean(summary?.pendientes));
@@ -1517,9 +1517,8 @@ async function refreshReviewCount(routeId: string) {
 $("btn-repaso").onclick = () => { if (rutaId) void review.open(rutaId); };
 
 // Add an exercise to the review. A wrong answer adds it on its own.
-async function addExerciseCard(item: StudyExercise, unit: number, button?: HTMLButtonElement) {
-  if (!rutaId) return false;
-  const { nueva } = await api<{ nueva: boolean }>(`/api/rutas/${encodeURIComponent(rutaId)}/tarjetas`,
+async function addExerciseCard(route: string, item: StudyExercise, unit: number, button?: HTMLButtonElement) {
+  const { nueva } = await api<{ nueva: boolean }>(`/api/rutas/${encodeURIComponent(route)}/tarjetas`,
     { metodo: "POST", cuerpo: { unidad: unit, ejercicio: item } });
   if (button) {
     button.textContent = t("addedToReview");
@@ -1532,8 +1531,12 @@ function showExercises(saved: SavedExercises | null) {
   $("mesa-ejercicios").hidden = !saved;
   if (!saved) return;
   $("mesa-ejercicios-titulo").textContent = saved.titulo;
+  // The set belongs to the route and unit it was written for, even if the
+  // learner moves on before a short answer is checked.
   const unit = lector?.unidad;
-  renderExercises($("mesa-ejercicios-lista"), saved.ejercicios, checkShortAnswer, unit === undefined ? {} : {
+  const route = rutaId;
+  const reading = lector;
+  renderExercises($("mesa-ejercicios-lista"), saved.ejercicios, checkShortAnswer, unit === undefined || !route ? {} : {
     actions: (item) => {
       const add = document.createElement("button");
       add.type = "button";
@@ -1541,18 +1544,20 @@ function showExercises(saved: SavedExercises | null) {
       add.textContent = t("addToReview");
       add.onclick = () => {
         add.disabled = true;
-        addExerciseCard(item, unit, add).catch((error) => {
+        addExerciseCard(route, item, unit, add).catch((error) => {
           add.disabled = false;
-          $("mesa-ejercicios-estado").textContent = errorMessage(error) || String(error);
+          if (lector === reading) $("mesa-ejercicios-estado").textContent = errorMessage(error) || String(error);
         });
       };
       return [add];
     },
     onResult: (item, right, index) => {
       if (right) return;
-      const add = $("mesa-ejercicios-lista").children[index]?.querySelector<HTMLButtonElement>(".ejercicio-acciones button:last-child");
-      void addExerciseCard(item, unit, add ?? undefined).then((added) => {
-        if (added) $("mesa-ejercicios-estado").textContent = t("wrongAddedToReview");
+      const add = lector === reading
+        ? $("mesa-ejercicios-lista").children[index]?.querySelector<HTMLButtonElement>(".ejercicio-acciones button:last-child")
+        : null;
+      void addExerciseCard(route, item, unit, add ?? undefined).then((added) => {
+        if (added && lector === reading) $("mesa-ejercicios-estado").textContent = t("wrongAddedToReview");
       }).catch(() => {});
     },
   });

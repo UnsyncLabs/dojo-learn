@@ -496,3 +496,15 @@ def test_page_storage_keeps_the_newest_keys(tmp_path, monkeypatch):
         for key in "abcd":
             tracker.poner_valor(key, key)
         assert sorted(tracker.valores()) == ["b", "c", "d"]
+
+
+def test_unreleased_version_three_without_cards_gets_its_tables(tmp_path):
+    path = tmp_path / "dojo.sqlite"
+    with closing(progreso.Progreso(path)):
+        pass
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("DROP TABLE tarjetas")
+        db.execute("INSERT INTO almacen VALUES ('chat:x', '[]', '2026-01-01')")
+    with closing(progreso.Progreso(path)) as tracker:
+        assert tracker.resumen_tarjetas("r", "2026-12-09T00:00:00") == {"total": 0, "pendientes": 0, "proxima": None}
+        assert tracker.valor("chat:x") == "[]"
