@@ -10,6 +10,10 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Practice with no challenge open offers the next one you have not passed, from the unit in progress onwards, instead of an empty page.
+
 ### Changed
 
 - Challenges in a unit go from easy to hard, on the map and in Practice, and Practice's challenge list shows the level of each one. Before, they came in file-name order, so a hard challenge could come first.

@@ -247,6 +247,7 @@
   "lessonOnly": "Solo lección",
   "challengeLanguage": "Lenguaje de los retos",
   "challengeRequired": "Elige un reto.",
+  "practiceNext": "Seguir con: {title}",
   "chapterSection": "Sección del capítulo",
   "chapterStart": "Inicio del capítulo (p. {page})",
   "chatIntro": "Escribe tu duda abajo y sigue la conversación. La IA ve tu código y tu salida de ahora mismo, y da pistas, nunca la solución.",

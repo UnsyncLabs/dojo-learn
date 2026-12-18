@@ -247,6 +247,7 @@
   "lessonOnly": "Lesson only",
   "challengeLanguage": "Challenge programming language",
   "challengeRequired": "Choose a challenge.",
+  "practiceNext": "Continue with: {title}",
   "chapterSection": "Chapter section",
   "chapterStart": "Start of chapter (p. {page})",
   "chatIntro": "Ask your question below. AI sees your current code and output and gives hints while keeping the solution private.",

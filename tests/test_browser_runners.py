@@ -2388,3 +2388,26 @@ def test_end_of_unit_appears_at_the_end_and_leads_on(browser):
     assert state["buttons"][1].startswith("Siguiente unidad: ")
     assert state["hiddenInNextUnit"] is True
     assert state["focused"] == "lector-fin-botones"
+
+
+def test_empty_practice_offers_the_next_challenge(browser):
+    _, navigate, evaluate = browser
+    navigate("/#practicar")
+    state = evaluate(r"""
+        const until = async (predicate) => {
+            const deadline = Date.now() + 15_000;
+            while (!predicate()) {
+                if (Date.now() > deadline) throw new Error("Timeout: " + predicate);
+                await new Promise(resolve => setTimeout(resolve, 40));
+            }
+        };
+        const byId = (id) => document.getElementById(id);
+        const next = byId("practica-siguiente");
+        await until(() => !byId("practica-vacia").hidden && !next.hidden);
+        const label = next.textContent;
+        next.click();
+        await until(() => byId("practica-vacia").hidden && byId("titulo").textContent !== "…");
+        return { label, title: byId("titulo").textContent };
+    """)
+    assert state["label"].startswith("Seguir con: ")
+    assert state["label"].endswith(state["title"])
