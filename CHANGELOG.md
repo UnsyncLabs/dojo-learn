@@ -10,6 +10,8 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.1]
+
 ### Added
 
 - Practice with no challenge open offers the next one you have not passed, from the unit in progress onwards, instead of an empty page.
