@@ -21,17 +21,18 @@ enunciado:
 
     Entrada:
     ```
-    0
     3
     4
-    8
+    7
     4
+    2
+    4
+    5
     ```
 
     Salida:
     ```
-    0
-    0
+    1
     0
     ```
   en: |
@@ -45,17 +46,18 @@ enunciado:
 
     Input:
     ```
-    0
     3
     4
-    8
+    7
     4
+    2
+    4
+    5
     ```
 
     Output:
     ```
-    0
-    0
+    1
     0
     ```
 codigo_inicial:

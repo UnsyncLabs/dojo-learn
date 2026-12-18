@@ -21,12 +21,12 @@ enunciado:
 
     Entrada:
     ```
-    0
+    4
     ```
 
     Salida:
     ```
-    0
+    16
     ```
   en: |
     **Goal:** Write a program that calculates the cost of renting a kayak.
@@ -39,12 +39,12 @@ enunciado:
 
     Input:
     ```
-    0
+    4
     ```
 
     Output:
     ```
-    0
+    16
     ```
 codigo_inicial:
   en: |

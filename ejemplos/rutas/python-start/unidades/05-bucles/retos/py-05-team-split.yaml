@@ -21,13 +21,16 @@ enunciado:
 
     Entrada:
     ```
-    0
+    3
+    30
+    31
+    5
     ```
 
     Salida:
     ```
-    0
-    0
+    2
+    35
     ```
   en: |
     **Goal:** Write a program that summarizes the fast legs of a relay.
@@ -40,13 +43,16 @@ enunciado:
 
     Input:
     ```
-    0
+    3
+    30
+    31
+    5
     ```
 
     Output:
     ```
-    0
-    0
+    2
+    35
     ```
 codigo_inicial:
   en: |

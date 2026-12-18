@@ -21,13 +21,13 @@ enunciado:
 
     Entrada:
     ```
-    0
-    0
+    3
+    2
     ```
 
     Salida:
     ```
-    0
+    12
     ```
   en: |
     **Goal:** Write a program that counts the wheels in an order for bicycles and tricycles.
@@ -40,13 +40,13 @@ enunciado:
 
     Input:
     ```
-    0
-    0
+    3
+    2
     ```
 
     Output:
     ```
-    0
+    12
     ```
 codigo_inicial:
   en: |
