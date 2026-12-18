@@ -111,6 +111,7 @@ export interface ChallengeSummary {
   id: string;
   titulo: string;
   unidad: number;
+  dificultad: string;
   aprobado: boolean;
 }
 

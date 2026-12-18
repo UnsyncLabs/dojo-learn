@@ -1719,7 +1719,7 @@ function llenarSelector() {
       grupo.label = t("unitNumber", { number: unidad, title: u ? ": " + u.titulo : "" });
       selector.append(grupo);
     }
-    grupo.append(new Option((r.aprobado ? "✓ " : "") + r.titulo, r.id));
+    grupo.append(new Option(`${r.aprobado ? "✓ " : ""}${r.titulo} · ${t(`difficulty.${r.dificultad}`)}`, r.id));
   }
   selector.value = reto && retos.some((r) => r.id === reto?.id) ? reto.id : "";
   selector.hidden = !mapa?.con_retos;
