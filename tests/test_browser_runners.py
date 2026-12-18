@@ -2341,3 +2341,50 @@ def test_pdf_route_downloads_reader_then_imports_book(browser, browser_data, out
                         "numeric": "Correcto.", "choice": "Correcto."}
     [stored] = (browser_data / "libros").glob("*.pdf")
     assert stored.read_bytes() == pdf
+
+
+def test_end_of_unit_appears_at_the_end_and_leads_on(browser):
+    _, navigate, evaluate = browser
+    navigate("/#mapa")
+    state = evaluate(r"""
+        const until = async (predicate) => {
+            const deadline = Date.now() + 15_000;
+            while (!predicate()) {
+                if (Date.now() > deadline) throw new Error("Timeout: " + predicate);
+                await new Promise(resolve => setTimeout(resolve, 40));
+            }
+        };
+        const byId = (id) => document.getElementById(id);
+        await until(() => !byId("vista-mapa").hidden);
+        const routeSelect = byId("selector-ruta");
+        if (routeSelect.value !== "python-start") {
+            routeSelect.value = "python-start";
+            routeSelect.dispatchEvent(new Event("change"));
+        }
+        await until(() => byId("mapa-titulo").textContent === "Python desde cero");
+        location.hash = "#leer=5";
+        const lesson = byId("lector-leccion");
+        const end = byId("lector-fin");
+        await until(() => !byId("vista-lector").hidden && lesson.querySelector("h2"));
+        await new Promise(resolve => setTimeout(resolve, 300));
+        const hiddenAtStart = end.hidden;
+        lesson.scrollTop = lesson.scrollHeight;
+        await until(() => !end.hidden);
+        const buttons = [...byId("lector-fin-botones").querySelectorAll("button")].map(b => b.textContent);
+        buttons.length && byId("lector-fin-botones").querySelectorAll("button")[1].click();
+        await until(() => byId("lector-titulo").textContent.startsWith("6."));
+        await new Promise(resolve => setTimeout(resolve, 300));
+        const hiddenInNextUnit = end.hidden;
+        const sections = byId("lector-seccion");
+        sections.value = String(sections.options.length - 2);
+        sections.dispatchEvent(new Event("change"));
+        byId("lector-siguiente").click();
+        await until(() => !end.hidden);
+        return { hiddenAtStart, buttons, hiddenInNextUnit,
+                 focused: document.activeElement?.parentElement?.id };
+    """)
+    assert state["hiddenAtStart"] is True
+    assert state["buttons"][0] == "Ir a los retos de la unidad"
+    assert state["buttons"][1].startswith("Siguiente unidad: ")
+    assert state["hiddenInNextUnit"] is True
+    assert state["focused"] == "lector-fin-botones"
