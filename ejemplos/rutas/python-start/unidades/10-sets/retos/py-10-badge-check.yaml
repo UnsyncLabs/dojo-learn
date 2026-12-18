@@ -21,18 +21,15 @@ enunciado:
 
     Entrada:
     ```
-    0
-    3
-    4
-    8
-    4
+    1
+    9
+    1
+    9
     ```
 
     Salida:
     ```
-    0
-    0
-    0
+    1
     ```
   en: |
     **Goal:** Write a program that answers queries about registered badges.
@@ -45,18 +42,15 @@ enunciado:
 
     Input:
     ```
-    0
-    3
-    4
-    8
-    4
+    1
+    9
+    1
+    9
     ```
 
     Output:
     ```
-    0
-    0
-    0
+    1
     ```
 codigo_inicial:
   en: |

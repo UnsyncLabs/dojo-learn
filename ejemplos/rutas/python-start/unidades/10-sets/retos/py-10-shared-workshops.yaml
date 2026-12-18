@@ -22,12 +22,15 @@ enunciado:
     Entrada:
     ```
     0
-    0
+    3
+    3
+    3
+    4
     ```
 
     Salida:
     ```
-    0
+    2
     0
     ```
   en: |
@@ -42,12 +45,15 @@ enunciado:
     Input:
     ```
     0
-    0
+    3
+    3
+    3
+    4
     ```
 
     Output:
     ```
-    0
+    2
     0
     ```
 codigo_inicial:

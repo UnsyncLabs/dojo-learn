@@ -21,13 +21,16 @@ enunciado:
 
     Entrada:
     ```
+    3
     0
+    250
+    251
     ```
 
     Salida:
     ```
-    0
-    0
+    2
+    250
     ```
   en: |
     **Goal:** Write a program that summarizes the valid readings from an oven.
@@ -40,13 +43,16 @@ enunciado:
 
     Input:
     ```
+    3
     0
+    250
+    251
     ```
 
     Output:
     ```
-    0
-    0
+    2
+    250
     ```
 codigo_inicial:
   en: |

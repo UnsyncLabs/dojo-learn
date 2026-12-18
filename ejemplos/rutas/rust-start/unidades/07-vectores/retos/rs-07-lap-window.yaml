@@ -21,14 +21,16 @@ enunciado:
 
     Entrada:
     ```
+    2
     0
+    7
     0
-    0
+    2
     ```
 
     Salida:
     ```
-    0 0
+    1 7
     ```
   en: |
     **Goal:** Write a program that summarizes positive times in a lap window.
@@ -41,14 +43,16 @@ enunciado:
 
     Input:
     ```
+    2
     0
+    7
     0
-    0
+    2
     ```
 
     Output:
     ```
-    0 0
+    1 7
     ```
 codigo_inicial:
   en: |

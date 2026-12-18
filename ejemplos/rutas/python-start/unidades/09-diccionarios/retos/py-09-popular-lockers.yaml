@@ -21,13 +21,17 @@ enunciado:
 
     Entrada:
     ```
-    0
+    3
     1
+    5
+    2
+    5
     ```
 
     Salida:
     ```
-    0
+    5=2
+    2=1
     ```
   en: |
     **Goal:** Write a program that displays lockers that meet a usage threshold.
@@ -40,13 +44,17 @@ enunciado:
 
     Input:
     ```
-    0
+    3
     1
+    5
+    2
+    5
     ```
 
     Output:
     ```
-    0
+    5=2
+    2=1
     ```
 codigo_inicial:
   en: |

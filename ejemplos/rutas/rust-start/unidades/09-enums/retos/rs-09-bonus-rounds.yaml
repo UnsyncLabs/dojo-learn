@@ -21,12 +21,15 @@ enunciado:
 
     Entrada:
     ```
-    0
+    3
+    1
+    2
+    1
     ```
 
     Salida:
     ```
-    0
+    20
     ```
   en: |
     **Goal:** Write a program that adds bonuses from several rounds.
@@ -39,12 +42,15 @@ enunciado:
 
     Input:
     ```
-    0
+    3
+    1
+    2
+    1
     ```
 
     Output:
     ```
-    0
+    20
     ```
 codigo_inicial:
   en: |

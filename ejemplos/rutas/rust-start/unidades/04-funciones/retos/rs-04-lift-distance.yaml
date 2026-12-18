@@ -21,14 +21,14 @@ enunciado:
 
     Entrada:
     ```
-    0
-    0
+    -3
+    7
     ```
 
     Salida:
     ```
-    0
-    0
+    3
+    7
     ```
   en: |
     **Goal:** Write a program that calculates how far two elevators are from the lobby.
@@ -41,14 +41,14 @@ enunciado:
 
     Input:
     ```
-    0
-    0
+    -3
+    7
     ```
 
     Output:
     ```
-    0
-    0
+    3
+    7
     ```
 codigo_inicial:
   en: |

@@ -21,12 +21,15 @@ enunciado:
 
     Entrada:
     ```
+    3
+    1
     0
+    2
     ```
 
     Salida:
     ```
-    0
+    180
     ```
   en: |
     **Goal:** Write a program that totals practice durations in seconds.
@@ -39,12 +42,15 @@ enunciado:
 
     Input:
     ```
+    3
+    1
     0
+    2
     ```
 
     Output:
     ```
-    0
+    180
     ```
 codigo_inicial:
   en: |

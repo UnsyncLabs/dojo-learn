@@ -21,13 +21,17 @@ enunciado:
 
     Entrada:
     ```
+    2
     0
     0
+    0
+    0
+    5
     ```
 
     Salida:
     ```
-    0 0
+    2 5
     ```
   en: |
     **Goal:** Write a program that summarizes tracks that reach a minimum duration.
@@ -40,13 +44,17 @@ enunciado:
 
     Input:
     ```
+    2
     0
     0
+    0
+    0
+    5
     ```
 
     Output:
     ```
-    0 0
+    2 5
     ```
 codigo_inicial:
   en: |
