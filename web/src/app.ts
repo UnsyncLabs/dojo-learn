@@ -1780,6 +1780,19 @@ function llenarSelector() {
   selector.disabled = !retos.length;
   $("btn-generar").hidden = !mapa?.con_retos || !mapa.unidades.length;
   $("practica-barra").hidden = !mapa?.con_retos;
+  paintPracticeNext();
+}
+
+// Offer the next challenge not passed yet, from the unit in progress onwards.
+function paintPracticeNext() {
+  const current = mapa?.actual ?? 0;
+  const next = retos.find((r) => !r.aprobado && r.unidad >= current) ?? retos.find((r) => !r.aprobado);
+  const suggestion = $("practica-siguiente");
+  suggestion.hidden = !next;
+  if (next) {
+    suggestion.textContent = t("practiceNext", { title: next.titulo });
+    suggestion.onclick = () => abrirReto(next.id);
+  }
 }
 
 function showPractice(challenge: Challenge | null = null) {
@@ -1791,6 +1804,7 @@ function showPractice(challenge: Challenge | null = null) {
   if (!challenge) {
     $("practica-aviso").textContent = t(retos.length ? "challengeRequired"
       : mapa?.con_retos ? "noChallenges" : "noPracticeLanguage");
+    paintPracticeNext();
     setHash("#practicar");
     document.title = t("practice") + " · Dojo";
     mostrarVista("practica");
