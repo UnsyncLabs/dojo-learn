@@ -1059,6 +1059,9 @@ async function renderReading(unit: Unit, reading: Reading, restore: number | nul
   $("lector-titulo").textContent = `${unit.numero}. ${unit.titulo}`;
   select.replaceChildren();
   article.replaceChildren();
+  // A new reading starts at the top, so the end of the previous unit is not taken as read.
+  article.scrollTop = 0;
+  $("lector-fin").hidden = true;
   // Dojo's own viewer when the PDF reader is installed; the browser's otherwise.
   reading.viewer = reading.mode === "pdf" && languageManager.ready("pdf");
   frame.hidden = reading.mode !== "pdf" || reading.viewer;
@@ -1338,10 +1341,61 @@ function irASeccion(indice: number) {
 function moverSeccion(paso: number) {
   if (!lector || !lector.secciones.length) return;
   const actual = lector.indice ?? -1;
+  // Past the last section, ▶ leads to the end of the unit: its challenges or the next unit.
+  if (paso > 0 && actual >= lector.secciones.length - 1 && finUnidadLista) {
+    $("lector-fin").hidden = false;
+    $("lector-fin").scrollIntoView({ block: "nearest" });
+    $("lector-fin-botones").querySelector("button")?.focus();
+    return;
+  }
   irASeccion(Math.min(Math.max(actual + paso, 0), lector.secciones.length - 1));
 }
 
+let finUnidadLista = false;
+let finUnidadNumero: number | null = null;
+
+// The end of the unit appears once the lesson is read to the bottom, or with ▶ on the last section.
+function lessonAtEnd() {
+  const lesson = $("lector-leccion");
+  if (finUnidadLista && !lesson.hidden && lesson.scrollTop > 0 && lesson.childElementCount > 0
+      && lesson.scrollTop + lesson.clientHeight >= lesson.scrollHeight - 40) {
+    $("lector-fin").hidden = false;
+  }
+}
+
+function pintarFinUnidad() {
+  const caja = $("lector-fin-botones");
+  caja.replaceChildren();
+  const units = mapa?.unidades ?? [];
+  const position = units.findIndex((x) => x.numero === lector?.unidad);
+  const u = units[position];
+  // Repainting the same unit (a challenge passed) keeps the block where it was.
+  if (finUnidadNumero !== (u?.numero ?? null)) $("lector-fin").hidden = true;
+  finUnidadNumero = u?.numero ?? null;
+  finUnidadLista = Boolean(u);
+  if (!u) return;
+  const button = (text: string, primary: boolean, action: () => void) => {
+    const b = document.createElement("button");
+    b.className = primary ? "btn btn-run" : "btn";
+    b.textContent = text;
+    b.onclick = action;
+    caja.append(b);
+  };
+  if (mapa?.con_retos && u.retos.length) {
+    const next = u.retos.find((r) => !r.aprobado) ?? u.retos[0];
+    button(t("unitEndChallenges"), true, () => abrirReto(next.id));
+  }
+  const following = units[position + 1];
+  if (following) {
+    button(t("unitEndNext", { title: following.titulo }), !caja.childElementCount,
+      () => abrirLector(following.numero));
+  } else {
+    button(t("backMap"), !caja.childElementCount, irAlMapa);
+  }
+}
+
 function pintarRetosLector() {
+  pintarFinUnidad();
   const caja = $("lector-retos");
   caja.replaceChildren();
   const u = mapa?.unidades.find((x) => x.numero === lector?.unidad);
@@ -1719,7 +1773,7 @@ function llenarSelector() {
       grupo.label = t("unitNumber", { number: unidad, title: u ? ": " + u.titulo : "" });
       selector.append(grupo);
     }
-    grupo.append(new Option((r.aprobado ? "✓ " : "") + r.titulo, r.id));
+    grupo.append(new Option(`${r.aprobado ? "✓ " : ""}${r.titulo} · ${t(`difficulty.${r.dificultad}`)}`, r.id));
   }
   selector.value = reto && retos.some((r) => r.id === reto?.id) ? reto.id : "";
   selector.hidden = !mapa?.con_retos;
@@ -2336,6 +2390,7 @@ $("btn-reto-seccion").onclick = retoDeSeccion;
 $("lector-mapa").onclick = () => irAlMapa();
 $("lector-anterior").onclick = () => moverSeccion(-1);
 $("lector-siguiente").onclick = () => moverSeccion(1);
+$("lector-leccion").addEventListener("scroll", lessonAtEnd, { passive: true });
 $("lector-seccion").onchange = () => {
   queueMicrotask(paintGuideButton);
   const reading = lector;

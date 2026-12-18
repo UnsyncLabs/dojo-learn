@@ -915,6 +915,9 @@ def challenge_origin(challenge: dict) -> str | None:
     return "libro" if origin == "libro" else None
 
 
+DIFFICULTY_ORDER = {level: rank for rank, level in enumerate(modulo_retos.DIFICULTADES)}
+
+
 @app.get("/api/rutas/{ruta_id}")
 def mapa_ruta(ruta_id: str, request: Request):
     """La ruta con el estado de cada unidad, sus retos y lo aprobado."""
@@ -927,7 +930,8 @@ def mapa_ruta(ruta_id: str, request: Request):
             by_unit[modulo_rutas.challenge_unit_id(ruta, challenge)].append(challenge)
     unidades = []
     for u in ruta["unidades"]:
-        retos_u = sorted(by_unit[u["id"]], key=lambda r: r["id"])
+        # Easy first, then medium and hard; the ID keeps the order stable inside a level.
+        retos_u = sorted(by_unit[u["id"]], key=lambda r: (DIFFICULTY_ORDER.get(r["dificultad"], 1), r["id"]))
         unidades.append({
             **{key: value for key, value in u.items() if not key.startswith("_")},
             "tiene_leccion": bool(u.get("_lessons")),
@@ -1743,7 +1747,7 @@ def lista_retos(request: Request, ruta: str = ""):
                       "unidad": unit["numero"] if unit else reto["unidad"],
                       "aprobado": reto["id"] in aprobados})
     return [i18n.content(item, request.state.language)
-            for item in sorted(lista, key=lambda r: (r["unidad"], r["id"]))]
+            for item in sorted(lista, key=lambda r: (r["unidad"], DIFFICULTY_ORDER.get(r["dificultad"], 1), r["id"]))]
 
 
 @app.get("/api/retos/{reto_id}")

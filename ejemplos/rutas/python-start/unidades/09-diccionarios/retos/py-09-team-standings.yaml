@@ -21,13 +21,19 @@ enunciado:
 
     Entrada:
     ```
-    0
+    3
+    1
+    5
+    2
+    8
+    1
+    4
     ```
 
     Salida:
     ```
-    0
-    0
+    1
+    9
     ```
   en: |
     **Goal:** Write a program that finds the team with the highest final score.
@@ -40,13 +46,19 @@ enunciado:
 
     Input:
     ```
-    0
+    3
+    1
+    5
+    2
+    8
+    1
+    4
     ```
 
     Output:
     ```
-    0
-    0
+    1
+    9
     ```
 codigo_inicial:
   en: |

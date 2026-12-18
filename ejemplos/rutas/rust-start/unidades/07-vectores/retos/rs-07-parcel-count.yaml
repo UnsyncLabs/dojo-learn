@@ -21,12 +21,18 @@ enunciado:
 
     Entrada:
     ```
-    0
+    3
+    5
+    12
+    8
     ```
 
     Salida:
     ```
-    0
+    3
+    5
+    12
+    8
     ```
   en: |
     **Goal:** Write a program that stores and lists parcel weights.
@@ -39,12 +45,18 @@ enunciado:
 
     Input:
     ```
-    0
+    3
+    5
+    12
+    8
     ```
 
     Output:
     ```
-    0
+    3
+    5
+    12
+    8
     ```
 codigo_inicial:
   en: |

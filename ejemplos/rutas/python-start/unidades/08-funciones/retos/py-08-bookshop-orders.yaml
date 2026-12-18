@@ -21,12 +21,20 @@ enunciado:
 
     Entrada:
     ```
+    2
+    7
+    3
+    1
+    10
+    1
     0
     ```
 
     Salida:
     ```
-    0
+    20
+    14
+    34
     ```
   en: |
     **Goal:** Write a program that calculates individual order costs and their total.
@@ -39,12 +47,20 @@ enunciado:
 
     Input:
     ```
+    2
+    7
+    3
+    1
+    10
+    1
     0
     ```
 
     Output:
     ```
-    0
+    20
+    14
+    34
     ```
 codigo_inicial:
   en: |

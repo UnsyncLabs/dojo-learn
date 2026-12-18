@@ -314,6 +314,9 @@ button { font: inherit; }
 .temas { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
 .tema { font-size: 12px; background: var(--color-bg); border: 1px solid var(--color-edge); border-radius: 4px; padding: 1px 6px; }
 .unidad-retos { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+.lector-fin:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 24px 0 8px;
+  padding: 16px; border: 1px solid var(--color-edge); border-radius: 8px; }
+.lector-fin-botones { display: flex; flex-wrap: wrap; gap: 8px; }
 .reto-enlace { background: none; border: 0; color: var(--color-text); text-align: left; cursor: pointer; padding: 2px 0; font: inherit; }
 .reto-enlace:hover { color: var(--color-blue); }
 .reto-enlace .marca-ok { color: var(--color-green); }

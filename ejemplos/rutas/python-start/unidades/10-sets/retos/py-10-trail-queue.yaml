@@ -21,15 +21,20 @@ enunciado:
 
     Entrada:
     ```
-    0
+    4
+    6
     2
     6
-    6
+    3
+    0
     ```
 
     Salida:
     ```
-    0
+    3
+    6
+    2
+    3
     ```
   en: |
     **Goal:** Write a program that cleans up a trail reservation list.
@@ -42,15 +47,20 @@ enunciado:
 
     Input:
     ```
-    0
+    4
+    6
     2
     6
-    6
+    3
+    0
     ```
 
     Output:
     ```
-    0
+    3
+    6
+    2
+    3
     ```
 codigo_inicial:
   en: |

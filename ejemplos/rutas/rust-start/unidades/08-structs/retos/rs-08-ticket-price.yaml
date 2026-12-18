@@ -21,14 +21,14 @@ enunciado:
 
     Entrada:
     ```
-    0
-    0
+    18
+    3
     ```
 
     Salida:
     ```
-    0
-    0
+    21
+    3
     ```
   en: |
     **Goal:** Write a program that calculates the price including a service fee.
@@ -41,14 +41,14 @@ enunciado:
 
     Input:
     ```
-    0
-    0
+    18
+    3
     ```
 
     Output:
     ```
-    0
-    0
+    21
+    3
     ```
 codigo_inicial:
   en: |

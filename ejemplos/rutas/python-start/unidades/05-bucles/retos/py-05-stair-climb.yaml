@@ -21,12 +21,12 @@ enunciado:
 
     Entrada:
     ```
-    0
+    3
     ```
 
     Salida:
     ```
-    0
+    21
     ```
   en: |
     **Goal:** Write a program that counts the steps across several flights of stairs.
@@ -39,12 +39,12 @@ enunciado:
 
     Input:
     ```
-    0
+    3
     ```
 
     Output:
     ```
-    0
+    21
     ```
 codigo_inicial:
   en: |

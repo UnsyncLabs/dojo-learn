@@ -21,13 +21,16 @@ enunciado:
 
     Entrada:
     ```
-    0
     3
+    3
+    2
+    3
+    2
     ```
 
     Salida:
     ```
-    0
+    1
     ```
   en: |
     **Goal:** Write a program that counts the votes for one requested option.
@@ -40,13 +43,16 @@ enunciado:
 
     Input:
     ```
-    0
     3
+    3
+    2
+    3
+    2
     ```
 
     Output:
     ```
-    0
+    1
     ```
 codigo_inicial:
   en: |

@@ -21,15 +21,15 @@ enunciado:
 
     Entrada:
     ```
-    0
-    2
-    8
+    10
+    3
+    9
     ```
 
     Salida:
     ```
-    0
-    0
+    3
+    10
     ```
   en: |
     **Goal:** Write a program that simulates two refills of a bottle with limited capacity.
@@ -42,15 +42,15 @@ enunciado:
 
     Input:
     ```
-    0
-    2
-    8
+    10
+    3
+    9
     ```
 
     Output:
     ```
-    0
-    0
+    3
+    10
     ```
 codigo_inicial:
   en: |

@@ -21,12 +21,16 @@ enunciado:
 
     Entrada:
     ```
-    0
+    4
+    7
+    7
+    2
+    7
     ```
 
     Salida:
     ```
-    0
+    2
     ```
   en: |
     **Goal:** Write a program that counts the distinct stamp codes.
@@ -39,12 +43,16 @@ enunciado:
 
     Input:
     ```
-    0
+    4
+    7
+    7
+    2
+    7
     ```
 
     Output:
     ```
-    0
+    2
     ```
 codigo_inicial:
   en: |
