@@ -21,16 +21,18 @@ enunciado:
 
     Entrada:
     ```
-    3
+    5
+    4
     0
     6
-    7
+    -1
+    9
     ```
 
     Salida:
     ```
     2
-    13
+    10
     ```
   en: |
     **Goal:** Write a program that summarizes a battery log up to its stop signal.
@@ -43,16 +45,18 @@ enunciado:
 
     Input:
     ```
-    3
+    5
+    4
     0
     6
-    7
+    -1
+    9
     ```
 
     Output:
     ```
     2
-    13
+    10
     ```
 codigo_inicial:
   en: |

@@ -21,17 +21,19 @@ enunciado:
 
     Entrada:
     ```
-    0
     3
+    1
+    2
     3
-    3
+    2
+    2
     4
     ```
 
     Salida:
     ```
-    2
-    0
+    4
+    1
     ```
   en: |
     **Goal:** Write a program that compares registrations for two workshops.
@@ -44,17 +46,19 @@ enunciado:
 
     Input:
     ```
-    0
     3
+    1
+    2
     3
-    3
+    2
+    2
     4
     ```
 
     Output:
     ```
-    2
-    0
+    4
+    1
     ```
 codigo_inicial:
   en: |

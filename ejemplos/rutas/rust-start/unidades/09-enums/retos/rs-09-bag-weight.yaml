@@ -21,13 +21,13 @@ enunciado:
 
     Entrada:
     ```
-    1
-    4
+    2
+    12
     ```
 
     Salida:
     ```
-    4
+    14
     ```
   en: |
     **Goal:** Write a program that calculates the weight to record for each bag type.
@@ -40,13 +40,13 @@ enunciado:
 
     Input:
     ```
-    1
-    4
+    2
+    12
     ```
 
     Output:
     ```
-    4
+    14
     ```
 codigo_inicial:
   en: |

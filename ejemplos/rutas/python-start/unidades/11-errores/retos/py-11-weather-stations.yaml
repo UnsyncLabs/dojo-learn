@@ -21,16 +21,16 @@ enunciado:
 
     Entrada:
     ```
-    4
-    B,?
-    A,
-    X,0
-    C,4,3
+    3
+    A,20
+    B,x
+    A,24
     ```
 
     Salida:
     ```
-    4
+    1
+    A=22
     ```
   en: |
     **Goal:** Write a program that summarizes valid temperatures by station.
@@ -43,16 +43,16 @@ enunciado:
 
     Input:
     ```
-    4
-    B,?
-    A,
-    X,0
-    C,4,3
+    3
+    A,20
+    B,x
+    A,24
     ```
 
     Output:
     ```
-    4
+    1
+    A=22
     ```
 codigo_inicial:
   en: |

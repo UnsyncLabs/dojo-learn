@@ -21,14 +21,18 @@ enunciado:
 
     Entrada:
     ```
+    3
+    0
+    4
     1
-    1
+    2
+    2
     5
     ```
 
     Salida:
     ```
-    -5 0
+    0 4
     ```
   en: |
     **Goal:** Write a program that follows a series of moves and tracks the highest position.
@@ -41,14 +45,18 @@ enunciado:
 
     Input:
     ```
+    3
+    0
+    4
     1
-    1
+    2
+    2
     5
     ```
 
     Output:
     ```
-    -5 0
+    0 4
     ```
 codigo_inicial:
   en: |

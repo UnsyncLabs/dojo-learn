@@ -22,15 +22,15 @@ enunciado:
     Entrada:
     ```
     3
-    5
-    5
-    5
+    12
+    7
+    9
     ```
 
     Salida:
     ```
     3
-    5
+    9
     ```
   en: |
     **Goal:** Write a program that counts the tracks and displays the final track code.
@@ -44,15 +44,15 @@ enunciado:
     Input:
     ```
     3
-    5
-    5
-    5
+    12
+    7
+    9
     ```
 
     Output:
     ```
     3
-    5
+    9
     ```
 codigo_inicial:
   en: |

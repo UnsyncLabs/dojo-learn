@@ -21,12 +21,12 @@ enunciado:
 
     Entrada:
     ```
-    1
+    2
     ```
 
     Salida:
     ```
-    WAIT
+    GO
     ```
   en: |
     **Goal:** Write a program that displays the signal for a gate state.
@@ -39,12 +39,12 @@ enunciado:
 
     Input:
     ```
-    1
+    2
     ```
 
     Output:
     ```
-    WAIT
+    GO
     ```
 codigo_inicial:
   en: |

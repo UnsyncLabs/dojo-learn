@@ -21,12 +21,12 @@ enunciado:
 
     Entrada:
     ```
-    1
+    2
     ```
 
     Salida:
     ```
-    -1
+    7
     ```
   en: |
     **Goal:** Write a program that looks up a reading by position.
@@ -39,12 +39,12 @@ enunciado:
 
     Input:
     ```
-    1
+    2
     ```
 
     Output:
     ```
-    -1
+    7
     ```
 codigo_inicial:
   en: |
