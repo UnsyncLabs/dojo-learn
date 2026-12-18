@@ -10,6 +10,15 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Challenges in a unit go from easy to hard, on the map and in Practice, and Practice's challenge list shows the level of each one. Before, they came in file-name order, so a hard challenge could come first.
+
+### Fixed
+
+- The end of a unit now leads somewhere. Reading a lesson to the bottom, or pressing ▶ on its last section, shows Go to this unit's challenges (the first one you have not passed) and Next unit, or Back to map after the last unit. Before, ▶ did nothing on the last section.
+- 35 built-in challenges used the empty case (input 0, output 0) as their example, which shows nothing about the task. Each now shows an ordinary input with its output; the edge cases stay in the tests.
+
 ## [0.5.0]
 
 ### Added
