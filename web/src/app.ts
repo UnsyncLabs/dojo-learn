@@ -19,6 +19,7 @@ import { Chat } from "./chat.js";
 import { startStore, store } from "./store.js";
 import { Review } from "./review.js";
 import { Drafts } from "./borradores.js";
+import { splitter } from "./divisores.js";
 import { LockedLines } from "./locked-lines.js";
 import { ambient } from "./ambiente.js";
 import { LanguageManager, type LanguageStatus } from "./language-manager.js";
@@ -342,6 +343,30 @@ const editor = CodeMirror.fromTextArea($("editor"), {
   },
 });
 const lockedLines = new LockedLines(editor);
+
+// Practice panels: the user drags the dividers to give the statement, the
+// editor or the results more room. Sizes are kept between visits.
+const practiceView = $("vista-practica");
+splitter($("divisor-practica"), {
+  target: practiceView, property: "--ancho-enunciado", axis: "x",
+  origin: () => practiceView.getBoundingClientRect().left,
+  min: () => 260,
+  max: () => practiceView.getBoundingClientRect().width - 380,
+  fallback: () => practiceView.getBoundingClientRect().width * 0.4,
+  read: () => guardado.leer("practice-statement-width"),
+  write: (value) => value === null ? guardado.borrar("practice-statement-width") : guardado.escribir("practice-statement-width", value),
+  changed: () => editor.refresh(),
+});
+splitter($("divisor-editor"), {
+  target: practiceView, property: "--alto-editor", axis: "y",
+  origin: () => editor.getWrapperElement().getBoundingClientRect().top,
+  min: () => 120,
+  max: () => practiceView.getBoundingClientRect().bottom - editor.getWrapperElement().getBoundingClientRect().top - 160,
+  fallback: () => editor.getWrapperElement().getBoundingClientRect().height,
+  read: () => guardado.leer("practice-editor-height"),
+  write: (value) => value === null ? guardado.borrar("practice-editor-height") : guardado.escribir("practice-editor-height", value),
+  changed: () => editor.refresh(),
+});
 editor.on("change", () => {
   if (challengeDraft) drafts.queue(challengeDraft, { codigo: editor.getValue(), entrada: lockedLines.draftMetadata() });
   // Revisar sólo vale para el código exacto que pasó los casos.
@@ -1799,7 +1824,7 @@ function paintPracticeNext() {
 
 function showPractice(challenge: Challenge | null = null) {
   $("practica-vacia").hidden = Boolean(challenge);
-  const sections = document.querySelectorAll<HTMLElement>("#vista-practica > .leccion, #vista-practica > .trabajo");
+  const sections = document.querySelectorAll<HTMLElement>("#vista-practica > .leccion, #vista-practica > .divisor, #vista-practica > .trabajo");
   for (const item of sections) {
     item.hidden = !challenge;
   }
