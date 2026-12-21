@@ -1,0 +1,142 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-11-hall-tickets
+titulo:
+  es: "Entradas para la sala"
+  en: "Hall tickets"
+tema:
+  es: "Inicialización con super"
+  en: "Initialization with super"
+dificultad: facil
+enunciado:
+  es: |
+    Lee dos enteros no negativos en dos líneas, el precio base de una entrada y el recargo por reserva. Crea una clase para la entrada básica y una subclase para la entrada reservada. Inicializa el precio base con la clase madre y guarda el recargo en la entrada reservada.
+
+    Imprime el precio de una entrada básica y el de una reservada, separados por un espacio. El precio reservado es el precio base más el recargo.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    10
+    3
+    ```
+
+    Salida
+    ```text
+    10 13
+    ```
+  en: |
+    Read two nonnegative integers on two lines, the base price of a ticket and the reservation fee. Create a class for a basic ticket and a subclass for a reserved ticket. Initialize the base price through the parent class and store the fee on the reserved ticket.
+
+    Print the price of a basic ticket and the price of a reserved ticket, separated by a space. The reserved price is the base price plus the fee.
+
+    **Example**
+
+    Input
+    ```text
+    10
+    3
+    ```
+
+    Output
+    ```text
+    10 13
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - "Los dos tipos tienen un precio base."
+  - "Deja que la clase madre se ocupe del dato compartido."
+  - "Prueba si los dos precios coinciden cuando el recargo vale cero."
+  en:
+  - "Both types have a base price."
+  - "Let the parent class set up the shared value."
+  - "Check whether the two prices match when the fee is zero."
+casos:
+- entrada:
+  - "10"
+  - "3"
+  salida_esperada: |
+    10 13
+- entrada:
+  - "0"
+  - "5"
+  salida_esperada: |
+    0 5
+- entrada:
+  - "7"
+  - "0"
+  salida_esperada: |
+    7 7
+- entrada:
+  - "0"
+  - "0"
+  salida_esperada: |
+    0 0
+solucion: |
+  class Ticket:
+      def __init__(self, price):
+          self.price = price
+
+
+  class ReservedTicket(Ticket):
+      def __init__(self, price, fee):
+          super().__init__(price)
+          self.fee = fee
+
+      def total(self):
+          return self.price + self.fee
+
+
+  price = int(input())
+  fee = int(input())
+  basic = Ticket(price)
+  reserved = ReservedTicket(price, fee)
+  print(basic.price, reserved.total())
+trampas:
+- |
+  class Ticket:
+      def __init__(self, price):
+          self.price = price
+
+
+  class ReservedTicket(Ticket):
+      def __init__(self, price, fee):
+          super().__init__(fee)
+          self.fee = fee
+
+      def total(self):
+          return self.price + self.fee
+
+
+  price = int(input())
+  fee = int(input())
+  basic = Ticket(price)
+  reserved = ReservedTicket(price, fee)
+  print(basic.price, reserved.total())
+- |
+  class Ticket:
+      def __init__(self, price):
+          self.price = price
+
+
+  class ReservedTicket(Ticket):
+      def __init__(self, price, fee):
+          super().__init__(price)
+          self.fee = fee
+
+      def total(self):
+          return self.price
+
+
+  price = int(input())
+  fee = int(input())
+  basic = Ticket(price)
+  reserved = ReservedTicket(price, fee)
+  print(basic.price, reserved.total())

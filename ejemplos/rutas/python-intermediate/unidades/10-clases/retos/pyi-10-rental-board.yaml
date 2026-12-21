@@ -1,0 +1,175 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-10-rental-board
+titulo:
+  es: "Tablero de alquiler"
+  en: "Rental board"
+tema:
+  es: "Métodos, lista de objetos y orden"
+  en: "Methods, a list of objects, and sorting"
+dificultad: dificil
+enunciado:
+  es: |
+    Lee un entero `N` entre 0 y 20. En cada una de las siguientes `N` líneas lee tres enteros no negativos separados por espacios. Son el código del equipo, la tarifa por hora y la cantidad de horas. Los códigos son únicos.
+
+    1. Guarda cada alquiler en un objeto con un método que calcule su importe, tarifa por horas.
+    2. Ordena los objetos por importe descendente y, si coinciden, por código ascendente.
+    3. Imprime cada objeto mediante su `__str__` en una línea con su código y su importe separados por `|`, sin espacios. En la última línea imprime `TOTAL`, un espacio y la suma de todos los importes.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    3
+    9 6 2
+    3 4 3
+    2 7 1
+    ```
+
+    Salida
+    ```text
+    3|12
+    9|12
+    2|7
+    TOTAL 31
+    ```
+  en: |
+    Read an integer `N` from 0 through 20. On each of the next `N` lines, read three nonnegative integers separated by spaces. They are the equipment code, hourly rate, and number of hours. Codes are unique.
+
+    1. Store each rental in an object with a method that calculates its cost, rate times hours.
+    2. Sort the objects by descending cost, then by ascending code when costs tie.
+    3. Print each object through its `__str__` on one line with its code and cost separated by `|`, with no spaces. On the last line print `TOTAL`, a space, and the sum of all costs.
+
+    **Example**
+
+    Input
+    ```text
+    3
+    9 6 2
+    3 4 3
+    2 7 1
+    ```
+
+    Output
+    ```text
+    3|12
+    9|12
+    2|7
+    TOTAL 31
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - "El mismo método puede servir al mostrar un objeto y al ordenar la lista."
+  - "Una clave de dos partes puede decidir primero por importe y luego por código."
+  - "Revisa qué parte de la clave necesita cambiar de signo para quedar en orden descendente."
+  en:
+  - "The same method can help display an object and sort the list."
+  - "A two-part key can compare cost first and code second."
+  - "Check which part of the key needs a sign change to sort in descending order."
+casos:
+- entrada:
+  - "3"
+  - "9 6 2"
+  - "3 4 3"
+  - "2 7 1"
+  salida_esperada: |
+    3|12
+    9|12
+    2|7
+    TOTAL 31
+- entrada:
+  - "0"
+  salida_esperada: |
+    TOTAL 0
+- entrada:
+  - "2"
+  - "8 10 0"
+  - "1 0 10"
+  salida_esperada: |
+    1|0
+    8|0
+    TOTAL 0
+- entrada:
+  - "2"
+  - "1 6 1"
+  - "2 4 3"
+  salida_esperada: |
+    2|12
+    1|6
+    TOTAL 18
+solucion: |
+  class Rental:
+      def __init__(self, code, rate, hours):
+          self.code = code
+          self.rate = rate
+          self.hours = hours
+
+      def cost(self):
+          return self.rate * self.hours
+
+      def __str__(self):
+          return f"{self.code}|{self.cost()}"
+
+
+  count = int(input())
+  rentals = []
+  for _ in range(count):
+      code, rate, hours = input().split()
+      rentals.append(Rental(int(code), int(rate), int(hours)))
+
+  for rental in sorted(rentals, key=lambda item: (-item.cost(), item.code)):
+      print(rental)
+  print("TOTAL", sum(rental.cost() for rental in rentals))
+trampas:
+- |
+  class Rental:
+      def __init__(self, code, rate, hours):
+          self.code = code
+          self.rate = rate
+          self.hours = hours
+
+      def cost(self):
+          return self.rate * self.hours
+
+      def __str__(self):
+          return f"{self.code}|{self.cost()}"
+
+
+  count = int(input())
+  rentals = []
+  for _ in range(count):
+      code, rate, hours = input().split()
+      rentals.append(Rental(int(code), int(rate), int(hours)))
+
+  for rental in sorted(rentals, key=lambda item: -item.cost()):
+      print(rental)
+  print("TOTAL", sum(rental.cost() for rental in rentals))
+- |
+  class Rental:
+      def __init__(self, code, rate, hours):
+          self.code = code
+          self.rate = rate
+          self.hours = hours
+
+      def cost(self):
+          return self.rate + self.hours
+
+      def __str__(self):
+          return f"{self.code}|{self.cost()}"
+
+
+  count = int(input())
+  rentals = []
+  for _ in range(count):
+      code, rate, hours = input().split()
+      rentals.append(Rental(int(code), int(rate), int(hours)))
+
+  for rental in sorted(rentals, key=lambda item: (-item.cost(), item.code)):
+      print(rental)
+  print("TOTAL", sum(rental.cost() for rental in rentals))

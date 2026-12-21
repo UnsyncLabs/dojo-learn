@@ -1,0 +1,135 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-10-game-counter
+titulo:
+  es: "Marcador de dos jugadores"
+  en: "Two-player score counter"
+tema:
+  es: "Métodos y estado por instancia"
+  en: "Methods and per-instance state"
+dificultad: facil
+enunciado:
+  es: |
+    Lee un entero `N` entre 0 y 30. En las siguientes `N` líneas lee `A` o `B`. Cada línea indica qué jugador gana un punto.
+
+    Crea un objeto para cada marcador con cero puntos al inicio. Usa un método del objeto correspondiente para sumar el punto. Al final imprime los puntos de `A`, un espacio y los puntos de `B`, en ese orden.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    4
+    B
+    A
+    B
+    B
+    ```
+
+    Salida
+    ```text
+    1 3
+    ```
+  en: |
+    Read an integer `N` from 0 through 30. On each of the next `N` lines, read `A` or `B`. Each line tells you which player scores a point.
+
+    Create one score object per player, each starting at zero. Use a method on the selected object to add the point. At the end print the points for `A`, a space, and the points for `B`, in that order.
+
+    **Example**
+
+    Input
+    ```text
+    4
+    B
+    A
+    B
+    B
+    ```
+
+    Output
+    ```text
+    1 3
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - "Dos objetos de la misma clase pueden tener puntajes diferentes."
+  - "Usa el código leído para elegir qué objeto recibe el punto."
+  - "El método parte del valor que quedó después de las vueltas anteriores."
+  en:
+  - "Two objects of the same class can have different scores."
+  - "Use the input code to choose which object gets the point."
+  - "The method starts from the value left over from previous passes."
+casos:
+- entrada:
+  - "4"
+  - "B"
+  - "A"
+  - "B"
+  - "B"
+  salida_esperada: |
+    1 3
+- entrada:
+  - "0"
+  salida_esperada: |
+    0 0
+- entrada:
+  - "3"
+  - "A"
+  - "A"
+  - "A"
+  salida_esperada: |
+    3 0
+- entrada:
+  - "2"
+  - "B"
+  - "B"
+  salida_esperada: |
+    0 2
+solucion: |
+  class Score:
+      def __init__(self):
+          self.points = 0
+
+      def add_point(self):
+          self.points += 1
+
+
+  count = int(input())
+  scores = {"A": Score(), "B": Score()}
+  for _ in range(count):
+      scores[input()].add_point()
+  print(scores["A"].points, scores["B"].points)
+trampas:
+- |
+  class Score:
+      def __init__(self):
+          self.points = 0
+
+      def add_point(self):
+          self.points += 1
+
+
+  count = int(input())
+  scores = dict.fromkeys(("A", "B"), Score())
+  for _ in range(count):
+      scores[input()].add_point()
+  print(scores["A"].points, scores["B"].points)
+- |
+  class Score:
+      def __init__(self):
+          self.points = 0
+
+      def add_point(self):
+          self.points = 1
+
+
+  count = int(input())
+  scores = {"A": Score(), "B": Score()}
+  for _ in range(count):
+      scores[input()].add_point()
+  print(scores["A"].points, scores["B"].points)

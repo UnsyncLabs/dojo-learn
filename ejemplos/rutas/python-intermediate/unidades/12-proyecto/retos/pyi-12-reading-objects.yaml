@@ -1,0 +1,152 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-12-reading-objects
+titulo:
+  es: "Objetos para las lecturas"
+  en: "Reading objects"
+tema:
+  es: "Objetos y selección de estación"
+  en: "Objects and station selection"
+dificultad: facil
+enunciado:
+  es: |
+    Lee una estación objetivo en la primera línea y un entero `N` entre 0 y 20 en la segunda. Luego lee `N` filas válidas con el formato `estación|medida`, con posibles espacios alrededor de los campos. Los códigos de estación son `A`, `B` o `C` y las medidas son enteros no negativos.
+
+    Convierte cada fila en un objeto y guarda todos los objetos en una lista. Imprime la cantidad de lecturas de la estación objetivo y su suma, separadas por un espacio. Incluye las lecturas repetidas y las que valen cero.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    B
+    4
+     B |6
+    A|12
+    B|0
+    B|6
+    ```
+
+    Salida
+    ```text
+    3 12
+    ```
+  en: |
+    Read a target station on the first line and an integer `N` from 0 through 20 on the second. Then read `N` valid rows in `station|reading` format, with possible spaces around the fields. Station codes are `A`, `B`, or `C`, and readings are nonnegative integers.
+
+    Turn each row into an object and keep all the objects in a list. Print the target station's reading count and sum, separated by a space. Include repeated readings and readings of zero.
+
+    **Example**
+
+    Input
+    ```text
+    B
+    4
+     B |6
+    A|12
+    B|0
+    B|6
+    ```
+
+    Output
+    ```text
+    3 12
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - "Cada objeto guarda su estación además de su valor."
+  - "Selecciona los objetos con el código pedido antes de calcular."
+  - "Una lectura de cero afecta la cantidad aunque no cambie la suma."
+  en:
+  - "Each object stores its station as well as its value."
+  - "Select the objects with the requested code before calculating."
+  - "A reading of zero affects the count even though it leaves the sum unchanged."
+casos:
+- entrada:
+  - "B"
+  - "4"
+  - " B |6"
+  - "A|12"
+  - "B|0"
+  - "B|6"
+  salida_esperada: |
+    3 12
+- entrada:
+  - "A"
+  - "0"
+  salida_esperada: |
+    0 0
+- entrada:
+  - "C"
+  - "2"
+  - "A|3"
+  - "B|9"
+  salida_esperada: |
+    0 0
+- entrada:
+  - "A"
+  - "2"
+  - "A|0"
+  - "A|0"
+  salida_esperada: |
+    2 0
+solucion: |
+  from dataclasses import dataclass
+
+
+  @dataclass
+  class Reading:
+      station: str
+      value: int
+
+
+  target = input()
+  count = int(input())
+  readings = []
+  for _ in range(count):
+      station, text = input().split("|")
+      readings.append(Reading(station.strip(), int(text)))
+  selected = [reading for reading in readings if reading.station == target]
+  print(len(selected), sum(reading.value for reading in selected))
+trampas:
+- |
+  from dataclasses import dataclass
+
+
+  @dataclass
+  class Reading:
+      station: str
+      value: int
+
+
+  target = input()
+  count = int(input())
+  readings = []
+  for _ in range(count):
+      station, text = input().split("|")
+      readings.append(Reading(station.strip(), int(text)))
+  selected = [reading for reading in readings if reading.station == target and reading.value > 0]
+  print(len(selected), sum(reading.value for reading in selected))
+- |
+  from dataclasses import dataclass
+
+
+  @dataclass
+  class Reading:
+      station: str
+      value: int
+
+
+  target = input()
+  count = int(input())
+  readings = []
+  for _ in range(count):
+      station, text = input().split("|")
+      readings.append(Reading(station.strip(), int(text)))
+  selected = [reading for reading in readings if reading.station == target]
+  print(len(selected), sum(reading.value for reading in readings))

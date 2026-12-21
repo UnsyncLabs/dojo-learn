@@ -1,0 +1,213 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-09-kiln-batches
+titulo:
+  es: "Tandas del horno"
+  en: "Kiln batches"
+tema:
+  es: "Excepción propia, causa y relanzamiento"
+  en: "Custom error, cause, and re-raising"
+dificultad: dificil
+enunciado:
+  es: |
+    La primera línea contiene un entero `N` entre 0 y 20. Luego hay `N` líneas, una por tanda. Cada línea contiene una duración que puede convertirse con `int()` o texto que no se puede convertir. Acepta duraciones desde 1 hasta 60 minutos, incluidos los límites.
+
+    1. En una función, convierte el dato y lanza una excepción propia para los errores de conversión y de rango. Conserva como causa el error de conversión.
+    2. Desde una segunda función, llama a la primera. Si atrapas la excepción propia, imprime `BAD`, un espacio y la posición de la tanda desde 1. Relanza el error para que el bucle exterior pueda omitir esa tanda.
+    3. Imprime al final `TOTAL`, un espacio y la suma de duraciones válidas. En otra línea imprime `MAX`, un espacio y la mayor duración válida, o cero si no hubo ninguna.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    4
+    15
+    ?
+    61
+    1
+    ```
+
+    Salida
+    ```text
+    BAD 2
+    BAD 3
+    TOTAL 16
+    MAX 15
+    ```
+  en: |
+    The first line holds an integer `N` from 0 through 20. It is followed by `N` lines, one per batch. Each line holds a duration that `int()` may or may not be able to convert. Accept durations from 1 through 60 minutes, including the endpoints.
+
+    1. In a function, convert the value and raise a custom exception for conversion and range errors. Keep the conversion error as the cause.
+    2. Call that function from a second function. If you catch the custom exception, print `BAD`, a space, and the batch position starting at 1. Re-raise the error so the outer loop can skip that batch.
+    3. At the end, print `TOTAL`, a space, and the sum of the valid durations. On another line print `MAX`, a space, and the largest valid duration, or zero when there were none.
+
+    **Example**
+
+    Input
+    ```text
+    4
+    15
+    ?
+    61
+    1
+    ```
+
+    Output
+    ```text
+    BAD 2
+    BAD 3
+    TOTAL 16
+    MAX 15
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - "Una función puede entender el dato mientras otra sabe en qué tanda apareció."
+  - "Guarda las duraciones devueltas después de una llamada que termina bien."
+  - "Comprueba qué ocurrirá con el máximo si todas las tandas son inválidas."
+  en:
+  - "One function can understand the value while another knows which batch it came from."
+  - "Save the durations returned by calls that finish successfully."
+  - "Check what happens to the maximum if every batch is invalid."
+casos:
+- entrada:
+  - "4"
+  - "15"
+  - "?"
+  - "61"
+  - "1"
+  salida_esperada: |
+    BAD 2
+    BAD 3
+    TOTAL 16
+    MAX 15
+- entrada:
+  - "0"
+  salida_esperada: |
+    TOTAL 0
+    MAX 0
+- entrada:
+  - "2"
+  - "0"
+  - "-1"
+  salida_esperada: |
+    BAD 1
+    BAD 2
+    TOTAL 0
+    MAX 0
+- entrada:
+  - "3"
+  - "60"
+  - "2"
+  - "4"
+  salida_esperada: |
+    TOTAL 66
+    MAX 60
+solucion: |
+  class BatchError(Exception):
+      pass
+
+
+  def read_duration(text):
+      try:
+          minutes = int(text)
+      except ValueError as error:
+          raise BatchError(text) from error
+      if not 1 <= minutes <= 60:
+          raise BatchError(minutes)
+      return minutes
+
+
+  def read_batch(text, index):
+      try:
+          return read_duration(text)
+      except BatchError:
+          print("BAD", index)
+          raise
+
+
+  count = int(input())
+  durations = []
+  for index in range(1, count + 1):
+      try:
+          minutes = read_batch(input(), index)
+      except BatchError:
+          continue
+      durations.append(minutes)
+
+  print("TOTAL", sum(durations))
+  print("MAX", max(durations, default=0))
+trampas:
+- |
+  class BatchError(Exception):
+      pass
+
+
+  def read_duration(text):
+      try:
+          minutes = int(text)
+      except ValueError as error:
+          raise BatchError(text) from error
+      if not 0 <= minutes <= 60:
+          raise BatchError(minutes)
+      return minutes
+
+
+  def read_batch(text, index):
+      try:
+          return read_duration(text)
+      except BatchError:
+          print("BAD", index)
+          raise
+
+
+  count = int(input())
+  durations = []
+  for index in range(1, count + 1):
+      try:
+          minutes = read_batch(input(), index)
+      except BatchError:
+          continue
+      durations.append(minutes)
+
+  print("TOTAL", sum(durations))
+  print("MAX", max(durations, default=0))
+- |
+  class BatchError(Exception):
+      pass
+
+
+  def read_duration(text):
+      try:
+          minutes = int(text)
+      except ValueError as error:
+          raise BatchError(text) from error
+      if not 1 <= minutes <= 60:
+          raise BatchError(minutes)
+      return minutes
+
+
+  def read_batch(text, index):
+      try:
+          return read_duration(text)
+      except BatchError:
+          print("BAD", index)
+          raise
+
+
+  count = int(input())
+  durations = []
+  for index in range(1, count + 1):
+      try:
+          minutes = read_batch(input(), index)
+      except BatchError:
+          continue
+      durations.append(minutes)
+
+  print("TOTAL", sum(durations))
+  print("MAX", durations[-1] if durations else 0)

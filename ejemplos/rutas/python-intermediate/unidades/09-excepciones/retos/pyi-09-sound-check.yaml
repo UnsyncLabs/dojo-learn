@@ -1,0 +1,160 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-09-sound-check
+titulo:
+  es: "Prueba de sonido"
+  en: "Sound check"
+tema:
+  es: "Registro de intentos con finally"
+  en: "Logging attempts with finally"
+dificultad: medio
+enunciado:
+  es: |
+    Lee un entero `N` entre 0 y 20 en la primera línea. Lee `N` líneas más. Cada una puede contener un entero o texto que `int()` no puede convertir.
+
+    1. Para cada línea, si puedes convertirla, imprime `OK`, un espacio y el entero. Si no, imprime `INVALID`.
+    2. Al cerrar cada intento imprime `END`, un espacio y el número de la línea de datos, contando desde 1. Usa `finally` para registrar el cierre.
+    3. Después de todas las líneas imprime `TOTAL`, un espacio y la suma de los enteros válidos.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    3
+    8
+    ?
+    -2
+    ```
+
+    Salida
+    ```text
+    OK 8
+    END 1
+    INVALID
+    END 2
+    OK -2
+    END 3
+    TOTAL 6
+    ```
+  en: |
+    Read an integer `N` from 0 through 20 on the first line. Read `N` more lines. Each may contain an integer or text that `int()` cannot convert.
+
+    1. For each line, if you can convert it, print `OK`, a space, and the integer. Otherwise print `INVALID`.
+    2. As each attempt ends, print `END`, a space, and the data line number, starting at 1. Use `finally` to log the end of the attempt.
+    3. After all lines, print `TOTAL`, a space, and the sum of the valid integers.
+
+    **Example**
+
+    Input
+    ```text
+    3
+    8
+    ?
+    -2
+    ```
+
+    Output
+    ```text
+    OK 8
+    END 1
+    INVALID
+    END 2
+    OK -2
+    END 3
+    TOTAL 6
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - "Un intento inválido también tiene número de línea."
+  - "Coloca el manejo del error dentro de cada vuelta."
+  - "Revisa cuál de tus bloques corre tanto con un dato válido como con uno inválido."
+  en:
+  - "An invalid attempt still has a line number."
+  - "Handle the error inside each pass through the loop."
+  - "Check which block runs for both valid and invalid input."
+casos:
+- entrada:
+  - "3"
+  - "8"
+  - "?"
+  - "-2"
+  salida_esperada: |
+    OK 8
+    END 1
+    INVALID
+    END 2
+    OK -2
+    END 3
+    TOTAL 6
+- entrada:
+  - "0"
+  salida_esperada: |
+    TOTAL 0
+- entrada:
+  - "2"
+  - ""
+  - "off"
+  salida_esperada: |
+    INVALID
+    END 1
+    INVALID
+    END 2
+    TOTAL 0
+- entrada:
+  - "2"
+  - "0"
+  - "2"
+  salida_esperada: |
+    OK 0
+    END 1
+    OK 2
+    END 2
+    TOTAL 2
+solucion: |
+  count = int(input())
+  total = 0
+  for index in range(1, count + 1):
+      try:
+          level = int(input())
+      except ValueError:
+          print("INVALID")
+      else:
+          print("OK", level)
+          total += level
+      finally:
+          print("END", index)
+  print("TOTAL", total)
+trampas:
+- |
+  count = int(input())
+  total = 0
+  for index in range(1, count + 1):
+      try:
+          level = int(input())
+      except ValueError:
+          print("INVALID")
+      else:
+          print("OK", level)
+          total += level
+          print("END", index)
+  print("TOTAL", total)
+- |
+  count = int(input())
+  total = 0
+  for index in range(1, count + 1):
+      try:
+          level = int(input())
+      except ValueError:
+          print("INVALID")
+      else:
+          print("OK", level)
+          total += level
+      finally:
+          print("END", index - 1)
+  print("TOTAL", total)

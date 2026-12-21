@@ -1,0 +1,220 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-12-bad-log-rows
+titulo:
+  es: "Filas malas del registro"
+  en: "Bad log rows"
+tema:
+  es: "Excepción propia y validación por fila"
+  en: "Custom exception and per-row validation"
+dificultad: medio
+enunciado:
+  es: |
+    Lee un entero `N` entre 0 y 20 y después `N` filas de datos, que pueden estar vacías. Una fila válida tiene exactamente un separador `|`, un código `A`, `B` o `C`, y una medida no negativa que se pueda convertir con `int()`. Quita espacios alrededor de los campos. Las medidas convertibles tienen magnitud de hasta 10000.
+
+    1. En la función de parseo, devuelve un objeto para una fila válida y lanza una excepción propia si la fila es inválida.
+    2. Por cada fila inválida imprime `BAD`, un espacio y su número de fila de datos empezando en 1. Sigue con las filas que quedan.
+    3. Al terminar, imprime `VALID`, un espacio y la cantidad de filas válidas.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    5
+    A|3
+    D|8
+
+     B |0
+    C|-1
+    ```
+
+    Salida
+    ```text
+    BAD 2
+    BAD 3
+    BAD 5
+    VALID 2
+    ```
+  en: |
+    Read an integer `N` from 0 through 20 and then `N` data rows, which may be blank. A valid row has exactly one `|` separator, a code `A`, `B`, or `C`, and a nonnegative reading that `int()` can convert. Trim spaces around the fields. Convertible readings have a magnitude of up to 10000.
+
+    1. In the parsing function, return an object for a valid row and raise a custom exception for an invalid row.
+    2. For each invalid row, print `BAD`, a space, and its data row number starting at 1. Continue with the remaining rows.
+    3. When done, print `VALID`, a space, and the number of valid rows.
+
+    **Example**
+
+    Input
+    ```text
+    5
+    A|3
+    D|8
+
+     B |0
+    C|-1
+    ```
+
+    Output
+    ```text
+    BAD 2
+    BAD 3
+    BAD 5
+    VALID 2
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - "Valida la estructura antes de usar los campos."
+  - "Incluye tanto los errores de conversión como las medidas fuera de rango en tu error propio."
+  - "El número de fila avanza incluso cuando una fila no produce ningún objeto."
+  en:
+  - "Validate the structure before using its fields."
+  - "Cover both conversion failures and out-of-range readings with your custom error."
+  - "The row number advances even when a row produces no object."
+casos:
+- entrada:
+  - "5"
+  - "A|3"
+  - "D|8"
+  - ""
+  - " B |0"
+  - "C|-1"
+  salida_esperada: |
+    BAD 2
+    BAD 3
+    BAD 5
+    VALID 2
+- entrada:
+  - "0"
+  salida_esperada: |
+    VALID 0
+- entrada:
+  - "3"
+  - "A|7|8"
+  - "B|?"
+  - "C"
+  salida_esperada: |
+    BAD 1
+    BAD 2
+    BAD 3
+    VALID 0
+- entrada:
+  - "2"
+  - "C|0"
+  - "A|4"
+  salida_esperada: |
+    VALID 2
+solucion: |
+  from dataclasses import dataclass
+
+
+  @dataclass
+  class Reading:
+      station: str
+      value: int
+
+
+  class LogRowError(Exception):
+      pass
+
+
+  def parse_row(line):
+      fields = line.split("|")
+      if len(fields) != 2:
+          raise LogRowError(line)
+      station, text = (field.strip() for field in fields)
+      try:
+          value = int(text)
+      except ValueError as error:
+          raise LogRowError(line) from error
+      if station not in {"A", "B", "C"} or value < 0:
+          raise LogRowError(line)
+      return Reading(station, value)
+
+
+  count = int(input())
+  readings = []
+  for number in range(1, count + 1):
+      try:
+          readings.append(parse_row(input()))
+      except LogRowError:
+          print("BAD", number)
+  print("VALID", len(readings))
+trampas:
+- |
+  from dataclasses import dataclass
+
+
+  @dataclass
+  class Reading:
+      station: str
+      value: int
+
+
+  class LogRowError(Exception):
+      pass
+
+
+  def parse_row(line):
+      fields = line.split("|")
+      if len(fields) != 2:
+          raise LogRowError(line)
+      station, text = (field.strip() for field in fields)
+      try:
+          value = int(text)
+      except ValueError as error:
+          raise LogRowError(line) from error
+      if value < 0:
+          raise LogRowError(line)
+      return Reading(station, value)
+
+
+  count = int(input())
+  readings = []
+  for number in range(1, count + 1):
+      try:
+          readings.append(parse_row(input()))
+      except LogRowError:
+          print("BAD", number)
+  print("VALID", len(readings))
+- |
+  from dataclasses import dataclass
+
+
+  @dataclass
+  class Reading:
+      station: str
+      value: int
+
+
+  class LogRowError(Exception):
+      pass
+
+
+  def parse_row(line):
+      fields = line.split("|")
+      if len(fields) != 2:
+          raise LogRowError(line)
+      station, text = (field.strip() for field in fields)
+      try:
+          value = int(text)
+      except ValueError as error:
+          raise LogRowError(line) from error
+      if station not in {"A", "B", "C"} or value <= 0:
+          raise LogRowError(line)
+      return Reading(station, value)
+
+
+  count = int(input())
+  readings = []
+  for number in range(1, count + 1):
+      try:
+          readings.append(parse_row(input()))
+      except LogRowError:
+          print("BAD", number)
+  print("VALID", len(readings))

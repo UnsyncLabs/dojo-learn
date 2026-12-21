@@ -1,0 +1,109 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-12-read-log
+titulo:
+  es: "Separa las filas del registro"
+  en: "Split the log rows"
+tema:
+  es: "Entrada estándar y campos"
+  en: "Standard input and fields"
+dificultad: facil
+enunciado:
+  es: |
+    Lee un entero `N` entre 0 y 20. Luego lee `N` líneas válidas en el formato `estación|medida`. La estación es `A`, `B` o `C`. La medida es un entero no negativo escrito con dígitos y puede tener ceros a la izquierda. Puede haber espacios alrededor de los campos.
+
+    Por cada fila imprime la estación sin espacios alrededor, un espacio y el entero sin ceros a la izquierda. Conserva el orden y las filas repetidas. Si `N` es cero, no imprimas nada.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    3
+     B | 08
+    A|0
+    B|8
+    ```
+
+    Salida
+    ```text
+    B 8
+    A 0
+    B 8
+    ```
+  en: |
+    Read an integer `N` from 0 through 20. Then read `N` valid rows in `station|reading` format. The station is `A`, `B`, or `C`. The reading is a nonnegative integer written with digits and may have leading zeros. There may be spaces around each field.
+
+    For every row, print the trimmed station, one space, and the integer without leading zeros. Keep the input order and any repeated rows. If `N` is zero, print nothing.
+
+    **Example**
+
+    Input
+    ```text
+    3
+     B | 08
+    A|0
+    B|8
+    ```
+
+    Output
+    ```text
+    B 8
+    A 0
+    B 8
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - "Un separador divide la línea en un código y una medida."
+  - "Limpia el código y convierte la medida antes de imprimirlos."
+  - "Si la cantidad de filas vale cero, el bucle no necesita leer más."
+  en:
+  - "A separator splits each line into a code and a reading."
+  - "Trim the code and convert the reading before printing them."
+  - "When the number of rows is zero, the loop needs no further input."
+casos:
+- entrada:
+  - "3"
+  - " B | 08"
+  - "A|0"
+  - "B|8"
+  salida_esperada: |
+    B 8
+    A 0
+    B 8
+- entrada:
+  - "0"
+  salida_esperada: ''
+- entrada:
+  - "1"
+  - " C | 000 "
+  salida_esperada: |
+    C 0
+- entrada:
+  - "2"
+  - "A|9"
+  - "A|4"
+  salida_esperada: |
+    A 9
+    A 4
+solucion: |
+  count = int(input())
+  for _ in range(count):
+      station, text = input().split("|")
+      print(station.strip(), int(text))
+trampas:
+- |
+  count = int(input())
+  for _ in range(count):
+      station, text = input().split("|")
+      print(station.strip(), text.strip())
+- |
+  count = int(input())
+  for _ in range(count):
+      station, text = input().split("|")
+      print(station, int(text))
