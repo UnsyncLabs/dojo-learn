@@ -696,12 +696,13 @@ li.CodeMirror-hint-active .pista-firma, li.CodeMirror-hint-active .pista-icono {
 .settings-toggle input:checked::after { left: 18px; background: var(--color-ink); }
 .settings-toggle input:disabled { opacity: 0.55; cursor: default; }
 .ai-priority-header .btn { flex: none; }
-.ai-priority ol { padding-inline-start: 2rem; }
+.ai-priority ol { padding-inline-start: 0; list-style: none; }
 .ai-priority li { margin-block: 4px; }
 .ai-priority li > div {
-  display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, 2.5rem);
+  display: grid; grid-template-columns: 1.6em minmax(0, 1fr) repeat(2, 2.5rem);
   align-items: center; gap: 8px;
 }
+.ai-priority-position { color: var(--color-muted); text-align: end; font-variant-numeric: tabular-nums; }
 .ai-priority li label {
   display: grid; grid-template-columns: 1.15em minmax(0, 1fr); align-items: center; gap: 8px;
   margin: 0; overflow-wrap: anywhere;
