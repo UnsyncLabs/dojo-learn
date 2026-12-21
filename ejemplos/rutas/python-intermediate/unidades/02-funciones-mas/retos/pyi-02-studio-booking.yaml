@@ -1,0 +1,116 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-02-studio-booking
+titulo:
+  es: Reserva del estudio
+  en: Studio booking
+tema:
+  es: Argumentos por nombre
+  en: Keyword arguments
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Calcula el costo de reservar un estudio de ensayo.
+
+    **Entrada:** Lee en líneas separadas el costo fijo de la reserva, la tarifa por hora y la duración en horas, en ese orden. Los tres valores son enteros no negativos.
+
+    **Salida:** Llama con argumentos por nombre a una función de costo. Imprime el costo fijo más el producto de la tarifa por las horas, como un entero en una línea.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```text
+    4
+    7
+    3
+    ```
+
+    Salida:
+    ```text
+    25
+    ```
+  en: |
+    **Goal:** Calculate the cost of booking a rehearsal studio.
+
+    **Input:** Read the flat booking fee, hourly rate, and duration in hours, in that order on separate lines. All three values are nonnegative integers.
+
+    **Output:** Call a cost function using keyword arguments. Print the flat fee plus the hourly rate times the hours as one integer on one line.
+
+    **Example:**
+
+    Input:
+    ```text
+    4
+    7
+    3
+    ```
+
+    Output:
+    ```text
+    25
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - El costo fijo se cobra una sola vez.
+  - Pon un parámetro distinto para cada dato de la reserva.
+  - Al llamar, usa los nombres de los parámetros para vincular cada valor a su papel.
+  en:
+  - The flat fee is charged only once.
+  - Give each piece of booking data its own parameter.
+  - At the call, use the parameter names to connect each value to its role.
+casos:
+- entrada:
+  - '4'
+  - '7'
+  - '3'
+  salida_esperada: |
+    25
+- entrada:
+  - '5'
+  - '9'
+  - '0'
+  salida_esperada: |
+    5
+- entrada:
+  - '0'
+  - '2'
+  - '5'
+  salida_esperada: |
+    10
+- entrada:
+  - '2'
+  - '0'
+  - '4'
+  salida_esperada: |
+    2
+solucion: |
+  def booking_cost(hours, rate, fee):
+      return hours * rate + fee
+
+  fee = int(input())
+  rate = int(input())
+  hours = int(input())
+  print(booking_cost(fee=fee, rate=rate, hours=hours))
+trampas:
+- |
+  def booking_cost(hours, rate, fee):
+      return hours * rate + fee
+
+  fee = int(input())
+  rate = int(input())
+  hours = int(input())
+  print(booking_cost(fee, rate, hours))
+- |
+  def booking_cost(hours, rate, fee):
+      return hours * (rate + fee)
+
+  fee = int(input())
+  rate = int(input())
+  hours = int(input())
+  print(booking_cost(fee=fee, rate=rate, hours=hours))

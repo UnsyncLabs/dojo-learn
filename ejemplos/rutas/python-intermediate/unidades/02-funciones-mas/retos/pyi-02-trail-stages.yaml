@@ -1,0 +1,113 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-02-trail-stages
+titulo:
+  es: Etapas del sendero
+  en: Trail stages
+tema:
+  es: Cantidad variable de argumentos
+  en: Variable numbers of arguments
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Suma las distancias de todas las etapas de un sendero.
+
+    **Entrada:** Lee una línea con entre 0 y 20 distancias enteras no negativas, separadas por espacios. Una línea vacía indica que no hay etapas.
+
+    **Salida:** Entrega las distancias como argumentos separados a una función con un parámetro con estrella. Imprime la distancia total en una línea. Sin etapas, imprime 0.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```text
+    3 5 1
+    ```
+
+    Salida:
+    ```text
+    9
+    ```
+  en: |
+    **Goal:** Add the distances of all stages of a trail.
+
+    **Input:** Read one line with 0 to 20 nonnegative integer distances separated by spaces. An empty line means there are no stages.
+
+    **Output:** Pass the distances as separate arguments to a function with a starred parameter. Print the total distance on one line. With no stages, print 0.
+
+    **Example:**
+
+    Input:
+    ```text
+    3 5 1
+    ```
+
+    Output:
+    ```text
+    9
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - Un solo parámetro con estrella puede recibir muchas distancias.
+  - El parámetro guarda una tupla que puedes recorrer igual que una lista.
+  - La estrella en la llamada permite pasar los elementos de la lista uno por uno.
+  en:
+  - One starred parameter can collect many distances.
+  - The parameter holds a tuple you can loop over like a list.
+  - A star in the call lets you pass the list items individually.
+casos:
+- entrada:
+  - 3 5 1
+  salida_esperada: |
+    9
+- entrada:
+  - ''
+  salida_esperada: |
+    0
+- entrada:
+  - '7'
+  salida_esperada: |
+    7
+- entrada:
+  - 0 4 4 2
+  salida_esperada: |
+    10
+solucion: |
+  def total_distance(*distances):
+      total = 0
+      for distance in distances:
+          total += distance
+      return total
+
+  stages = []
+  for value in input().split():
+      stages.append(int(value))
+  print(total_distance(*stages))
+trampas:
+- |
+  def total_distance(*distances):
+      total = 0
+      for distance in distances[1:]:
+          total += distance
+      return total
+
+  stages = []
+  for value in input().split():
+      stages.append(int(value))
+  print(total_distance(*stages))
+- |
+  def total_distance(*distances):
+      total = 0
+      for distance in distances:
+          total = distance
+      return total
+
+  stages = []
+  for value in input().split():
+      stages.append(int(value))
+  print(total_distance(*stages))

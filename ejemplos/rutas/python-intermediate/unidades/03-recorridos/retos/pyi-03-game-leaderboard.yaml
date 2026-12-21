@@ -1,0 +1,136 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-03-game-leaderboard
+titulo:
+  es: Marcador de la partida
+  en: Match leaderboard
+tema:
+  es: Orden por clave y suma con generador
+  en: Sorting by key and summing a generator
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Publica un marcador ordenado junto con el total de puntos.
+
+    **Entrada:** Lee el número de jugadores, de 0 a 20. Para cada jugador lee una línea con su código entero positivo, sus puntos base enteros no negativos y su bonificación entera, separados por un espacio. Los códigos son distintos.
+
+    **Salida:**
+
+    1. Calcula para cada jugador el puntaje final como puntos base más bonificación.
+    2. Ordena de mayor a menor puntaje final y conserva el orden de entrada si hay empate. Imprime código y puntaje, separados por un espacio, una línea por jugador.
+    3. Imprime en la última línea la suma de los puntajes finales. Si no hay jugadores, imprime solo 0.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```text
+    3
+    9 5 1
+    8 5 3
+    2 7 -1
+    ```
+
+    Salida:
+    ```text
+    8 8
+    9 6
+    2 6
+    20
+    ```
+  en: |
+    **Goal:** Print a ranked leaderboard along with the total points.
+
+    **Input:** Read the player count, from 0 to 20. For each player, read one line with their positive integer code, nonnegative integer base score, and integer bonus separated by spaces. The codes are distinct.
+
+    **Output:**
+
+    1. Calculate each player's final score by adding their base score and bonus.
+    2. Sort by final score from highest to lowest and preserve input order for ties. Print code and score separated by a space, one line per player.
+    3. Print the sum of final scores on the last line. With no players, print just 0.
+
+    **Example:**
+
+    Input:
+    ```text
+    3
+    9 5 1
+    8 5 3
+    2 7 -1
+    ```
+
+    Output:
+    ```text
+    8 8
+    9 6
+    2 6
+    20
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - Agrupa el código con el puntaje calculado para que viajen juntos al ordenar.
+  - Un ordenamiento descendente por puntaje puede conservar el orden de los empates.
+  - La suma necesita extraer un puntaje por par, sin incluir los códigos.
+  en:
+  - Group the code with the calculated score so that they move together when sorted.
+  - Sorting by score in descending order can preserve the order of ties.
+  - The sum needs one score from each pair and leaves out the codes.
+casos:
+- entrada:
+  - '3'
+  - 9 5 1
+  - 8 5 3
+  - 2 7 -1
+  salida_esperada: |
+    8 8
+    9 6
+    2 6
+    20
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '1'
+  - 3 0 -2
+  salida_esperada: |
+    3 -2
+    -2
+- entrada:
+  - '2'
+  - 1 2 0
+  - 7 8 0
+  salida_esperada: |
+    7 8
+    1 2
+    10
+solucion: |
+  results = []
+  for _ in range(int(input())):
+      code, base, bonus = input().split()
+      results.append((int(code), int(base) + int(bonus)))
+  for code, score in sorted(results, key=lambda result: result[1], reverse=True):
+      print(code, score)
+  print(sum(score for code, score in results))
+trampas:
+- |
+  results = []
+  for _ in range(int(input())):
+      code, base, bonus = input().split()
+      results.append((int(code), int(base) + int(bonus)))
+  for code, score in reversed(sorted(results, key=lambda result: result[1])):
+      print(code, score)
+  print(sum(score for code, score in results))
+- |
+  results = []
+  for _ in range(int(input())):
+      code, base, bonus = input().split()
+      results.append((int(code), int(base) + int(bonus)))
+  for code, score in sorted(results, key=lambda result: result[1], reverse=True):
+      print(code, score)
+  print(sum(code for code, score in results))

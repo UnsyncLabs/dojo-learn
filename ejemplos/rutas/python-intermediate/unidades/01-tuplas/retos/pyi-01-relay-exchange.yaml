@@ -1,0 +1,123 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-01-relay-exchange
+titulo:
+  es: Cambio en el relevo
+  en: Relay exchange
+tema:
+  es: Intercambio de valores
+  en: Swapping values
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Intercambia los dorsales del equipo de relevo.
+
+    **Entrada:** Lee dos dorsales enteros positivos, uno por línea, en el orden de salida original. En la tercera línea lee 0 para mantener el orden o 1 para invertirlo.
+
+    **Salida:** Si el indicador es 1, intercambia los dorsales en una sola asignación. Imprime los dos dorsales en el orden resultante, uno por línea.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```text
+    24
+    17
+    1
+    ```
+
+    Salida:
+    ```text
+    17
+    24
+    ```
+  en: |
+    **Goal:** Swap the relay team's bib numbers.
+
+    **Input:** Read two positive integer bib numbers, one per line, in the original starting order. On the third line, read 0 to keep that order or 1 to reverse it.
+
+    **Output:** If the flag is 1, swap the bib numbers in one assignment. Print both bib numbers in the resulting order, one per line.
+
+    **Example:**
+
+    Input:
+    ```text
+    24
+    17
+    1
+    ```
+
+    Output:
+    ```text
+    17
+    24
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - Aquí cambian las posiciones y cada corredor conserva su dorsal.
+  - La decisión sobre el orden ocurre antes de imprimir.
+  - Piensa en qué valor aún necesitas si ya sobrescribiste el primero.
+  en:
+  - The positions change and each runner keeps their bib number.
+  - Decide the order before printing.
+  - Consider which value you still need if you have overwritten the first one.
+casos:
+- entrada:
+  - '24'
+  - '17'
+  - '1'
+  salida_esperada: |
+    17
+    24
+- entrada:
+  - '8'
+  - '2'
+  - '0'
+  salida_esperada: |
+    8
+    2
+- entrada:
+  - '5'
+  - '5'
+  - '1'
+  salida_esperada: |
+    5
+    5
+- entrada:
+  - '7'
+  - '9'
+  - '1'
+  salida_esperada: |
+    9
+    7
+solucion: |
+  first = int(input())
+  second = int(input())
+  swap = int(input())
+  if swap == 1:
+      first, second = second, first
+  print(first)
+  print(second)
+trampas:
+- |
+  first = int(input())
+  second = int(input())
+  swap = int(input())
+  if swap == 1:
+      first = second
+      second = first
+  print(first)
+  print(second)
+- |
+  first = int(input())
+  second = int(input())
+  swap = int(input())
+  if swap == 0:
+      first, second = second, first
+  print(first)
+  print(second)

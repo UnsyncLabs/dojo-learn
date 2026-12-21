@@ -1,0 +1,321 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+version_esquema: 1
+id: python-intermediate
+titulo:
+  es: Python intermedio
+  en: Intermediate Python
+lenguaje: python
+fuente:
+  tipo: ejemplo
+descripcion:
+  es: 'Sigue después de Python desde cero: tuplas, comprensiones, archivos, CSV y JSON, módulos, clases y un analizador de registros.'
+  en: Continue after Python from Zero with tuples, comprehensions, files, CSV and JSON, modules, classes, and a log analyzer.
+unidades:
+- id: tuplas
+  orden: 1
+  titulo:
+    es: Tuplas y desempaquetado
+    en: Tuples and unpacking
+  resumen:
+    es: Agrupa datos, dales nombres y devuelve varios resultados juntos.
+    en: Group values, name their parts, and return several results together.
+  temas:
+    es:
+    - tuplas
+    - inmutabilidad
+    - desempaquetado
+    - intercambio
+    - retorno múltiple
+    - '*rest'
+    en:
+    - tuples
+    - immutability
+    - unpacking
+    - swapping
+    - returning multiple values
+    - '*rest'
+  prerrequisitos: []
+- id: funciones-mas
+  orden: 2
+  titulo:
+    es: Funciones con más poder
+    en: More ways to use functions
+  resumen:
+    es: Nombra argumentos, recibe cantidades variables y elige una función para aplicar.
+    en: Name arguments, accept varying numbers of them, and choose a function to apply.
+  temas:
+    es:
+    - argumentos por nombre
+    - '*args'
+    - '**kwargs'
+    - funciones como valores
+    - lambda
+    en:
+    - keyword arguments
+    - '*args'
+    - '**kwargs'
+    - functions as values
+    - lambda
+  prerrequisitos:
+  - tuplas
+- id: recorridos
+  orden: 3
+  titulo:
+    es: Recorre mejor tus datos
+    en: Better ways to loop
+  resumen:
+    es: Recorre con posiciones o por pares, ordena por un criterio y suma valores calculados.
+    en: Loop with positions or pairs, rank by a chosen criterion, and sum computed values.
+  temas:
+    es:
+    - enumerate
+    - zip
+    - sorted con key
+    - min y max con key
+    - reversed
+    - sum con un generador
+    en:
+    - enumerate
+    - zip
+    - sorted with key
+    - min and max with key
+    - reversed
+    - sum with a generator
+  prerrequisitos:
+  - funciones-mas
+- id: comprensiones
+  orden: 4
+  titulo:
+    es: Comprensiones
+    en: Comprehensions
+  resumen:
+    es: Transforma y filtra datos para crear listas, diccionarios o conjuntos y comprueba condiciones.
+    en: Transform and filter data into lists, dictionaries, or sets, and check conditions.
+  temas:
+    es:
+    - comprensiones de lista, diccionario y conjunto
+    - filtros con if
+    - any y all
+    - elección entre comprensión y bucle
+    en:
+    - list, dict, and set comprehensions
+    - if filters
+    - any and all
+    - choosing a comprehension or a loop
+  prerrequisitos:
+  - recorridos
+- id: formato
+  orden: 5
+  titulo:
+    es: Texto con formato
+    en: Formatted text
+  resumen:
+    es: Prepara columnas de ancho fijo y limpia y separa campos de texto.
+    en: Prepare fixed-width columns and clean and split text fields.
+  temas:
+    es:
+    - f-strings con ancho, alineación y decimales
+    - join
+    - split con límite
+    - strip
+    - tablas en texto
+    en:
+    - f-strings with width, alignment, and decimals
+    - join
+    - split with a limit
+    - strip
+    - text tables
+  prerrequisitos:
+  - comprensiones
+- id: archivos
+  orden: 6
+  titulo:
+    es: Archivos
+    en: Files
+  resumen:
+    es: Escribe datos en un archivo de texto y recupéralos línea a línea.
+    en: Write data to a text file and read it back line by line.
+  temas:
+    es:
+    - open con with
+    - modos r, w y a
+    - UTF-8
+    - lectura por líneas
+    - pathlib.Path
+    en:
+    - open with with
+    - r, w, and a modes
+    - UTF-8
+    - reading line by line
+    - pathlib.Path
+  prerrequisitos:
+  - formato
+- id: csv-json
+  orden: 7
+  titulo:
+    es: CSV y JSON
+    en: CSV and JSON
+  resumen:
+    es: Lee filas y registros de la entrada estándar y presenta JSON con un formato estable.
+    en: Read rows and records from standard input and format JSON consistently.
+  temas:
+    es:
+    - csv.reader
+    - csv.DictReader
+    - json.loads
+    - json.dumps
+    - sort_keys e indent
+    en:
+    - csv.reader
+    - csv.DictReader
+    - json.loads
+    - json.dumps
+    - sort_keys and indent
+  prerrequisitos:
+  - archivos
+- id: modulos
+  orden: 8
+  titulo:
+    es: Módulos de la biblioteca estándar
+    en: Standard library modules
+  resumen:
+    es: Importa herramientas de Python y decide qué código se ejecuta al iniciar un archivo.
+    en: Import Python tools and control which code runs when a file is started.
+  temas:
+    es:
+    - import y from import
+    - math
+    - datetime y timedelta
+    - Counter y defaultdict
+    - if __name__ == "__main__"
+    - organización en módulos
+    en:
+    - import and from import
+    - math
+    - datetime and timedelta
+    - Counter and defaultdict
+    - if __name__ == "__main__"
+    - organizing code into modules
+  prerrequisitos:
+  - csv-json
+- id: excepciones
+  orden: 9
+  titulo:
+    es: Excepciones a fondo
+    en: Exceptions in depth
+  resumen:
+    es: Valida datos, define errores propios y controla qué ocurre cuando falla una operación.
+    en: Validate data, define custom errors, and control what happens when an operation fails.
+  temas:
+    es:
+    - raise
+    - else
+    - finally
+    - excepciones propias
+    - validar y relanzar
+    en:
+    - raise
+    - else
+    - finally
+    - custom exceptions
+    - validation and re-raising
+  prerrequisitos:
+  - modulos
+- id: clases
+  orden: 10
+  titulo:
+    es: Clases
+    en: Classes
+  resumen:
+    es: Modela registros con atributos y métodos y trabaja con listas de objetos.
+    en: Model records with attributes and methods, and work with lists of objects.
+  temas:
+    es:
+    - class
+    - __init__
+    - atributos
+    - métodos
+    - __str__
+    - listas de objetos
+    en:
+    - class
+    - __init__
+    - attributes
+    - methods
+    - __str__
+    - lists of objects
+  prerrequisitos:
+  - excepciones
+- id: herencia
+  orden: 11
+  titulo:
+    es: Herencia y composición
+    en: Inheritance and composition
+  resumen:
+    es: Extiende clases, combina objetos y simplifica el código repetitivo de los registros.
+    en: Extend classes, combine objects, and reduce repetitive code in record classes.
+  temas:
+    es:
+    - super().__init__
+    - sobrescritura de métodos
+    - composición
+    - isinstance
+    - '@dataclass'
+    en:
+    - super().__init__
+    - method overriding
+    - composition
+    - isinstance
+    - '@dataclass'
+  prerrequisitos:
+  - clases
+- id: proyecto
+  orden: 12
+  titulo:
+    es: Proyecto de análisis de registros
+    en: Log analysis project
+  resumen:
+    es: Lee un registro, convierte las líneas válidas en objetos y prepara un informe con formato.
+    en: Read a log, turn valid lines into objects, and prepare a formatted report.
+  temas:
+    es:
+    - entrada estándar
+    - parseo
+    - objetos
+    - validación con excepciones
+    - informe
+    en:
+    - standard input
+    - parsing
+    - objects
+    - validation with exceptions
+    - report
+  prerrequisitos:
+  - herencia
+- id: fuera
+  orden: 13
+  titulo:
+    es: Python fuera de Dojo
+    en: Python outside Dojo
+  resumen:
+    es: Prepara un entorno, organiza un proyecto de varios archivos y ejecuta tu primera prueba.
+    en: Set up an environment, organize a multi-file project, and run your first test.
+  temas:
+    es:
+    - venv
+    - pip install
+    - requirements.txt
+    - estructura de un proyecto
+    - pytest
+    - Windows, macOS y Linux
+    en:
+    - venv
+    - pip install
+    - requirements.txt
+    - project structure
+    - pytest
+    - Windows, macOS, and Linux
+  prerrequisitos:
+  - proyecto

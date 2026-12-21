@@ -1,0 +1,119 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-01-orchard-pack
+titulo:
+  es: Cajas de la huerta
+  en: Orchard packing
+tema:
+  es: Retorno de varios valores
+  en: Returning multiple values
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Calcula las cajas completas y las piezas que quedan sueltas.
+
+    **Entrada:** Lee un entero no negativo con la cantidad de piezas y en otra línea un entero positivo con la capacidad de cada caja.
+
+    **Salida:** Usa una función que devuelva las cajas completas y las piezas sobrantes. Desempaqueta el resultado e imprime primero las cajas y luego las piezas sueltas, una cifra por línea.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```text
+    19
+    5
+    ```
+
+    Salida:
+    ```text
+    3
+    4
+    ```
+  en: |
+    **Goal:** Count the full boxes and the pieces left over.
+
+    **Input:** Read a nonnegative integer for the piece count and, on a separate line, a positive integer for the capacity of each box.
+
+    **Output:** Use a function that returns the number of full boxes and the number of leftover pieces. Unpack the result and print the boxes first, then the leftover pieces, one number per line.
+
+    **Example:**
+
+    Input:
+    ```text
+    19
+    5
+    ```
+
+    Output:
+    ```text
+    3
+    4
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - La función responde dos preguntas sobre la misma división.
+  - Busca qué operadores devuelven el cociente entero y el residuo.
+  - Prueba mentalmente qué devuelve la función si una caja queda llena justo con la última pieza.
+  en:
+  - The function answers two questions about the same division.
+  - Recall which operators give the integer quotient and the remainder.
+  - Work out what the function returns when the last piece fills a box exactly.
+casos:
+- entrada:
+  - '19'
+  - '5'
+  salida_esperada: |
+    3
+    4
+- entrada:
+  - '0'
+  - '4'
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - '12'
+  - '4'
+  salida_esperada: |
+    3
+    0
+- entrada:
+  - '3'
+  - '8'
+  salida_esperada: |
+    0
+    3
+solucion: |
+  def pack(pieces, capacity):
+      return pieces // capacity, pieces % capacity
+
+  pieces = int(input())
+  capacity = int(input())
+  boxes, leftover = pack(pieces, capacity)
+  print(boxes)
+  print(leftover)
+trampas:
+- |
+  def pack(pieces, capacity):
+      return int(pieces / capacity + 0.5), pieces % capacity
+
+  pieces = int(input())
+  capacity = int(input())
+  boxes, leftover = pack(pieces, capacity)
+  print(boxes)
+  print(leftover)
+- |
+  def pack(pieces, capacity):
+      return pieces // capacity, pieces % capacity
+
+  pieces = int(input())
+  capacity = int(input())
+  leftover, boxes = pack(pieces, capacity)
+  print(boxes)
+  print(leftover)

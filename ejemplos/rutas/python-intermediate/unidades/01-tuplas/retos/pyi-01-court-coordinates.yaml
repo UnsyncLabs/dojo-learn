@@ -1,0 +1,116 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-01-court-coordinates
+titulo:
+  es: Coordenadas de la cancha
+  en: Court coordinates
+tema:
+  es: Tuplas y desempaquetado
+  en: Tuples and unpacking
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Mide cuántos pasos hay entre dos puntos de una cuadrícula.
+
+    **Entrada:** Lee cuatro enteros en cuatro líneas. Las dos primeras dan la columna y la fila del primer punto. Las dos últimas dan la columna y la fila del segundo.
+
+    **Salida:** Agrupa cada punto en una tupla y desempaquétala. Imprime en una línea la distancia total al moverte solo por filas y columnas. Suma el valor absoluto de la diferencia entre columnas y el de la diferencia entre filas.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```text
+    2
+    5
+    -1
+    8
+    ```
+
+    Salida:
+    ```text
+    6
+    ```
+  en: |
+    **Goal:** Measure how many steps separate two points on a grid.
+
+    **Input:** Read four integers on four lines. The first two give the column and row of the first point. The last two give the column and row of the second point.
+
+    **Output:** Group each point in a tuple and unpack it. Print the total distance on one line when moving only along rows and columns. Add the absolute difference between columns to the absolute difference between rows.
+
+    **Example:**
+
+    Input:
+    ```text
+    2
+    5
+    -1
+    8
+    ```
+
+    Output:
+    ```text
+    6
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - Una coordenada reúne dos valores en un orden fijo.
+  - Al desempaquetar cada par puedes comparar las columnas por separado.
+  - Un desplazamiento hacia una columna o fila menor también cuesta pasos.
+  en:
+  - A coordinate holds two values in a fixed order.
+  - Unpacking each pair lets you compare the columns separately.
+  - Moving toward a smaller column or row still costs steps.
+casos:
+- entrada:
+  - '2'
+  - '5'
+  - '-1'
+  - '8'
+  salida_esperada: |
+    6
+- entrada:
+  - '2'
+  - '5'
+  - '2'
+  - '5'
+  salida_esperada: |
+    0
+- entrada:
+  - '0'
+  - '0'
+  - '3'
+  - '-4'
+  salida_esperada: |
+    7
+- entrada:
+  - '5'
+  - '-2'
+  - '1'
+  - '-2'
+  salida_esperada: |
+    4
+solucion: |
+  start = (int(input()), int(input()))
+  end = (int(input()), int(input()))
+  start_column, start_row = start
+  end_column, end_row = end
+  print(abs(end_column - start_column) + abs(end_row - start_row))
+trampas:
+- |
+  start = (int(input()), int(input()))
+  end = (int(input()), int(input()))
+  start_column, start_row = start
+  end_column, end_row = end
+  print((end_column - start_column) + abs(end_row - start_row))
+- |
+  start = (int(input()), int(input()))
+  end = (int(input()), int(input()))
+  start_column, start_row = start
+  end_row, end_column = end
+  print(abs(end_column - start_column) + abs(end_row - start_row))

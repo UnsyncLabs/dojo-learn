@@ -1,0 +1,92 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-04-unique-lockers
+titulo:
+  es: Casilleros en uso
+  en: Lockers in use
+tema:
+  es: Comprensión de conjunto con filtro
+  en: Filtered set comprehension
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Cuenta los casilleros válidos que se usaron al menos una vez.
+
+    **Entrada:** Lee una línea con entre 0 y 30 enteros separados por espacios. Solo los números de 1 a 20 representan casilleros válidos.
+
+    **Salida:** Con una comprensión de conjunto, reúne los números válidos. Imprime en una línea cuántos números distintos quedaron. Si ninguno es válido, imprime 0.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```text
+    1 20 5 5 99 0
+    ```
+
+    Salida:
+    ```text
+    3
+    ```
+  en: |
+    **Goal:** Count the valid lockers used at least once.
+
+    **Input:** Read one line with 0 to 30 integers separated by spaces. Only numbers from 1 to 20 represent valid lockers.
+
+    **Output:** Use a set comprehension to collect the valid numbers. Print how many different numbers remain on one line. If none are valid, print 0.
+
+    **Example:**
+
+    Input:
+    ```text
+    1 20 5 5 99 0
+    ```
+
+    Output:
+    ```text
+    3
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - Los accesos repetidos al mismo casillero cuentan una sola vez.
+  - Un conjunto descarta duplicados al construirlo.
+  - Revisa ambos extremos del intervalo antes de contar.
+  en:
+  - Repeated access to the same locker counts once.
+  - A set drops duplicates as it is built.
+  - Check both ends of the valid range before counting.
+casos:
+- entrada:
+  - 1 20 5 5 99 0
+  salida_esperada: |
+    3
+- entrada:
+  - ''
+  salida_esperada: |
+    0
+- entrada:
+  - -1 0 21
+  salida_esperada: |
+    0
+- entrada:
+  - 4 4 4
+  salida_esperada: |
+    1
+solucion: |
+  numbers = [int(value) for value in input().split()]
+  lockers = {number for number in numbers if 1 <= number <= 20}
+  print(len(lockers))
+trampas:
+- |
+  numbers = [int(value) for value in input().split()]
+  lockers = [number for number in numbers if 1 <= number <= 20]
+  print(len(lockers))
+- |
+  numbers = [int(value) for value in input().split()]
+  lockers = {number for number in numbers if 1 < number < 20}
+  print(len(lockers))
