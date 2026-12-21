@@ -2368,8 +2368,12 @@ def test_end_of_unit_appears_at_the_end_and_leads_on(browser):
         await until(() => !byId("vista-lector").hidden && lesson.querySelector("h2"));
         await new Promise(resolve => setTimeout(resolve, 300));
         const hiddenAtStart = end.hidden;
-        lesson.scrollTop = lesson.scrollHeight;
-        await until(() => !end.hidden);
+        // Keep scrolling like a reader would: Safari can still grow the
+        // lesson (fonts, formulas) after the first jump to the bottom.
+        await until(() => {
+            lesson.scrollTop = lesson.scrollHeight;
+            return !end.hidden;
+        });
         const buttons = [...byId("lector-fin-botones").querySelectorAll("button")].map(b => b.textContent);
         buttons.length && byId("lector-fin-botones").querySelectorAll("button")[1].click();
         await until(() => byId("lector-titulo").textContent.startsWith("6."));

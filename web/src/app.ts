@@ -1392,6 +1392,8 @@ function pintarFinUnidad() {
   } else {
     button(t("backMap"), !caja.childElementCount, irAlMapa);
   }
+  // The reader may already be at the bottom when the unit data arrives.
+  lessonAtEnd();
 }
 
 function pintarRetosLector() {
