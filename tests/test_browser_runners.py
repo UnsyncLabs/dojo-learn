@@ -2415,3 +2415,50 @@ def test_empty_practice_offers_the_next_challenge(browser):
     """)
     assert state["label"].startswith("Seguir con: ")
     assert state["label"].endswith(state["title"])
+
+
+def test_practice_dividers_resize_and_remember(browser):
+    _, navigate, evaluate = browser
+    evaluate.resize(1400, 900)
+    navigate("/#reto=py-01-museum-door")
+    script = r"""
+        const until = async (predicate) => {
+            const deadline = Date.now() + 15_000;
+            while (!predicate()) {
+                if (Date.now() > deadline) throw new Error("Timeout: " + predicate);
+                await new Promise(resolve => setTimeout(resolve, 40));
+            }
+        };
+        const byId = (id) => document.getElementById(id);
+        await until(() => !byId("vista-practica").hidden && !byId("divisor-practica").hidden);
+        const statement = () => document.querySelector("#vista-practica > .leccion").getBoundingClientRect().width;
+        const editor = () => document.querySelector(".editor-caja > .CodeMirror").getBoundingClientRect().height;
+        const key = (id, name) => byId(id).dispatchEvent(new KeyboardEvent("keydown", { key: name, shiftKey: true, bubbles: true }));
+        return { statement, editor, key, byId };
+    """
+    state = evaluate(script.replace("return { statement, editor, key, byId };", r"""
+        const before = { width: statement(), height: editor() };
+        key("divisor-practica", "ArrowRight");
+        key("divisor-editor", "ArrowDown");
+        await new Promise(resolve => setTimeout(resolve, 300));
+        return { before, after: { width: statement(), height: editor() },
+                 role: byId("divisor-editor").getAttribute("role") };
+    """))
+    assert state["role"] == "separator"
+    assert state["after"]["width"] > state["before"]["width"] + 40
+    assert state["after"]["height"] > state["before"]["height"] + 40
+
+    navigate("/#mapa")
+    navigate("/#reto=py-01-museum-door")
+    kept = evaluate(script.replace("return { statement, editor, key, byId };", r"""
+        await new Promise(resolve => setTimeout(resolve, 300));
+        const kept = { width: statement(), height: editor() };
+        byId("divisor-practica").dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+        byId("divisor-editor").dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+        await new Promise(resolve => setTimeout(resolve, 300));
+        return { kept, reset: { width: statement(), height: editor() } };
+    """))
+    assert abs(kept["kept"]["width"] - state["after"]["width"]) < 2
+    assert abs(kept["kept"]["height"] - state["after"]["height"]) < 2
+    assert abs(kept["reset"]["width"] - state["before"]["width"]) < 2
+    assert abs(kept["reset"]["height"] - state["before"]["height"]) < 2

@@ -10,6 +10,10 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Practice panels can be resized: drag the line between the statement and the editor, or the line under the editor buttons, to give the statement, the editor or the results more room. The arrow keys move a focused divider, a double-click or Home goes back to the normal size, and Dojo remembers the sizes.
+
 ## [0.5.1]
 
 ### Added
