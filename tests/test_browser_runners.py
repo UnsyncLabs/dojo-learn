@@ -2440,7 +2440,17 @@ def test_practice_dividers_resize_and_remember(browser):
         const before = { width: statement(), height: editor() };
         key("divisor-practica", "ArrowRight");
         key("divisor-editor", "ArrowDown");
-        await new Promise(resolve => setTimeout(resolve, 300));
+        // Wait until both sizes reach the server, so a new page load sees them.
+        const saved = async (key) => {
+            const answer = await fetch("/api/almacen/" + key);
+            return answer.ok && (await answer.json()).valor === byId(key === "practice-editor-height"
+                ? "divisor-editor" : "divisor-practica").getAttribute("aria-valuenow");
+        };
+        const deadline = Date.now() + 15_000;
+        while (!(await saved("practice-statement-width") && await saved("practice-editor-height"))) {
+            if (Date.now() > deadline) throw new Error("Sizes were not saved");
+            await new Promise(resolve => setTimeout(resolve, 100));
+        }
         return { before, after: { width: statement(), height: editor() },
                  role: byId("divisor-editor").getAttribute("role") };
     """))
@@ -2448,8 +2458,8 @@ def test_practice_dividers_resize_and_remember(browser):
     assert state["after"]["width"] > state["before"]["width"] + 40
     assert state["after"]["height"] > state["before"]["height"] + 40
 
-    navigate("/#mapa")
-    navigate("/#reto=py-01-museum-door")
+    # A new URL loads the page again (a hash change alone does not in WebKitGTK).
+    navigate("/?again=1#reto=py-01-museum-door")
     kept = evaluate(script.replace("return { statement, editor, key, byId };", r"""
         await new Promise(resolve => setTimeout(resolve, 300));
         const kept = { width: statement(), height: editor() };

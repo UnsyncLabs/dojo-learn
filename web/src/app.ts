@@ -321,7 +321,10 @@ function mostrarVista(nombre: View) {
     else $(id).removeAttribute("aria-current");
   }
   if (nombre !== "vacia") guardado.escribir("visited", "yes");
-  if (nombre === "practica" && reto?.ruta === rutaId) editor.refresh();
+  if (nombre === "practica" && reto?.ruta === rutaId) {
+    for (const divider of practiceSplitters) divider.refit();
+    editor.refresh();
+  }
   if (nombre === "lector") editorMesa.refresh();
 }
 
@@ -347,7 +350,7 @@ const lockedLines = new LockedLines(editor);
 // Practice panels: the user drags the dividers to give the statement, the
 // editor or the results more room. Sizes are kept between visits.
 const practiceView = $("vista-practica");
-splitter($("divisor-practica"), {
+const practiceSplitters = [splitter($("divisor-practica"), {
   target: practiceView, property: "--ancho-enunciado", axis: "x",
   origin: () => practiceView.getBoundingClientRect().left,
   min: () => 260,
@@ -356,8 +359,7 @@ splitter($("divisor-practica"), {
   read: () => guardado.leer("practice-statement-width"),
   write: (value) => value === null ? guardado.borrar("practice-statement-width") : guardado.escribir("practice-statement-width", value),
   changed: () => editor.refresh(),
-});
-splitter($("divisor-editor"), {
+}), splitter($("divisor-editor"), {
   target: practiceView, property: "--alto-editor", axis: "y",
   origin: () => editor.getWrapperElement().getBoundingClientRect().top,
   min: () => 120,
@@ -366,7 +368,7 @@ splitter($("divisor-editor"), {
   read: () => guardado.leer("practice-editor-height"),
   write: (value) => value === null ? guardado.borrar("practice-editor-height") : guardado.escribir("practice-editor-height", value),
   changed: () => editor.refresh(),
-});
+})];
 editor.on("change", () => {
   if (challengeDraft) drafts.queue(challengeDraft, { codigo: editor.getValue(), entrada: lockedLines.draftMetadata() });
   // Revisar sólo vale para el código exacto que pasó los casos.

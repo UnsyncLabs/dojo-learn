@@ -39,7 +39,11 @@ export function splitter(handle: HTMLElement, options: SplitterOptions) {
   let size: number | null = null;
 
   const apply = (value: number | null, save: boolean) => {
-    size = value === null ? null : clampSize(value, options.min(), options.max());
+    // A hidden view measures 0, so its limits mean nothing yet: keep the value
+    // as saved and let the next drag or resize clamp it.
+    const box = target.getBoundingClientRect();
+    const measured = box.width > 0 && box.height > 0;
+    size = value === null ? null : measured ? clampSize(value, options.min(), options.max()) : Math.round(value);
     if (size === null) target.style.removeProperty(property);
     else target.style.setProperty(property, `${size}px`);
     handle.setAttribute("aria-valuemin", String(Math.round(options.min())));
@@ -87,5 +91,9 @@ export function splitter(handle: HTMLElement, options: SplitterOptions) {
 
   // Keep the saved size inside the window when it shrinks.
   addEventListener("resize", () => { if (size !== null) apply(size, false); });
-  return { reset: () => apply(null, true) };
+  return {
+    reset: () => apply(null, true),
+    /** Clamp a saved size again once its view is visible. */
+    refit: () => { if (size !== null) apply(size, false); },
+  };
 }

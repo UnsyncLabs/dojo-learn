@@ -138,7 +138,8 @@ def test_api_request_and_response(provider, schema, profile, monkeypatch):
         body = json.loads(request.content)
         assert "Write all prose in English" in request.content.decode()
         assert "Prompt" in request.content.decode()
-        assert 1.9 < request.extensions["timeout"]["read"] <= 2
+        # Windows clocks can round the remaining time a hair above 2 s.
+        assert 1.9 < request.extensions["timeout"]["read"] <= 2 + 1e-6
         if provider == "anthropic_api":
             assert request.headers["anthropic-version"] == "2023-06-01"
             assert body["model"] == "test-model"
