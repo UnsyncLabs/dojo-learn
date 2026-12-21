@@ -1,0 +1,120 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-07-inventory-column
+titulo:
+  es: "La columna del inventario"
+  en: "The inventory column"
+tema:
+  es: "Encabezados y DictReader"
+  en: "Headers and DictReader"
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Suma las existencias de varios lotes aunque cambie el orden de las columnas.
+
+    **Entrada:** Lee un entero no negativo con la cantidad de filas de datos. Luego lee una fila CSV de encabezado con `qty` y `limit` en cualquier orden y, después, las filas de datos. Cada fila tiene dos enteros no negativos separados por coma, en el orden del encabezado.
+
+    **Salida:** Imprime la suma de las cantidades de la columna `qty`. Si no hay filas de datos, imprime `0`.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    3
+    limit,qty
+    9,3
+    4,0
+    8,2
+    ```
+
+    Salida
+    ```text
+    5
+    ```
+  en: |
+    **Goal:** Add up stock across batches even when the column order changes.
+
+    **Input:** Read a nonnegative integer for the number of data rows. Then read a CSV header containing `qty` and `limit` in either order, followed by the data rows. Each row contains two nonnegative integers separated by a comma, in header order.
+
+    **Output:** Print the sum of the quantities in the `qty` column. If there are no data rows, print `0`.
+
+    **Example**
+
+    Input
+    ```text
+    3
+    limit,qty
+    9,3
+    4,0
+    8,2
+    ```
+
+    Output
+    ```text
+    5
+    ```
+codigo_inicial:
+  es: |
+    # Incluye el encabezado al preparar las líneas del lector.
+  en: |
+    # Include the header when preparing the lines for the reader.
+pistas:
+  es:
+  - "El encabezado dice qué significa cada columna."
+  - "Con un lector que entregue diccionarios puedes consultar la cantidad usando su nombre."
+  - "Convierte cada cantidad de texto a entero antes de sumarla."
+  en:
+  - "The header tells you what each column means."
+  - "A reader that yields dictionaries lets you look up the quantity by name."
+  - "Convert each quantity from text to an integer before adding it."
+casos:
+- entrada:
+  - "3"
+  - "limit,qty"
+  - "9,3"
+  - "4,0"
+  - "8,2"
+  salida_esperada: |
+    5
+- entrada:
+  - "0"
+  - "qty,limit"
+  salida_esperada: |
+    0
+- entrada:
+  - "2"
+  - "qty,limit"
+  - "0,4"
+  - "0,8"
+  salida_esperada: |
+    0
+- entrada:
+  - "2"
+  - "limit,qty"
+  - "12,11"
+  - "3,5"
+  salida_esperada: |
+    16
+solucion: |
+  import csv
+
+  count = int(input())
+  lines = [input() for _ in range(count + 1)]
+  rows = csv.DictReader(lines)
+  print(sum(int(row["qty"]) for row in rows))
+trampas:
+- |
+  import csv
+
+  count = int(input())
+  lines = [input() for _ in range(count + 1)]
+  rows = csv.DictReader(lines)
+  print(sum(int(next(iter(row.values()))) for row in rows))
+- |
+  import csv
+
+  count = int(input())
+  lines = [input() for _ in range(count + 1)]
+  rows = csv.DictReader(lines)
+  print(sum(1 for row in rows))

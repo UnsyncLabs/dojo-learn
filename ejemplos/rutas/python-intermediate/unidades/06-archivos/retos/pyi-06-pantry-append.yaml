@@ -1,0 +1,148 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-06-pantry-append
+titulo:
+  es: "Añade una entrada a la despensa"
+  en: "Append a pantry entry"
+tema:
+  es: "Modos de apertura"
+  en: "File modes"
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Añade una entrada a una lista guardada sin perder las que ya estaban.
+
+    **Entrada:** Lee primero un entero no negativo con el número de entradas iniciales. Lee un artículo por línea y, en una línea final, el artículo nuevo. Cada artículo es `arroz`, `té`, `sal` o `café`.
+
+    **Salida:**
+
+    1. Guarda los artículos iniciales en `pantry.txt` en la carpeta actual con UTF-8, uno por línea, empezando con un archivo vacío.
+    2. Reabre el archivo en modo añadir y escribe el artículo nuevo como otra línea, también con UTF-8.
+    3. Reabre el archivo para leerlo. Imprime un artículo por línea en el orden guardado, incluyendo el nuevo.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    2
+    arroz
+    té
+    sal
+    ```
+
+    Salida
+    ```text
+    arroz
+    té
+    sal
+    ```
+  en: |
+    **Goal:** Add an entry to a saved list while keeping the entries already there.
+
+    **Input:** Read a nonnegative integer for the number of initial entries, followed by one item per line and the new item on a final line. Each item is `arroz`, `té`, `sal`, or `café`.
+
+    **Output:**
+
+    1. Write the initial items to `pantry.txt` in the current folder with UTF-8, one item per line, starting from an empty file.
+    2. Reopen in append mode and write the new item as another line, also using UTF-8.
+    3. Reopen the file for reading. Print one item per line in saved order, including the new item.
+
+    **Example**
+
+    Input
+    ```text
+    2
+    arroz
+    té
+    sal
+    ```
+
+    Output
+    ```text
+    arroz
+    té
+    sal
+    ```
+codigo_inicial:
+  es: |
+    # Distingue la primera escritura de la apertura para añadir.
+  en: |
+    # Distinguish the initial write from the append step.
+pistas:
+  es:
+  - "Las dos aperturas para escribir tienen propósitos distintos."
+  - "La segunda apertura debe colocar la escritura al final de lo guardado."
+  - "Las líneas que lees ya tienen salto final si lo escribiste. Cuenta un salto por artículo al imprimir."
+  en:
+  - "The two writing steps use modes with different purposes."
+  - "The second open should place new text at the end of the saved contents."
+  - "The lines you read already have a newline if you wrote one. Use one newline per item when printing."
+casos:
+- entrada:
+  - "2"
+  - "arroz"
+  - "té"
+  - "sal"
+  salida_esperada: |
+    arroz
+    té
+    sal
+- entrada:
+  - "0"
+  - "café"
+  salida_esperada: |
+    café
+- entrada:
+  - "1"
+  - "sal"
+  - "sal"
+  salida_esperada: |
+    sal
+    sal
+- entrada:
+  - "2"
+  - "café"
+  - "té"
+  - "café"
+  salida_esperada: |
+    café
+    té
+    café
+solucion: |
+  count = int(input())
+  with open("pantry.txt", "w", encoding="utf-8") as file:
+      for _ in range(count):
+          file.write(input() + "\n")
+
+  with open("pantry.txt", "a", encoding="utf-8") as file:
+      file.write(input() + "\n")
+
+  with open("pantry.txt", "r", encoding="utf-8") as file:
+      for line in file:
+          print(line, end="")
+trampas:
+- |
+  count = int(input())
+  with open("pantry.txt", "w", encoding="utf-8") as file:
+      for _ in range(count):
+          file.write(input() + "\n")
+
+  with open("pantry.txt", "w", encoding="utf-8") as file:
+      file.write(input() + "\n")
+
+  with open("pantry.txt", "r", encoding="utf-8") as file:
+      for line in file:
+          print(line, end="")
+- |
+  count = int(input())
+  with open("pantry.txt", "w", encoding="utf-8") as file:
+      for _ in range(count):
+          file.write(input() + "\n")
+
+  with open("pantry.txt", "a", encoding="utf-8") as file:
+      file.write(input() + "\n")
+
+  with open("pantry.txt", "r", encoding="utf-8") as file:
+      for line in file:
+          print(line)

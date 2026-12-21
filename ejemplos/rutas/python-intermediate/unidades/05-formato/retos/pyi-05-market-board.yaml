@@ -1,0 +1,145 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-05-market-board
+titulo:
+  es: "Tablero de cierres"
+  en: "Closing price board"
+tema:
+  es: "Tabla y orden por clave"
+  en: "Table and sort keys"
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Prepara una tabla de cierres según cuánto bajó o subió cada precio.
+
+    **Entrada:** Lee primero un entero no negativo con la cantidad de filas. Cada fila tiene tres campos separados por `|`: un símbolo único de 1 a 3 letras mayúsculas, un precio de apertura y un precio de cierre. Puede haber espacios alrededor de cada campo. Los precios están entre 0 y 999, con hasta dos decimales escritos con punto.
+
+    **Salida:**
+
+    1. Calcula la diferencia como cierre menos apertura.
+    2. Ordena las filas por diferencia de mayor a menor y resuelve los empates por símbolo en orden alfabético ascendente. Compara las diferencias en centésimas enteras para tratar como iguales los cambios que tengan el mismo número de centésimas.
+    3. Imprime una fila por símbolo en el formato `|símbolo|cambio|`. Alinea el símbolo a la izquierda con ancho 4. Alinea el cambio a la derecha con ancho 8, dos decimales y signo solo para valores negativos. Si la cantidad de filas es cero, imprime `[]`. Los ejemplos usan A, BB y CCC.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    3
+     CCC | 8.50 | 8.00
+    BB|5|5.75
+     A|3|3.75
+    ```
+
+    Salida
+    ```text
+    |A   |    0.75|
+    |BB  |    0.75|
+    |CCC |   -0.50|
+    ```
+  en: |
+    **Goal:** Build a closing price table based on how much each price fell or rose.
+
+    **Input:** Read a nonnegative integer for the row count. Each row has three fields separated by `|`: a unique symbol of 1 to 3 uppercase letters, an opening price, and a closing price. Spaces may surround each field. Prices range from 0 to 999, with up to two decimal places using a decimal point.
+
+    **Output:**
+
+    1. Compute the difference as closing price minus opening price.
+    2. Sort the rows by difference from highest to lowest, breaking ties by symbol in ascending alphabetical order. Compare the differences in whole hundredths so changes with the same number of hundredths tie.
+    3. Print one row per symbol as `|symbol|change|`. Left-align the symbol in width 4. Right-align the change in width 8 with two decimal places and a sign only for negative values. If the row count is zero, print `[]`. The examples use A, BB, and CCC.
+
+    **Example**
+
+    Input
+    ```text
+    3
+     CCC | 8.50 | 8.00
+    BB|5|5.75
+     A|3|3.75
+    ```
+
+    Output
+    ```text
+    |A   |    0.75|
+    |BB  |    0.75|
+    |CCC |   -0.50|
+    ```
+codigo_inicial:
+  es: |
+    # Separa los campos y guarda cada símbolo junto a su cambio.
+  en: |
+    # Split the fields and keep each symbol together with its change.
+pistas:
+  es:
+  - "Un par permite llevar juntos el símbolo y su diferencia."
+  - "Convierte los precios a centésimas enteras antes de restar, de modo que los empates sean exactos."
+  - "Una clave con dos componentes puede invertir la comparación de la diferencia y mantener el orden alfabético del símbolo."
+  en:
+  - "A pair lets you carry the symbol and its difference together."
+  - "Convert the prices to whole hundredths before subtracting so ties are exact."
+  - "A two-part key can reverse the comparison of the difference while keeping symbols in alphabetical order."
+casos:
+- entrada:
+  - "3"
+  - " CCC | 8.50 | 8.00"
+  - "BB|5|5.75"
+  - " A|3|3.75"
+  salida_esperada: |
+    |A   |    0.75|
+    |BB  |    0.75|
+    |CCC |   -0.50|
+- entrada:
+  - "0"
+  salida_esperada: |
+    []
+- entrada:
+  - "1"
+  - " BB | 1.23 | 1.23"
+  salida_esperada: |
+    |BB  |    0.00|
+- entrada:
+  - "3"
+  - "CCC|0.3|0.4"
+  - "BB|0.1|0.2"
+  - "A|1.10|1.20"
+  salida_esperada: |
+    |A   |    0.10|
+    |BB  |    0.10|
+    |CCC |    0.10|
+solucion: |
+  count = int(input())
+  rows = []
+  for _ in range(count):
+      symbol, opening, closing = input().split("|")
+      change = round(float(closing) * 100) - round(float(opening) * 100)
+      rows.append((symbol.strip(), change))
+
+  if not rows:
+      print("[]")
+  for symbol, change in sorted(rows, key=lambda row: (-row[1], row[0])):
+      print(f"|{symbol:<4}|{change / 100:>8.2f}|")
+trampas:
+- |
+  count = int(input())
+  rows = []
+  for _ in range(count):
+      symbol, opening, closing = input().split("|")
+      change = round(float(closing) * 100) - round(float(opening) * 100)
+      rows.append((symbol.strip(), change))
+
+  if not rows:
+      print("[]")
+  for symbol, change in sorted(rows, key=lambda row: (-row[1],)):
+      print(f"|{symbol:<4}|{change / 100:>8.2f}|")
+- |
+  count = int(input())
+  rows = []
+  for _ in range(count):
+      symbol, opening, closing = input().split("|")
+      change = (float(closing) - float(opening)) * 100
+      rows.append((symbol.strip(), change))
+
+  if not rows:
+      print("[]")
+  for symbol, change in sorted(rows, key=lambda row: (-row[1], row[0])):
+      print(f"|{symbol:<4}|{change / 100:>8.2f}|")

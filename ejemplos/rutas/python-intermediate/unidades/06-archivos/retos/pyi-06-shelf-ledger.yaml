@@ -1,0 +1,167 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-06-shelf-ledger
+titulo:
+  es: "Registro de estantes"
+  en: "Shelf ledger"
+tema:
+  es: "Archivo, acumulación y clasificación"
+  en: "Files, aggregation, and ranking"
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Ordena los estantes de un almacén según su cambio total de inventario.
+
+    **Entrada:** Lee un entero no negativo con la cantidad de movimientos. Cada movimiento ocupa una línea en formato `estante|cambio`, donde el estante es A, B o C y el cambio es un entero positivo, negativo o cero.
+
+    **Salida:**
+
+    1. Escribe los movimientos en `ledger.txt` en la carpeta actual con UTF-8, uno por línea.
+    2. Reabre el archivo con UTF-8 y suma los cambios por estante a partir de las líneas guardadas. Conserva los estantes que aparecieron aunque su total sea cero.
+    3. Imprime cada estante como `estante:total`, ordenado de mayor total a menor. En caso de empate, usa orden alfabético ascendente. Si no hay movimientos, imprime `0`.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    5
+    B|3
+    A|7
+    B|4
+    C|-2
+    A|-1
+    ```
+
+    Salida
+    ```text
+    B:7
+    A:6
+    C:-2
+    ```
+  en: |
+    **Goal:** Rank warehouse shelves by total inventory change.
+
+    **Input:** Read a nonnegative integer for the number of movements. Each movement occupies one line as `shelf|change`, where the shelf is A, B, or C and the change is a positive integer, a negative integer, or zero.
+
+    **Output:**
+
+    1. Write the movements to `ledger.txt` in the current folder using UTF-8, one per line.
+    2. Reopen the file with UTF-8 and sum changes by shelf from the saved lines. Keep every shelf that appeared, including shelves with a zero total.
+    3. Print each shelf as `shelf:total`, from highest total to lowest. Break ties in ascending alphabetical order. If there are no movements, print `0`.
+
+    **Example**
+
+    Input
+    ```text
+    5
+    B|3
+    A|7
+    B|4
+    C|-2
+    A|-1
+    ```
+
+    Output
+    ```text
+    B:7
+    A:6
+    C:-2
+    ```
+codigo_inicial:
+  es: |
+    # Escribe los movimientos y prepara un resumen a partir del archivo.
+  en: |
+    # Write the movements and build a summary from the file.
+pistas:
+  es:
+  - "Usa la misma ruta para escribir y después recorrer las líneas guardadas."
+  - "Un diccionario puede guardar un total distinto para cada estante que encuentres."
+  - "Para ordenar usa primero el total en sentido descendente y después el código en sentido ascendente."
+  en:
+  - "Use the same path to write and then loop over the saved lines."
+  - "A dictionary can hold a separate total for each shelf you find."
+  - "For sorting, compare the total in descending order, then the code in ascending order."
+casos:
+- entrada:
+  - "5"
+  - "B|3"
+  - "A|7"
+  - "B|4"
+  - "C|-2"
+  - "A|-1"
+  salida_esperada: |
+    B:7
+    A:6
+    C:-2
+- entrada:
+  - "0"
+  salida_esperada: |
+    0
+- entrada:
+  - "4"
+  - "C|5"
+  - "C|-5"
+  - "B|0"
+  - "A|-2"
+  salida_esperada: |
+    B:0
+    C:0
+    A:-2
+- entrada:
+  - "3"
+  - "C|-7"
+  - "A|-3"
+  - "C|1"
+  salida_esperada: |
+    A:-3
+    C:-6
+solucion: |
+  count = int(input())
+  with open("ledger.txt", "w", encoding="utf-8") as file:
+      for _ in range(count):
+          file.write(input() + "\n")
+
+  totals = {}
+  with open("ledger.txt", "r", encoding="utf-8") as file:
+      for line in file:
+          shelf, change = line.split("|")
+          totals[shelf] = totals.get(shelf, 0) + int(change)
+
+  if not totals:
+      print(0)
+  for shelf, total in sorted(totals.items(), key=lambda item: (-item[1], item[0])):
+      print(f"{shelf}:{total}")
+trampas:
+- |
+  count = int(input())
+  with open("ledger.txt", "w", encoding="utf-8") as file:
+      for _ in range(count):
+          file.write(input() + "\n")
+
+  totals = {}
+  with open("ledger.txt", "r", encoding="utf-8") as file:
+      for line in file:
+          shelf, change = line.split("|")
+          totals[shelf] = int(change)
+
+  if not totals:
+      print(0)
+  for shelf, total in sorted(totals.items(), key=lambda item: (-item[1], item[0])):
+      print(f"{shelf}:{total}")
+- |
+  count = int(input())
+  with open("ledger.txt", "w", encoding="utf-8") as file:
+      for _ in range(count):
+          file.write(input() + "\n")
+
+  totals = {}
+  with open("ledger.txt", "r", encoding="utf-8") as file:
+      for line in file:
+          shelf, change = line.split("|")
+          totals[shelf] = totals.get(shelf, 0) + int(change)
+
+  if not totals:
+      print(0)
+  for shelf, total in sorted(totals.items(), key=lambda item: (-item[1],)):
+      print(f"{shelf}:{total}")

@@ -1,0 +1,149 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-08-trail-tally
+titulo:
+  es: "Recuento de senderos"
+  en: "Trail tally"
+tema:
+  es: "Counter y empates"
+  en: "Counter and ties"
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Identifica los senderos con más visitas y muestra todos los empatados.
+
+    **Entrada:** Lee un entero no negativo con la cantidad de visitas. Luego lee un código de sendero por línea. Cada código es A, B o C.
+
+    **Salida:** Imprime en la primera línea el mayor número de visitas que recibió un sendero. En la segunda, imprime todos los códigos que alcanzaron ese número, en orden alfabético y separados por una coma sin espacios. Si no hay visitas, imprime solo `0`.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    4
+    C
+    A
+    C
+    A
+    ```
+
+    Salida
+    ```text
+    2
+    A,C
+    ```
+  en: |
+    **Goal:** Identify the trails with the most visits and show every trail tied for first.
+
+    **Input:** Read a nonnegative integer for the number of visits. Then read one trail code per line. Each code is A, B, or C.
+
+    **Output:** Print the largest number of visits any trail received on the first line. On the second, print all codes that reached that count, in alphabetical order and separated by commas with no spaces. If there are no visits, print only `0`.
+
+    **Example**
+
+    Input
+    ```text
+    4
+    C
+    A
+    C
+    A
+    ```
+
+    Output
+    ```text
+    2
+    A,C
+    ```
+codigo_inicial:
+  es: |
+    # Cuenta las visitas por sendero antes de buscar la frecuencia más alta.
+  en: |
+    # Count visits by trail before looking for the highest frequency.
+pistas:
+  es:
+  - "Cada repetición de un código cuenta como otra visita al mismo sendero."
+  - "Una vez que conoces el máximo, puedes comparar con él el recuento de cada sendero."
+  - "Ordena todos los códigos empatados antes de combinarlos. Atiende el caso sin visitas antes de buscar un máximo."
+  en:
+  - "Each repeat of a code is another visit to the same trail."
+  - "Once you know the maximum, you can compare each trail's count to it."
+  - "Sort all the tied codes before joining them. Handle zero visits before looking for a maximum."
+casos:
+- entrada:
+  - "4"
+  - "C"
+  - "A"
+  - "C"
+  - "A"
+  salida_esperada: |
+    2
+    A,C
+- entrada:
+  - "0"
+  salida_esperada: |
+    0
+- entrada:
+  - "1"
+  - "B"
+  salida_esperada: |
+    1
+    B
+- entrada:
+  - "6"
+  - "C"
+  - "B"
+  - "A"
+  - "C"
+  - "B"
+  - "A"
+  salida_esperada: |
+    2
+    A,B,C
+- entrada:
+  - "4"
+  - "A"
+  - "C"
+  - "C"
+  - "B"
+  salida_esperada: |
+    2
+    C
+solucion: |
+  from collections import Counter
+
+  count = int(input())
+  visits = Counter(input() for _ in range(count))
+  if not visits:
+      print(0)
+  else:
+      highest = max(visits.values())
+      winners = sorted(code for code, total in visits.items() if total == highest)
+      print(highest)
+      print(",".join(winners))
+trampas:
+- |
+  from collections import Counter
+
+  count = int(input())
+  visits = Counter(input() for _ in range(count))
+  if not visits:
+      print(0)
+  else:
+      highest = max(visits.values())
+      winners = [visits.most_common(1)[0][0]]
+      print(highest)
+      print(",".join(winners))
+- |
+  from collections import Counter
+
+  count = int(input())
+  visits = Counter(input() for _ in range(count))
+  if not visits:
+      print(0)
+  else:
+      highest = max(visits.values())
+      winners = [code for code, total in visits.items() if total == highest]
+      print(highest)
+      print(",".join(winners))

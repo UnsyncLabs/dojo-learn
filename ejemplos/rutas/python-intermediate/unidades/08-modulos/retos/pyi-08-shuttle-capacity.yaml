@@ -1,0 +1,104 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-08-shuttle-capacity
+titulo:
+  es: "Capacidad del transporte"
+  en: "Shuttle capacity"
+tema:
+  es: "math.ceil"
+  en: "math.ceil"
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Calcula cuántos vehículos hacen falta para llevar a un grupo.
+
+    **Entrada:** Lee dos líneas con enteros. La primera da una cantidad de pasajeros entre 0 y 10000. La segunda da un número de asientos por vehículo entre 1 y 10000.
+
+    **Salida:** Imprime el menor número de vehículos que ofrece suficientes asientos. Con cero pasajeros imprime `0`. Usa el redondeo hacia arriba de `math`.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    17
+    6
+    ```
+
+    Salida
+    ```text
+    3
+    ```
+  en: |
+    **Goal:** Find how many vehicles are needed to transport a group.
+
+    **Input:** Read two lines with integers. The first gives a passenger count between 0 and 10000. The second gives a seat count per vehicle between 1 and 10000.
+
+    **Output:** Print the lowest number of vehicles that provides enough seats. For zero passengers, print `0`. Use upward rounding from `math`.
+
+    **Example**
+
+    Input
+    ```text
+    17
+    6
+    ```
+
+    Output
+    ```text
+    3
+    ```
+codigo_inicial:
+  es: |
+    # Lee el grupo y la capacidad de un vehículo.
+  en: |
+    # Read the group size and the capacity of one vehicle.
+pistas:
+  es:
+  - "Primero averigua cuántas veces cabe la capacidad de un vehículo en el grupo total."
+  - "Una fracción de vehículo obliga a disponer de uno más para sentar a todos."
+  - "Un cociente entero, incluido cero, ya cumple el ajuste que pide el reto."
+  en:
+  - "First work out how many vehicle loads the group represents."
+  - "A fractional vehicle means you need one more to seat everyone."
+  - "A whole-number quotient, including zero, already meets the requirement."
+casos:
+- entrada:
+  - "17"
+  - "6"
+  salida_esperada: |
+    3
+- entrada:
+  - "0"
+  - "8"
+  salida_esperada: |
+    0
+- entrada:
+  - "12"
+  - "4"
+  salida_esperada: |
+    3
+- entrada:
+  - "13"
+  - "4"
+  salida_esperada: |
+    4
+solucion: |
+  import math
+
+  passengers = int(input())
+  seats = int(input())
+  print(math.ceil(passengers / seats))
+trampas:
+- |
+  import math
+
+  passengers = int(input())
+  seats = int(input())
+  print(math.floor(passengers / seats))
+- |
+  import math
+
+  passengers = int(input())
+  seats = int(input())
+  print(math.floor(passengers / seats) + 1)

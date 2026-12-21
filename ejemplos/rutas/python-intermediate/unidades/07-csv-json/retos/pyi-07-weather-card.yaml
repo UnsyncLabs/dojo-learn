@@ -1,0 +1,125 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-07-weather-card
+titulo:
+  es: "Ficha de clima"
+  en: "Weather card"
+tema:
+  es: "Lectura y presentación de JSON"
+  en: "Reading and formatting JSON"
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Convierte una ficha con temperaturas extremas en un resumen con la amplitud del día.
+
+    **Entrada:** Lee una línea con un objeto JSON que tiene las claves `high` y `low` con enteros y `active` con un booleano (`true` o `false`). `high` es mayor o igual a `low`. Las claves pueden venir en cualquier orden.
+
+    **Salida:** Imprime un objeto JSON nuevo que contenga solo `active`, con el mismo booleano, y `span`, con la diferencia `high` menos `low`. Usa claves ordenadas alfabéticamente y sangría de dos espacios.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    {"low": -2, "active": true, "high": 7}
+    ```
+
+    Salida
+    ```text
+    {
+      "active": true,
+      "span": 9
+    }
+    ```
+  en: |
+    **Goal:** Turn a record of extreme temperatures into a summary of the day's range.
+
+    **Input:** Read a single line containing a JSON object with integer values for `high` and `low` and `active` holding a boolean (`true` or `false`). The value of `high` is at least `low`. The keys can appear in any order.
+
+    **Output:** Print a new JSON object containing only `active`, with the original boolean, and `span`, with `high` minus `low`. Order the keys alphabetically and use two-space indentation.
+
+    **Example**
+
+    Input
+    ```text
+    {"low": -2, "active": true, "high": 7}
+    ```
+
+    Output
+    ```text
+    {
+      "active": true,
+      "span": 9
+    }
+    ```
+codigo_inicial:
+  es: |
+    # Convierte el texto JSON a valores de Python antes de calcular.
+  en: |
+    # Decode the JSON text before calculating with its values.
+pistas:
+  es:
+  - "Primero convierte una cadena en datos y al final convierte los datos nuevos en una cadena."
+  - "El rango es una resta entre extremos y puede ser cero."
+  - "Al escribir JSON, elige por separado el orden de las claves y los espacios de sangría."
+  en:
+  - "First turn a string into data, then turn the new data back into a string."
+  - "The range is the difference between the two extremes and can be zero."
+  - "When writing JSON, set the key order and indentation separately."
+casos:
+- entrada:
+  - "{\"low\": -2, \"active\": true, \"high\": 7}"
+  salida_esperada: |
+    {
+      "active": true,
+      "span": 9
+    }
+- entrada:
+  - "{\"high\": 0, \"low\": 0, \"active\": false}"
+  salida_esperada: |
+    {
+      "active": false,
+      "span": 0
+    }
+- entrada:
+  - "{\"active\": false, \"high\": -3, \"low\": -8}"
+  salida_esperada: |
+    {
+      "active": false,
+      "span": 5
+    }
+- entrada:
+  - "{\"high\": 4,\"active\":true,\"low\":2}"
+  salida_esperada: |
+    {
+      "active": true,
+      "span": 2
+    }
+solucion: |
+  import json
+
+  record = json.loads(input())
+  summary = {
+      "span": record["high"] - record["low"],
+      "active": record["active"],
+  }
+  print(json.dumps(summary, sort_keys=True, indent=2))
+trampas:
+- |
+  import json
+
+  record = json.loads(input())
+  summary = {
+      "span": record["high"] - record["low"],
+      "active": record["active"],
+  }
+  print(json.dumps(summary, indent=2))
+- |
+  import json
+
+  record = json.loads(input())
+  summary = {
+      "span": record["high"] - record["low"],
+      "active": str(record["active"]).lower(),
+  }
+  print(json.dumps(summary, sort_keys=True, indent=2))
