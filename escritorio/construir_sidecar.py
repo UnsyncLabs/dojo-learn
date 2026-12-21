@@ -9,6 +9,7 @@ import os
 import platform
 import subprocess
 import sys
+import tomllib
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -30,6 +31,43 @@ def native_target():
     if host.split("-", 1)[0] != arch:
         raise SystemExit(f"Python is {arch} but Rust targets {host}. Use matching native tools.")
     return host
+
+
+def windows_version_file(directory):
+    """Write PyInstaller version info so the Windows executable names Dojo.
+
+    Code signing checks the product name and version of each signed file.
+    """
+    version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+    numbers = tuple(int(part) for part in version.split(".")[:3]) + (0,)
+    strings = {
+        "CompanyName": "UnsyncLabs",
+        "FileDescription": "Dojo local server",
+        "FileVersion": version,
+        "InternalName": NAME,
+        "LegalCopyright": "Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r). MIT License.",
+        "OriginalFilename": f"{NAME}.exe",
+        "ProductName": "Dojo",
+        "ProductVersion": version,
+    }
+    entries = ",\n".join(f"          StringStruct({key!r}, {value!r})" for key, value in strings.items())
+    path = directory / "version.txt"
+    path.write_text(
+        f"""VSVersionInfo(
+  ffi=FixedFileInfo(filevers={numbers}, prodvers={numbers}),
+  kids=[
+    StringFileInfo([
+      StringTable('040904B0', [
+{entries}
+      ])
+    ]),
+    VarFileInfo([VarStruct('Translation', [1033, 1200])])
+  ]
+)
+""",
+        encoding="utf-8",
+    )
+    return path
 
 
 def check_locked_keyring(built):
@@ -116,6 +154,8 @@ def main():
         keyring_args += ["--collect-submodules", "win32ctypes"]
     with TemporaryDirectory(prefix="build-", dir=output.parent) as directory:
         build = Path(directory)
+        if sys.platform == "win32":
+            keyring_args += ["--version-file", str(windows_version_file(build))]
         # Keeps the executable and data together for Tauri on every platform.
         subprocess.run(
             [
