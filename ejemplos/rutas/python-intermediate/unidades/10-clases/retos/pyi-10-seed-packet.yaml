@@ -1,0 +1,105 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-10-seed-packet
+titulo:
+  es: "Sobres de semillas"
+  en: "Seed packets"
+tema:
+  es: "Instancias y atributos"
+  en: "Instances and attributes"
+dificultad: facil
+enunciado:
+  es: |
+    Lee dos cantidades enteras no negativas, una por línea. Crea un objeto por sobre y guarda su cantidad como atributo. Imprime en una línea el total de semillas en los dos sobres leyendo ambos atributos.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    3
+    8
+    ```
+
+    Salida
+    ```text
+    11
+    ```
+  en: |
+    Read two nonnegative integer counts, one per line. Create one object per packet and store its count as an attribute. Read both attributes and print the total number of seeds on one line.
+
+    **Example**
+
+    Input
+    ```text
+    3
+    8
+    ```
+
+    Output
+    ```text
+    11
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - "Una misma clase puede representar los dos sobres."
+  - "Cada llamada al constructor recibe la cantidad de un solo sobre."
+  - "Un sobre vacío sigue siendo un objeto con su propio valor."
+  en:
+  - "One class can represent both packets."
+  - "Each constructor call gets the count for one packet."
+  - "An empty packet is still an object with a value of its own."
+casos:
+- entrada:
+  - "3"
+  - "8"
+  salida_esperada: |
+    11
+- entrada:
+  - "0"
+  - "0"
+  salida_esperada: |
+    0
+- entrada:
+  - "0"
+  - "7"
+  salida_esperada: |
+    7
+- entrada:
+  - "9"
+  - "1"
+  salida_esperada: |
+    10
+solucion: |
+  class SeedPacket:
+      def __init__(self, count):
+          self.count = count
+
+
+  first = SeedPacket(int(input()))
+  second = SeedPacket(int(input()))
+  print(first.count + second.count)
+trampas:
+- |
+  class SeedPacket:
+      def __init__(self, count):
+          self.count = count
+
+
+  first = SeedPacket(int(input()))
+  second = SeedPacket(int(input()))
+  print(first.count + first.count)
+- |
+  class SeedPacket:
+      def __init__(self, count):
+          self.count = 1
+
+
+  first = SeedPacket(int(input()))
+  second = SeedPacket(int(input()))
+  print(first.count + second.count)

@@ -1,0 +1,107 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-08-calendar-offset
+titulo:
+  es: "Cambio de fecha"
+  en: "Calendar offset"
+tema:
+  es: "datetime y timedelta"
+  en: "datetime and timedelta"
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Mueve una fecha de calendario la cantidad indicada de días.
+
+    **Entrada:** Lee una fecha válida en formato `AAAA-MM-DD` y en otra línea un entero con el desplazamiento en días. Puede ser positivo, negativo o cero. La fecha resultante está entre los años 1900 y 2100.
+
+    **Salida:** Imprime en una línea la fecha obtenida al sumar el desplazamiento a la fecha inicial, en el mismo formato. Un desplazamiento de cero devuelve la fecha inicial.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    2024-02-28
+    2
+    ```
+
+    Salida
+    ```text
+    2024-03-01
+    ```
+  en: |
+    **Goal:** Move a calendar date by the given number of days.
+
+    **Input:** Read a valid date in `YYYY-MM-DD` format and, on a separate line, an integer offset in days. It can be positive, negative, or zero. The resulting date is between the years 1900 and 2100.
+
+    **Output:** Print the date you get by adding the offset to the starting date, in the same format, on one line. A zero offset gives the starting date.
+
+    **Example**
+
+    Input
+    ```text
+    2024-02-28
+    2
+    ```
+
+    Output
+    ```text
+    2024-03-01
+    ```
+codigo_inicial:
+  es: |
+    # Importa las herramientas para una fecha y para un intervalo.
+  en: |
+    # Import the tools for a date and a duration.
+pistas:
+  es:
+  - "Convierte la primera línea en una fecha de calendario."
+  - "Un número de días puede convertirse en una duración que se suma a la fecha."
+  - "Conserva el signo del número. El calendario se ocupa de cruzar meses y años."
+  en:
+  - "Turn the first line into a calendar date."
+  - "Turn the day count into a duration you can add to the date."
+  - "Keep the number's sign. The calendar handles crossing months and years."
+casos:
+- entrada:
+  - "2024-02-28"
+  - "2"
+  salida_esperada: |
+    2024-03-01
+- entrada:
+  - "2025-01-01"
+  - "-1"
+  salida_esperada: |
+    2024-12-31
+- entrada:
+  - "2024-02-29"
+  - "0"
+  salida_esperada: |
+    2024-02-29
+- entrada:
+  - "2026-04-30"
+  - "1"
+  salida_esperada: |
+    2026-05-01
+solucion: |
+  from datetime import date, timedelta
+
+  start = date.fromisoformat(input())
+  days = int(input())
+  updated = start + timedelta(days=days)
+  print(updated.isoformat())
+trampas:
+- |
+  from datetime import date, timedelta
+
+  start = date.fromisoformat(input())
+  days = int(input())
+  updated = start + timedelta(days=abs(days))
+  print(updated.isoformat())
+- |
+  from datetime import date, timedelta
+
+  start = date.fromisoformat(input())
+  days = int(input())
+  updated = start + timedelta(days=days - 1)
+  print(updated.isoformat())

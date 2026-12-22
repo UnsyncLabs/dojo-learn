@@ -1,0 +1,105 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-05-playlist-links
+titulo:
+  es: "Enlaces de una lista"
+  en: "Playlist links"
+tema:
+  es: "Unir cadenas"
+  en: "Joining strings"
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Arma una línea con los códigos de una lista de reproducción.
+
+    **Entrada:** Lee primero un entero no negativo con la cantidad de códigos. Después lee un código por línea. Cada código es A, B o C, y puede venir rodeado de espacios.
+
+    **Salida:** Recorta los espacios de los extremos de cada código. Imprime los códigos en el orden recibido con ` / ` entre vecinos y encierra el resultado entre `[` y `]`. Si no hay códigos, imprime `[]`.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    3
+     A
+    B
+     C
+    ```
+
+    Salida
+    ```text
+    [A / B / C]
+    ```
+  en: |
+    **Goal:** Build a line of codes for a playlist.
+
+    **Input:** Read a nonnegative integer for the number of codes, then one code per line. Each code is A, B, or C and may have spaces around it.
+
+    **Output:** Trim the spaces from each code's edges. Print the codes in input order with ` / ` between neighbors and enclose the result in `[` and `]`. With zero codes, print `[]`.
+
+    **Example**
+
+    Input
+    ```text
+    3
+     A
+    B
+     C
+    ```
+
+    Output
+    ```text
+    [A / B / C]
+    ```
+codigo_inicial:
+  es: |
+    # Guarda los códigos limpios antes de preparar la salida.
+  en: |
+    # Collect the cleaned codes before building the output.
+pistas:
+  es:
+  - "Conserva una pieza por cada código."
+  - "Limpia cada pieza por separado antes de unir toda la lista."
+  - "El separador incluye dos espacios. Piensa cuántas veces debe aparecer con un solo código."
+  en:
+  - "Keep one piece for each code."
+  - "Clean each piece separately before joining the whole list."
+  - "The separator includes two spaces. Think about how often it should appear with a single code."
+casos:
+- entrada:
+  - "3"
+  - " A"
+  - "B"
+  - " C"
+  salida_esperada: |
+    [A / B / C]
+- entrada:
+  - "0"
+  salida_esperada: |
+    []
+- entrada:
+  - "1"
+  - " C "
+  salida_esperada: |
+    [C]
+- entrada:
+  - "3"
+  - "B"
+  - "B"
+  - "A"
+  salida_esperada: |
+    [B / B / A]
+solucion: |
+  count = int(input())
+  codes = [input().strip() for _ in range(count)]
+  print("[" + " / ".join(codes) + "]")
+trampas:
+- |
+  count = int(input())
+  codes = [input() for _ in range(count)]
+  print("[" + " / ".join(codes) + "]")
+- |
+  count = int(input())
+  codes = [input().strip() for _ in range(count)]
+  print("[" + "/".join(codes) + "]")

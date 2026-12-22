@@ -1,0 +1,176 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-11-stage-crate
+titulo:
+  es: "Caja de materiales"
+  en: "Stage crate"
+tema:
+  es: "Clases de datos y composición"
+  en: "Data classes and composition"
+dificultad: medio
+enunciado:
+  es: |
+    Lee un entero `N` entre 0 y 20 y luego `N` líneas con dos enteros no negativos separados por espacios. Cada línea describe un lote con cantidad de piezas y peso por pieza, en ese orden.
+
+    Representa cada lote con una clase declarada con `@dataclass`. Modela una caja que contenga los objetos de los lotes. Para toda la caja imprime en una línea la cantidad total de piezas y el peso total, separados por un espacio.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    3
+    3 2
+    1 5
+    2 4
+    ```
+
+    Salida
+    ```text
+    6 19
+    ```
+  en: |
+    Read an integer `N` from 0 through 20 followed by `N` lines with two nonnegative integers separated by spaces. Each line describes a bundle with a number of pieces and a weight per piece, in that order.
+
+    Represent each bundle with a class declared using `@dataclass`. Model a crate that holds the bundle objects. For the whole crate, print the total number of pieces and the total weight on one line, separated by a space.
+
+    **Example**
+
+    Input
+    ```text
+    3
+    3 2
+    1 5
+    2 4
+    ```
+
+    Output
+    ```text
+    6 19
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - "Una caja contiene lotes, y cada lote contiene dos valores."
+  - "Puedes calcular el peso de un lote a partir de sus atributos."
+  - "Un lote con cero piezas puede tener un peso por pieza distinto de cero."
+  en:
+  - "A crate contains bundles, and each bundle holds two values."
+  - "You can compute a bundle's weight from its attributes."
+  - "A bundle with zero pieces can have a nonzero weight per piece."
+casos:
+- entrada:
+  - "3"
+  - "3 2"
+  - "1 5"
+  - "2 4"
+  salida_esperada: |
+    6 19
+- entrada:
+  - "0"
+  salida_esperada: |
+    0 0
+- entrada:
+  - "2"
+  - "0 8"
+  - "1 2"
+  salida_esperada: |
+    1 2
+- entrada:
+  - "2"
+  - "4 0"
+  - "3 0"
+  salida_esperada: |
+    7 0
+solucion: |
+  from dataclasses import dataclass
+
+
+  @dataclass
+  class Bundle:
+      pieces: int
+      unit_weight: int
+
+      def weight(self):
+          return self.pieces * self.unit_weight
+
+
+  class Crate:
+      def __init__(self, bundles):
+          self.bundles = bundles
+
+      def summary(self):
+          pieces = sum(bundle.pieces for bundle in self.bundles)
+          weight = sum(bundle.weight() for bundle in self.bundles)
+          return pieces, weight
+
+
+  count = int(input())
+  bundles = []
+  for _ in range(count):
+      pieces, unit_weight = input().split()
+      bundles.append(Bundle(int(pieces), int(unit_weight)))
+  print(*Crate(bundles).summary())
+trampas:
+- |
+  from dataclasses import dataclass
+
+
+  @dataclass
+  class Bundle:
+      pieces: int
+      unit_weight: int
+
+      def weight(self):
+          return self.pieces * self.unit_weight
+
+
+  class Crate:
+      def __init__(self, bundles):
+          self.bundles = bundles
+
+      def summary(self):
+          pieces = len(self.bundles)
+          weight = sum(bundle.weight() for bundle in self.bundles)
+          return pieces, weight
+
+
+  count = int(input())
+  bundles = []
+  for _ in range(count):
+      pieces, unit_weight = input().split()
+      bundles.append(Bundle(int(pieces), int(unit_weight)))
+  print(*Crate(bundles).summary())
+- |
+  from dataclasses import dataclass
+
+
+  @dataclass
+  class Bundle:
+      pieces: int
+      unit_weight: int
+
+      def weight(self):
+          return self.pieces * self.unit_weight
+
+
+  class Crate:
+      def __init__(self, bundles):
+          self.bundles = bundles
+
+      def summary(self):
+          pieces = sum(bundle.pieces for bundle in self.bundles)
+          weight = sum(bundle.unit_weight for bundle in self.bundles)
+          return pieces, weight
+
+
+  count = int(input())
+  bundles = []
+  for _ in range(count):
+      pieces, unit_weight = input().split()
+      bundles.append(Bundle(int(pieces), int(unit_weight)))
+  print(*Crate(bundles).summary())

@@ -1,0 +1,133 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-04-ping-window
+titulo:
+  es: Ventana de latencia
+  en: Latency window
+tema:
+  es: Comprensiones, any y all
+  en: Comprehensions, any, and all
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Resume las latencias de una serie de mediciones ya recogidas.
+
+    **Entrada:** Lee un límite entero no negativo en milisegundos. Luego lee en una línea entre 0 y 20 enteros separados por espacios. Cada entero es una latencia no negativa en milisegundos o -1 si no hubo respuesta.
+
+    **Salida:**
+
+    1. Reúne en una lista las latencias de las respuestas y luego imprime cuántas hubo.
+    2. Imprime 1 si alguna respuesta superó el límite, o 0 en caso contrario.
+    3. Imprime 1 si hubo al menos una respuesta y todas las respuestas quedaron en el límite o por debajo. En los demás casos imprime 0. Escribe las tres cifras en líneas separadas.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```text
+    30
+    15 -1 30 31
+    ```
+
+    Salida:
+    ```text
+    3
+    1
+    0
+    ```
+  en: |
+    **Goal:** Summarize latencies from measurements that have already been collected.
+
+    **Input:** Read a nonnegative integer limit in milliseconds. Then read 0 to 20 space-separated integers on one line. Each integer is a nonnegative latency in milliseconds, or -1 for no reply.
+
+    **Output:**
+
+    1. Collect the reply latencies in a list, then print how many replies there were.
+    2. Print 1 if any reply exceeded the limit, or 0 otherwise.
+    3. Print 1 if there was at least one reply and every reply was at or below the limit. Otherwise print 0. Write the three numbers on separate lines.
+
+    **Example:**
+
+    Input:
+    ```text
+    30
+    15 -1 30 31
+    ```
+
+    Output:
+    ```text
+    3
+    1
+    0
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - Quita las mediciones sin respuesta antes de comprobar los límites.
+  - Una comprobación pregunta si existe una latencia tardía y la otra si cumplen todas.
+  - Piensa en el resultado de la comprobación universal cuando la lista está vacía.
+  en:
+  - Remove measurements without a reply before checking the limits.
+  - One check asks whether a late reply exists, and the other asks whether every reply meets the limit.
+  - Think about the result of the universal check when the list is empty.
+casos:
+- entrada:
+  - '30'
+  - 15 -1 30 31
+  salida_esperada: |
+    3
+    1
+    0
+- entrada:
+  - '10'
+  - -1 -1
+  salida_esperada: |
+    0
+    0
+    0
+- entrada:
+  - '0'
+  - 0 -1 0
+  salida_esperada: |
+    2
+    0
+    1
+- entrada:
+  - '30'
+  - 31 35
+  salida_esperada: |
+    2
+    1
+    0
+solucion: |
+  limit = int(input())
+  readings = [int(value) for value in input().split()]
+  replies = [reading for reading in readings if reading >= 0]
+  late = any(reading > limit for reading in replies)
+  within_limit = bool(replies) and all(reading <= limit for reading in replies)
+  print(len(replies))
+  print(int(late))
+  print(int(within_limit))
+trampas:
+- |
+  limit = int(input())
+  readings = [int(value) for value in input().split()]
+  replies = [reading for reading in readings if reading >= 0]
+  late = any(reading > limit for reading in replies)
+  within_limit = all(reading <= limit for reading in replies)
+  print(len(replies))
+  print(int(late))
+  print(int(within_limit))
+- |
+  limit = int(input())
+  readings = [int(value) for value in input().split()]
+  replies = [reading for reading in readings if reading >= 0]
+  late = any(reading >= limit for reading in replies)
+  within_limit = bool(replies) and all(reading <= limit for reading in replies)
+  print(len(replies))
+  print(int(late))
+  print(int(within_limit))

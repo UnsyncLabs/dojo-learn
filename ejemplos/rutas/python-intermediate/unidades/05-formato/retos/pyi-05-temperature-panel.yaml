@@ -1,0 +1,89 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-05-temperature-panel
+titulo:
+  es: "Panel de temperatura"
+  en: "Temperature panel"
+tema:
+  es: "Ancho y decimales"
+  en: "Width and decimal places"
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Presenta una lectura de temperatura dentro de un panel.
+
+    **Entrada:** Lee una línea con un decimal finito escrito con punto o un entero. Su valor está entre -999 y 999.
+
+    **Salida:** Imprime una línea entre dos barras verticales. Muestra la temperatura con dos decimales, alineada a la derecha en un campo de ancho 8. Las barras quedan pegadas a los bordes del campo.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    7.5
+    ```
+
+    Salida
+    ```text
+    |    7.50|
+    ```
+  en: |
+    **Goal:** Display a temperature reading inside a panel.
+
+    **Input:** Read one line with a finite decimal using a decimal point, or an integer. Its value is between -999 and 999.
+
+    **Output:** Print one line between two vertical bars. Display the temperature to two decimal places, right-aligned in a field of width 8. The bars touch the field edges.
+
+    **Example**
+
+    Input
+    ```text
+    7.5
+    ```
+
+    Output
+    ```text
+    |    7.50|
+    ```
+codigo_inicial:
+  es: |
+    # Lee la temperatura y prepara el campo de la pantalla.
+  en: |
+    # Read the temperature and format the display field.
+pistas:
+  es:
+  - "Convierte la entrada a un número para poder indicar los decimales."
+  - "Una f-string permite elegir el ancho y los decimales del mismo campo."
+  - "Cuenta el punto, los decimales y el signo dentro de las ocho posiciones."
+  en:
+  - "Convert the input to a number so you can set the decimal precision."
+  - "An f-string lets you set the width and decimal places of the same field."
+  - "Count the point, decimal digits, and sign within the eight positions."
+casos:
+- entrada:
+  - "7.5"
+  salida_esperada: |
+    |    7.50|
+- entrada:
+  - "-9.126"
+  salida_esperada: |
+    |   -9.13|
+- entrada:
+  - "0"
+  salida_esperada: |
+    |    0.00|
+- entrada:
+  - "999"
+  salida_esperada: |
+    |  999.00|
+solucion: |
+  temperature = float(input())
+  print(f"|{temperature:>8.2f}|")
+trampas:
+- |
+  temperature = float(input())
+  print(f"|{temperature:>8.1f}|")
+- |
+  temperature = float(input())
+  print(f"|{temperature:<8.2f}|")

@@ -1,0 +1,117 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-09-trail-altitude
+titulo:
+  es: "Lecturas de altura"
+  en: "Altitude readings"
+tema:
+  es: "Camino exitoso con else"
+  en: "Success path with else"
+dificultad: facil
+enunciado:
+  es: |
+    Lee una línea con la altura de salida y otra con la altura de llegada. Cada línea puede contener un entero en metros o texto que `int()` no puede convertir. Una altura negativa es válida.
+
+    Intenta convertir ambas líneas. Si falla una conversión, imprime `INVALID`. Usa el camino de éxito de `try` para imprimir la diferencia, altura de llegada menos altura de salida. Imprime una sola línea.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    4
+    11
+    ```
+
+    Salida
+    ```text
+    7
+    ```
+  en: |
+    Read one line with the starting altitude and another with the ending altitude. Each line may contain an integer in meters or text that `int()` cannot convert. A negative altitude is valid.
+
+    Try to convert both lines. If a conversion fails, print `INVALID`. Use the success path of `try` to print the difference, ending altitude minus starting altitude. Print a single line.
+
+    **Example**
+
+    Input
+    ```text
+    4
+    11
+    ```
+
+    Output
+    ```text
+    7
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - "Una altura y un cambio de altura son datos diferentes."
+  - "Comprueba primero que tienes los dos números."
+  - "Considera qué signo debe salir cuando terminas más abajo."
+  en:
+  - "An altitude and a change in altitude are different values."
+  - "First make sure you have both numbers."
+  - "Consider which sign the result should have when you finish lower."
+casos:
+- entrada:
+  - "4"
+  - "11"
+  salida_esperada: |
+    7
+- entrada:
+  - "8"
+  - "-2"
+  salida_esperada: |
+    -10
+- entrada:
+  - "-3"
+  - "-3"
+  salida_esperada: |
+    0
+- entrada:
+  - "?"
+  - "0"
+  salida_esperada: |
+    INVALID
+- entrada:
+  - "2"
+  - ""
+  salida_esperada: |
+    INVALID
+solucion: |
+  start_text = input()
+  end_text = input()
+  try:
+      start = int(start_text)
+      end = int(end_text)
+  except ValueError:
+      print("INVALID")
+  else:
+      print(end - start)
+trampas:
+- |
+  start_text = input()
+  end_text = input()
+  try:
+      start = int(start_text)
+      end = int(end_text)
+  except ValueError:
+      print("INVALID")
+  else:
+      print(abs(end - start))
+- |
+  start_text = input()
+  end_text = input()
+  try:
+      start = int(start_text)
+      end = int(end_text)
+  except ValueError:
+      print(0)
+  else:
+      print(end - start)

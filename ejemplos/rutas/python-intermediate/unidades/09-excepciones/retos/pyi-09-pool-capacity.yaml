@@ -1,0 +1,119 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-09-pool-capacity
+titulo:
+  es: "Aforo de la piscina"
+  en: "Pool capacity"
+tema:
+  es: "Validación con raise"
+  en: "Validation with raise"
+dificultad: facil
+enunciado:
+  es: |
+    Lee una línea con un entero entre -100 y 100. Es el número de bañistas.
+
+    Valida la cantidad en una función. Lanza `ValueError` si queda fuera del intervalo de 0 a 30, incluidos los dos extremos. Si la cantidad es válida, imprime cuántas plazas quedan hasta llegar a 30. Si capturas el error, imprime `RANGE`.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    18
+    ```
+
+    Salida
+    ```text
+    12
+    ```
+  en: |
+    Read one line with an integer from -100 through 100. It gives the number of swimmers.
+
+    Validate the count in a function. Raise `ValueError` if it is outside the range from 0 through 30, including both endpoints. If the count is valid, print how many places remain before reaching 30. If you catch the error, print `RANGE`.
+
+    **Example**
+
+    Input
+    ```text
+    18
+    ```
+
+    Output
+    ```text
+    12
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - "La conversión permite enteros aunque no respeten el aforo."
+  - "Separa la función que comprueba el dato de la parte que imprime."
+  - "Piensa qué espacio queda cuando se alcanza el aforo exacto."
+  en:
+  - "Conversion accepts integers even when they break the capacity rule."
+  - "Separate the function that checks the value from the part that prints."
+  - "Think about how much space remains at the exact capacity."
+casos:
+- entrada:
+  - "18"
+  salida_esperada: |
+    12
+- entrada:
+  - "30"
+  salida_esperada: |
+    0
+- entrada:
+  - "0"
+  salida_esperada: |
+    30
+- entrada:
+  - "31"
+  salida_esperada: |
+    RANGE
+- entrada:
+  - "-1"
+  salida_esperada: |
+    RANGE
+solucion: |
+  def remaining_places(swimmers):
+      if not 0 <= swimmers <= 30:
+          raise ValueError(swimmers)
+      return 30 - swimmers
+
+
+  try:
+      remaining = remaining_places(int(input()))
+  except ValueError:
+      print("RANGE")
+  else:
+      print(remaining)
+trampas:
+- |
+  def remaining_places(swimmers):
+      if not 0 <= swimmers < 30:
+          raise ValueError(swimmers)
+      return 30 - swimmers
+
+
+  try:
+      remaining = remaining_places(int(input()))
+  except ValueError:
+      print("RANGE")
+  else:
+      print(remaining)
+- |
+  def remaining_places(swimmers):
+      if not swimmers <= 30:
+          raise ValueError(swimmers)
+      return 30 - swimmers
+
+
+  try:
+      remaining = remaining_places(int(input()))
+  except ValueError:
+      print("RANGE")
+  else:
+      print(remaining)

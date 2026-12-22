@@ -1,0 +1,171 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-06-weather-log
+titulo:
+  es: "Registro de clima"
+  en: "Weather log"
+tema:
+  es: "Path y lectura por líneas"
+  en: "Path and line-by-line reads"
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Encuentra las mediciones de temperatura que alcanzaron el umbral.
+
+    **Entrada:** Lee un entero con el umbral, luego un entero no negativo con el número de mediciones y después una medición entera por línea.
+
+    **Salida:**
+
+    1. Crea un `Path` relativo para `weather.txt` y guarda una medición por línea con UTF-8.
+    2. Abre la misma ruta con UTF-8 y recorre el archivo por líneas. Imprime las mediciones mayores o iguales al umbral como `posición:valor`. Numera desde 1 según la posición en el archivo. Si ninguna alcanza el umbral, imprime `0`.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    5
+    4
+    2
+    5
+    1
+    8
+    ```
+
+    Salida
+    ```text
+    2:5
+    4:8
+    ```
+  en: |
+    **Goal:** Find the temperature readings that reached the threshold.
+
+    **Input:** Read an integer threshold, then a nonnegative integer for the reading count, then one integer reading per line.
+
+    **Output:**
+
+    1. Create a relative `Path` for `weather.txt` and save one reading per line using UTF-8.
+    2. Open the same path with UTF-8 and go through the file line by line. Print each reading at or above the threshold as `position:value`. Number positions in the file starting at 1. If no readings reach the threshold, print `0`.
+
+    **Example**
+
+    Input
+    ```text
+    5
+    4
+    2
+    5
+    1
+    8
+    ```
+
+    Output
+    ```text
+    2:5
+    4:8
+    ```
+codigo_inicial:
+  es: |
+    # Guarda las mediciones y filtra al volver a leer el archivo.
+  en: |
+    # Save the readings and filter them when you read the file back.
+pistas:
+  es:
+  - "El objeto de ruta puede servir en la escritura y en la lectura."
+  - "Asigna una posición a cada línea del archivo antes de decidir si la muestras."
+  - "Una medición igual al umbral cuenta. Lleva una marca que indique si imprimiste al menos una."
+  en:
+  - "The path object can serve both the write and the read."
+  - "Assign a position to every file line before deciding whether to display it."
+  - "A reading equal to the threshold counts. Keep track of whether you printed any."
+casos:
+- entrada:
+  - "5"
+  - "4"
+  - "2"
+  - "5"
+  - "1"
+  - "8"
+  salida_esperada: |
+    2:5
+    4:8
+- entrada:
+  - "-4"
+  - "2"
+  - "-4"
+  - "-5"
+  salida_esperada: |
+    1:-4
+- entrada:
+  - "10"
+  - "0"
+  salida_esperada: |
+    0
+- entrada:
+  - "0"
+  - "2"
+  - "-2"
+  - "-1"
+  salida_esperada: |
+    0
+solucion: |
+  from pathlib import Path
+
+  threshold = int(input())
+  count = int(input())
+  path = Path("weather.txt")
+  with path.open("w", encoding="utf-8") as file:
+      for _ in range(count):
+          file.write(input() + "\n")
+
+  found = False
+  with path.open("r", encoding="utf-8") as file:
+      for position, line in enumerate(file, start=1):
+          reading = int(line)
+          if reading >= threshold:
+              print(f"{position}:{reading}")
+              found = True
+
+  if not found:
+      print(0)
+trampas:
+- |
+  from pathlib import Path
+
+  threshold = int(input())
+  count = int(input())
+  path = Path("weather.txt")
+  with path.open("w", encoding="utf-8") as file:
+      for _ in range(count):
+          file.write(input() + "\n")
+
+  found = False
+  with path.open("r", encoding="utf-8") as file:
+      for position, line in enumerate(file, start=1):
+          reading = int(line)
+          if reading > threshold:
+              print(f"{position}:{reading}")
+              found = True
+
+  if not found:
+      print(0)
+- |
+  from pathlib import Path
+
+  threshold = int(input())
+  count = int(input())
+  path = Path("weather.txt")
+  with path.open("w", encoding="utf-8") as file:
+      for _ in range(count):
+          file.write(input() + "\n")
+
+  found = False
+  with path.open("r", encoding="utf-8") as file:
+      for position, line in enumerate(file):
+          reading = int(line)
+          if reading >= threshold:
+              print(f"{position}:{reading}")
+              found = True
+
+  if not found:
+      print(0)

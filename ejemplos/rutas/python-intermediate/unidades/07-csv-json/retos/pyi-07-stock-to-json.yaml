@@ -1,0 +1,169 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-07-stock-to-json
+titulo:
+  es: "Existencias de CSV a JSON"
+  en: "Stock from CSV to JSON"
+tema:
+  es: "Lectura por nombre, acumulación y JSON"
+  en: "Named fields, aggregation, and JSON"
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Convierte un inventario de lotes en un resumen JSON de los productos que alcanzan un mínimo.
+
+    **Entrada:** Lee un entero no negativo con el mínimo total y luego un entero no negativo con la cantidad de filas de datos. Lee una fila de encabezado CSV que contiene `code`, `units` y `label` en cualquier orden. Después lee las filas de datos. Cada una contiene un código A, B o C, una cantidad entera no negativa y una etiqueta que puede contener una coma si va entre comillas dobles.
+
+    **Salida:**
+
+    1. Suma las cantidades `units` por código sin usar la etiqueta en el cálculo.
+    2. Conserva solo los códigos cuyo total sea mayor o igual al mínimo. Un código debe aparecer en alguna fila para contar, aunque el mínimo sea cero.
+    3. Imprime un objeto JSON que asigne a cada código su total entero, con claves ordenadas y dos espacios de sangría. Si ningún código cumple, imprime `{}`.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    5
+    4
+    label,units,code
+    "red, dry",2,B
+    fresh,7,A
+    small,3,B
+    fresh,1,C
+    ```
+
+    Salida
+    ```text
+    {
+      "A": 7,
+      "B": 5
+    }
+    ```
+  en: |
+    **Goal:** Turn a batch inventory into a JSON summary of the products that meet a minimum.
+
+    **Input:** Read a nonnegative integer for the minimum total and then a nonnegative integer for the data row count. Read a CSV header line containing `code`, `units`, and `label` in any order. Then read the data rows. Each contains code A, B, or C, a nonnegative integer quantity, and a label that may contain a comma if it appears in double quotes.
+
+    **Output:**
+
+    1. Add up `units` by code. The label is separate from the calculation.
+    2. Keep only codes whose total is at least the minimum. A code must appear in a row to count, even when the minimum is zero.
+    3. Print a JSON object mapping each code to its integer total, with sorted keys and two-space indentation. If no code qualifies, print `{}`.
+
+    **Example**
+
+    Input
+    ```text
+    5
+    4
+    label,units,code
+    "red, dry",2,B
+    fresh,7,A
+    small,3,B
+    fresh,1,C
+    ```
+
+    Output
+    ```text
+    {
+      "A": 7,
+      "B": 5
+    }
+    ```
+codigo_inicial:
+  es: |
+    # Lee los nombres de columna antes de acumular los lotes por código.
+  en: |
+    # Read the column names before adding the batches by code.
+pistas:
+  es:
+  - "Consulta cada campo por el nombre del encabezado para aceptar el orden que llegue."
+  - "Construye primero el total completo de cada código. Dos lotes pequeños pueden alcanzar el mínimo juntos."
+  - "Prepara un diccionario nuevo con los totales que pasan el filtro y entrega ese diccionario al escritor de JSON."
+  en:
+  - "Look up each field by its header name to handle the order you receive."
+  - "Build each code's full total first. Two small batches can reach the minimum together."
+  - "Build a new dictionary with the totals that pass the filter and pass it to the JSON writer."
+casos:
+- entrada:
+  - "5"
+  - "4"
+  - "label,units,code"
+  - "\"red, dry\",2,B"
+  - "fresh,7,A"
+  - "small,3,B"
+  - "fresh,1,C"
+  salida_esperada: |
+    {
+      "A": 7,
+      "B": 5
+    }
+- entrada:
+  - "0"
+  - "0"
+  - "code,label,units"
+  salida_esperada: |
+    {}
+- entrada:
+  - "0"
+  - "1"
+  - "code,units,label"
+  - "C,0,empty"
+  salida_esperada: |
+    {
+      "C": 0
+    }
+- entrada:
+  - "6"
+  - "3"
+  - "units,code,label"
+  - "2,A,red"
+  - "3,A,green"
+  - "0,B,blue"
+  salida_esperada: |
+    {}
+solucion: |
+  import csv
+  import json
+
+  minimum = int(input())
+  count = int(input())
+  lines = [input() for _ in range(count + 1)]
+  totals = {}
+  for row in csv.DictReader(lines):
+      code = row["code"]
+      totals[code] = totals.get(code, 0) + int(row["units"])
+
+  summary = {code: total for code, total in totals.items() if total >= minimum}
+  print(json.dumps(summary, sort_keys=True, indent=2))
+trampas:
+- |
+  import csv
+  import json
+
+  minimum = int(input())
+  count = int(input())
+  lines = [input() for _ in range(count + 1)]
+  totals = {}
+  for row in csv.DictReader(lines):
+      code = row["code"]
+      totals[code] = int(row["units"])
+
+  summary = {code: total for code, total in totals.items() if total >= minimum}
+  print(json.dumps(summary, sort_keys=True, indent=2))
+- |
+  import csv
+  import json
+
+  minimum = int(input())
+  count = int(input())
+  lines = [input() for _ in range(count + 1)]
+  totals = {}
+  for row in csv.DictReader(lines):
+      code = row["code"]
+      totals[code] = totals.get(code, 0) + int(row["units"])
+
+  summary = {code: total for code, total in totals.items() if total > minimum}
+  print(json.dumps(summary, sort_keys=True, indent=2))

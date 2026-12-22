@@ -1,0 +1,195 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-08-library-due-board
+titulo:
+  es: "Vencimientos de la biblioteca"
+  en: "Library due dates"
+tema:
+  es: "defaultdict, fechas y programa principal"
+  en: "defaultdict, dates, and main function"
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Resume por sección los préstamos que vencen hasta una fecha de corte.
+
+    **Entrada:** En la primera línea, lee la fecha de corte en formato `AAAA-MM-DD`. En la segunda, lee un entero no negativo con la cantidad de préstamos. Cada préstamo ocupa una línea con `sección|fecha inicial|días`. La sección es A, B o C, la fecha inicial tiene el mismo formato y los días son un entero no negativo. Todas las fechas de inicio y vencimiento son válidas.
+
+    **Salida:**
+
+    1. Calcula cada vencimiento sumando los días a la fecha inicial. Cuenta solo los préstamos que vencen en la fecha de corte o antes.
+    2. Para cada sección que tenga préstamos incluidos, imprime `sección|primer vencimiento|cantidad`. Usa el vencimiento más temprano de esa sección en formato `AAAA-MM-DD`. Ordena las filas por ese vencimiento de más temprano a más tarde, y por sección en orden alfabético cuando las fechas coincidan. Si no hay filas, imprime `0`.
+    3. Pon la lectura de entrada y el arranque en una función `main()` llamada desde la condición de ejecución directa del archivo.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    2025-03-03
+    5
+    B|2025-02-27|3
+    B|2025-03-02|1
+    A|2025-03-01|1
+    C|2025-02-28|1
+    A|2025-03-03|1
+    ```
+
+    Salida
+    ```text
+    C|2025-03-01|1
+    A|2025-03-02|1
+    B|2025-03-02|2
+    ```
+  en: |
+    **Goal:** Summarize by section the loans due by a cutoff date.
+
+    **Input:** On the first line, read the cutoff date in `YYYY-MM-DD` format. On the second, read a nonnegative integer for the loan count. Each loan occupies a line as `section|start date|days`. The section is A, B, or C, the start date has the same format, and the day count is a nonnegative integer. All start and due dates are valid.
+
+    **Output:**
+
+    1. Compute each due date by adding the day count to the start date. Include only loans due on or before the cutoff.
+    2. For each section with included loans, print `section|earliest due date|count`. Format the section's earliest due date as `YYYY-MM-DD`. Sort rows by that date, earliest first, and alphabetically by section when dates tie. If there are no rows, print `0`.
+    3. Put input and startup in a `main()` function called from the file's direct execution guard.
+
+    **Example**
+
+    Input
+    ```text
+    2025-03-03
+    5
+    B|2025-02-27|3
+    B|2025-03-02|1
+    A|2025-03-01|1
+    C|2025-02-28|1
+    A|2025-03-03|1
+    ```
+
+    Output
+    ```text
+    C|2025-03-01|1
+    A|2025-03-02|1
+    B|2025-03-02|2
+    ```
+codigo_inicial:
+  es: |
+    # Separa el arranque del cálculo de fechas y grupos.
+  en: |
+    # Separate the startup code from date calculations and grouping.
+pistas:
+  es:
+  - "Trabaja con fechas de calendario tanto para el corte como para los vencimientos que calcules."
+  - "Una colección de fechas por sección te permite sacar el primer vencimiento y la cantidad después de filtrar."
+  - "Compara las dos partes de la clave de orden en el mismo orden que indica el enunciado. Deja la llamada a la función principal al final del archivo."
+  en:
+  - "Use calendar dates for the cutoff and the due dates you compute."
+  - "A collection of dates per section lets you find the earliest due date and the count after filtering."
+  - "Compare both parts of the sort key in the order requested. Put the call to the main function at the end of the file."
+casos:
+- entrada:
+  - "2025-03-03"
+  - "5"
+  - "B|2025-02-27|3"
+  - "B|2025-03-02|1"
+  - "A|2025-03-01|1"
+  - "C|2025-02-28|1"
+  - "A|2025-03-03|1"
+  salida_esperada: |
+    C|2025-03-01|1
+    A|2025-03-02|1
+    B|2025-03-02|2
+- entrada:
+  - "2025-04-01"
+  - "0"
+  salida_esperada: |
+    0
+- entrada:
+  - "2025-02-28"
+  - "2"
+  - "A|2025-02-28|1"
+  - "B|2025-03-01|0"
+  salida_esperada: |
+    0
+- entrada:
+  - "2024-02-29"
+  - "2"
+  - "B|2024-02-28|1"
+  - "A|2024-02-29|0"
+  salida_esperada: |
+    A|2024-02-29|1
+    B|2024-02-29|1
+solucion: |
+  from collections import defaultdict
+  from datetime import date, timedelta
+
+
+  def main():
+      cutoff = date.fromisoformat(input())
+      count = int(input())
+      deadlines = defaultdict(list)
+      for _ in range(count):
+          section, start, days = input().split("|")
+          due = date.fromisoformat(start) + timedelta(days=int(days))
+          if due <= cutoff:
+              deadlines[section].append(due)
+
+      if not deadlines:
+          print(0)
+
+      rows = [(min(dates), section, len(dates)) for section, dates in deadlines.items()]
+      for due, section, count in sorted(rows):
+          print(f"{section}|{due.isoformat()}|{count}")
+
+
+  if __name__ == "__main__":
+      main()
+trampas:
+- |
+  from collections import defaultdict
+  from datetime import date, timedelta
+
+
+  def main():
+      cutoff = date.fromisoformat(input())
+      count = int(input())
+      deadlines = defaultdict(list)
+      for _ in range(count):
+          section, start, days = input().split("|")
+          due = date.fromisoformat(start) + timedelta(days=int(days))
+          if due < cutoff:
+              deadlines[section].append(due)
+
+      if not deadlines:
+          print(0)
+
+      rows = [(min(dates), section, len(dates)) for section, dates in deadlines.items()]
+      for due, section, count in sorted(rows):
+          print(f"{section}|{due.isoformat()}|{count}")
+
+
+  if __name__ == "__main__":
+      main()
+- |
+  from collections import defaultdict
+  from datetime import date, timedelta
+
+
+  def main():
+      cutoff = date.fromisoformat(input())
+      count = int(input())
+      deadlines = defaultdict(list)
+      for _ in range(count):
+          section, start, days = input().split("|")
+          due = date.fromisoformat(start) + timedelta(days=int(days))
+          if due <= cutoff:
+              deadlines[section].append(due)
+
+      if not deadlines:
+          print(0)
+
+      rows = [(max(dates), section, len(dates)) for section, dates in deadlines.items()]
+      for due, section, count in sorted(rows):
+          print(f"{section}|{due.isoformat()}|{count}")
+
+
+  if __name__ == "__main__":
+      main()

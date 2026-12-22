@@ -1,0 +1,126 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-07-csv-field-count
+titulo:
+  es: "Columnas de una fila CSV"
+  en: "Columns in a CSV row"
+tema:
+  es: "Filas CSV y campos entre comillas"
+  en: "CSV rows and quoted fields"
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Cuenta los campos de cada fila de un catálogo pequeño.
+
+    **Entrada:** Lee un entero no negativo con la cantidad de filas, seguido por esa cantidad de líneas CSV sin encabezado. Cada fila tiene al menos una coma. Un campo entre comillas dobles puede contener comas. También puede haber campos vacíos, incluso al final. Cada fila cabe en una sola línea.
+
+    **Salida:** Imprime en líneas separadas la cantidad de campos de cada fila. Cuenta los campos vacíos. Si no hay filas, imprime `0`.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    3
+    "A, B",4
+    C,,2
+    D,E,
+    ```
+
+    Salida
+    ```text
+    2
+    3
+    3
+    ```
+  en: |
+    **Goal:** Count the fields on each row of a small catalog.
+
+    **Input:** Read a nonnegative integer for the row count followed by that many CSV lines without a header. Each row contains at least one comma. A double-quoted field may contain commas. Empty fields are allowed, including at the end. Each row fits on one line.
+
+    **Output:** Print the field count for each row, on its own line. Include empty fields in the count. If there are no rows, print `0`.
+
+    **Example**
+
+    Input
+    ```text
+    3
+    "A, B",4
+    C,,2
+    D,E,
+    ```
+
+    Output
+    ```text
+    2
+    3
+    3
+    ```
+codigo_inicial:
+  es: |
+    # Lee las filas completas y pásalas al lector de CSV.
+  en: |
+    # Read the full lines and pass them to the CSV reader.
+pistas:
+  es:
+  - "Una coma puede ser parte del texto si está dentro de un campo entre comillas."
+  - "Usa un lector que interprete el CSV y cuenta los elementos que te entrega por fila."
+  - "Si aparece un campo vacío al final, sigue ocupando una posición."
+  en:
+  - "A comma can belong to the text inside a quoted field."
+  - "Use a reader that parses CSV and count the items it gives you per row."
+  - "An empty field at the end still takes up a position."
+casos:
+- entrada:
+  - "3"
+  - "\"A, B\",4"
+  - "C,,2"
+  - "D,E,"
+  salida_esperada: |
+    2
+    3
+    3
+- entrada:
+  - "0"
+  salida_esperada: |
+    0
+- entrada:
+  - "1"
+  - ","
+  salida_esperada: |
+    2
+- entrada:
+  - "2"
+  - "\"A,B,C,D\",0"
+  - ",\"\""
+  salida_esperada: |
+    2
+    2
+solucion: |
+  import csv
+
+  count = int(input())
+  lines = [input() for _ in range(count)]
+  for row in csv.reader(lines):
+      print(len(row))
+  if count == 0:
+      print(0)
+trampas:
+- |
+  import csv
+
+  count = int(input())
+  lines = [input() for _ in range(count)]
+  for row in (line.split(",") for line in lines):
+      print(len(row))
+  if count == 0:
+      print(0)
+- |
+  import csv
+
+  count = int(input())
+  lines = [input() for _ in range(count)]
+  for row in csv.reader(lines):
+      print(sum(1 for field in row if field))
+  if count == 0:
+      print(0)

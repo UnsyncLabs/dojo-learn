@@ -1,0 +1,114 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-03-paired-melody
+titulo:
+  es: Duración de una melodía
+  en: Melody duration
+tema:
+  es: zip para recorrer por pares
+  en: Pairing items with zip
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Calcula cuánto dura cada grupo completo de notas.
+
+    **Entrada:** Lee dos líneas. La primera contiene entre 0 y 20 cantidades enteras no negativas de notas, separadas por espacios. La segunda contiene entre 0 y 20 duraciones enteras positivas por nota, separadas por espacios. Las listas pueden tener longitudes distintas.
+
+    **Salida:** Empareja los valores que ocupan la misma posición. Por cada par imprime cantidad por duración en su propia línea, en el orden de entrada. Ignora los valores sin pareja. Si no hay ningún par, imprime una sola línea con 0.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```text
+    3 2 5
+    4 6
+    ```
+
+    Salida:
+    ```text
+    12
+    12
+    ```
+  en: |
+    **Goal:** Calculate the duration of each complete group of notes.
+
+    **Input:** Read two lines. The first contains 0 to 20 nonnegative integer note counts separated by spaces. The second contains 0 to 20 positive integer durations per note separated by spaces. The lists may have different lengths.
+
+    **Output:** Pair values at the same position. For each pair, print count times duration on its own line in input order. Ignore unpaired values. If there are no pairs, print a single line with 0.
+
+    **Example:**
+
+    Input:
+    ```text
+    3 2 5
+    4 6
+    ```
+
+    Output:
+    ```text
+    12
+    12
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - Las dos listas describen un mismo grupo solo cuando ambas tienen un valor en esa posición.
+  - Busca un recorrido que se detenga al agotarse la lista más corta.
+  - Distingue un grupo de duración 0 de una entrada que no produjo ningún par.
+  en:
+  - Both lists describe the same group only if each has a value at that position.
+  - Look for a loop that stops when the shorter list runs out.
+  - Distinguish a group with duration 0 from input that produced no pairs.
+casos:
+- entrada:
+  - 3 2 5
+  - 4 6
+  salida_esperada: |
+    12
+    12
+- entrada:
+  - 0 2
+  - 5 7
+  salida_esperada: |
+    0
+    14
+- entrada:
+  - ''
+  - 3 4
+  salida_esperada: |
+    0
+- entrada:
+  - '3'
+  - 2 4
+  salida_esperada: |
+    6
+solucion: |
+  counts = input().split()
+  durations = input().split()
+  if counts and durations:
+      for count, duration in zip(counts, durations):
+          print(int(count) * int(duration))
+  else:
+      print(0)
+trampas:
+- |
+  counts = input().split()
+  durations = input().split()
+  if counts and durations:
+      for count, duration in zip(counts, reversed(durations)):
+          print(int(count) * int(duration))
+  else:
+      print(0)
+- |
+  counts = input().split()
+  durations = input().split()
+  if counts and durations:
+      for count, duration in zip(counts, durations):
+          print(int(count) + int(duration))
+  else:
+      print(0)

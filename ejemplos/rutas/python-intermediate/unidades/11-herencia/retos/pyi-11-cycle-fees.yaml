@@ -1,0 +1,127 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-11-cycle-fees
+titulo:
+  es: "Tarifas de bicicletas"
+  en: "Bicycle rates"
+tema:
+  es: "Sobrescritura de métodos"
+  en: "Method overriding"
+dificultad: facil
+enunciado:
+  es: |
+    Lee un tipo de bicicleta, `N` para normal o `E` para eléctrica. Lee en la segunda línea un entero no negativo con las horas de alquiler.
+
+    La bicicleta normal cuesta 2 por hora. La eléctrica cuesta lo mismo por hora y añade un cargo fijo de 4, incluso para cero horas. Usa una clase base para la normal y sobrescribe el método de precio en una subclase para la eléctrica. Imprime el importe del alquiler.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    E
+    3
+    ```
+
+    Salida
+    ```text
+    10
+    ```
+  en: |
+    Read a bicycle type, `N` for regular or `E` for electric. Read a nonnegative integer on the second line giving the rental hours.
+
+    A regular bike costs 2 per hour. An electric bike costs the same per hour and adds a fixed fee of 4, even for zero hours. Use a base class for the regular bike and override the price method in a subclass for the electric one. Print the rental cost.
+
+    **Example**
+
+    Input
+    ```text
+    E
+    3
+    ```
+
+    Output
+    ```text
+    10
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - "Ambas bicicletas tienen un cálculo por hora en común."
+  - "El método de la bicicleta eléctrica puede reutilizar el cálculo original."
+  - "Prueba un alquiler de más de una hora para ver si el cargo se repite."
+  en:
+  - "Both bikes share the hourly calculation."
+  - "The electric bike's method can reuse the original calculation."
+  - "Try a rental with more than one hour to see whether the fee repeats."
+casos:
+- entrada:
+  - "E"
+  - "3"
+  salida_esperada: |
+    10
+- entrada:
+  - "E"
+  - "0"
+  salida_esperada: |
+    4
+- entrada:
+  - "N"
+  - "3"
+  salida_esperada: |
+    6
+- entrada:
+  - "N"
+  - "0"
+  salida_esperada: |
+    0
+solucion: |
+  class Bike:
+      def cost(self, hours):
+          return 2 * hours
+
+
+  class ElectricBike(Bike):
+      def cost(self, hours):
+          return super().cost(hours) + 4
+
+
+  kind = input()
+  hours = int(input())
+  bike = ElectricBike() if kind == "E" else Bike()
+  print(bike.cost(hours))
+trampas:
+- |
+  class Bike:
+      def cost(self, hours):
+          return 2 * hours
+
+
+  class ElectricBike(Bike):
+      def cost(self, hours):
+          return super().cost(hours) + 4 * hours
+
+
+  kind = input()
+  hours = int(input())
+  bike = ElectricBike() if kind == "E" else Bike()
+  print(bike.cost(hours))
+- |
+  class Bike:
+      def cost(self, hours):
+          return 2 * hours
+
+
+  class ElectricBike(Bike):
+      def cost(self, hours):
+          return super().cost(hours) + 4
+
+
+  kind = input()
+  hours = int(input())
+  bike = ElectricBike() if kind == "N" else Bike()
+  print(bike.cost(hours))

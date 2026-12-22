@@ -1,0 +1,116 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-03-coldest-stop
+titulo:
+  es: La parada más fría
+  en: The coldest stop
+tema:
+  es: Elegir con min y una clave
+  en: Selecting with min and a key
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Encuentra la medición más fría de un viaje.
+
+    **Entrada:** Lee un entero de 1 a 20 con la cantidad de paradas. Después lee una línea por parada con su código entero positivo y su temperatura entera, separados por un espacio. Los códigos son distintos.
+
+    **Salida:** Imprime en una línea el código de la parada con menor temperatura. Si varias comparten la mínima, elige la primera que apareció en la entrada.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```text
+    3
+    26 5
+    91 -2
+    10 0
+    ```
+
+    Salida:
+    ```text
+    91
+    ```
+  en: |
+    **Goal:** Find the coldest reading on a trip.
+
+    **Input:** Read an integer from 1 to 20 for the number of stops. Then read one line per stop containing its positive integer code and integer temperature separated by one space. The codes are distinct.
+
+    **Output:** Print the code of the stop with the lowest temperature on one line. If several stops share the lowest temperature, choose the first one in the input.
+
+    **Example:**
+
+    Input:
+    ```text
+    3
+    26 5
+    91 -2
+    10 0
+    ```
+
+    Output:
+    ```text
+    91
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - Cada registro puede guardar juntos el código y la temperatura.
+  - La clave debe extraer el dato que decide cuál registro gana.
+  - Para conservar el primer empate, deja el código fuera del criterio de comparación.
+  en:
+  - Each record can keep its code and temperature together.
+  - The key should extract the value that decides which record wins.
+  - Leave the code out of the comparison to keep the first tied record.
+casos:
+- entrada:
+  - '3'
+  - 26 5
+  - 91 -2
+  - 10 0
+  salida_esperada: |
+    91
+- entrada:
+  - '1'
+  - 32 0
+  salida_esperada: |
+    32
+- entrada:
+  - '3'
+  - 30 -3
+  - 12 -3
+  - 19 1
+  salida_esperada: |
+    30
+- entrada:
+  - '2'
+  - 3 -2
+  - 2 -10
+  salida_esperada: |
+    2
+solucion: |
+  stops = []
+  for _ in range(int(input())):
+      code, temperature = input().split()
+      stops.append((int(code), int(temperature)))
+  code, temperature = min(stops, key=lambda stop: stop[1])
+  print(code)
+trampas:
+- |
+  stops = []
+  for _ in range(int(input())):
+      code, temperature = input().split()
+      stops.append((int(code), int(temperature)))
+  code, temperature = min(stops)
+  print(code)
+- |
+  stops = []
+  for _ in range(int(input())):
+      code, temperature = input().split()
+      stops.append((int(code), int(temperature)))
+  code, temperature = min(stops, key=lambda stop: (stop[1], stop[0]))
+  print(code)

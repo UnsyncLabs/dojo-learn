@@ -1,0 +1,135 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-04-water-stations
+titulo:
+  es: Depósitos de agua
+  en: Water stations
+tema:
+  es: Comprensión de diccionario
+  en: Dictionary comprehension
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Busca el volumen en litros de cada depósito solicitado.
+
+    **Entrada:** Lee el número de depósitos, de 0 a 20. Luego lee una línea por depósito con su código entero positivo y su volumen entero en cubos, separados por un espacio. Los códigos son distintos y el volumen puede ser 0. En la última línea lee entre 1 y 20 códigos enteros positivos separados por espacios.
+
+    **Salida:**
+
+    1. Usa una comprensión de diccionario para asociar cada código al volumen en litros. Cada cubo equivale a 10 litros.
+    2. Imprime el volumen de cada código de la última línea, en ese orden y uno por línea. Si el código no existe, imprime -1 en su lugar.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```text
+    2
+    9 4
+    5 0
+    5 8 9 9
+    ```
+
+    Salida:
+    ```text
+    0
+    -1
+    40
+    40
+    ```
+  en: |
+    **Goal:** Look up the volume in liters for each requested tank.
+
+    **Input:** Read the number of tanks, from 0 to 20. Then read one line per tank with its distinct positive integer code and its nonnegative integer volume in buckets, separated by one space. On the final line, read 1 to 20 positive integer codes separated by spaces.
+
+    **Output:**
+
+    1. Use a dictionary comprehension to associate each code with its volume in liters. Each bucket holds 10 liters.
+    2. Print the volume for each code on the final input line, in that order and one per line. If a code does not exist, print -1 in its place.
+
+    **Example:**
+
+    Input:
+    ```text
+    2
+    9 4
+    5 0
+    5 8 9 9
+    ```
+
+    Output:
+    ```text
+    0
+    -1
+    40
+    40
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - Cada par leído da una clave y un dato que puedes transformar.
+  - Guarda el volumen convertido para resolver todas las consultas con el mismo diccionario.
+  - Un depósito vacío tiene un volumen conocido de 0, aunque un código ausente tenga un valor de salida distinto.
+  en:
+  - Each input pair provides a key and a value you can transform.
+  - Store the converted volume so every lookup uses the same dictionary.
+  - An empty tank has a known volume of 0, while a missing code has a different output value.
+casos:
+- entrada:
+  - '2'
+  - 9 4
+  - 5 0
+  - 5 8 9 9
+  salida_esperada: |
+    0
+    -1
+    40
+    40
+- entrada:
+  - '0'
+  - '4'
+  salida_esperada: |
+    -1
+- entrada:
+  - '1'
+  - 10 1
+  - '10'
+  salida_esperada: |
+    10
+- entrada:
+  - '2'
+  - 4 10
+  - 1 4
+  - 4 1
+  salida_esperada: |
+    100
+    40
+solucion: |
+  tanks = []
+  for _ in range(int(input())):
+      code, buckets = input().split()
+      tanks.append((int(code), int(buckets)))
+  liters = {code: buckets * 10 for code, buckets in tanks}
+  for request in input().split():
+      print(liters.get(int(request), -1))
+trampas:
+- |
+  tanks = []
+  for _ in range(int(input())):
+      code, buckets = input().split()
+      tanks.append((int(code), int(buckets)))
+  liters = {buckets: code * 10 for code, buckets in tanks}
+  for request in input().split():
+      print(liters.get(int(request), -1))
+- |
+  tanks = []
+  for _ in range(int(input())):
+      code, buckets = input().split()
+      tanks.append((int(code), int(buckets)))
+  liters = {code: buckets * 10 for code, buckets in tanks}
+  for request in input().split():
+      print(liters.get(int(request)) or -1)

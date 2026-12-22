@@ -1,0 +1,119 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-04-kilometer-markers
+titulo:
+  es: Marcas del camino
+  en: Trail markers
+tema:
+  es: Comprensión de lista con filtro
+  en: Filtered list comprehension
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Convierte las marcas elegidas de kilómetros a metros.
+
+    **Entrada:** Lee el mínimo de kilómetros como entero no negativo. Después lee una línea con entre 0 y 20 marcas enteras no negativas en kilómetros, separadas por espacios.
+
+    **Salida:** Con una comprensión, guarda las marcas iguales o mayores que el mínimo convertidas a metros. Imprime una por línea en el orden de entrada, conservando las repetidas. Si ninguna cumple, imprime -1 en una línea.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```text
+    3
+    1 5 3 5
+    ```
+
+    Salida:
+    ```text
+    5000
+    3000
+    5000
+    ```
+  en: |
+    **Goal:** Convert qualifying trail markers from kilometers to meters.
+
+    **Input:** Read the minimum distance in kilometers as a nonnegative integer. Then read one line of 0 to 20 nonnegative integer kilometer markers separated by spaces.
+
+    **Output:** Use a comprehension to collect the markers at or above the minimum after converting them to meters. Print one per line in input order, keeping repeated markers. If none qualify, print -1 on one line.
+
+    **Example:**
+
+    Input:
+    ```text
+    3
+    1 5 3 5
+    ```
+
+    Output:
+    ```text
+    5000
+    3000
+    5000
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - La comprensión puede seleccionar y transformar en el mismo recorrido.
+  - Comprueba el mínimo en kilómetros antes de cambiar la unidad del dato.
+  - La lista ya filtrada te dice si debes imprimir marcas o el valor de salida vacía.
+  en:
+  - A comprehension can select and transform in a single pass.
+  - Check the minimum in kilometers before changing the units.
+  - The filtered list tells you whether to print markers or the empty-result value.
+casos:
+- entrada:
+  - '3'
+  - 1 5 3 5
+  salida_esperada: |
+    5000
+    3000
+    5000
+- entrada:
+  - '3'
+  - ''
+  salida_esperada: |
+    -1
+- entrada:
+  - '0'
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '4'
+  - 1 2
+  salida_esperada: |
+    -1
+solucion: |
+  minimum = int(input())
+  markers = [int(value) for value in input().split()]
+  meters = [marker * 1000 for marker in markers if marker >= minimum]
+  if meters:
+      for distance in meters:
+          print(distance)
+  else:
+      print(-1)
+trampas:
+- |
+  minimum = int(input())
+  markers = [int(value) for value in input().split()]
+  meters = [marker * 1000 for marker in markers if marker > minimum]
+  if meters:
+      for distance in meters:
+          print(distance)
+  else:
+      print(-1)
+- |
+  minimum = int(input())
+  markers = [int(value) for value in input().split()]
+  meters = [marker * 1000 for marker in markers if marker * 1000 >= minimum]
+  if meters:
+      for distance in meters:
+          print(distance)
+  else:
+      print(-1)

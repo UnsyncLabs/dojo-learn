@@ -1,0 +1,146 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-06-note-replay
+titulo:
+  es: "Relee tus notas"
+  en: "Read your notes back"
+tema:
+  es: "Escritura y lectura UTF-8"
+  en: "Writing and reading UTF-8"
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Guarda notas y muéstralas tal como quedaron en el archivo.
+
+    **Entrada:** Lee un entero no negativo con la cantidad de notas y luego una nota de texto por línea. Una nota puede ser vacía o tener espacios al principio o al final. Por ejemplo, puede contener `café`, `té`, `piñón` o `sal`.
+
+    **Salida:**
+
+    1. Abre `notes.txt` en la carpeta actual en modo escritura con `encoding="utf-8"`. Guarda cada nota seguida de un salto de línea.
+    2. Cierra el archivo, ábrelo en modo lectura con UTF-8 e imprime cada nota entre `[` y `]`, en su orden original. Conserva todos sus espacios. Una nota vacía se muestra como `[]`. Si la cantidad de notas es cero, imprime `0`.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    3
+     café
+
+    té
+    ```
+
+    Salida
+    ```text
+    [ café]
+    []
+    [té]
+    ```
+  en: |
+    **Goal:** Save notes and display them as stored in the file.
+
+    **Input:** Read a nonnegative integer for the number of notes, followed by one note per line. A note may be empty or have leading or trailing spaces. It might contain `café`, `té`, `piñón`, or `sal`.
+
+    **Output:**
+
+    1. Open `notes.txt` in the current folder in write mode with `encoding="utf-8"`. Save each note followed by a newline.
+    2. Close the file, open it in read mode with UTF-8, and print each note between `[` and `]`, in original order. Keep all its spaces. An empty note appears as `[]`. If the note count is zero, print `0`.
+
+    **Example**
+
+    Input
+    ```text
+    3
+     café
+
+    té
+    ```
+
+    Output
+    ```text
+    [ café]
+    []
+    [té]
+    ```
+codigo_inicial:
+  es: |
+    # Abre el mismo archivo para guardar primero y para leer después.
+  en: |
+    # Open the same file first to save the notes and then to read them.
+pistas:
+  es:
+  - "Separa las dos aperturas en bloques para cerrar el archivo entre ellas."
+  - "Conserva el salto al escribir para distinguir una nota de la siguiente."
+  - "Al leer cada línea, quita solo el salto final. Los corchetes harán visibles los espacios de las notas."
+  en:
+  - "Use two separate blocks to close the file between opening it for writing and reading."
+  - "Keep the newline when writing to distinguish each note from the next."
+  - "Remove only the final newline from each line you read. The brackets will make spaces visible."
+casos:
+- entrada:
+  - "3"
+  - " café"
+  - ""
+  - "té"
+  salida_esperada: |
+    [ café]
+    []
+    [té]
+- entrada:
+  - "0"
+  salida_esperada: |
+    0
+- entrada:
+  - "1"
+  - ""
+  salida_esperada: |
+    []
+- entrada:
+  - "3"
+  - "piñón"
+  - "sal "
+  - " sal"
+  salida_esperada: |
+    [piñón]
+    [sal ]
+    [ sal]
+solucion: |
+  count = int(input())
+  with open("notes.txt", "w", encoding="utf-8") as file:
+      for _ in range(count):
+          file.write(input() + "\n")
+
+  with open("notes.txt", "r", encoding="utf-8") as file:
+      for line in file:
+          note = line.rstrip("\n")
+          print(f"[{note}]")
+
+  if count == 0:
+      print(0)
+trampas:
+- |
+  count = int(input())
+  with open("notes.txt", "w", encoding="utf-8") as file:
+      for _ in range(count):
+          file.write(input() + "\n")
+
+  with open("notes.txt", "r", encoding="utf-8") as file:
+      for line in file:
+          note = line.strip()
+          print(f"[{note}]")
+
+  if count == 0:
+      print(0)
+- |
+  count = int(input())
+  with open("notes.txt", "w", encoding="utf-8") as file:
+      for _ in range(count):
+          file.write(input())
+
+  with open("notes.txt", "r", encoding="utf-8") as file:
+      for line in file:
+          note = line.rstrip("\n")
+          print(f"[{note}]")
+
+  if count == 0:
+      print(0)

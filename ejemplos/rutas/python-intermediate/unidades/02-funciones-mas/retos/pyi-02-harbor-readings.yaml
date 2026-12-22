@@ -1,0 +1,178 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-02-harbor-readings
+titulo:
+  es: Lecturas del puerto
+  en: Harbor readings
+tema:
+  es: Funciones como valores y lambda
+  en: Functions as values and lambda
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Aplica una calibración elegida a una serie de lecturas.
+
+    **Entrada:** Lee una línea con el modo de calibración, A o B, y otra con un ajuste entero. En la tercera línea lee entre 0 y 20 lecturas enteras separadas por espacios.
+
+    **Salida:**
+
+    1. Elige una función corta según el modo. En A suma el ajuste a cada lectura. En B multiplica cada lectura por el ajuste.
+    2. Pasa la función elegida a otra función que la aplique a todas las lecturas y devuelva el total ajustado y el número de resultados negativos.
+    3. Imprime el total y el recuento en líneas separadas. Si no hay lecturas, imprime 0 en ambas líneas.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```text
+    A
+    3
+    -5 -3 2
+    ```
+
+    Salida:
+    ```text
+    3
+    1
+    ```
+  en: |
+    **Goal:** Apply a chosen calibration to a series of readings.
+
+    **Input:** Read the calibration mode, A or B, on one line and an integer adjustment on the next. On the third line, read 0 to 20 integer readings separated by spaces.
+
+    **Output:**
+
+    1. Choose a short function for the mode. In A, add the adjustment to each reading. In B, multiply each reading by the adjustment.
+    2. Pass the chosen function to another function that applies it to all readings and returns the adjusted total and the number of negative results.
+    3. Print the total and the count on separate lines. With no readings, print 0 on both lines.
+
+    **Example:**
+
+    Input:
+    ```text
+    A
+    3
+    -5 -3 2
+    ```
+
+    Output:
+    ```text
+    3
+    1
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - Una variable puede guardar una función para llamarla más tarde.
+  - Cada calibración necesita una sola expresión y puede usar el ajuste ya leído.
+  - Cuenta los negativos después de aplicar la función, igual que haces al acumular el total.
+  en:
+  - A variable can hold a function to call later.
+  - Each calibration needs a single expression and can use the adjustment already read.
+  - Count negatives after applying the function, just as you do when accumulating the total.
+casos:
+- entrada:
+  - A
+  - '3'
+  - -5 -3 2
+  salida_esperada: |
+    3
+    1
+- entrada:
+  - B
+  - '-2'
+  - 1 -1 0
+  salida_esperada: |
+    0
+    1
+- entrada:
+  - A
+  - '5'
+  - ''
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - B
+  - '0'
+  - -3 2
+  salida_esperada: |
+    0
+    0
+solucion: |
+  def summarize(readings, transform):
+      total = 0
+      negatives = 0
+      for reading in readings:
+          calibrated = transform(reading)
+          total += calibrated
+          if calibrated < 0:
+              negatives += 1
+      return total, negatives
+
+  mode = input()
+  adjustment = int(input())
+  readings = []
+  for value in input().split():
+      readings.append(int(value))
+
+  transforms = {
+      "A": lambda value: value + adjustment,
+      "B": lambda value: value * adjustment,
+  }
+  total, negatives = summarize(readings, transforms[mode])
+  print(total)
+  print(negatives)
+trampas:
+- |
+  def summarize(readings, transform):
+      total = 0
+      negatives = 0
+      for reading in readings:
+          calibrated = transform(reading)
+          total += calibrated
+          if reading < 0:
+              negatives += 1
+      return total, negatives
+
+  mode = input()
+  adjustment = int(input())
+  readings = []
+  for value in input().split():
+      readings.append(int(value))
+
+  transforms = {
+      "A": lambda value: value + adjustment,
+      "B": lambda value: value * adjustment,
+  }
+  total, negatives = summarize(readings, transforms[mode])
+  print(total)
+  print(negatives)
+- |
+  def summarize(readings, transform):
+      total = 0
+      negatives = 0
+      for reading in readings:
+          calibrated = transform(reading)
+          total += calibrated
+          if calibrated < 0:
+              negatives += 1
+      return total, negatives
+
+  mode = input()
+  adjustment = int(input())
+  readings = []
+  for value in input().split():
+      readings.append(int(value))
+
+  transforms = {
+      "A": lambda value: value + adjustment,
+      "B": lambda value: value * adjustment,
+  }
+  total, negatives = summarize(readings, transforms["A"])
+  print(total)
+  print(negatives)

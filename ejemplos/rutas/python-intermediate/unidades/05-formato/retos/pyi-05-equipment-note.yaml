@@ -1,0 +1,93 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-05-equipment-note
+titulo:
+  es: "Nota de equipo"
+  en: "Equipment note"
+tema:
+  es: "Separación con límite"
+  en: "Splitting with a limit"
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Separa el código de equipo de su nota de mantenimiento.
+
+    **Entrada:** Lee una línea con un código A o B, un signo `:` y una nota que puede estar vacía. La nota puede contener más signos `:`. El código y la nota pueden venir rodeados de espacios.
+
+    **Salida:** Recorta ambos campos y muéstralos en una línea como `[código]|[nota]`. Conserva los espacios y los signos `:` que estén dentro de la nota. Si la nota queda vacía, sus corchetes quedan juntos. En las pruebas aparecen las palabras `port`, `east` y `gate`.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+     A : port: east
+    ```
+
+    Salida
+    ```text
+    [A]|[port: east]
+    ```
+  en: |
+    **Goal:** Separate an equipment code from its maintenance note.
+
+    **Input:** Read one line with code A or B, a `:` separator, and a note that may be empty. The note may contain more `:` characters. Spaces may surround the code and the note.
+
+    **Output:** Trim both fields and display them on one line as `[code]|[note]`. Keep any spaces and `:` characters inside the note. If the note is empty, its brackets touch. The test inputs include the words `port`, `east`, and `gate`.
+
+    **Example**
+
+    Input
+    ```text
+     A : port: east
+    ```
+
+    Output
+    ```text
+    [A]|[port: east]
+    ```
+codigo_inicial:
+  es: |
+    # Decide qué signo separa los dos campos.
+  en: |
+    # Identify which character separates the two fields.
+pistas:
+  es:
+  - "Solo el primer signo separa el código de la nota completa."
+  - "El límite de separación controla cuántos cortes se hacen."
+  - "Recorta los extremos cuando ya tengas los dos campos por separado."
+  en:
+  - "Only the first colon separates the code from the full note."
+  - "The split limit controls how many cuts are made."
+  - "Trim each field's edges after separating the two fields."
+casos:
+- entrada:
+  - " A : port: east"
+  salida_esperada: |
+    [A]|[port: east]
+- entrada:
+  - "B:   "
+  salida_esperada: |
+    [B]|[]
+- entrada:
+  - " B :  gate  east "
+  salida_esperada: |
+    [B]|[gate  east]
+- entrada:
+  - "A::port:"
+  salida_esperada: |
+    [A]|[:port:]
+solucion: |
+  record = input()
+  code, note = record.split(":", 1)
+  print(f"[{code.strip()}]|[{note.strip()}]")
+trampas:
+- |
+  record = input()
+  fields = record.split(":")
+  code, note = fields[0], fields[1]
+  print(f"[{code.strip()}]|[{note.strip()}]")
+- |
+  record = input().strip()
+  code, note = record.split(":", 1)
+  print(f"[{code}]|[{note}]")

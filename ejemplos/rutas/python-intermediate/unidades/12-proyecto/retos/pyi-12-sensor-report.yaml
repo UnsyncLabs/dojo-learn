@@ -1,0 +1,278 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-12-sensor-report
+titulo:
+  es: "Informe de las estaciones"
+  en: "Station report"
+tema:
+  es: "Parseo, agrupación e informe"
+  en: "Parsing, grouping, and reporting"
+dificultad: dificil
+enunciado:
+  es: |
+    Lee un entero `N` entre 0 y 30 y luego `N` filas de datos, que pueden estar vacías. Cada fila válida tiene formato `estación|medida`. Exige un solo `|`, una estación `A`, `B` o `C`, y una medida no negativa convertible con `int()`. Quita espacios alrededor de los campos. Las medidas convertibles tienen magnitud de hasta 10000.
+
+    1. Usa una función que devuelva un objeto para una fila válida y lance una excepción propia para una inválida. Cuenta las filas inválidas y sigue procesando.
+    2. Imprime primero `OK`, un espacio y la cantidad de filas válidas. Imprime luego `BAD`, un espacio y la cantidad de filas inválidas.
+    3. Por cada estación con lecturas válidas, en orden alfabético, imprime una línea con el código, `|`, la cantidad de lecturas alineada a la derecha en un ancho de 2, otro `|`, el promedio alineado a la derecha en un ancho de 8 con dos decimales y un `|` final. Incluye lecturas de cero y repetidas. Si no hay lecturas válidas, la salida termina después de `BAD`.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    6
+    B|4
+     A | 1
+    B|0
+
+    B|4
+    D|10
+    ```
+
+    Salida
+    ```text
+    OK 4
+    BAD 2
+    A| 1|    1.00|
+    B| 3|    2.67|
+    ```
+  en: |
+    Read an integer `N` from 0 through 30 and then `N` data rows, which may be blank. Each valid row has the form `station|reading`. Require exactly one `|`, a station `A`, `B`, or `C`, and a nonnegative reading that `int()` can convert. Trim spaces around the fields. Convertible readings have a magnitude of up to 10000.
+
+    1. Use a function that returns an object for a valid row and raises a custom exception for an invalid one. Count invalid rows and keep processing.
+    2. First print `OK`, a space, and the number of valid rows. Then print `BAD`, a space, and the number of invalid rows.
+    3. For each station that has valid readings, in alphabetical order, print a line with the station code, `|`, the reading count right-aligned in width 2, another `|`, the average right-aligned in width 8 with two decimal places, and a final `|`. Include zero readings and repeated readings. With no valid readings, output ends after `BAD`.
+
+    **Example**
+
+    Input
+    ```text
+    6
+    B|4
+     A | 1
+    B|0
+
+    B|4
+    D|10
+    ```
+
+    Output
+    ```text
+    OK 4
+    BAD 2
+    A| 1|    1.00|
+    B| 3|    2.67|
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - "Junta en un lugar las lecturas que tengan el mismo código."
+  - "Puedes calcular el promedio de un grupo después de reunir todos sus valores."
+  - "Revisa el orden de las estaciones y comprueba que el ancho del promedio incluya el punto y los decimales."
+  en:
+  - "Collect readings with the same station code in one place."
+  - "You can calculate each group's average after collecting all its values."
+  - "Check the station order and make sure the average's width includes the decimal point and digits."
+casos:
+- entrada:
+  - "6"
+  - "B|4"
+  - " A | 1"
+  - "B|0"
+  - ""
+  - "B|4"
+  - "D|10"
+  salida_esperada: |
+    OK 4
+    BAD 2
+    A| 1|    1.00|
+    B| 3|    2.67|
+- entrada:
+  - "0"
+  salida_esperada: |
+    OK 0
+    BAD 0
+- entrada:
+  - "4"
+  - "A|-1"
+  - "B|?"
+  - "A|2|3"
+  - "C"
+  salida_esperada: |
+    OK 0
+    BAD 4
+- entrada:
+  - "3"
+  - "C|10000"
+  - "A|0"
+  - "C|10000"
+  salida_esperada: |
+    OK 3
+    BAD 0
+    A| 1|    0.00|
+    C| 2|10000.00|
+solucion: |
+  from collections import defaultdict
+  from dataclasses import dataclass
+
+
+  @dataclass
+  class Reading:
+      station: str
+      value: int
+
+
+  class LogRowError(Exception):
+      pass
+
+
+  def parse_row(line):
+      fields = line.split("|")
+      if len(fields) != 2:
+          raise LogRowError(line)
+      station, text = (field.strip() for field in fields)
+      try:
+          value = int(text)
+      except ValueError as error:
+          raise LogRowError(line) from error
+      if station not in {"A", "B", "C"} or value < 0:
+          raise LogRowError(line)
+      return Reading(station, value)
+
+
+  def main():
+      count = int(input())
+      readings = []
+      bad = 0
+      for _ in range(count):
+          try:
+              readings.append(parse_row(input()))
+          except LogRowError:
+              bad += 1
+
+      groups = defaultdict(list)
+      for reading in readings:
+          groups[reading.station].append(reading.value)
+
+      print("OK", len(readings))
+      print("BAD", bad)
+      for station in sorted(groups):
+          values = groups[station]
+          average = sum(values) / len(values)
+          print(f"{station}|{len(values):>2}|{average:>8.2f}|")
+
+
+  if __name__ == "__main__":
+      main()
+trampas:
+- |
+  from collections import defaultdict
+  from dataclasses import dataclass
+
+
+  @dataclass
+  class Reading:
+      station: str
+      value: int
+
+
+  class LogRowError(Exception):
+      pass
+
+
+  def parse_row(line):
+      fields = line.split("|")
+      if len(fields) != 2:
+          raise LogRowError(line)
+      station, text = (field.strip() for field in fields)
+      try:
+          value = int(text)
+      except ValueError as error:
+          raise LogRowError(line) from error
+      if station not in {"A", "B", "C"} or value < 0:
+          raise LogRowError(line)
+      return Reading(station, value)
+
+
+  def main():
+      count = int(input())
+      readings = []
+      bad = 0
+      for _ in range(count):
+          try:
+              readings.append(parse_row(input()))
+          except LogRowError:
+              bad += 1
+
+      groups = defaultdict(list)
+      for reading in readings:
+          groups[reading.station].append(reading.value)
+
+      print("OK", len(readings))
+      print("BAD", bad)
+      for station in groups:
+          values = groups[station]
+          average = sum(values) / len(values)
+          print(f"{station}|{len(values):>2}|{average:>8.2f}|")
+
+
+  if __name__ == "__main__":
+      main()
+- |
+  from collections import defaultdict
+  from dataclasses import dataclass
+
+
+  @dataclass
+  class Reading:
+      station: str
+      value: int
+
+
+  class LogRowError(Exception):
+      pass
+
+
+  def parse_row(line):
+      fields = line.split("|")
+      if len(fields) != 2:
+          raise LogRowError(line)
+      station, text = (field.strip() for field in fields)
+      try:
+          value = int(text)
+      except ValueError as error:
+          raise LogRowError(line) from error
+      if station not in {"A", "B", "C"} or value < 0:
+          raise LogRowError(line)
+      return Reading(station, value)
+
+
+  def main():
+      count = int(input())
+      readings = []
+      bad = 0
+      for _ in range(count):
+          try:
+              readings.append(parse_row(input()))
+          except LogRowError:
+              bad += 1
+
+      groups = defaultdict(list)
+      for reading in readings:
+          groups[reading.station].append(reading.value)
+
+      print("OK", len(readings))
+      print("BAD", bad)
+      for station in sorted(groups):
+          values = groups[station]
+          average = sum(values) / len(readings)
+          print(f"{station}|{len(values):>2}|{average:>8.2f}|")
+
+
+  if __name__ == "__main__":
+      main()

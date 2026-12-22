@@ -1,0 +1,200 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-11-weather-roster
+titulo:
+  es: "Lista de estaciones"
+  en: "Weather station roster"
+tema:
+  es: "Subclases, isinstance y composición"
+  en: "Subclasses, isinstance, and composition"
+dificultad: dificil
+enunciado:
+  es: |
+    Lee un entero `N` entre 0 y 30. En las siguientes `N` líneas lee un código `M`, `A` o `S`, un espacio y un entero no negativo que indica cuántas lecturas reportó la estación.
+
+    1. Usa una clase de estación para `M` (manual), una subclase automática para `A` y una subclase de automática para `S` (solar). La estación manual y la automática suman todas sus lecturas. En la solar, sobrescribe el método de conteo para descartar una lectura de calibración si hay alguna lectura.
+    2. Guarda los objetos en una lista dentro de una clase que represente el grupo. Cuenta con `isinstance` cuántas estaciones son automáticas, incluidas las solares.
+    3. Imprime la cantidad de estaciones automáticas y el total de lecturas útiles de todo el grupo, separados por un espacio.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    4
+    M 4
+    A 5
+    S 3
+    S 0
+    ```
+
+    Salida
+    ```text
+    3 11
+    ```
+  en: |
+    Read an integer `N` from 0 through 30. On each of the next `N` lines read a code `M`, `A`, or `S`, a space, and a nonnegative integer giving the station's reported number of readings.
+
+    1. Use a station class for `M` (manual), an automatic subclass for `A`, and a subclass of automatic for `S` (solar). Manual and automatic stations include all of their readings. On the solar station, override the count method to discard one calibration reading if there are any readings.
+    2. Keep the objects in a list inside a class representing the group. Use `isinstance` to count automatic stations, including solar ones.
+    3. Print the number of automatic stations and the total number of useful readings across the whole group, separated by a space.
+
+    **Example**
+
+    Input
+    ```text
+    4
+    M 4
+    A 5
+    S 3
+    S 0
+    ```
+
+    Output
+    ```text
+    3 11
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - "Una estación solar también pertenece a la familia de estaciones automáticas."
+  - "Cada objeto puede responder con su cantidad útil al mismo método."
+  - "Hay una diferencia entre una estación solar sin lecturas y una con una lectura de calibración."
+  en:
+  - "A solar station also belongs to the family of automatic stations."
+  - "Every object can answer the same method with its useful count."
+  - "A solar station with no readings differs from one with a calibration reading."
+casos:
+- entrada:
+  - "4"
+  - "M 4"
+  - "A 5"
+  - "S 3"
+  - "S 0"
+  salida_esperada: |
+    3 11
+- entrada:
+  - "0"
+  salida_esperada: |
+    0 0
+- entrada:
+  - "1"
+  - "S 1"
+  salida_esperada: |
+    1 0
+- entrada:
+  - "2"
+  - "M 2"
+  - "M 0"
+  salida_esperada: |
+    0 2
+solucion: |
+  class Station:
+      def __init__(self, readings):
+          self.readings = readings
+
+      def useful_count(self):
+          return self.readings
+
+
+  class AutomaticStation(Station):
+      pass
+
+
+  class SolarStation(AutomaticStation):
+      def useful_count(self):
+          return max(0, super().useful_count() - 1)
+
+
+  class StationGroup:
+      def __init__(self, stations):
+          self.stations = stations
+
+      def summary(self):
+          automatic = sum(isinstance(station, AutomaticStation) for station in self.stations)
+          useful = sum(station.useful_count() for station in self.stations)
+          return automatic, useful
+
+
+  count = int(input())
+  types = {"M": Station, "A": AutomaticStation, "S": SolarStation}
+  stations = []
+  for _ in range(count):
+      kind, readings = input().split()
+      stations.append(types[kind](int(readings)))
+  print(*StationGroup(stations).summary())
+trampas:
+- |
+  class Station:
+      def __init__(self, readings):
+          self.readings = readings
+
+      def useful_count(self):
+          return self.readings
+
+
+  class AutomaticStation(Station):
+      pass
+
+
+  class SolarStation(AutomaticStation):
+      def useful_count(self):
+          return max(0, super().useful_count() - 1)
+
+
+  class StationGroup:
+      def __init__(self, stations):
+          self.stations = stations
+
+      def summary(self):
+          automatic = sum(type(station) is AutomaticStation for station in self.stations)
+          useful = sum(station.useful_count() for station in self.stations)
+          return automatic, useful
+
+
+  count = int(input())
+  types = {"M": Station, "A": AutomaticStation, "S": SolarStation}
+  stations = []
+  for _ in range(count):
+      kind, readings = input().split()
+      stations.append(types[kind](int(readings)))
+  print(*StationGroup(stations).summary())
+- |
+  class Station:
+      def __init__(self, readings):
+          self.readings = readings
+
+      def useful_count(self):
+          return self.readings
+
+
+  class AutomaticStation(Station):
+      pass
+
+
+  class SolarStation(AutomaticStation):
+      def useful_count(self):
+          return super().useful_count() - 1
+
+
+  class StationGroup:
+      def __init__(self, stations):
+          self.stations = stations
+
+      def summary(self):
+          automatic = sum(isinstance(station, AutomaticStation) for station in self.stations)
+          useful = sum(station.useful_count() for station in self.stations)
+          return automatic, useful
+
+
+  count = int(input())
+  types = {"M": Station, "A": AutomaticStation, "S": SolarStation}
+  stations = []
+  for _ in range(count):
+      kind, readings = input().split()
+      stations.append(types[kind](int(readings)))
+  print(*StationGroup(stations).summary())

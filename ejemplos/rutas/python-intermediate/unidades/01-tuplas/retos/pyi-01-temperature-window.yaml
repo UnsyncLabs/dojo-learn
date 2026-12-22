@@ -1,0 +1,148 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-01-temperature-window
+titulo:
+  es: Ventana de temperatura
+  en: Temperature window
+tema:
+  es: Desempaquetado con estrella y retorno
+  en: Starred unpacking and return values
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo:** Resume el cambio de temperatura y cuenta las lecturas altas del medio.
+
+    **Entrada:** Lee el umbral entero en una línea. Lee en la siguiente entre 2 y 20 temperaturas enteras, separadas por espacios y en orden cronológico.
+
+    **Salida:**
+
+    1. Separa la primera lectura, las intermedias y la última con desempaquetado con estrella.
+    2. Haz que una función devuelva el cambio (última menos primera) y el número de lecturas intermedias que alcanzan o superan el umbral.
+    3. Imprime el cambio y luego el recuento, uno por línea.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```text
+    10
+    12 10 8 13 9
+    ```
+
+    Salida:
+    ```text
+    -3
+    2
+    ```
+  en: |
+    **Goal:** Summarize the temperature change and count high readings in the middle.
+
+    **Input:** Read the integer threshold on one line. On the next line, read 2 to 20 integer temperatures separated by spaces and in chronological order.
+
+    **Output:**
+
+    1. Use starred unpacking to separate the first, middle, and last readings.
+    2. Have a function return the change (last minus first) and the number of middle readings at or above the threshold.
+    3. Print the change, then the count, one per line.
+
+    **Example:**
+
+    Input:
+    ```text
+    10
+    12 10 8 13 9
+    ```
+
+    Output:
+    ```text
+    -3
+    2
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - Los extremos y el tramo central cumplen papeles distintos.
+  - La variable con estrella puede recoger un tramo vacío.
+  - Una lectura exactamente en el umbral cuenta solo si está en el tramo central.
+  en:
+  - The endpoints and the middle segment play different roles.
+  - The starred variable can collect an empty segment.
+  - A reading exactly at the threshold counts only if it lies in the middle segment.
+casos:
+- entrada:
+  - '10'
+  - 12 10 8 13 9
+  salida_esperada: |
+    -3
+    2
+- entrada:
+  - '0'
+  - -3 1
+  salida_esperada: |
+    4
+    0
+- entrada:
+  - '-2'
+  - -2 -3 -2 -2
+  salida_esperada: |
+    0
+    1
+- entrada:
+  - '9'
+  - 1 2 9
+  salida_esperada: |
+    8
+    0
+solucion: |
+  def summarize(readings, threshold):
+      first, *middle, last = readings
+      high = 0
+      for reading in middle:
+          if reading >= threshold:
+              high += 1
+      return last - first, high
+
+  threshold = int(input())
+  readings = []
+  for value in input().split():
+      readings.append(int(value))
+  change, count = summarize(readings, threshold)
+  print(change)
+  print(count)
+trampas:
+- |
+  def summarize(readings, threshold):
+      first, *middle, last = readings
+      high = 0
+      for reading in readings:
+          if reading >= threshold:
+              high += 1
+      return last - first, high
+
+  threshold = int(input())
+  readings = []
+  for value in input().split():
+      readings.append(int(value))
+  change, count = summarize(readings, threshold)
+  print(change)
+  print(count)
+- |
+  def summarize(readings, threshold):
+      first, *middle, last = readings
+      high = 0
+      for reading in middle:
+          if reading > threshold:
+              high += 1
+      return last - first, high
+
+  threshold = int(input())
+  readings = []
+  for value in input().split():
+      readings.append(int(value))
+  change, count = summarize(readings, threshold)
+  print(change)
+  print(count)

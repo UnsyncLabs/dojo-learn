@@ -1,0 +1,142 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-02-soup-stock
+titulo:
+  es: Ingredientes de la sopa
+  en: Soup ingredients
+tema:
+  es: Opciones con **kwargs
+  en: Options with **kwargs
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo:** Calcula cuántas porciones salen de los ingredientes pedidos.
+
+    **Entrada:** Lee un entero de 0 a 8 con la cantidad de ingredientes. Por cada uno, lee una línea con un nombre distinto formado solo por letras de la a a la z y un entero no negativo separados por un espacio. El entero da las porciones que aporta ese ingrediente.
+
+    **Salida:**
+
+    1. Reúne los ingredientes y sus porciones en un diccionario.
+    2. Llama a una función con un parámetro de doble estrella pasando los ingredientes como argumentos por nombre.
+    3. Imprime el total de porciones en una línea, con 2 porciones adicionales si se incluyó beans, incluso si se pidieron 0 porciones de ese ingrediente. Si no hay ingredientes, imprime 0.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```text
+    2
+    beans 3
+    rice 4
+    ```
+
+    Salida:
+    ```text
+    9
+    ```
+  en: |
+    **Goal:** Count the servings available from the requested ingredients.
+
+    **Input:** Read an integer from 0 to 8 for the number of ingredients. For each one, read a line with a distinct name made only of letters a to z and a nonnegative integer separated by one space. The integer gives the servings that ingredient contributes.
+
+    **Output:**
+
+    1. Collect the ingredients and their servings in a dictionary.
+    2. Call a function with a double-star parameter, passing the ingredients as keyword arguments.
+    3. Print the total servings on one line, with 2 extra servings if beans was included, even if it contributed 0 servings. With no ingredients, print 0.
+
+    **Example:**
+
+    Input:
+    ```text
+    2
+    beans 3
+    rice 4
+    ```
+
+    Output:
+    ```text
+    9
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - Los nombres de los argumentos pueden venir de claves de un diccionario.
+  - Dentro de la función, los argumentos por nombre que recoge la doble estrella forman un diccionario.
+  - Para decidir si hay porciones adicionales, distingue entre una clave ausente y una clave con valor 0.
+  en:
+  - Argument names can come from dictionary keys.
+  - Inside the function, the keyword arguments collected by the double star form a dictionary.
+  - To decide whether to add servings, distinguish a missing key from a key with a value of 0.
+casos:
+- entrada:
+  - '2'
+  - beans 3
+  - rice 4
+  salida_esperada: |
+    9
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '1'
+  - beans 0
+  salida_esperada: |
+    2
+- entrada:
+  - '2'
+  - rice 3
+  - peas 1
+  salida_esperada: |
+    4
+solucion: |
+  def soup_servings(**ingredients):
+      total = 0
+      for servings in ingredients.values():
+          total += servings
+      if "beans" in ingredients:
+          total += 2
+      return total
+
+  count = int(input())
+  order = {}
+  for _ in range(count):
+      name, servings = input().split()
+      order[name] = int(servings)
+  print(soup_servings(**order))
+trampas:
+- |
+  def soup_servings(**ingredients):
+      total = 0
+      for servings in ingredients.values():
+          total += servings
+      if ingredients.get("beans", 0):
+          total += 2
+      return total
+
+  count = int(input())
+  order = {}
+  for _ in range(count):
+      name, servings = input().split()
+      order[name] = int(servings)
+  print(soup_servings(**order))
+- |
+  def soup_servings(**ingredients):
+      total = 0
+      for servings in ingredients.values():
+          total += 1
+      if "beans" in ingredients:
+          total += 2
+      return total
+
+  count = int(input())
+  order = {}
+  for _ in range(count):
+      name, servings = input().split()
+      order[name] = int(servings)
+  print(soup_servings(**order))

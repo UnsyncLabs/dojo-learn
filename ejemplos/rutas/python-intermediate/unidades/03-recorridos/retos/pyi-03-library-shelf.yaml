@@ -1,0 +1,119 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-03-library-shelf
+titulo:
+  es: Turno en el estante
+  en: Shelf position
+tema:
+  es: enumerate con inicio en uno
+  en: Starting enumerate at one
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo:** Localiza la primera aparición de un código en un estante.
+
+    **Entrada:** Lee un código de catálogo entero positivo y luego, en otra línea, entre 0 y 20 códigos enteros positivos separados por espacios, en el orden del estante.
+
+    **Salida:** Imprime la primera posición que contiene el código buscado, contando desde 1. Si el código no aparece, imprime 0. Escribe una sola línea.
+
+    **Ejemplo:**
+
+    Entrada:
+    ```text
+    8
+    3 8 8 1
+    ```
+
+    Salida:
+    ```text
+    2
+    ```
+  en: |
+    **Goal:** Find the first occurrence of a code on a shelf.
+
+    **Input:** Read a positive integer catalog code, then on a separate line 0 to 20 positive integer codes separated by spaces in shelf order.
+
+    **Output:** Print the first position containing the requested code, counting from 1. If the code is missing, print 0. Write just one line.
+
+    **Example:**
+
+    Input:
+    ```text
+    8
+    3 8 8 1
+    ```
+
+    Output:
+    ```text
+    2
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - Cada vuelta necesita el código y su posición.
+  - Puedes indicar un inicio al pedir la numeración.
+  - Una vez encontrada la primera coincidencia, las demás posiciones ya no importan.
+  en:
+  - Each iteration needs both the code and its position.
+  - You can specify where to start numbering.
+  - Once you find the first match, the remaining positions do not matter.
+casos:
+- entrada:
+  - '8'
+  - 3 8 8 1
+  salida_esperada: |
+    2
+- entrada:
+  - '4'
+  - ''
+  salida_esperada: |
+    0
+- entrada:
+  - '1'
+  - 1 4
+  salida_esperada: |
+    1
+- entrada:
+  - '9'
+  - 5 6
+  salida_esperada: |
+    0
+solucion: |
+  target = int(input())
+  codes = []
+  for value in input().split():
+      codes.append(int(value))
+  position = 0
+  for index, code in enumerate(codes, start=1):
+      if code == target:
+          position = index
+          break
+  print(position)
+trampas:
+- |
+  target = int(input())
+  codes = []
+  for value in input().split():
+      codes.append(int(value))
+  position = 0
+  for index, code in enumerate(codes):
+      if code == target:
+          position = index
+          break
+  print(position)
+- |
+  target = int(input())
+  codes = []
+  for value in input().split():
+      codes.append(int(value))
+  position = 0
+  for index, code in enumerate(codes, start=1):
+      if code == target:
+          position = index
+          continue
+  print(position)

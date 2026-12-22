@@ -1,0 +1,145 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyi-10-exhibit-labels
+titulo:
+  es: "Etiquetas de la muestra"
+  en: "Exhibit labels"
+tema:
+  es: "Representación con __str__"
+  en: "Representation with __str__"
+dificultad: medio
+enunciado:
+  es: |
+    Lee un entero `N` entre 0 y 20. Las siguientes `N` líneas traen dos enteros no negativos separados por un espacio, número de vitrina y cantidad de piezas. Guarda cada pareja en un objeto y conserva todos los objetos en una lista.
+
+    Define `__str__` para que cada objeto se muestre como `vitrina:cantidad`, sin espacios. Imprime los objetos uno por línea en orden de entrada. Si no hay objetos, no imprimas nada.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    3
+    3 4
+    1 0
+    2 8
+    ```
+
+    Salida
+    ```text
+    3:4
+    1:0
+    2:8
+    ```
+  en: |
+    Read an integer `N` from 0 through 20. Each of the next `N` lines gives two nonnegative integers separated by a space, the display case number and the item count. Put each pair in an object and keep all the objects in a list.
+
+    Define `__str__` to display each object as `case:count` with no spaces. Print one object per line in input order. For an empty list, print nothing.
+
+    **Example**
+
+    Input
+    ```text
+    3
+    3 4
+    1 0
+    2 8
+    ```
+
+    Output
+    ```text
+    3:4
+    1:0
+    2:8
+    ```
+codigo_inicial:
+  es: |
+    # Lee los datos y escribe tu código debajo.
+  en: |
+    # Read the input and write your code below.
+pistas:
+  es:
+  - "El objeto debe poder conservar los dos números después de leer la línea."
+  - "El método especial decide qué texto obtiene quien imprime un objeto."
+  - "Si la lista está vacía, el recorrido no imprime ningún renglón."
+  en:
+  - "The object needs to keep both numbers after the input line is read."
+  - "The special method decides what text a caller gets when printing an object."
+  - "With an empty list, the loop prints no lines."
+casos:
+- entrada:
+  - "3"
+  - "3 4"
+  - "1 0"
+  - "2 8"
+  salida_esperada: |
+    3:4
+    1:0
+    2:8
+- entrada:
+  - "0"
+  salida_esperada: ''
+- entrada:
+  - "1"
+  - "0 0"
+  salida_esperada: |
+    0:0
+- entrada:
+  - "2"
+  - "7 1"
+  - "7 3"
+  salida_esperada: |
+    7:1
+    7:3
+solucion: |
+  class Exhibit:
+      def __init__(self, case_number, count):
+          self.case_number = case_number
+          self.count = count
+
+      def __str__(self):
+          return f"{self.case_number}:{self.count}"
+
+
+  count = int(input())
+  exhibits = []
+  for _ in range(count):
+      case_number, pieces = input().split()
+      exhibits.append(Exhibit(int(case_number), int(pieces)))
+  for exhibit in exhibits:
+      print(exhibit)
+trampas:
+- |
+  class Exhibit:
+      def __init__(self, case_number, count):
+          self.case_number = case_number
+          self.count = count
+
+      def __str__(self):
+          return f"{self.count}:{self.case_number}"
+
+
+  count = int(input())
+  exhibits = []
+  for _ in range(count):
+      case_number, pieces = input().split()
+      exhibits.append(Exhibit(int(case_number), int(pieces)))
+  for exhibit in exhibits:
+      print(exhibit)
+- |
+  class Exhibit:
+      def __init__(self, case_number, count):
+          self.case_number = case_number
+          self.count = count
+
+      def __str__(self):
+          return f"{self.case_number}:{self.count}"
+
+
+  count = int(input())
+  exhibits = []
+  for _ in range(count):
+      case_number, pieces = input().split()
+      exhibits.append(Exhibit(int(case_number), int(pieces)))
+  for exhibit in sorted(exhibits, key=lambda item: item.case_number):
+      print(exhibit)
