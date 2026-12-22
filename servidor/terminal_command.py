@@ -82,6 +82,19 @@ class TerminalCommand:
             command = str(self.path)
         return {"instalable": self.path is not None, "instalado": installed, "comando": command}
 
+    def refresh(self):
+        """Point a Windows launcher written by an older Dojo at this executable.
+
+        Updates can move the executable (0.5.2 moved it into a folder), which
+        would leave the launcher running a stale copy or nothing at all.
+        """
+        if self.batch is None or not self.owned or self.path.read_bytes() == self.batch:
+            return False
+        staged = self.path.with_name(self.path.name + ".new")
+        staged.write_bytes(self.batch)
+        os.replace(staged, self.path)
+        return True
+
     def install(self):
         if self.path is None:
             return

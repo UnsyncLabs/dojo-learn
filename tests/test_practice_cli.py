@@ -343,6 +343,22 @@ def test_windows_command_install_and_remove(tmp_path):
     assert command.path.read_bytes() == b"@echo foreign\r\n"
 
 
+def test_windows_command_refresh_follows_a_moved_executable(tmp_path):
+    local = tmp_path / "Local"
+    old = terminal_command.TerminalCommand.windows(local / "Dojo" / "dojo-servidor.exe", local, encoding="ascii")
+    old.install()
+    new = terminal_command.TerminalCommand.windows(
+        local / "Dojo" / "servidor" / "dojo-servidor.exe", local, encoding="ascii")
+    assert new.owned
+    assert new.refresh()
+    assert new.path.read_bytes() == new.batch and b"servidor" in new.batch
+    assert not new.refresh()
+    assert not new.path.with_name("dojo.cmd.new").exists()
+    new.path.write_bytes(b"@echo foreign\r\n")
+    assert not new.refresh()
+    assert new.path.read_bytes() == b"@echo foreign\r\n"
+
+
 def test_windows_command_resolution_and_copyable_path(tmp_path, monkeypatch):
     local = tmp_path / "Local Data"
     command = terminal_command.TerminalCommand.windows(local / "dojo-servidor.exe", local, encoding="ascii")
