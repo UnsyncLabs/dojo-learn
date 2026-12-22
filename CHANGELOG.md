@@ -14,6 +14,7 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Practice panels can be resized: drag the line between the statement and the editor, or the line under the editor buttons, to give the statement, the editor or the results more room. The arrow keys move a focused divider, a double-click or Home goes back to the normal size, and Dojo remembers the sizes.
 - Practice with no challenge open offers the next one you have not passed, from the unit in progress onwards, instead of an empty page.
 
 ### Changed
@@ -22,6 +23,8 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Settings > AI on Linux: the provider priority numbers were drawn inside the checkboxes. They now sit in their own column.
+- Desktop app: when the local server cannot start, the error page now says why (blocked, closed while starting, no answer, stopped) and, on Windows, explains how to allow Dojo if Windows Security flagged it as a threat. The start timeout went from 30 to 90 seconds for slow antivirus scans.
 - The end of a unit now leads somewhere. Reading a lesson to the bottom, or pressing ▶ on its last section, shows Go to this unit's challenges (the first one you have not passed) and Next unit, or Back to map after the last unit. Before, ▶ did nothing on the last section.
 - 35 built-in challenges used the empty case (input 0, output 0) as their example, which shows nothing about the task. Each now shows an ordinary input with its output; the edge cases stay in the tests.
 

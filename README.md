@@ -76,6 +76,15 @@ Dojo contacts GitHub when it opens to check for updates. You can turn off the ch
 
 When you use AI, Dojo sends the selected provider the context for the feature you requested. Hints and reviews can include your code, test inputs and outputs, errors, recent chat and the challenge's reference solution. Generating a course or exercise can include your topic, profile interests, weak points and excerpts from your book, depending on the request. Your provider's terms govern how it handles these requests. See the [security policy](SECURITY.md) for details.
 
+## Code signing policy
+
+Windows releases are not signed yet. Dojo plans to apply to [SignPath Foundation](https://signpath.org) for free code signing for open source projects. Once accepted, signed releases will say: Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [Joshua Garcia Nieves](https://github.com/Y0shm4st3r)
+- Approvers: [Joshua Garcia Nieves](https://github.com/Y0shm4st3r)
+
+Every signed file is built by GitHub Actions from this repository, and each release is approved by hand before signing. Pull requests from outside the team are reviewed before they are merged. Dojo only contacts other systems as described in [Privacy and security](#privacy-and-security).
+
 ## Support Dojo
 
 Dojo is free and open source. If it helps you learn, you can support its development on [Ko-fi](https://ko-fi.com/y0shm4st3r).

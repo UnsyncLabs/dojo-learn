@@ -1,24 +1,46 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: MIT
      Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-     Escrito con Codex (gpt-6.2-sol) -->
+     Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.5) -->
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dojo</title>
   <link rel="stylesheet" href="estado.css">
+  <script src="error.js" defer></script>
 </head>
 <body>
   <main>
     <section>
       <h1>Dojo no pudo iniciar su servidor local</h1>
-      <p>Cierra esta ventana y vuelve a abrir Dojo. Si el problema sigue, busca el archivo <code>dojo.log</code> en la carpeta de datos de Dojo.</p>
+      <p id="motivo-es" hidden></p>
+      <div class="antivirus" data-antivirus hidden>
+        <p><strong>Si Seguridad de Windows avisó de una amenaza (threat) con Dojo, es un falso positivo.</strong> Para permitirlo:</p>
+        <ol>
+          <li>Abre Seguridad de Windows &gt; Protección antivirus y contra amenazas &gt; Historial de protección.</li>
+          <li>Abre la entrada de Dojo o <code>dojo-servidor.exe</code>.</li>
+          <li>En Acciones, elige Permitir en el dispositivo (o Restaurar).</li>
+          <li>Vuelve a abrir Dojo. Si el archivo se borró, reinstala Dojo y permítelo cuando salga el aviso.</li>
+        </ol>
+      </div>
+      <p>Cierra esta ventana y vuelve a abrir Dojo. Si el problema sigue, busca el archivo <code>dojo.log</code> en <code data-log>la carpeta de datos de Dojo</code>.</p>
     </section>
     <section lang="en">
       <h2>Dojo could not start its local server</h2>
-      <p>Close this window and reopen Dojo. If the problem persists, look for <code>dojo.log</code> in Dojo's data folder.</p>
+      <p id="motivo-en" hidden></p>
+      <div class="antivirus" data-antivirus hidden>
+        <p><strong>If Windows Security reported a threat in Dojo, it is a false positive.</strong> To allow it:</p>
+        <ol>
+          <li>Open Windows Security &gt; Virus &amp; threat protection &gt; Protection history.</li>
+          <li>Open the entry for Dojo or <code>dojo-servidor.exe</code>.</li>
+          <li>Under Actions, choose Allow on device (or Restore).</li>
+          <li>Open Dojo again. If the file was deleted, reinstall Dojo and allow it when the warning shows.</li>
+        </ol>
+      </div>
+      <p>Close this window and reopen Dojo. If the problem persists, look for <code>dojo.log</code> in <code data-log>Dojo's data folder</code>.</p>
     </section>
+    <p class="codigo" id="codigo" hidden></p>
   </main>
 </body>
 </html>

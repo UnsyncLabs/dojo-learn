@@ -115,7 +115,13 @@ export function priorityRows(entries: PriorityEntry[], busy: boolean, change: (i
     const provider = document.createElement("span");
     provider.textContent = entry.gratis ? t("aiPriorityFree", { name }) : name;
     label.append(enabled, provider);
-    controls.append(label);
+    // The position is drawn here, not by the list marker: WebKitGTK paints the
+    // marker over the checkbox when the item holds a grid.
+    const position = document.createElement("span");
+    position.className = "ai-priority-position";
+    position.setAttribute("aria-hidden", "true");
+    position.textContent = `${index + 1}.`;
+    controls.append(position, label);
     for (const [action, offset, arrow] of [["up", -1, "↑"], ["down", 1, "↓"]] as const) {
       const button = document.createElement("button");
       button.type = "button";
