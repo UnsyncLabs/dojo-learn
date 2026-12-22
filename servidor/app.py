@@ -142,6 +142,13 @@ async def lifespan(_app: FastAPI):
     with closing(progreso.Progreso(routes=RUTAS)) as PROGRESO:
         _app.state.terminal = terminal.Pairing.create(PUERTO)
         _app.state.terminal_check = None
+        try:
+            with terminal_command.COMMAND_LOCK:
+                if (command := terminal_command.installed_command()) is not None:
+                    command.refresh()
+        except (OSError, UnicodeError):
+            # The launcher can be fixed later from the terminal settings.
+            pass
         if terminal.Pairing.read() is not None:
             try:
                 _app.state.terminal.save()

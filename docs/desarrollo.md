@@ -77,7 +77,7 @@ entorno virtual como en el apartado anterior. Desde la raíz del proyecto, ejecu
 ```bash
 npm ci
 npm run build
-python -m pip install . "PyInstaller==6.22.3"
+bash escritorio/instalar_pyinstaller.sh .
 cargo install tauri-cli --version "^2" --locked
 python escritorio/construir_sidecar.py
 cargo check --manifest-path escritorio/src-tauri/Cargo.toml
@@ -88,8 +88,14 @@ cargo tauri build --bundles appimage --config '{"bundle":{"createUpdaterArtifact
 En Windows usa `--bundles msi,nsis` y en macOS usa `--bundles dmg`. Busca los
 instaladores en `escritorio/src-tauri/target/release/bundle/`. Vuelve a construir el
 sidecar si cambias el servidor, la web o los ejemplos. El script escribe el ejecutable en
-`escritorio/src-tauri/binaries/` con el target triple nativo. Usa PyInstaller en modo
-`--onefile` para que Tauri pueda instalar un solo ejecutable con sus dependencias y recursos.
+`escritorio/src-tauri/binaries/` con el target triple nativo. En Linux y macOS usa
+PyInstaller en modo `--onefile` para que Tauri instale un solo ejecutable con sus
+dependencias y recursos. En Windows usa `--onedir`: el servidor va como carpeta en
+`binaries/servidor-windows/` y `tauri.windows.conf.json` la instala como recurso en
+`servidor/`. Así no se descomprime en la carpeta temporal en cada arranque, algo que los
+antivirus suelen marcar. En Windows, `instalar_pyinstaller.sh` además compila el
+bootloader de PyInstaller desde el código fuente (necesita Visual Studio con C++), porque
+el bootloader precompilado es el mismo de muchos programas maliciosos.
 
 El comando anterior crea un instalador de prueba sin artefactos de actualización.
 El workflow de release crea los artefactos firmados según [Contributing](../CONTRIBUTING.md#releases).

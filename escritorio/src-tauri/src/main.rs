@@ -23,7 +23,7 @@ use tauri::{
 };
 
 const WINDOW: &str = "dojo";
-// A first start can be slow while an antivirus scans the unpacked server.
+// A first start can be slow while an antivirus scans the server.
 const START_TIMEOUT: Duration = Duration::from_secs(90);
 const STOP_TIMEOUT: Duration = Duration::from_secs(3);
 const DRAFT_FLUSH_GRACE: Duration = Duration::from_millis(350);
@@ -43,14 +43,26 @@ enum ServerEvent {
     Stop,
 }
 
-fn launch_sidecar(events: Sender<ServerEvent>) -> io::Result<Child> {
-    let executable = tauri::utils::platform::current_exe()?;
-    let sidecar = executable.with_file_name(if cfg!(windows) {
-        "dojo-servidor.exe"
-    } else {
-        "dojo-servidor"
-    });
-    let mut command = Command::new(sidecar);
+#[cfg(windows)]
+fn sidecar_path(app: &AppHandle) -> io::Result<std::path::PathBuf> {
+    // Windows installs the server as a folder (tauri.windows.conf.json), so it
+    // starts without unpacking itself into the temporary folder first.
+    let resources = app.path().resource_dir().map_err(io::Error::other)?;
+    // 0.5.1 and older installed a one-file server next to Dojo.exe. An NSIS
+    // update leaves it behind; a per-machine install may not let us remove it.
+    if let Ok(executable) = tauri::utils::platform::current_exe() {
+        let _ = std::fs::remove_file(executable.with_file_name("dojo-servidor.exe"));
+    }
+    Ok(resources.join("servidor").join("dojo-servidor.exe"))
+}
+
+#[cfg(not(windows))]
+fn sidecar_path(_app: &AppHandle) -> io::Result<std::path::PathBuf> {
+    Ok(tauri::utils::platform::current_exe()?.with_file_name("dojo-servidor"))
+}
+
+fn launch_sidecar(app: &AppHandle, events: Sender<ServerEvent>) -> io::Result<Child> {
+    let mut command = Command::new(sidecar_path(app)?);
     command
         .args(["--desktop-parent", "--no-browser", "--port", "0"])
         .env("DOJO_DESKTOP", "1")
@@ -175,7 +187,7 @@ fn serve(
     incoming: Receiver<ServerEvent>,
     allowed_port: Arc<AtomicU16>,
 ) {
-    let child = match launch_sidecar(events.clone()) {
+    let child = match launch_sidecar(&app, events.clone()) {
         Ok(child) => child,
         Err(error) => {
             eprintln!("Dojo sidecar could not launch: {error}");
