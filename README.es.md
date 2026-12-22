@@ -73,6 +73,15 @@ Dojo consulta GitHub al abrir para buscar actualizaciones. Puedes desactivar la 
 
 Cuando usas la IA, Dojo envía al proveedor elegido el contexto de la función que pediste. Las pistas y revisiones pueden incluir tu código, entradas y salidas de prueba, errores, chat reciente y la solución de referencia del reto. Al generar una ruta o un reto, Dojo puede enviar el tema, intereses del perfil, puntos débiles y fragmentos de tu libro, según la petición. Los términos del proveedor rigen el tratamiento de esas solicitudes. Consulta la [política de seguridad](SECURITY.md) para más detalles.
 
+## Política de firma de código
+
+Las versiones de Windows todavía no están firmadas. Dojo piensa pedir a [SignPath Foundation](https://signpath.org) la firma de código gratuita para proyectos de código abierto. Cuando la acepten, las versiones firmadas dirán: Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Autores y revisores: [Joshua Garcia Nieves](https://github.com/Y0shm4st3r)
+- Aprobación de firmas: [Joshua Garcia Nieves](https://github.com/Y0shm4st3r)
+
+Cada archivo firmado lo compila GitHub Actions desde este repositorio, y cada versión se aprueba a mano antes de firmarla. Los pull requests de fuera del equipo se revisan antes de unirlos. Dojo solo se conecta a otros sistemas como se explica en [Privacidad y seguridad](#privacidad-y-seguridad).
+
 ## Apoya Dojo
 
 Dojo es libre y gratuito. Si te ayuda a aprender, puedes apoyar su desarrollo en [Ko-fi](https://ko-fi.com/y0shm4st3r).

@@ -39,6 +39,7 @@ interface DojoEditor {
   clearHistory(): void;
   focus(): void;
   refresh(): void;
+  getWrapperElement(): HTMLElement;
   getInputField(): HTMLElement;
   setOption(name: "mode", value: string): void;
   setOption(name: "readOnly", value: boolean): void;

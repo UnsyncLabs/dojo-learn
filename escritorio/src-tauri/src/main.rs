@@ -23,7 +23,8 @@ use tauri::{
 };
 
 const WINDOW: &str = "dojo";
-const START_TIMEOUT: Duration = Duration::from_secs(30);
+// A first start can be slow while an antivirus scans the unpacked server.
+const START_TIMEOUT: Duration = Duration::from_secs(90);
 const STOP_TIMEOUT: Duration = Duration::from_secs(3);
 const DRAFT_FLUSH_GRACE: Duration = Duration::from_millis(350);
 const RUNNER_PATH: &str = "/runner/runner.html";
@@ -133,14 +134,39 @@ fn navigate(app: &AppHandle, url: Url) {
         if let Some(window) = handle.get_webview_window(WINDOW) {
             if let Err(error) = window.navigate(url) {
                 eprintln!("Dojo navigation failed: {error}");
-                let _ = window.navigate(error_url());
+                let _ = window.navigate(error_url(StartFailure::Navigation));
             }
         }
     });
 }
 
-fn error_url() -> Url {
-    format!("{SHELL_ORIGIN}/error.html").parse().unwrap()
+/// Why the server is not available, shown on the error page so a user can
+/// tell an antivirus block from a slow start or a crash.
+#[derive(Clone, Copy)]
+enum StartFailure {
+    Blocked,
+    Exited,
+    Timeout,
+    Stopped,
+    Navigation,
+}
+
+impl StartFailure {
+    fn code(self) -> &'static str {
+        match self {
+            Self::Blocked => "blocked",
+            Self::Exited => "exited",
+            Self::Timeout => "timeout",
+            Self::Stopped => "stopped",
+            Self::Navigation => "navigation",
+        }
+    }
+}
+
+fn error_url(failure: StartFailure) -> Url {
+    format!("{SHELL_ORIGIN}/error.html?reason={}", failure.code())
+        .parse()
+        .unwrap()
 }
 
 fn serve(
@@ -153,7 +179,7 @@ fn serve(
         Ok(child) => child,
         Err(error) => {
             eprintln!("Dojo sidecar could not launch: {error}");
-            navigate(&app, error_url());
+            navigate(&app, error_url(StartFailure::Blocked));
             return;
         }
     };
@@ -164,11 +190,12 @@ fn serve(
             updates::schedule(app.clone(), port, events);
             if !matches!(incoming.recv(), Ok(ServerEvent::Stop)) {
                 allowed_port.store(0, Ordering::Release);
-                navigate(&app, error_url());
+                navigate(&app, error_url(StartFailure::Stopped));
             }
         }
         Ok(ServerEvent::Stop) => (),
-        _ => navigate(&app, error_url()),
+        Ok(ServerEvent::Closed) => navigate(&app, error_url(StartFailure::Exited)),
+        Err(_) => navigate(&app, error_url(StartFailure::Timeout)),
     }
     stop_sidecar(child);
 }
@@ -198,9 +225,14 @@ fn same_origin(url: &Url, host: &str, port: u16) -> bool {
 
 fn shell_page(url: &Url) -> bool {
     // Windows serves the bundled pages under an HTTP(S) protocol alias.
+    // The error page carries its reason in the query string.
+    let mut page = url.clone();
+    if page.path() == "/error.html" {
+        page.set_query(None);
+    }
     ["", "/", "/index.html", "/error.html"]
         .iter()
-        .any(|path| url.as_str() == format!("{SHELL_ORIGIN}{path}"))
+        .any(|path| page.as_str() == format!("{SHELL_ORIGIN}{path}"))
 }
 
 fn open_external(url: &Url) {
@@ -308,4 +340,30 @@ fn main() {
             RunEvent::Exit => stop_server(app, &events),
             _ => (),
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn error_page_with_a_reason_is_a_shell_page() {
+        for failure in [
+            StartFailure::Blocked,
+            StartFailure::Exited,
+            StartFailure::Timeout,
+            StartFailure::Stopped,
+            StartFailure::Navigation,
+        ] {
+            assert!(shell_page(&error_url(failure)));
+        }
+    }
+
+    #[test]
+    fn other_pages_with_a_query_are_not_shell_pages() {
+        let page = format!("{SHELL_ORIGIN}/index.html?reason=blocked");
+        assert!(!shell_page(&page.parse().unwrap()));
+        let other = format!("{SHELL_ORIGIN}/other.html?reason=blocked");
+        assert!(!shell_page(&other.parse().unwrap()));
+    }
 }

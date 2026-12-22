@@ -2368,8 +2368,12 @@ def test_end_of_unit_appears_at_the_end_and_leads_on(browser):
         await until(() => !byId("vista-lector").hidden && lesson.querySelector("h2"));
         await new Promise(resolve => setTimeout(resolve, 300));
         const hiddenAtStart = end.hidden;
-        lesson.scrollTop = lesson.scrollHeight;
-        await until(() => !end.hidden);
+        // Keep scrolling like a reader would: Safari can still grow the
+        // lesson (fonts, formulas) after the first jump to the bottom.
+        await until(() => {
+            lesson.scrollTop = lesson.scrollHeight;
+            return !end.hidden;
+        });
         const buttons = [...byId("lector-fin-botones").querySelectorAll("button")].map(b => b.textContent);
         buttons.length && byId("lector-fin-botones").querySelectorAll("button")[1].click();
         await until(() => byId("lector-titulo").textContent.startsWith("6."));
@@ -2411,3 +2415,60 @@ def test_empty_practice_offers_the_next_challenge(browser):
     """)
     assert state["label"].startswith("Seguir con: ")
     assert state["label"].endswith(state["title"])
+
+
+def test_practice_dividers_resize_and_remember(browser):
+    _, navigate, evaluate = browser
+    evaluate.resize(1400, 900)
+    navigate("/#reto=py-01-museum-door")
+    script = r"""
+        const until = async (predicate) => {
+            const deadline = Date.now() + 15_000;
+            while (!predicate()) {
+                if (Date.now() > deadline) throw new Error("Timeout: " + predicate);
+                await new Promise(resolve => setTimeout(resolve, 40));
+            }
+        };
+        const byId = (id) => document.getElementById(id);
+        await until(() => !byId("vista-practica").hidden && !byId("divisor-practica").hidden);
+        const statement = () => document.querySelector("#vista-practica > .leccion").getBoundingClientRect().width;
+        const editor = () => document.querySelector(".editor-caja > .CodeMirror").getBoundingClientRect().height;
+        const key = (id, name) => byId(id).dispatchEvent(new KeyboardEvent("keydown", { key: name, shiftKey: true, bubbles: true }));
+        return { statement, editor, key, byId };
+    """
+    state = evaluate(script.replace("return { statement, editor, key, byId };", r"""
+        const before = { width: statement(), height: editor() };
+        key("divisor-practica", "ArrowRight");
+        key("divisor-editor", "ArrowDown");
+        // Wait until both sizes reach the server, so a new page load sees them.
+        const saved = async (key) => {
+            const answer = await fetch("/api/almacen/" + key);
+            return answer.ok && (await answer.json()).valor === byId(key === "practice-editor-height"
+                ? "divisor-editor" : "divisor-practica").getAttribute("aria-valuenow");
+        };
+        const deadline = Date.now() + 15_000;
+        while (!(await saved("practice-statement-width") && await saved("practice-editor-height"))) {
+            if (Date.now() > deadline) throw new Error("Sizes were not saved");
+            await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        return { before, after: { width: statement(), height: editor() },
+                 role: byId("divisor-editor").getAttribute("role") };
+    """))
+    assert state["role"] == "separator"
+    assert state["after"]["width"] > state["before"]["width"] + 40
+    assert state["after"]["height"] > state["before"]["height"] + 40
+
+    # A new URL loads the page again (a hash change alone does not in WebKitGTK).
+    navigate("/?again=1#reto=py-01-museum-door")
+    kept = evaluate(script.replace("return { statement, editor, key, byId };", r"""
+        await new Promise(resolve => setTimeout(resolve, 300));
+        const kept = { width: statement(), height: editor() };
+        byId("divisor-practica").dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+        byId("divisor-editor").dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+        await new Promise(resolve => setTimeout(resolve, 300));
+        return { kept, reset: { width: statement(), height: editor() } };
+    """))
+    assert abs(kept["kept"]["width"] - state["after"]["width"]) < 2
+    assert abs(kept["kept"]["height"] - state["after"]["height"]) < 2
+    assert abs(kept["reset"]["width"] - state["before"]["width"]) < 2
+    assert abs(kept["reset"]["height"] - state["before"]["height"]) < 2

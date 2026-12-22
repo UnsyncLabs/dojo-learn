@@ -27,8 +27,12 @@ test("AI priority offers native keyboard controls with provider names and identi
     { proveedor: "claude_cli", activo: false },
   ];
   const [first, second] = priorityRows(entries, false, (...args) => calls.push(args));
-  const [label, up, down] = first.children[0].children;
-  const [, secondUp, secondDown] = second.children[0].children;
+  const [position, label, up, down] = first.children[0].children;
+  const [secondPosition, , secondUp, secondDown] = second.children[0].children;
+  // The number is drawn as text so WebKitGTK cannot paint it over the checkbox.
+  assert.equal(position.textContent, "1.");
+  assert.equal(position.attributes["aria-hidden"], "true");
+  assert.equal(secondPosition.textContent, "2.");
   const [checkbox, name] = label.children;
   assert.equal(label.tag, "label");
   assert.equal(name.textContent, "Gemini API");
