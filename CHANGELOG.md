@@ -10,14 +10,11 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Added
-
-- New example route, Intermediate Python, that follows Python from Zero: tuples, more powerful functions, better loops, comprehensions, formatted text, files, CSV and JSON, standard library modules, exceptions, classes, inheritance, a log analyzer project and a lesson on working outside Dojo (venv, pip, pytest). 13 units, 48 challenges, in Spanish and English.
-
 ## [0.5.1]
 
 ### Added
 
+- New example route, Intermediate Python, that follows Python from Zero: tuples, more powerful functions, better loops, comprehensions, formatted text, files, CSV and JSON, standard library modules, exceptions, classes, inheritance, a log analyzer project and a lesson on working outside Dojo (venv, pip, pytest). 13 units, 48 challenges, in Spanish and English.
 - Practice panels can be resized: drag the line between the statement and the editor, or the line under the editor buttons, to give the statement, the editor or the results more room. The arrow keys move a focused divider, a double-click or Home goes back to the normal size, and Dojo remembers the sizes.
 - Practice with no challenge open offers the next one you have not passed, from the unit in progress onwards, instead of an empty page.
 
