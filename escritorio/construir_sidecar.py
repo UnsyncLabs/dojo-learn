@@ -7,6 +7,7 @@ import argparse
 import json
 import os
 import platform
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -19,6 +20,10 @@ from urllib.request import urlopen
 DESKTOP = Path(__file__).resolve().parent
 ROOT = DESKTOP.parent
 NAME = "dojo-servidor"
+# Windows installs the server as a folder that the app finds in its resources
+# (tauri.windows.conf.json). A one-file build unpacks itself into the user's
+# temporary folder on every start, which antivirus heuristics often flag.
+WINDOWS_FOLDER = DESKTOP / "src-tauri/binaries/servidor-windows"
 
 
 def native_target():
@@ -146,20 +151,24 @@ def main():
             raise SystemExit(f"Missing {file.relative_to(ROOT)}. See the desktop build instructions.")
 
     target = native_target()
-    extension = ".exe" if sys.platform == "win32" else ""
-    output = DESKTOP / "src-tauri/binaries" / f"{NAME}-{target}{extension}"
+    windows = sys.platform == "win32"
+    if windows:
+        output = WINDOWS_FOLDER
+    else:
+        output = DESKTOP / "src-tauri/binaries" / f"{NAME}-{target}"
     output.parent.mkdir(parents=True, exist_ok=True)
     keyring_args = ["--copy-metadata", "keyring", "--collect-submodules", "keyring.backends"]
-    if sys.platform == "win32":
+    if windows:
         keyring_args += ["--collect-submodules", "win32ctypes"]
     with TemporaryDirectory(prefix="build-", dir=output.parent) as directory:
         build = Path(directory)
-        if sys.platform == "win32":
+        if windows:
             keyring_args += ["--version-file", str(windows_version_file(build))]
-        # Keeps the executable and data together for Tauri on every platform.
+        # One file elsewhere keeps the executable and data together for Tauri.
+        layout = ["--onedir"] if windows else ["--onefile"]
         subprocess.run(
             [
-                sys.executable, "-m", "PyInstaller", "--onefile", "--console", "--noupx",
+                sys.executable, "-m", "PyInstaller", *layout, "--console", "--noupx",
                 "--name", NAME, "--paths", str(ROOT),
                 "--distpath", str(build / "dist"), "--workpath", str(build / "work"),
                 "--specpath", str(build),
@@ -191,11 +200,15 @@ def main():
             cwd=ROOT,
             check=True,
         )
-        built = build / "dist" / f"{NAME}{extension}"
+        built = build / "dist" / NAME / f"{NAME}.exe" if windows else build / "dist" / NAME
         if args.check_keyring:
             check_keyring(built)
         # Keep the last complete sidecar if the build fails.
-        os.replace(built, output)
+        if windows:
+            shutil.rmtree(output, ignore_errors=True)
+            os.replace(built.parent, output)
+        else:
+            os.replace(built, output)
     print(output.relative_to(ROOT))
 
 
