@@ -1,0 +1,242 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-09-range-audit
+titulo:
+  es: Audita un intervalo de códigos
+  en: Audit a range of codes
+tema:
+  es: Recursión, poda por límites y conteo de visitas
+  en: Recursion, pruning by bounds, and visit counts
+dificultad: dificil
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 20 y luego `N` enteros, uno por línea. Insértalos en ese orden en un árbol binario de búsqueda vacío. Ignora los repetidos. Lee una última línea con dos enteros `L H` separados por un espacio, con `L <= H`. Busca los códigos entre ambos límites, incluidos.
+
+    1. Para cada nodo existente que consultas, cuenta una visita, aunque su valor quede fuera del intervalo. Un hijo ausente cuenta cero.
+    2. Recorre el lado izquierdo solo si el valor del nodo es mayor que `L`. Recoge el valor del nodo si está dentro del intervalo. Recorre el lado derecho solo si el valor del nodo es menor que `H`. Hazlo en ese orden.
+    3. Imprime en la primera línea los códigos recogidos en orden ascendente, separados por un espacio, o `EMPTY` si no hay coincidencias. Imprime el total de visitas en la segunda línea.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    7
+    8
+    3
+    10
+    1
+    6
+    9
+    14
+    6 10
+    ```
+
+    Salida
+    ```text
+    6 8 9 10
+    5
+    ```
+  en: |
+    Read an integer `N` from 0 to 20, then `N` integers, one per line. Insert them in that order into an empty binary search tree. Ignore duplicates. Read a final line with two space-separated integers `L H`, with `L <= H`. Find the codes between the two bounds, inclusive.
+
+    1. Count one visit per existing node you check, even if its value is outside the range. A missing child counts as zero.
+    2. Traverse the left side only if the node value is greater than `L`. Collect the node value if it is within the range. Traverse the right side only if the node value is less than `H`. Follow these steps in order.
+    3. On the first line print the collected codes in ascending order, separated by one space, or `EMPTY` if none match. Print the total visits on the second line.
+
+    **Example**
+
+    Input
+    ```text
+    7
+    8
+    3
+    10
+    1
+    6
+    9
+    14
+    6 10
+    ```
+
+    Output
+    ```text
+    6 8 9 10
+    5
+    ```
+codigo_inicial:
+  es: |
+    # Cuenta un nodo aunque su código quede fuera del intervalo.
+  en: |
+    # Count a node even if its code is outside the range.
+pistas:
+  es:
+  - Usa el recorrido en orden para obtener los valores ordenados.
+  - Un valor justo en el límite inferior no tiene coincidencias a su izquierda.
+  - El total de cada llamada incluye su nodo y las visitas de los hijos que sí recorre.
+  en:
+  - Use in-order traversal to get the values in order.
+  - A value exactly at the lower bound has no matches to its left.
+  - Each call counts its own node and the visits made through children it actually follows.
+casos:
+- entrada:
+  - '7'
+  - '8'
+  - '3'
+  - '10'
+  - '1'
+  - '6'
+  - '9'
+  - '14'
+  - 6 10
+  salida_esperada: |
+    6 8 9 10
+    5
+- entrada:
+  - '0'
+  - -3 3
+  salida_esperada: |
+    EMPTY
+    0
+- entrada:
+  - '3'
+  - '4'
+  - '2'
+  - '6'
+  - 4 4
+  salida_esperada: |
+    4
+    1
+- entrada:
+  - '3'
+  - '4'
+  - '2'
+  - '6'
+  - 7 8
+  salida_esperada: |
+    EMPTY
+    2
+solucion: |
+  class Node:
+      def __init__(self, value):
+          self.value = value
+          self.left = None
+          self.right = None
+
+
+  def insert(node, value):
+      if node is None:
+          return Node(value)
+      if value < node.value:
+          node.left = insert(node.left, value)
+      elif value > node.value:
+          node.right = insert(node.right, value)
+      return node
+
+
+  def collect(node, low, high, matches):
+      if node is None:
+          return 0
+      visits = 1
+      if low < node.value:
+          visits += collect(node.left, low, high, matches)
+      if low <= node.value <= high:
+          matches.append(node.value)
+      if node.value < high:
+          visits += collect(node.right, low, high, matches)
+      return visits
+
+
+  count = int(input())
+  root = None
+  for _ in range(count):
+      root = insert(root, int(input()))
+
+  low, high = map(int, input().split())
+  matches = []
+  visits = collect(root, low, high, matches)
+  print(*matches if matches else ["EMPTY"])
+  print(visits)
+trampas:
+- |
+  class Node:
+      def __init__(self, value):
+          self.value = value
+          self.left = None
+          self.right = None
+
+
+  def insert(node, value):
+      if node is None:
+          return Node(value)
+      if value < node.value:
+          node.left = insert(node.left, value)
+      elif value > node.value:
+          node.right = insert(node.right, value)
+      return node
+
+
+  def collect(node, low, high, matches):
+      if node is None:
+          return 0
+      visits = 1
+      if low <= node.value:
+          visits += collect(node.left, low, high, matches)
+      if low <= node.value <= high:
+          matches.append(node.value)
+      if node.value < high:
+          visits += collect(node.right, low, high, matches)
+      return visits
+
+
+  count = int(input())
+  root = None
+  for _ in range(count):
+      root = insert(root, int(input()))
+
+  low, high = map(int, input().split())
+  matches = []
+  visits = collect(root, low, high, matches)
+  print(*matches if matches else ["EMPTY"])
+  print(visits)
+- |
+  class Node:
+      def __init__(self, value):
+          self.value = value
+          self.left = None
+          self.right = None
+
+
+  def insert(node, value):
+      if node is None:
+          return Node(value)
+      if value < node.value:
+          node.left = insert(node.left, value)
+      elif value > node.value:
+          node.right = insert(node.right, value)
+      return node
+
+
+  def collect(node, low, high, matches):
+      if node is None:
+          return 0
+      visits = 1
+      if low < node.value:
+          visits += collect(node.left, low, high, matches)
+      if low <= node.value <= high:
+          matches.append(node.value)
+      if node.value <= high:
+          visits += collect(node.right, low, high, matches)
+      return visits
+
+
+  count = int(input())
+  root = None
+  for _ in range(count):
+      root = insert(root, int(input()))
+
+  low, high = map(int, input().split())
+  matches = []
+  visits = collect(root, low, high, matches)
+  print(*matches if matches else ["EMPTY"])
+  print(visits)

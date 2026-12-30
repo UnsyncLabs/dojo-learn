@@ -1,0 +1,193 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-11-visit-by-layer
+titulo:
+  es: Visita salas por capas
+  en: Visit rooms in layers
+tema:
+  es: BFS con deque y marcas al encolar
+  en: BFS with deque and marking on enqueue
+dificultad: facil
+enunciado:
+  es: |
+    Lee dos enteros `N M` separados por un espacio, con `1 <= N <= 6` y `0 <= M <= 15`. Lee luego `N` nombres distintos, uno por línea. Los códigos posibles son `A`, `B`, `C`, `D`, `E` y `F`. Lee después `M` líneas con dos nombres declarados y distintos separados por un espacio. Cada par aparece como máximo una vez, en cualquiera de sus dos órdenes. Cada enlace va en ambos sentidos. Lee un último nombre declarado como inicio. Haz un recorrido BFS desde ese nodo con una cola. Encola primero el inicio y marca cada nodo como visitado en el momento de encolarlo. Para cada nodo que sale de la cola, considera sus vecinos por orden alfabético y encola solo los que aún no tienen marca. Imprime los nombres según salen de la cola, en una línea separados por espacios.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    5 4
+    E
+    D
+    C
+    B
+    A
+    A C
+    C D
+    A B
+    B D
+    A
+    ```
+
+    Salida
+    ```text
+    A B C D
+    ```
+  en: |
+    Read two space-separated integers `N M`, with `1 <= N <= 6` and `0 <= M <= 15`. Then read `N` distinct names, one per line. The possible codes are `A`, `B`, `C`, `D`, `E`, and `F`. Then read `M` lines with two distinct declared names separated by one space. Each pair appears at most once, in either orientation. Each edge goes both ways. Read one final declared name as the start. Run BFS from that node with a queue. Enqueue the start first and mark every node as visited when you enqueue it. For each node removed from the queue, consider its neighbors alphabetically and enqueue only the unmarked ones. Print the names in the order they leave the queue, on one line separated by spaces.
+
+    **Example**
+
+    Input
+    ```text
+    5 4
+    E
+    D
+    C
+    B
+    A
+    A C
+    C D
+    A B
+    B D
+    A
+    ```
+
+    Output
+    ```text
+    A B C D
+    ```
+codigo_inicial:
+  es: |
+    from collections import deque
+
+    # Un vecino puede estar esperando en la cola.
+  en: |
+    from collections import deque
+
+    # A neighbor might already be waiting in the queue.
+pistas:
+  es:
+  - La cola debe conservar el orden en que descubres los nodos.
+  - Dos vecinos directos del inicio pueden conducir al mismo nodo.
+  - Pon la marca con la primera entrada a la cola para que las demás ramas ya la vean.
+  en:
+  - The queue should keep nodes in discovery order.
+  - Two neighbors of the start can lead to the same node.
+  - Mark a node with its first queue entry so the other branches can see the mark.
+casos:
+- entrada:
+  - 5 4
+  - E
+  - D
+  - C
+  - B
+  - A
+  - A C
+  - C D
+  - A B
+  - B D
+  - A
+  salida_esperada: |
+    A B C D
+- entrada:
+  - 1 0
+  - E
+  - E
+  salida_esperada: |
+    E
+- entrada:
+  - 4 2
+  - A
+  - B
+  - D
+  - F
+  - F B
+  - F A
+  - F
+  salida_esperada: |
+    F A B
+- entrada:
+  - 4 4
+  - A
+  - B
+  - C
+  - D
+  - A B
+  - A C
+  - B C
+  - B D
+  - D
+  salida_esperada: |
+    D B A C
+solucion: |
+  from collections import deque
+
+
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      source, destination = input().split()
+      graph[source].append(destination)
+      graph[destination].append(source)
+
+  start = input()
+  queue = deque([start])
+  seen = {start}
+  order = []
+  while queue:
+      node = queue.popleft()
+      order.append(node)
+      for neighbor in sorted(graph[node]):
+          if neighbor not in seen:
+              seen.add(neighbor)
+              queue.append(neighbor)
+  print(*order)
+trampas:
+- |
+  from collections import deque
+
+
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      source, destination = input().split()
+      graph[source].append(destination)
+      graph[destination].append(source)
+
+  start = input()
+  queue = deque([start])
+  seen = {start}
+  order = []
+  while queue:
+      node = queue.popleft()
+      order.append(node)
+      for neighbor in graph[node]:
+          if neighbor not in seen:
+              seen.add(neighbor)
+              queue.append(neighbor)
+  print(*order)
+- |
+  from collections import deque
+
+
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      source, destination = input().split()
+      graph[source].append(destination)
+      graph[destination].append(source)
+
+  start = input()
+  queue = deque([start])
+  seen = {start}
+  order = []
+  while queue:
+      node = queue.popleft()
+      order.append(node)
+      seen.add(node)
+      for neighbor in sorted(graph[node]):
+          if neighbor not in seen:
+              queue.append(neighbor)
+  print(*order)

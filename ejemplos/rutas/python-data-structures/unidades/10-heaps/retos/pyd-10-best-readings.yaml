@@ -1,0 +1,156 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-10-best-readings
+titulo:
+  es: Conserva las mejores lecturas
+  en: Keep the top readings
+tema:
+  es: Montículo acotado y corte con empates
+  en: Bounded heap and ties at the cutoff
+dificultad: medio
+enunciado:
+  es: |
+    Lee dos enteros `N K` separados por un espacio, con `0 <= K <= N <= 20`. Lee después `N` líneas con un código y una puntuación entera separados por un espacio. Los códigos posibles son `A`, `B`, `C`, `D`, `E` y `F`. Se pueden repetir los códigos. Selecciona las `K` puntuaciones más altas. Si varias empatan, prefiere las que llegaron antes. Imprime una línea `código puntuación` por lectura seleccionada, de mayor a menor puntuación, con las empatadas en orden de llegada. Si `K` es cero, no imprimas nada.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    5 3
+    C 7
+    A 2
+    B 7
+    D 9
+    E 7
+    ```
+
+    Salida
+    ```text
+    D 9
+    C 7
+    B 7
+    ```
+  en: |
+    Read two space-separated integers `N K`, with `0 <= K <= N <= 20`. Then read `N` lines with a code and an integer score separated by one space. The possible codes are `A`, `B`, `C`, `D`, `E`, and `F`. Codes may repeat. Select the `K` highest scores. For tied scores, prefer earlier arrivals. Print one `code score` line per selected reading, from highest to lowest score and in arrival order for ties. If `K` is zero, print nothing.
+
+    **Example**
+
+    Input
+    ```text
+    5 3
+    C 7
+    A 2
+    B 7
+    D 9
+    E 7
+    ```
+
+    Output
+    ```text
+    D 9
+    C 7
+    B 7
+    ```
+codigo_inicial:
+  es: |
+    from heapq import heappop, heappush
+
+    # Decide cuál lectura sale si sobra una.
+  en: |
+    from heapq import heappop, heappush
+
+    # Decide which reading leaves when there is one too many.
+pistas:
+  es:
+  - Conserva hasta K candidatas y ten a mano la peor entre ellas.
+  - Si dos lecturas empatan, la peor es la que llegó más tarde.
+  - El orden en que se descartan es el inverso del orden solicitado para el informe.
+  en:
+  - Keep up to K candidates with the worst of them within easy reach.
+  - When two readings tie, the worse one is the later arrival.
+  - The order of removal is the reverse of the requested report order.
+casos:
+- entrada:
+  - 5 3
+  - C 7
+  - A 2
+  - B 7
+  - D 9
+  - E 7
+  salida_esperada: |
+    D 9
+    C 7
+    B 7
+- entrada:
+  - 2 0
+  - A 9
+  - B 2
+  salida_esperada: ''
+- entrada:
+  - 0 0
+  salida_esperada: ''
+- entrada:
+  - 3 3
+  - B -8
+  - F -3
+  - A -8
+  salida_esperada: |
+    F -3
+    B -8
+    A -8
+solucion: |
+  from heapq import heappop, heappush
+
+
+  count, limit = map(int, input().split())
+  best = []
+  for order in range(count):
+      name, score = input().split()
+      heappush(best, (int(score), -order, name))
+      if len(best) > limit:
+          heappop(best)
+
+  result = []
+  while best:
+      score, _, name = heappop(best)
+      result.append((name, score))
+  for name, score in reversed(result):
+      print(name, score)
+trampas:
+- |
+  from heapq import heappop, heappush
+
+
+  count, limit = map(int, input().split())
+  best = []
+  for order in range(count):
+      name, score = input().split()
+      heappush(best, (int(score), order, name))
+      if len(best) > limit:
+          heappop(best)
+
+  result = []
+  while best:
+      score, _, name = heappop(best)
+      result.append((name, score))
+  for name, score in reversed(result):
+      print(name, score)
+- |
+  from heapq import heappop, heappush
+
+
+  count, limit = map(int, input().split())
+  best = []
+  for order in range(count):
+      name, score = input().split()
+      heappush(best, (int(score), -order, name))
+      if len(best) > limit:
+          heappop(best)
+
+  result = []
+  while best:
+      score, _, name = heappop(best)
+      result.append((name, score))
+  for name, score in result:
+      print(name, score)
