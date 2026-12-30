@@ -10,6 +10,10 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- New example route, Data Structures with Python, that follows Intermediate Python: Big O, stacks, queues, linked lists, recursion, searching, sorting, hash tables, binary search trees, heaps, graphs and a shortest path project. 12 units, 48 challenges, in Spanish and English.
+
 ### Changed
 
 - Windows: the local server is now installed as a folder instead of a single file that unpacked itself into the temporary folder on every start, and its PyInstaller bootloader is built from source. Both made antivirus tools, including Windows Security, flag Dojo as a threat by mistake. The `dojo` terminal command follows the new location after the update.
