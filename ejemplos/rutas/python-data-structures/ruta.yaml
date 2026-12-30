@@ -1,0 +1,302 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+version_esquema: 1
+id: python-data-structures
+titulo:
+  es: Estructuras de datos con Python
+  en: Data Structures with Python
+lenguaje: python
+fuente:
+  tipo: ejemplo
+descripcion:
+  es: 'Sigue después de Python intermedio: construye pilas, colas, listas enlazadas, tablas hash, árboles,
+    heaps y grafos, y aprende cuándo usar cada uno.'
+  en: 'Continue after Intermediate Python: build stacks, queues, linked lists, hash tables, trees, heaps,
+    and graphs, and learn when to use each one.'
+unidades:
+- id: big-o
+  orden: 1
+  titulo:
+    es: Cuánto cuesta un programa
+    en: How much work does a program do?
+  resumen:
+    es: Cuenta comparaciones y anticipa cómo crece el trabajo en el peor caso.
+    en: Count comparisons and predict how work grows in the worst case.
+  temas:
+    es:
+    - conteo de pasos
+    - O(1), O(n) y O(n²)
+    - peor caso
+    - pertenencia en listas y conjuntos
+    - O(log n)
+    en:
+    - counting steps
+    - O(1), O(n), and O(n²)
+    - worst case
+    - list and set membership
+    - O(log n)
+  prerrequisitos: []
+- id: pilas
+  orden: 2
+  titulo:
+    es: Pilas
+    en: Stacks
+  resumen:
+    es: Recupera el último elemento agregado y usa una pila para deshacer cambios o emparejar paréntesis.
+    en: Retrieve the last item added and use a stack to undo changes or match parentheses.
+  temas:
+    es:
+    - LIFO
+    - append y pop
+    - clase Stack
+    - paréntesis balanceados
+    - deshacer
+    en:
+    - LIFO
+    - append and pop
+    - Stack class
+    - balanced parentheses
+    - undo
+  prerrequisitos:
+  - big-o
+- id: colas
+  orden: 3
+  titulo:
+    es: Colas y deque
+    en: Queues and deque
+  resumen:
+    es: Atiende turnos en orden de llegada y conserva una ventana de elementos recientes.
+    en: Serve turns in arrival order and keep a window of recent items.
+  temas:
+    es:
+    - FIFO
+    - coste de pop(0)
+    - collections.deque
+    - popleft
+    - turnos
+    - maxlen
+    en:
+    - FIFO
+    - cost of pop(0)
+    - collections.deque
+    - popleft
+    - turns
+    - maxlen
+  prerrequisitos:
+  - pilas
+- id: enlazadas
+  orden: 4
+  titulo:
+    es: Listas enlazadas
+    en: Linked lists
+  resumen:
+    es: Une nodos por referencias y cambia sus enlaces para insertar, borrar o invertir la cadena.
+    en: Connect nodes with references and change their links to insert, remove, or reverse the chain.
+  temas:
+    es:
+    - nodos y next
+    - None
+    - recorrido
+    - inserción y borrado
+    - inversión
+    - comparación con list
+    en:
+    - nodes and next
+    - None
+    - traversal
+    - insertion and removal
+    - reversal
+    - comparison with list
+  prerrequisitos:
+  - colas
+- id: recursion
+  orden: 5
+  titulo:
+    es: Recursión
+    en: Recursion
+  resumen:
+    es: Divide un problema en llamadas más pequeñas y decide cuándo te conviene un bucle.
+    en: Break a problem into smaller calls and decide when a loop is a better fit.
+  temas:
+    es:
+    - caso base
+    - caso recursivo
+    - pila de llamadas
+    - RecursionError
+    - memoización con un diccionario
+    - alternativa con bucle
+    en:
+    - base case
+    - recursive case
+    - call stack
+    - RecursionError
+    - memoization with a dictionary
+    - loop alternative
+  prerrequisitos:
+  - enlazadas
+- id: busqueda
+  orden: 6
+  titulo:
+    es: Búsqueda lineal y binaria
+    en: Linear and binary search
+  resumen:
+    es: Busca en una secuencia y aprovecha el orden para descartar la mitad del intervalo.
+    en: Search a sequence and use sorted order to rule out half the interval.
+  temas:
+    es:
+    - búsqueda lineal
+    - orden de entrada
+    - búsqueda binaria
+    - límites low y high
+    - O(log n)
+    - bisect
+    en:
+    - linear search
+    - sorted input
+    - binary search
+    - low and high bounds
+    - O(log n)
+    - bisect
+  prerrequisitos:
+  - recursion
+- id: ordenamiento
+  orden: 7
+  titulo:
+    es: Ordenamiento
+    en: Sorting
+  resumen:
+    es: Ordena por inserción o por mezcla y distingue qué pasa con los elementos empatados.
+    en: Sort by insertion or by merging and track what happens to items with equal keys.
+  temas:
+    es:
+    - inserción
+    - mezcla
+    - O(n²) y O(n log n)
+    - estabilidad
+    - sorted
+    en:
+    - insertion sort
+    - merge sort
+    - O(n²) and O(n log n)
+    - stability
+    - sorted
+  prerrequisitos:
+  - busqueda
+- id: hash
+  orden: 8
+  titulo:
+    es: Tablas hash
+    en: Hash tables
+  resumen:
+    es: Asigna claves a cubetas y conserva las claves distintas que caen en la misma.
+    en: Assign keys to buckets and keep distinct keys that land in the same bucket.
+  temas:
+    es:
+    - cubetas
+    - función hash
+    - colisiones con listas
+    - factor de carga
+    - claves inmutables
+    en:
+    - buckets
+    - hash function
+    - collisions with lists
+    - load factor
+    - immutable keys
+  prerrequisitos:
+  - ordenamiento
+- id: arboles
+  orden: 9
+  titulo:
+    es: Árboles binarios de búsqueda
+    en: Binary search trees
+  resumen:
+    es: Inserta y busca por ramas, y recorre el árbol para leer los valores en orden.
+    en: Insert and search along branches, then traverse the tree to read values in order.
+  temas:
+    es:
+    - hijos izquierdo y derecho
+    - inserción
+    - búsqueda
+    - recorrido en orden
+    - altura
+    - árbol desbalanceado
+    en:
+    - left and right children
+    - insertion
+    - search
+    - in-order traversal
+    - height
+    - unbalanced tree
+  prerrequisitos:
+  - hash
+- id: heaps
+  orden: 10
+  titulo:
+    es: Heaps y colas de prioridad
+    en: Heaps and priority queues
+  resumen:
+    es: Atiende primero lo más prioritario, resuelve empates y conserva los k mejores.
+    en: Serve the highest-priority items first, break ties, and keep the top k.
+  temas:
+    es:
+    - heapq
+    - montículo mínimo como lista
+    - tupla de prioridad, orden y dato
+    - los k mejores
+    en:
+    - heapq
+    - min-heap as a list
+    - tuple of priority, order, and item
+    - top k
+  prerrequisitos:
+  - arboles
+- id: grafos
+  orden: 11
+  titulo:
+    es: Grafos
+    en: Graphs
+  resumen:
+    es: Representa conexiones y recorre un grafo por anchura o por profundidad.
+    en: Represent connections and traverse a graph breadth first or depth first.
+  temas:
+    es:
+    - lista de adyacencia con diccionario
+    - grafos dirigidos y no dirigidos
+    - BFS con deque
+    - DFS
+    - conjunto de visitados
+    - componentes
+    en:
+    - dictionary adjacency list
+    - directed and undirected graphs
+    - BFS with deque
+    - DFS
+    - visited set
+    - components
+  prerrequisitos:
+  - heaps
+- id: proyecto
+  orden: 12
+  titulo:
+    es: Proyecto de ruta más corta
+    en: Shortest path project
+  resumen:
+    es: Lee los enlaces de una red y encuentra el camino con menos saltos o con menor latencia.
+    en: Read network links and find the path with the fewest hops or lowest latency.
+  temas:
+    es:
+    - lectura de enlaces y construcción del grafo
+    - conectividad
+    - menos saltos con BFS
+    - Dijkstra con heapq
+    - latencia mínima y camino completo
+    en:
+    - reading links and building the graph
+    - connectivity
+    - fewest hops with BFS
+    - Dijkstra with heapq
+    - lowest latency and full path
+  prerrequisitos:
+  - grafos

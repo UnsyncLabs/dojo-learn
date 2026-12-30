@@ -1,0 +1,156 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-04-trail-head
+titulo:
+  es: Nuevo inicio del sendero
+  en: New trail head
+tema:
+  es: Insertar delante del primer nodo
+  en: Prepending to a linked list
+dificultad: facil
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 20 y luego `N` códigos de parada, uno por línea. Cada código es una palabra distinta de `EMPTY` y puede repetirse. Cada parada nueva pasa a ser el inicio del sendero y enlaza al inicio anterior. Recorre los enlaces desde el inicio final e imprime los códigos, uno por línea. Para un sendero vacío imprime `EMPTY`.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    3
+    A
+    C
+    B
+    ```
+
+    Salida
+    ```text
+    B
+    C
+    A
+    ```
+  en: |
+    Read an integer `N` from 0 to 20 followed by `N` stop codes, one per line. Each code is a single word other than `EMPTY` and may repeat. Each new stop becomes the trail head and links to the old head. Follow the links from the final head and print the codes, one per line. For an empty trail print `EMPTY`.
+
+    **Example**
+
+    Input
+    ```text
+    3
+    A
+    C
+    B
+    ```
+
+    Output
+    ```text
+    B
+    C
+    A
+    ```
+codigo_inicial:
+  es: |
+    # Al inicio no hay ningún nodo.
+  en: |
+    # There is no node at the start.
+pistas:
+  es:
+  - Cada parada necesita conservar su código y la referencia a la siguiente.
+  - El nuevo nodo debe poder llegar al inicio anterior.
+  - Prepara ese enlace mientras todavía tienes la referencia al nodo anterior.
+  en:
+  - Each stop must keep its code and a reference to the next stop.
+  - The new node needs to be able to reach the previous head.
+  - Set up that link while you still have the reference to the old node.
+casos:
+- entrada:
+  - '3'
+  - A
+  - C
+  - B
+  salida_esperada: |
+    B
+    C
+    A
+- entrada:
+  - '0'
+  salida_esperada: |
+    EMPTY
+- entrada:
+  - '1'
+  - C
+  salida_esperada: |
+    C
+- entrada:
+  - '3'
+  - A
+  - A
+  - B
+  salida_esperada: |
+    B
+    A
+    A
+solucion: |
+  class Node:
+      def __init__(self, value):
+          self.value = value
+          self.next = None
+
+
+
+  count = int(input())
+  head = None
+  for _ in range(count):
+      node = Node(input())
+      node.next = head
+      head = node
+
+  if head is None:
+      print("EMPTY")
+  current = head
+  while current is not None:
+      print(current.value)
+      current = current.next
+trampas:
+- |
+  class Node:
+      def __init__(self, value):
+          self.value = value
+          self.next = None
+
+
+
+  count = int(input())
+  head = None
+  for _ in range(count):
+      node = Node(input())
+      head = node
+
+  if head is None:
+      print("EMPTY")
+  current = head
+  while current is not None:
+      print(current.value)
+      current = current.next
+- |
+  class Node:
+      def __init__(self, value):
+          self.value = value
+          self.next = None
+
+
+
+  count = int(input())
+  head = None
+  for _ in range(count):
+      node = Node(input())
+      node.next = head
+      head = node
+
+  if head is None:
+      print("EMPTY")
+  current = head
+  while current is not None:
+      if current.next is not None:
+          print(current.value)
+      current = current.next

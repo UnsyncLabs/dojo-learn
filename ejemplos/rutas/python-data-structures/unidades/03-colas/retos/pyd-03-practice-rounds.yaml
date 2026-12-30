@@ -1,0 +1,152 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-03-practice-rounds
+titulo:
+  es: Rondas de práctica
+  en: Practice rounds
+tema:
+  es: Volver al final de la cola
+  en: Returning to the back of a queue
+dificultad: medio
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 10. Cada una de las siguientes `N` líneas contiene un código de una palabra y un número de turnos de 1 a 4, separados por un espacio. Los códigos son distintos. La fila inicial sigue el orden de entrada.
+
+    1. Retira a quien está al frente, imprime su código en una línea y descuenta un turno.
+    2. Si le quedan turnos, vuelve a poner su código y la cantidad restante al final. Continúa hasta vaciar la fila. Si no hay participantes, no imprimas nada.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    3
+    C 2
+    B 1
+    A 3
+    ```
+
+    Salida
+    ```text
+    C
+    B
+    A
+    C
+    A
+    A
+    ```
+  en: |
+    Read an integer `N` from 0 to 10. Each of the next `N` lines contains a single-word code and a turn count from 1 to 4, separated by a space. The codes are distinct. The initial line follows input order.
+
+    1. Remove the participant at the front, print their code on one line, and subtract one turn.
+    2. If they have turns left, put their code and remaining count back at the end. Continue until the line is empty. If there are no participants, print nothing.
+
+    **Example**
+
+    Input
+    ```text
+    3
+    C 2
+    B 1
+    A 3
+    ```
+
+    Output
+    ```text
+    C
+    B
+    A
+    C
+    A
+    A
+    ```
+codigo_inicial:
+  es: |
+    # Guarda juntos el código y los turnos pendientes.
+  en: |
+    # Keep the code and remaining turns together.
+pistas:
+  es:
+  - El número cambia cada vez que alguien sale del frente.
+  - Cada extracción puede producir una nueva llegada al final.
+  - Distingue entre tener un turno pendiente y haber usado el último.
+  en:
+  - The count changes each time someone leaves the front.
+  - Each removal may lead to a new arrival at the back.
+  - Distinguish between having one turn left and having just used the last one.
+casos:
+- entrada:
+  - '3'
+  - C 2
+  - B 1
+  - A 3
+  salida_esperada: |
+    C
+    B
+    A
+    C
+    A
+    A
+- entrada:
+  - '0'
+  salida_esperada: ''
+- entrada:
+  - '1'
+  - A 1
+  salida_esperada: |
+    A
+- entrada:
+  - '2'
+  - A 2
+  - B 2
+  salida_esperada: |
+    A
+    B
+    A
+    B
+solucion: |
+  from collections import deque
+
+  count = int(input())
+  line = deque()
+  for _ in range(count):
+      code, turns = input().split()
+      line.append((code, int(turns)))
+
+  while line:
+      code, remaining = line.popleft()
+      print(code)
+      remaining -= 1
+      if remaining > 0:
+          line.append((code, remaining))
+trampas:
+- |
+  from collections import deque
+
+  count = int(input())
+  line = deque()
+  for _ in range(count):
+      code, turns = input().split()
+      line.append((code, int(turns)))
+
+  while line:
+      code, remaining = line.popleft()
+      print(code)
+      remaining -= 1
+      if remaining > 0:
+          line.appendleft((code, remaining))
+- |
+  from collections import deque
+
+  count = int(input())
+  line = deque()
+  for _ in range(count):
+      code, turns = input().split()
+      line.append((code, int(turns)))
+
+  while line:
+      code, remaining = line.popleft()
+      print(code)
+      remaining -= 1
+      if remaining > 1:
+          line.append((code, remaining))

@@ -1,0 +1,116 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-02-bracket-check
+titulo:
+  es: Paréntesis de una fórmula
+  en: Formula parentheses
+tema:
+  es: Pila y paréntesis balanceados
+  en: Stack and balanced parentheses
+dificultad: medio
+enunciado:
+  es: |
+    Lee una sola línea de 0 a 40 caracteres que contiene solo `(` y `)`. Imprime `OK` si cada cierre tiene una apertura anterior sin usar y al final no queda ninguna apertura pendiente. Si no se cumplen ambas condiciones, imprime `ERROR`. La línea vacía está balanceada.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    (())()
+    ```
+
+    Salida
+    ```text
+    OK
+    ```
+  en: |
+    Read one line of 0 to 40 characters containing only `(` and `)`. Print `OK` if each closing parenthesis has an earlier unused opening parenthesis and no openings remain unmatched at the end. If either condition fails, print `ERROR`. An empty line is balanced.
+
+    **Example**
+
+    Input
+    ```text
+    (())()
+    ```
+
+    Output
+    ```text
+    OK
+    ```
+codigo_inicial:
+  es: |
+    # Recorre los símbolos de izquierda a derecha.
+  en: |
+    # Scan the symbols from left to right.
+pistas:
+  es:
+  - Una apertura queda pendiente hasta que aparece su cierre.
+  - Con cada cierre revisa qué hay pendiente en ese momento.
+  - Comprueba también el estado que queda después del último carácter.
+  en:
+  - An opening stays pending until its closing symbol appears.
+  - For each closing symbol, check what is pending at that point.
+  - Also check the state left after the final character.
+casos:
+- entrada:
+  - (())()
+  salida_esperada: |
+    OK
+- entrada:
+  - ''
+  salida_esperada: |
+    OK
+- entrada:
+  - )(
+  salida_esperada: |
+    ERROR
+- entrada:
+  - (()
+  salida_esperada: |
+    ERROR
+- entrada:
+  - ())
+  salida_esperada: |
+    ERROR
+solucion: |
+  def is_balanced(text):
+      pending = []
+      for symbol in text:
+          if symbol == "(":
+              pending.append(symbol)
+          elif pending:
+              pending.pop()
+          else:
+              return False
+      return not pending
+
+
+  print("OK" if is_balanced(input()) else "ERROR")
+trampas:
+- |
+  def is_balanced(text):
+      pending = []
+      for symbol in text:
+          if symbol == "(":
+              pending.append(symbol)
+          elif pending:
+              pending.pop()
+          else:
+              return False
+      return True
+
+
+  print("OK" if is_balanced(input()) else "ERROR")
+- |
+  def is_balanced(text):
+      pending = []
+      for symbol in text:
+          if symbol == "(":
+              pending.append(symbol)
+          elif pending:
+              pending.pop()
+      return not pending
+
+
+  print("OK" if is_balanced(input()) else "ERROR")

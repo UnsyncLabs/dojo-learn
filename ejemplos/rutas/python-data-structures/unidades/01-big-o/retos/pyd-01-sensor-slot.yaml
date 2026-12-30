@@ -1,0 +1,115 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-01-sensor-slot
+titulo:
+  es: Una lectura por posición
+  en: One reading by position
+tema:
+  es: Acceso directo y pasos
+  en: Direct access and steps
+dificultad: facil
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 20, luego `N` lecturas enteras, una por línea, y al final un índice entero `I` entre -1 y 20. Si `I` está entre 0 y `N - 1`, accede a esa posición directamente e imprime la lectura y `1` separados por un espacio. Para cualquier otro índice imprime `NONE 0`. Cuenta solo accesos a las lecturas: el acceso directo cuesta un paso, y al rechazar un índice no accedes a ninguna lectura.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    3
+    8
+    3
+    9
+    2
+    ```
+
+    Salida
+    ```text
+    9 1
+    ```
+  en: |
+    Read an integer `N` from 0 to 20, then `N` integer readings, one per line, and finally an integer index `I` from -1 to 20. If `I` is from 0 to `N - 1`, access that position directly and print the reading and `1` separated by a space. For any other index print `NONE 0`. Count only accesses to readings: direct access costs one step, and rejecting an index requires no access to any reading.
+
+    **Example**
+
+    Input
+    ```text
+    3
+    8
+    3
+    9
+    2
+    ```
+
+    Output
+    ```text
+    9 1
+    ```
+codigo_inicial:
+  es: |
+    # Separa la lectura de datos de la consulta.
+  en: |
+    # Separate input from the lookup.
+pistas:
+  es:
+  - Una posición válida se puede consultar sin mirar las anteriores.
+  - Comprueba los dos límites antes de acceder.
+  - La última posición válida es una menos que la cantidad de lecturas.
+  en:
+  - You can look up a valid position without reading earlier entries.
+  - Check both bounds before accessing the list.
+  - The last valid position is one less than the number of readings.
+casos:
+- entrada:
+  - '3'
+  - '8'
+  - '3'
+  - '9'
+  - '2'
+  salida_esperada: |
+    9 1
+- entrada:
+  - '0'
+  - '0'
+  salida_esperada: |
+    NONE 0
+- entrada:
+  - '2'
+  - '7'
+  - '2'
+  - '-1'
+  salida_esperada: |
+    NONE 0
+- entrada:
+  - '2'
+  - '7'
+  - '2'
+  - '2'
+  salida_esperada: |
+    NONE 0
+solucion: |
+  count = int(input())
+  readings = [int(input()) for _ in range(count)]
+  index = int(input())
+  if 0 <= index < count:
+      print(readings[index], 1)
+  else:
+      print("NONE 0")
+trampas:
+- |
+  count = int(input())
+  readings = [int(input()) for _ in range(count)]
+  index = int(input())
+  if -1 <= index < count and count > 0:
+      print(readings[index], 1)
+  else:
+      print("NONE 0")
+- |
+  count = int(input())
+  readings = [int(input()) for _ in range(count)]
+  index = int(input())
+  if 0 <= index < count:
+      print(readings[index], index + 1)
+  else:
+      print("NONE 0")

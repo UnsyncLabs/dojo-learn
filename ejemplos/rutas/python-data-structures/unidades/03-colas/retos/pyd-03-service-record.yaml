@@ -1,0 +1,183 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-03-service-record
+titulo:
+  es: Turnos e historial de atención
+  en: Turns and service history
+tema:
+  es: Dos colas con capacidades distintas
+  en: Two queues with different capacities
+dificultad: dificil
+enunciado:
+  es: |
+    Lee `K` de 0 a 10 en la primera línea y `N` de 0 a 20 en la segunda. Lee las siguientes `N` órdenes, una por línea. La fila de espera y el historial empiezan vacíos.
+
+    1. `JOIN código` añade un turno al final de la fila. El código consta de una palabra, puede repetirse y es distinto de `EMPTY`.
+    2. `SERVE` retira el turno del frente, si existe, y agrega su código al historial. Conserva solo las últimas `K` atenciones. Si la fila está vacía, la orden no cambia el historial.
+    3. `REPORT` imprime los códigos del historial, del más antiguo al más reciente, en una línea separados por espacios. Imprime `EMPTY` si el historial está vacío. Solo `REPORT` genera salida.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    2
+    11
+    JOIN C
+    JOIN B
+    JOIN A
+    REPORT
+    SERVE
+    SERVE
+    REPORT
+    SERVE
+    SERVE
+    REPORT
+    REPORT
+    ```
+
+    Salida
+    ```text
+    EMPTY
+    C B
+    B A
+    B A
+    ```
+  en: |
+    Read `K` from 0 to 10 on the first line and `N` from 0 to 20 on the second. Read the next `N` commands, one per line. The waiting line and the history start empty.
+
+    1. `JOIN code` adds a turn to the back of the line. The code is one word, may repeat, and differs from `EMPTY`.
+    2. `SERVE` takes the turn from the front, if there is one, and adds its code to the history. Keep only the last `K` completed turns. If the line is empty, the command leaves the history unchanged.
+    3. `REPORT` prints the history codes from oldest to newest, on one line separated by spaces. Print `EMPTY` if the history is empty. Only `REPORT` produces output.
+
+    **Example**
+
+    Input
+    ```text
+    2
+    11
+    JOIN C
+    JOIN B
+    JOIN A
+    REPORT
+    SERVE
+    SERVE
+    REPORT
+    SERVE
+    SERVE
+    REPORT
+    REPORT
+    ```
+
+    Output
+    ```text
+    EMPTY
+    C B
+    B A
+    B A
+    ```
+codigo_inicial:
+  es: |
+    # Distingue los turnos en espera de los ya atendidos.
+  en: |
+    # Distinguish waiting turns from completed ones.
+pistas:
+  es:
+  - Dar un turno y atenderlo modifican colecciones distintas.
+  - El límite se aplica solo a los turnos que ya salieron de la espera.
+  - Los informes consultan el historial sin consumir sus entradas.
+  en:
+  - Adding a turn and serving one change different collections.
+  - The limit applies only to turns that have left the waiting line.
+  - Reports read the history without consuming its entries.
+casos:
+- entrada:
+  - '2'
+  - '11'
+  - JOIN C
+  - JOIN B
+  - JOIN A
+  - REPORT
+  - SERVE
+  - SERVE
+  - REPORT
+  - SERVE
+  - SERVE
+  - REPORT
+  - REPORT
+  salida_esperada: |
+    EMPTY
+    C B
+    B A
+    B A
+- entrada:
+  - '0'
+  - '3'
+  - JOIN A
+  - SERVE
+  - REPORT
+  salida_esperada: |
+    EMPTY
+- entrada:
+  - '2'
+  - '0'
+  salida_esperada: ''
+- entrada:
+  - '3'
+  - '5'
+  - JOIN A
+  - JOIN A
+  - SERVE
+  - SERVE
+  - REPORT
+  salida_esperada: |
+    A A
+solucion: |
+  from collections import deque
+
+  capacity = int(input())
+  count = int(input())
+  line = deque()
+  history = deque(maxlen=capacity)
+  for _ in range(count):
+      command = input().split()
+      if command[0] == "JOIN":
+          line.append(command[1])
+      elif command[0] == "SERVE":
+          if line:
+              history.append(line.popleft())
+      else:
+          print(" ".join(history) if history else "EMPTY")
+trampas:
+- |
+  from collections import deque
+
+  capacity = int(input())
+  count = int(input())
+  line = deque(maxlen=capacity)
+  history = deque(maxlen=capacity)
+  for _ in range(count):
+      command = input().split()
+      if command[0] == "JOIN":
+          line.append(command[1])
+      elif command[0] == "SERVE":
+          if line:
+              history.append(line.popleft())
+      else:
+          print(" ".join(history) if history else "EMPTY")
+- |
+  from collections import deque
+
+  capacity = int(input())
+  count = int(input())
+  line = deque()
+  history = deque(maxlen=capacity)
+  for _ in range(count):
+      command = input().split()
+      if command[0] == "JOIN":
+          line.append(command[1])
+      elif command[0] == "SERVE":
+          if line:
+              history.append(line[0])
+      else:
+          print(" ".join(history) if history else "EMPTY")

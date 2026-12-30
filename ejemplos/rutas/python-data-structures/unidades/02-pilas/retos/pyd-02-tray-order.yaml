@@ -1,0 +1,123 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-02-tray-order
+titulo:
+  es: Bandejas apiladas
+  en: Stacked trays
+tema:
+  es: Último en entrar, primero en salir
+  en: Last in, first out
+dificultad: facil
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 20 y luego `N` códigos de bandeja de una palabra, uno por línea. Coloca cada bandeja encima de las anteriores. Imprime los códigos de arriba hacia abajo, uno por línea. Si no hay bandejas, imprime `EMPTY`.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    3
+    B
+    A
+    C
+    ```
+
+    Salida
+    ```text
+    C
+    A
+    B
+    ```
+  en: |
+    Read an integer `N` from 0 to 20 followed by `N` single-word tray codes, one per line. Put each tray on top of the previous ones. Print the codes from top to bottom, one per line. If there are no trays, print `EMPTY`.
+
+    **Example**
+
+    Input
+    ```text
+    3
+    B
+    A
+    C
+    ```
+
+    Output
+    ```text
+    C
+    A
+    B
+    ```
+codigo_inicial:
+  es: |
+    # Identifica qué extremo de la pila será la cima.
+  en: |
+    # Decide which end of the stack will be the top.
+pistas:
+  es:
+  - La bandeja más reciente queda al alcance.
+  - Añade cada bandeja al mismo extremo.
+  - Cada extracción debe dejar visible la bandeja que tenía debajo.
+  en:
+  - The newest tray is the one within reach.
+  - Add each tray at the same end.
+  - Each removal should expose the tray underneath.
+casos:
+- entrada:
+  - '3'
+  - B
+  - A
+  - C
+  salida_esperada: |
+    C
+    A
+    B
+- entrada:
+  - '0'
+  salida_esperada: |
+    EMPTY
+- entrada:
+  - '1'
+  - A
+  salida_esperada: |
+    A
+- entrada:
+  - '3'
+  - A
+  - B
+  - A
+  salida_esperada: |
+    A
+    B
+    A
+solucion: |
+  count = int(input())
+  trays = []
+  for _ in range(count):
+      trays.append(input())
+  if trays:
+      while trays:
+          print(trays.pop())
+  else:
+      print("EMPTY")
+trampas:
+- |
+  count = int(input())
+  trays = []
+  for _ in range(count):
+      trays.append(input())
+  if trays:
+      while trays:
+          print(trays.pop(0))
+  else:
+      print("EMPTY")
+- |
+  count = int(input())
+  trays = []
+  for _ in range(count):
+      trays.append(input())
+  if trays:
+      while trays:
+          print(trays.pop())
+  else:
+      print(0)
