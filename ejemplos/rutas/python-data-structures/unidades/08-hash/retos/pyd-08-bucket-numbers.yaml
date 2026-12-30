@@ -1,0 +1,133 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-08-bucket-numbers
+titulo:
+  es: Numera las cubetas
+  en: Find bucket numbers
+tema:
+  es: Suma de ord y residuo
+  en: Sum of ord values and remainder
+dificultad: facil
+enunciado:
+  es: |
+    Lee un entero `B` de 1 a 10, luego un entero `N` de 0 a 20 y luego `N` claves de 1 a 8 letras ASCII (de `A` a `Z` o de `a` a `z`), una por línea. Por cada clave, suma los valores de `ord` de todos sus caracteres tal como llegan. El índice de cubeta es el residuo de dividir esa suma entre `B`. Imprime un índice por línea, en orden de entrada y con repeticiones si las hay. Si no hay claves, no imprimas nada.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    5
+    4
+    AB
+    BA
+    A
+    a
+    ```
+
+    Salida
+    ```text
+    1
+    1
+    0
+    2
+    ```
+  en: |
+    Read an integer `B` from 1 to 10, then an integer `N` from 0 to 20, and then `N` keys of 1 to 8 ASCII letters (`A` to `Z` or `a` to `z`), one per line. For each key, add the `ord` values of all its characters as supplied. The bucket index is the remainder after dividing that sum by `B`. Print one index per line in input order, including any repeats. Print nothing if there are no keys.
+
+    **Example**
+
+    Input
+    ```text
+    5
+    4
+    AB
+    BA
+    A
+    a
+    ```
+
+    Output
+    ```text
+    1
+    1
+    0
+    2
+    ```
+codigo_inicial:
+  es: |
+    # Toda la clave aporta al cálculo.
+  en: |
+    # The whole key contributes to the calculation.
+pistas:
+  es:
+  - Toda la clave aporta al cálculo.
+  - El residuo cabe en el intervalo de índices de la tabla.
+  - Una letra mayúscula y su minúscula pueden producir índices distintos.
+  en:
+  - The whole key contributes to the calculation.
+  - The remainder fits in the table’s index range.
+  - An uppercase letter and its lowercase form can produce different indices.
+casos:
+- entrada:
+  - '5'
+  - '4'
+  - AB
+  - BA
+  - A
+  - a
+  salida_esperada: |
+    1
+    1
+    0
+    2
+- entrada:
+  - '4'
+  - '0'
+  salida_esperada: ''
+- entrada:
+  - '1'
+  - '2'
+  - Z
+  - z
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - '4'
+  - '3'
+  - G
+  - AB
+  - AB
+  salida_esperada: |
+    3
+    3
+    3
+solucion: |
+  def bucket_index(key, size):
+      return sum(ord(letter) for letter in key) % size
+
+
+  size = int(input())
+  count = int(input())
+  for _ in range(count):
+      print(bucket_index(input(), size))
+trampas:
+- |
+  def bucket_index(key, size):
+      return sum(ord(letter) for letter in key[:1]) % size
+
+
+  size = int(input())
+  count = int(input())
+  for _ in range(count):
+      print(bucket_index(input(), size))
+- |
+  def bucket_index(key, size):
+      return sum(ord(letter) for letter in key) % size
+
+
+  size = int(input())
+  count = int(input())
+  for _ in range(count):
+      print(bucket_index(input().lower(), size))

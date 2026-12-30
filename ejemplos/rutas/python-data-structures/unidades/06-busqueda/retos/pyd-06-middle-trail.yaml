@@ -1,0 +1,187 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-06-middle-trail
+titulo:
+  es: Rastro de los puntos medios
+  en: Trail of middle indices
+tema:
+  es: Traza de búsqueda binaria con repetidos
+  en: Binary search trace with duplicates
+dificultad: medio
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 20, luego `N` enteros en orden ascendente, uno por línea, y al final un entero buscado. Se permiten repetidos. Los índices comienzan en 0. Empieza con los límites incluidos `low = 0` y `high = N - 1`. Mientras `low <= high`, consulta `mid = (low + high) // 2` y anótalo. Termina en la primera coincidencia visitada, aunque exista otra a su izquierda. Si el valor consultado es menor que el buscado, descarta hasta `mid` incluido. Si es mayor, descarta desde `mid` incluido hacia el final. Cada posición central anotada cuenta como una comparación. Imprime los índices anotados en orden de visita en una línea separados por espacios, o `NONE` si no hubo visitas. Luego imprime el índice encontrado en otra línea, o `-1` si no coincide ninguno.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    6
+    1
+    3
+    3
+    3
+    9
+    11
+    3
+    ```
+
+    Salida
+    ```text
+    2
+    2
+    ```
+  en: |
+    Read an integer `N` from 0 to 20, then `N` integers in ascending order, one per line, and finally an integer target. Duplicates are allowed. Indices start at 0. Start with inclusive bounds `low = 0` and `high = N - 1`. While `low <= high`, inspect and record `mid = (low + high) // 2`. Stop at the first match you visit, even if another match lies to its left. If the inspected value is below the target, discard everything through `mid` inclusive. If it is above the target, discard everything from `mid` onward. Each recorded middle position counts as one comparison. Print the recorded indices in visit order on one line separated by spaces, or `NONE` if there were no visits. Then print the index found on its own line, or `-1` if none matched.
+
+    **Example**
+
+    Input
+    ```text
+    6
+    1
+    3
+    3
+    3
+    9
+    11
+    3
+    ```
+
+    Output
+    ```text
+    2
+    2
+    ```
+codigo_inicial:
+  es: |
+    # Guarda el camino de la búsqueda, incluso si el valor no aparece.
+  en: |
+    # Keep the search path even if the value is absent.
+pistas:
+  es:
+  - Guarda el camino de la búsqueda, incluso si el valor no aparece.
+  - La posición que acabas de descartar no pertenece al siguiente intervalo.
+  - En un empate, el recorrido determina cuál de los índices debes devolver.
+  en:
+  - Keep the search path even if the value is absent.
+  - The position you just ruled out does not belong to the next interval.
+  - With a tie, the path determines which index to return.
+casos:
+- entrada:
+  - '6'
+  - '1'
+  - '3'
+  - '3'
+  - '3'
+  - '9'
+  - '11'
+  - '3'
+  salida_esperada: |
+    2
+    2
+- entrada:
+  - '0'
+  - '3'
+  salida_esperada: |
+    NONE
+    -1
+- entrada:
+  - '6'
+  - '1'
+  - '3'
+  - '5'
+  - '7'
+  - '9'
+  - '11'
+  - '8'
+  salida_esperada: |
+    2 4 3
+    -1
+- entrada:
+  - '6'
+  - '1'
+  - '3'
+  - '5'
+  - '7'
+  - '9'
+  - '11'
+  - '11'
+  salida_esperada: |
+    2 4 5
+    5
+solucion: |
+  count = int(input())
+  values = [int(input()) for _ in range(count)]
+  target = int(input())
+
+  low = 0
+  high = len(values) - 1
+  found = -1
+  visited = []
+  while low <= high:
+      mid = (low + high) // 2
+      visited.append(mid)
+      if values[mid] == target:
+          found = mid
+          break
+      if values[mid] < target:
+          low = mid + 1
+      else:
+          high = mid - 1
+  if visited:
+      print(*visited)
+  else:
+      print("NONE")
+  print(found)
+trampas:
+- |
+  count = int(input())
+  values = [int(input()) for _ in range(count)]
+  target = int(input())
+
+  low = 0
+  high = len(values) - 1
+  found = -1
+  visited = []
+  while low <= high:
+      mid = (low + high) // 2
+      visited.append(mid)
+      if values[mid] == target:
+          found = mid
+          high = mid - 1
+          continue
+      if values[mid] < target:
+          low = mid + 1
+      else:
+          high = mid - 1
+  if visited:
+      print(*visited)
+  else:
+      print("NONE")
+  print(found)
+- |
+  count = int(input())
+  values = [int(input()) for _ in range(count)]
+  target = int(input())
+
+  low = 0
+  high = len(values) - 1
+  found = -1
+  visited = []
+  while low <= high:
+      mid = (low + high) // 2
+      visited.append(values[mid])
+      if values[mid] == target:
+          found = mid
+          break
+      if values[mid] < target:
+          low = mid + 1
+      else:
+          high = mid - 1
+  if visited:
+      print(*visited)
+  else:
+      print("NONE")
+  print(found)

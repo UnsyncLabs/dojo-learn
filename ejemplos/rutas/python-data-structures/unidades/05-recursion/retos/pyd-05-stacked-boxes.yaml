@@ -1,0 +1,96 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-05-stacked-boxes
+titulo:
+  es: Cajas apiladas
+  en: Stacked boxes
+tema:
+  es: Caso base y paso recursivo
+  en: Base case and recursive step
+dificultad: facil
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 25. La pila tiene `N` cajas. Si está vacía, el peso total es 0. Si hay cajas, la de arriba pesa `N` unidades y la pila restante sigue la misma regla con `N - 1` cajas. Calcula el peso con una función recursiva e imprime el total en una línea.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    4
+    ```
+
+    Salida
+    ```text
+    10
+    ```
+  en: |
+    Read an integer `N` from 0 to 25. The stack has `N` boxes. An empty stack weighs 0. If there are boxes, the top one weighs `N` units and the remaining stack follows the same rule with `N - 1` boxes. Calculate the weight with a recursive function and print the total on one line.
+
+    **Example**
+
+    Input
+    ```text
+    4
+    ```
+
+    Output
+    ```text
+    10
+    ```
+codigo_inicial:
+  es: |
+    # Dale una respuesta directa a la pila vacía.
+  en: |
+    # Give the empty stack a direct answer.
+pistas:
+  es:
+  - Dale una respuesta directa a la pila vacía.
+  - Cada llamada se ocupa de una caja y pide el peso de lo que queda.
+  - Devuelve el peso acumulado a la llamada que quedó esperando.
+  en:
+  - Give the empty stack a direct answer.
+  - Each call handles one box and asks for the weight of what remains.
+  - Return the accumulated weight to the waiting call.
+casos:
+- entrada:
+  - '4'
+  salida_esperada: |
+    10
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '1'
+  salida_esperada: |
+    1
+- entrada:
+  - '25'
+  salida_esperada: |
+    325
+solucion: |
+  def total_weight(boxes):
+      if boxes == 0:
+          return 0
+      return boxes + total_weight(boxes - 1)
+
+
+  print(total_weight(int(input())))
+trampas:
+- |
+  def total_weight(boxes):
+      if boxes == 0:
+          return 1
+      return boxes + total_weight(boxes - 1)
+
+
+  print(total_weight(int(input())))
+- |
+  def total_weight(boxes):
+      if boxes == 0:
+          return 0
+      return 1 + total_weight(boxes - 1)
+
+
+  print(total_weight(int(input())))

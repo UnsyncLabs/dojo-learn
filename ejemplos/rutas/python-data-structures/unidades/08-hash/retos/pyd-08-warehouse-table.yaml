@@ -1,0 +1,287 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-08-warehouse-table
+titulo:
+  es: Tabla de fichas del almacén
+  en: Warehouse card table
+tema:
+  es: Tabla de cubetas con altas, cambios y bajas
+  en: Bucket table with inserts, updates, and removals
+dificultad: dificil
+enunciado:
+  es: |
+    Lee un entero `B` de 1 a 8 y un entero `N` de 0 a 20, cada uno en su propia línea. Crea una tabla inicialmente vacía con `B` cubetas numeradas desde 0. Procesa `N` órdenes, una por línea, con un espacio entre campos. Una clave tiene de 1 a 8 letras ASCII mayúsculas y su cubeta es la suma de `ord` de sus caracteres módulo `B`.
+
+    1. `SET clave valor` guarda un valor entero. Si la clave existe, cambia su valor en la misma posición. Si no existe, agrega el par al final de la cubeta.
+    2. `DROP clave` quita solo esa clave si existe, sin cambiar el orden de las demás. Si la vuelves a insertar, cuenta como una nueva llegada.
+    3. `GET clave` imprime su valor o `MISS` si está ausente.
+    4. `SHOW índice` imprime las claves de esa cubeta en orden de llegada, en una línea separadas por espacios, o `-` si está vacía. El índice siempre es válido.
+
+    Solo `GET` y `SHOW` generan salida, una línea por orden.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    4
+    10
+    SET BA 5
+    SET AB 6
+    SET BA 9
+    SHOW 3
+    GET BA
+    DROP BA
+    GET BA
+    SET BA 8
+    SHOW 3
+    GET AB
+    ```
+
+    Salida
+    ```text
+    BA AB
+    9
+    MISS
+    AB BA
+    6
+    ```
+  en: |
+    Read an integer `B` from 1 to 8 and an integer `N` from 0 to 20, each on its own line. Create an initially empty table with `B` buckets numbered from 0. Process `N` commands, one per line, with one space between fields. A key has 1 to 8 uppercase ASCII letters and its bucket is the sum of the characters’ `ord` values modulo `B`.
+
+    1. `SET key value` stores an integer value. If the key exists, update its value in the same position. If it does not exist, add the pair to the end of the bucket.
+    2. `DROP key` removes only that key if present, leaving the others in order. Inserting it again counts as a new arrival.
+    3. `GET key` prints its value or `MISS` if it is absent.
+    4. `SHOW index` prints the keys in that bucket in arrival order, on one line separated by spaces, or `-` if the bucket is empty. The index is always valid.
+
+    Only `GET` and `SHOW` produce output, one line per command.
+
+    **Example**
+
+    Input
+    ```text
+    4
+    10
+    SET BA 5
+    SET AB 6
+    SET BA 9
+    SHOW 3
+    GET BA
+    DROP BA
+    GET BA
+    SET BA 8
+    SHOW 3
+    GET AB
+    ```
+
+    Output
+    ```text
+    BA AB
+    9
+    MISS
+    AB BA
+    6
+    ```
+codigo_inicial:
+  es: |
+    # Distingue la posición de una cubeta y la posición de un par dentro de ella.
+  en: |
+    # Distinguish a bucket’s position from a pair’s position inside it.
+pistas:
+  es:
+  - Distingue la posición de una cubeta y la posición de un par dentro de ella.
+  - Actualizar, borrar y consultar pueden compartir una búsqueda de la clave exacta.
+  - La primera llegada fija el orden de una clave hasta que se borre.
+  en:
+  - Distinguish a bucket’s position from a pair’s position inside it.
+  - Updating, deleting, and looking up can share a search for the exact key.
+  - A key’s first arrival sets its order until it is deleted.
+casos:
+- entrada:
+  - '4'
+  - '10'
+  - SET BA 5
+  - SET AB 6
+  - SET BA 9
+  - SHOW 3
+  - GET BA
+  - DROP BA
+  - GET BA
+  - SET BA 8
+  - SHOW 3
+  - GET AB
+  salida_esperada: |
+    BA AB
+    9
+    MISS
+    AB BA
+    6
+- entrada:
+  - '2'
+  - '4'
+  - DROP A
+  - GET A
+  - SHOW 0
+  - SHOW 1
+  salida_esperada: |
+    MISS
+    -
+    -
+- entrada:
+  - '1'
+  - '7'
+  - SET BA 0
+  - SET AB -1
+  - DROP C
+  - GET BA
+  - GET AB
+  - DROP AB
+  - SHOW 0
+  salida_esperada: |
+    0
+    -1
+    BA
+- entrada:
+  - '1'
+  - '0'
+  salida_esperada: ''
+solucion: |
+  def bucket_index(key, size):
+      return sum(ord(letter) for letter in key) % size
+
+
+  class Table:
+      def __init__(self, size):
+          self.buckets = [[] for _ in range(size)]
+
+      def find(self, key):
+          bucket = self.buckets[bucket_index(key, len(self.buckets))]
+          for index, (saved_key, _) in enumerate(bucket):
+              if saved_key == key:
+                  return bucket, index
+          return bucket, None
+
+      def store(self, key, value):
+          bucket, index = self.find(key)
+          if index is None:
+              bucket.append((key, value))
+          else:
+              bucket[index] = (key, value)
+
+      def drop(self, key):
+          bucket, index = self.find(key)
+          if index is not None:
+              bucket.pop(index)
+
+      def lookup(self, key):
+          bucket, index = self.find(key)
+          return "MISS" if index is None else bucket[index][1]
+
+
+  table = Table(int(input()))
+  count = int(input())
+  for _ in range(count):
+      command = input().split()
+      if command[0] == "SET":
+          table.store(command[1], int(command[2]))
+      elif command[0] == "DROP":
+          table.drop(command[1])
+      elif command[0] == "GET":
+          print(table.lookup(command[1]))
+      else:
+          bucket = table.buckets[int(command[1])]
+          print(" ".join(key for key, _ in bucket) if bucket else "-")
+trampas:
+- |
+  def bucket_index(key, size):
+      return sum(ord(letter) for letter in key) % size
+
+
+  class Table:
+      def __init__(self, size):
+          self.buckets = [[] for _ in range(size)]
+
+      def find(self, key):
+          bucket = self.buckets[bucket_index(key, len(self.buckets))]
+          for index, (saved_key, _) in enumerate(bucket):
+              if saved_key == key:
+                  return bucket, index
+          return bucket, None
+
+      def store(self, key, value):
+          bucket, index = self.find(key)
+          if index is None:
+              bucket.append((key, value))
+          else:
+              bucket.pop(index)
+              bucket.append((key, value))
+
+      def drop(self, key):
+          bucket, index = self.find(key)
+          if index is not None:
+              bucket.pop(index)
+
+      def lookup(self, key):
+          bucket, index = self.find(key)
+          return "MISS" if index is None else bucket[index][1]
+
+
+  table = Table(int(input()))
+  count = int(input())
+  for _ in range(count):
+      command = input().split()
+      if command[0] == "SET":
+          table.store(command[1], int(command[2]))
+      elif command[0] == "DROP":
+          table.drop(command[1])
+      elif command[0] == "GET":
+          print(table.lookup(command[1]))
+      else:
+          bucket = table.buckets[int(command[1])]
+          print(" ".join(key for key, _ in bucket) if bucket else "-")
+- |
+  def bucket_index(key, size):
+      return sum(ord(letter) for letter in key) % size
+
+
+  class Table:
+      def __init__(self, size):
+          self.buckets = [[] for _ in range(size)]
+
+      def find(self, key):
+          bucket = self.buckets[bucket_index(key, len(self.buckets))]
+          for index, (saved_key, _) in enumerate(bucket):
+              if saved_key == key:
+                  return bucket, index
+          return bucket, None
+
+      def store(self, key, value):
+          bucket, index = self.find(key)
+          if index is None:
+              bucket.append((key, value))
+          else:
+              bucket[index] = (key, value)
+
+      def drop(self, key):
+          bucket, index = self.find(key)
+          if bucket:
+              bucket.pop(0)
+
+      def lookup(self, key):
+          bucket, index = self.find(key)
+          return "MISS" if index is None else bucket[index][1]
+
+
+  table = Table(int(input()))
+  count = int(input())
+  for _ in range(count):
+      command = input().split()
+      if command[0] == "SET":
+          table.store(command[1], int(command[2]))
+      elif command[0] == "DROP":
+          table.drop(command[1])
+      elif command[0] == "GET":
+          print(table.lookup(command[1]))
+      else:
+          bucket = table.buckets[int(command[1])]
+          print(" ".join(key for key, _ in bucket) if bucket else "-")

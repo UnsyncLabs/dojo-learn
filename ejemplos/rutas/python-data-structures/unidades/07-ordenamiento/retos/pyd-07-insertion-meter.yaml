@@ -1,0 +1,143 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-07-insertion-meter
+titulo:
+  es: Mide el trabajo de insertar
+  en: Count the work of insertion
+tema:
+  es: Comparaciones y movimientos de inserción
+  en: Insertion sort comparisons and moves
+dificultad: facil
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 20 y luego `N` enteros, uno por línea. Ordena por inserción ascendente. Desde el segundo elemento, guarda cada valor a insertar y examina sus predecesores hacia la izquierda. Desplaza una posición a la derecha cada predecesor estrictamente mayor y detente al llegar al inicio o encontrar un valor menor o igual. Coloca el valor guardado en el hueco. Cuenta una comparación por cada prueba entre el valor guardado y un predecesor, incluso si la prueba detiene los desplazamientos. No cuentes revisar límites. Cuenta un movimiento por desplazamiento a la derecha, sin contar la colocación final. Imprime los totales de comparaciones y movimientos en ese orden en una línea con un espacio.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    4
+    4
+    2
+    2
+    1
+    ```
+
+    Salida
+    ```text
+    6 5
+    ```
+  en: |
+    Read an integer `N` from 0 to 20 followed by `N` integers, one per line. Sort in ascending order using insertion sort. Starting at the second item, save each value to insert and inspect its predecessors moving left. Shift each strictly greater predecessor one place to the right and stop when you reach the start or find a smaller or equal value. Put the saved value in the gap. Count one comparison for each test between the saved value and a predecessor, including a test that stops the shifts. Leave out bounds checks. Count one move per shift to the right, excluding the final placement. Print the comparison and move totals in that order on one line with one space.
+
+    **Example**
+
+    Input
+    ```text
+    4
+    4
+    2
+    2
+    1
+    ```
+
+    Output
+    ```text
+    6 5
+    ```
+codigo_inicial:
+  es: |
+    # Puedes contar una prueba sin mover nada.
+  en: |
+    # You can count a test without moving anything.
+pistas:
+  es:
+  - Puedes contar una prueba sin mover nada.
+  - Reutiliza el procedimiento de insertar un valor para cada posición nueva.
+  - Los contadores abarcan todas las inserciones, incluso si la lista ya está ordenada.
+  en:
+  - You can count a test without moving anything.
+  - Repeat the procedure for inserting one value at each new position.
+  - The counters cover all insertions, even if the list is already sorted.
+casos:
+- entrada:
+  - '4'
+  - '4'
+  - '2'
+  - '2'
+  - '1'
+  salida_esperada: |
+    6 5
+- entrada:
+  - '0'
+  salida_esperada: |
+    0 0
+- entrada:
+  - '4'
+  - '1'
+  - '2'
+  - '3'
+  - '4'
+  salida_esperada: |
+    3 0
+- entrada:
+  - '4'
+  - '4'
+  - '3'
+  - '2'
+  - '1'
+  salida_esperada: |
+    6 6
+solucion: |
+  count = int(input())
+  values = [int(input()) for _ in range(count)]
+  comparisons = 0
+  moves = 0
+  for index in range(1, len(values)):
+      value = values[index]
+      position = index
+      while position > 0:
+          comparisons += 1
+          if values[position - 1] <= value:
+              break
+          values[position] = values[position - 1]
+          position -= 1
+          moves += 1
+      values[position] = value
+  print(comparisons, moves)
+trampas:
+- |
+  count = int(input())
+  values = [int(input()) for _ in range(count)]
+  comparisons = 0
+  moves = 0
+  for index in range(1, len(values)):
+      value = values[index]
+      position = index
+      while position > 0:
+          comparisons += values[position - 1] > value
+          if values[position - 1] <= value:
+              break
+          values[position] = values[position - 1]
+          position -= 1
+          moves += 1
+      values[position] = value
+  print(comparisons, moves)
+- |
+  count = int(input())
+  values = [int(input()) for _ in range(count)]
+  comparisons = 0
+  moves = 0
+  for index in range(1, len(values)):
+      value = values[index]
+      position = index
+      while position > 0:
+          comparisons += 1
+          if values[position - 1] < value:
+              break
+          values[position] = values[position - 1]
+          position -= 1
+          moves += 1
+      values[position] = value
+  print(comparisons, moves)

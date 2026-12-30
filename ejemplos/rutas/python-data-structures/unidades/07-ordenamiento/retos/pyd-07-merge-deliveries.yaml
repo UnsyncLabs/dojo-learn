@@ -1,0 +1,170 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-07-merge-deliveries
+titulo:
+  es: Mezcla dos listas de entregas
+  en: Merge two delivery lists
+tema:
+  es: Mezcla estable de dos listas ordenadas
+  en: Stable merge of two sorted lists
+dificultad: medio
+enunciado:
+  es: |
+    Lee un entero `L` de 0 a 12, seguido de `L` fichas. Después lee un entero `R` de 0 a 12, seguido de `R` fichas. Cada ficha ocupa una línea con `código prioridad`: un código de una palabra distinto de `EMPTY` y una prioridad entera, separados por un espacio. Ambas listas ya vienen ordenadas de menor a mayor prioridad. Mezcla las dos listas comparando la primera ficha pendiente de cada una. En empate toma primero de la lista izquierda. Conserva el orden dentro de cada lista. Cuando se agote una lista, agrega lo que quede de la otra. Imprime solo los códigos resultantes en una línea separados por espacios, o `EMPTY` si ambas listas están vacías.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    2
+    Z 1
+    M 3
+    3
+    A 1
+    B 1
+    C 4
+    ```
+
+    Salida
+    ```text
+    Z A B M C
+    ```
+  en: |
+    Read an integer `L` from 0 to 12 followed by `L` cards. Then read an integer `R` from 0 to 12 followed by `R` cards. Each card takes one line with `code priority`: a single-word code other than `EMPTY` and an integer priority, separated by a space. Both lists are already sorted from lowest to highest priority. Merge them by comparing the first remaining card in each list. On a tie, take from the left list first. Keep the order inside each list. When one list runs out, add whatever remains in the other. Print only the resulting codes on one line separated by spaces, or `EMPTY` if both lists are empty.
+
+    **Example**
+
+    Input
+    ```text
+    2
+    Z 1
+    M 3
+    3
+    A 1
+    B 1
+    C 4
+    ```
+
+    Output
+    ```text
+    Z A B M C
+    ```
+codigo_inicial:
+  es: |
+    # Solo compiten las dos primeras fichas pendientes.
+  en: |
+    # Only the first two pending cards compete.
+pistas:
+  es:
+  - Solo compiten las dos primeras fichas pendientes.
+  - Lleva una posición independiente para cada lista.
+  - Agotar una lista indica que la otra puede aportar su resto en el orden que ya tiene.
+  en:
+  - Only the first two pending cards compete.
+  - Track a separate position for each list.
+  - When one list runs out, the other can supply its remainder in its existing order.
+casos:
+- entrada:
+  - '2'
+  - Z 1
+  - M 3
+  - '3'
+  - A 1
+  - B 1
+  - C 4
+  salida_esperada: |
+    Z A B M C
+- entrada:
+  - '0'
+  - '0'
+  salida_esperada: |
+    EMPTY
+- entrada:
+  - '0'
+  - '2'
+  - B -2
+  - A -2
+  salida_esperada: |
+    B A
+- entrada:
+  - '2'
+  - B 2
+  - A 3
+  - '1'
+  - C 1
+  salida_esperada: |
+    C B A
+solucion: |
+  def read_cards(count):
+      cards = []
+      for _ in range(count):
+          code, priority = input().split()
+          cards.append((code, int(priority)))
+      return cards
+
+
+  left = read_cards(int(input()))
+  right = read_cards(int(input()))
+  merged = []
+  first = 0
+  second = 0
+  while first < len(left) and second < len(right):
+      if left[first][1] <= right[second][1]:
+          merged.append(left[first])
+          first += 1
+      else:
+          merged.append(right[second])
+          second += 1
+  merged.extend(left[first:])
+  merged.extend(right[second:])
+  print(" ".join(code for code, _ in merged) if merged else "EMPTY")
+trampas:
+- |
+  def read_cards(count):
+      cards = []
+      for _ in range(count):
+          code, priority = input().split()
+          cards.append((code, int(priority)))
+      return cards
+
+
+  left = read_cards(int(input()))
+  right = read_cards(int(input()))
+  merged = []
+  first = 0
+  second = 0
+  while first < len(left) and second < len(right):
+      if left[first][1] < right[second][1]:
+          merged.append(left[first])
+          first += 1
+      else:
+          merged.append(right[second])
+          second += 1
+  merged.extend(left[first:])
+  merged.extend(right[second:])
+  print(" ".join(code for code, _ in merged) if merged else "EMPTY")
+- |
+  def read_cards(count):
+      cards = []
+      for _ in range(count):
+          code, priority = input().split()
+          cards.append((code, int(priority)))
+      return cards
+
+
+  left = read_cards(int(input()))
+  right = read_cards(int(input()))
+  merged = []
+  first = 0
+  second = 0
+  while first < len(left) and second < len(right):
+      if left[first][1] <= right[second][1]:
+          merged.append(left[first])
+          first += 1
+      else:
+          merged.append(right[second])
+          second += 1
+  merged.extend(left[first:])
+
+  print(" ".join(code for code, _ in merged) if merged else "EMPTY")
