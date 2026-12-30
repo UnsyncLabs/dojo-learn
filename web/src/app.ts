@@ -13,7 +13,7 @@ import { comparar } from "./comparar.js";
 import { aHtml, enLinea } from "./markdown.js";
 import { renderExercises, type StudyExercise } from "./study-practice.js";
 import { browserLanguage, deskInputLabel, errorMessage, loadMessages, localizedError, setMessages, t, translatePage } from "./i18n.js";
-import { isShortcutHelp, nextUnit, showWelcome } from "./navigation.js";
+import { bundledRoutes, isShortcutHelp, nextUnit, showWelcome } from "./navigation.js";
 import { AIWizard, aiRecipients, type SettingsSection } from "./ai-wizard.js";
 import { Chat } from "./chat.js";
 import { startStore, store } from "./store.js";
@@ -661,11 +661,9 @@ async function refreshEnvironment() {
 }
 
 function renderWelcome() {
-  // Bundled starter routes, Python first, then the others in the server's order.
-  const starters = rutas.filter((route) => route.id.endsWith("-start"))
-    .sort((a, b) => Number(b.id === "python-start") - Number(a.id === "python-start"));
+  const bundled = bundledRoutes(rutas);
   const list = $("bienvenida-lista-rutas");
-  list.replaceChildren(...starters.map((route) => {
+  list.replaceChildren(...bundled.map((route) => {
     const button = document.createElement("button");
     button.className = "btn";
     button.append(Object.assign(document.createElement("span"), { textContent: route.titulo }));
@@ -676,7 +674,7 @@ function renderWelcome() {
     button.onclick = () => elegirRuta(route.id);
     return button;
   }));
-  $("bienvenida-rutas").hidden = !starters.length;
+  $("bienvenida-rutas").hidden = !bundled.length;
   // Bundled Python challenges provide a predictable first run without a compiler or AI.
   const canTry = rutas.some((route) => route.id === "python-start");
   $("btn-probar-reto").hidden = !canTry;

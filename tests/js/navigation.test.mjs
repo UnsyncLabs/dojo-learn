@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { isShortcutHelp, nextUnit, showWelcome } from "../../web/dist/navigation.js";
+import { bundledRoutes, isShortcutHelp, nextUnit, showWelcome } from "../../web/dist/navigation.js";
 
 test("welcome is the entry point for an empty Dojo and an unstarted first visit", () => {
   const challenge = { intentos: 0, aprobado: false };
@@ -21,6 +21,18 @@ test("welcome is the entry point for an empty Dojo and an unstarted first visit"
   challenge.intentos = 0;
   unit.estado = "en_curso";
   assert.equal(showWelcome(first), false);
+});
+
+test("welcome lists every bundled route, with the Python courses first and in order", () => {
+  const routes = [
+    { id: "my-book", fuente: "libro" }, { id: "cpp-start", fuente: "ejemplo" },
+    { id: "python-data-structures", fuente: "ejemplo" }, { id: "python-intermediate", fuente: "ejemplo" },
+    { id: "python-start", fuente: "ejemplo" }, { id: "rust-start", fuente: "ejemplo" },
+    { id: "generated", fuente: "ia" },
+  ];
+  assert.deepEqual(bundledRoutes(routes).map((route) => route.id),
+    ["python-start", "python-intermediate", "python-data-structures", "cpp-start", "rust-start"]);
+  assert.equal(routes[0].id, "my-book");
 });
 
 test("Continue selects the first unfinished unit in route order", () => {
