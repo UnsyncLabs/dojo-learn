@@ -26,12 +26,12 @@ test("welcome is the entry point for an empty Dojo and an unstarted first visit"
 test("welcome lists every bundled route, with the Python courses first and in order", () => {
   const routes = [
     { id: "my-book", fuente: "libro" }, { id: "cpp-start", fuente: "ejemplo" },
-    { id: "python-data-structures", fuente: "ejemplo" }, { id: "python-intermediate", fuente: "ejemplo" },
+    { id: "python-sql", fuente: "ejemplo" }, { id: "python-data-structures", fuente: "ejemplo" }, { id: "python-intermediate", fuente: "ejemplo" },
     { id: "python-start", fuente: "ejemplo" }, { id: "rust-start", fuente: "ejemplo" },
     { id: "generated", fuente: "ia" },
   ];
   assert.deepEqual(bundledRoutes(routes).map((route) => route.id),
-    ["python-start", "python-intermediate", "python-data-structures", "cpp-start", "rust-start"]);
+    ["python-start", "python-intermediate", "python-data-structures", "python-sql", "cpp-start", "rust-start"]);
   assert.equal(routes[0].id, "my-book");
 });
 
