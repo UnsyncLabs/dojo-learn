@@ -1,0 +1,246 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-04-reverse-checkpoints
+titulo:
+  es: Invierte el recorrido
+  en: Reverse the route
+tema:
+  es: Invertir enlaces entre órdenes
+  en: Reversing links between commands
+dificultad: dificil
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 20 y luego `N` órdenes, una por línea. El recorrido empieza vacío.
+
+    1. `ADD código` agrega al inicio un nodo con un código de una palabra distinto de `EMPTY`. Se permiten repeticiones.
+    2. `DROP` retira el primer nodo si existe.
+    3. `REVERSE` invierte la dirección de los enlaces y deja como primer nodo el que estaba al final. La cadena queda invertida para las órdenes siguientes. Si hay cero o un nodo, el orden no cambia.
+    4. `SHOW` imprime los códigos en el orden actual en una línea separados por espacios, o `EMPTY` si no hay nodos. Solo `SHOW` genera salida.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    10
+    ADD A
+    ADD B
+    ADD C
+    REVERSE
+    SHOW
+    DROP
+    ADD D
+    SHOW
+    REVERSE
+    SHOW
+    ```
+
+    Salida
+    ```text
+    A B C
+    D B C
+    C B D
+    ```
+  en: |
+    Read an integer `N` from 0 to 20 followed by `N` commands, one per line. The route starts empty.
+
+    1. `ADD code` adds a node at the head with a single-word code other than `EMPTY`. Repeats are allowed.
+    2. `DROP` removes the first node if there is one.
+    3. `REVERSE` reverses the links so the former tail becomes the first node. The chain stays reversed for subsequent commands. If there are zero or one nodes, the order stays the same.
+    4. `SHOW` prints the codes in their current order on one line separated by spaces, or `EMPTY` for no nodes. Only `SHOW` produces output.
+
+    **Example**
+
+    Input
+    ```text
+    10
+    ADD A
+    ADD B
+    ADD C
+    REVERSE
+    SHOW
+    DROP
+    ADD D
+    SHOW
+    REVERSE
+    SHOW
+    ```
+
+    Output
+    ```text
+    A B C
+    D B C
+    C B D
+    ```
+codigo_inicial:
+  es: |
+    # Separa la inversión del recorrido que imprime.
+  en: |
+    # Separate reversal from the traversal that prints.
+pistas:
+  es:
+  - Cada nodo visitado al invertir debe apuntar hacia la parte ya invertida.
+  - Antes de girar un enlace, guarda por dónde continuar hacia los nodos pendientes.
+  - Al terminar, el inicio debe permitir llegar a toda la cadena invertida.
+  en:
+  - Each node visited during reversal should point toward the part already reversed.
+  - Before turning a link around, keep a reference to where the remaining nodes start.
+  - At the end, the head must reach the entire reversed chain.
+casos:
+- entrada:
+  - '10'
+  - ADD A
+  - ADD B
+  - ADD C
+  - REVERSE
+  - SHOW
+  - DROP
+  - ADD D
+  - SHOW
+  - REVERSE
+  - SHOW
+  salida_esperada: |
+    A B C
+    D B C
+    C B D
+- entrada:
+  - '3'
+  - DROP
+  - REVERSE
+  - SHOW
+  salida_esperada: |
+    EMPTY
+- entrada:
+  - '3'
+  - ADD A
+  - REVERSE
+  - SHOW
+  salida_esperada: |
+    A
+- entrada:
+  - '5'
+  - ADD A
+  - ADD A
+  - REVERSE
+  - DROP
+  - SHOW
+  salida_esperada: |
+    A
+solucion: |
+  class Node:
+      def __init__(self, value):
+          self.value = value
+          self.next = None
+
+
+
+  def reverse(head):
+      previous = None
+      current = head
+      while current is not None:
+          following = current.next
+          current.next = previous
+          previous = current
+          current = following
+      return previous
+
+
+  head = None
+  count = int(input())
+  for _ in range(count):
+      command = input().split()
+      if command[0] == "ADD":
+          node = Node(command[1])
+          node.next = head
+          head = node
+      elif command[0] == "DROP":
+          if head is not None:
+              head = head.next
+      elif command[0] == "REVERSE":
+          head = reverse(head)
+      else:
+          codes = []
+          current = head
+          while current is not None:
+              codes.append(current.value)
+              current = current.next
+          print(" ".join(codes) if codes else "EMPTY")
+trampas:
+- |
+  class Node:
+      def __init__(self, value):
+          self.value = value
+          self.next = None
+
+
+
+  def reverse(head):
+      previous = None
+      current = head
+      while current is not None:
+          following = current.next
+          current.next = previous
+          previous = current
+          current = following
+      return head
+
+
+  head = None
+  count = int(input())
+  for _ in range(count):
+      command = input().split()
+      if command[0] == "ADD":
+          node = Node(command[1])
+          node.next = head
+          head = node
+      elif command[0] == "DROP":
+          if head is not None:
+              head = head.next
+      elif command[0] == "REVERSE":
+          head = reverse(head)
+      else:
+          codes = []
+          current = head
+          while current is not None:
+              codes.append(current.value)
+              current = current.next
+          print(" ".join(codes) if codes else "EMPTY")
+- |
+  class Node:
+      def __init__(self, value):
+          self.value = value
+          self.next = None
+
+
+
+  def reverse(head):
+      previous = None
+      current = head
+      while current is not None:
+          following = current.next
+          current.next = previous
+          previous = current
+          current = current.next
+      return previous
+
+
+  head = None
+  count = int(input())
+  for _ in range(count):
+      command = input().split()
+      if command[0] == "ADD":
+          node = Node(command[1])
+          node.next = head
+          head = node
+      elif command[0] == "DROP":
+          if head is not None:
+              head = head.next
+      elif command[0] == "REVERSE":
+          head = reverse(head)
+      else:
+          codes = []
+          current = head
+          while current is not None:
+              codes.append(current.value)
+              current = current.next
+          print(" ".join(codes) if codes else "EMPTY")

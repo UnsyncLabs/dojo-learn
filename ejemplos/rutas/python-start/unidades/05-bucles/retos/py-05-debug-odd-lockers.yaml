@@ -1,0 +1,113 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: py-05-debug-odd-lockers
+titulo:
+  es: 'Depura: incluye el último casillero impar'
+  en: 'Debug: include the last odd locker'
+tema:
+  es: límite de range
+  en: range stop
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo**. Arregla la suma de los números de casilleros impares.
+
+    **Entrada**. Lee el número del último casillero, un entero de 0 a 30. Los casilleros están numerados desde 1.
+
+    **Salida**. Imprime la suma de los números impares desde 1 hasta el último casillero, incluyéndolo si es impar. Si no hay casilleros, imprime `0`.
+
+    Con `5` sale `4` y debería salir `9`.
+
+    **Ejemplo**
+
+    Entrada
+    ```
+    5
+    ```
+
+    Salida
+    ```
+    9
+    ```
+  en: |
+    **Goal**. Fix the sum of the odd locker numbers.
+
+    **Input**. Read the last locker number, an integer from 0 to 30. Lockers are numbered from 1.
+
+    **Output**. Print the sum of the odd numbers from 1 through the last locker, including it when it is odd. If there are no lockers, print `0`.
+
+    With `5`, the program prints `4` but should print `9`.
+
+    **Example**
+
+    Input
+    ```
+    5
+    ```
+
+    Output
+    ```
+    9
+    ```
+codigo_inicial:
+  es: |
+    # Arregla la suma de los números de casilleros impares.
+    last = int(input())
+    total = 0
+    for locker in range(1, last, 2):
+        total = total + locker
+    print(total)
+  en: |
+    # Fix the sum of the odd locker numbers.
+    last = int(input())
+    total = 0
+    for locker in range(1, last, 2):
+        total = total + locker
+    print(total)
+pistas:
+  es:
+  - Anota qué números deberían contribuir al total con 5.
+  - Mira los valores que recorre el bucle cerca del final.
+  - El segundo argumento de range marca un límite que queda fuera del recorrido.
+  en:
+  - List the numbers that should contribute to the total for 5.
+  - Look at the values the loop visits near the end.
+  - The second argument to range marks a limit that the loop excludes.
+casos:
+- entrada:
+  - '5'
+  salida_esperada: |
+    9
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '4'
+  salida_esperada: |
+    4
+- entrada:
+  - '1'
+  salida_esperada: |
+    1
+solucion: |
+  last = int(input())
+  total = 0
+  for locker in range(1, last + 1, 2):
+      total = total + locker
+  print(total)
+trampas:
+- |
+  # Arregla la suma de los números de casilleros impares.
+  last = int(input())
+  total = 0
+  for locker in range(1, last, 2):
+      total = total + locker
+  print(total)
+- |
+  last = int(input())
+  total = 0
+  for locker in range(1, last, 2):
+      total = total + locker
+  print(total + last)

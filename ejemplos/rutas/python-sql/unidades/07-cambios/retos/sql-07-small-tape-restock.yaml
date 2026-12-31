@@ -1,0 +1,200 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-07-small-tape-restock
+titulo:
+  es: Reposición de cinta
+  en: Tape restock
+tema:
+  es: UPDATE con filtro
+  en: Filtered UPDATE
+dificultad: facil
+enunciado:
+  es: |
+    Usa `UPDATE` para sumar 3 unidades a cada ficha `tape` que tenga menos de 5 unidades. Conserva las demás fichas tal como están.
+
+    **Entrada**
+
+    Lee el número de filas de `stock`, seguido de las filas `id,item,units`: clave primaria entera, nombre de texto y unidades enteras no negativas. Los campos van separados por comas. No hay campos vacíos. Los nombres posibles son `clip`, `tape`, `folder` y `label`.
+
+    **Salida**
+
+    La primera línea muestra el número de fichas afectadas. Después, el programa muestra la tabla final por identificador ascendente con las columnas identificador, nombre y unidades separadas por ` | `.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    5
+    3,tape,4
+    1,tape,5
+    9,clip,2
+    2,tape,0
+    7,label,8
+    ```
+
+    Salida
+
+    ```text
+    2
+    1 | tape | 5
+    2 | tape | 3
+    3 | tape | 7
+    7 | label | 8
+    9 | clip | 2
+    ```
+  en: |
+    Use `UPDATE` to add 3 units to every `tape` entry with fewer than 5 units. Keep all other entries as they are.
+
+    **Input**
+
+    Read the row count for `stock`, then the `id,item,units` rows: an integer primary key, a text name, and a nonnegative integer unit count. Commas separate fields. No fields are empty. Possible names are `clip`, `tape`, `folder`, and `label`.
+
+    **Output**
+
+    The first line shows the number of affected entries. The program then displays the final table by ID ascending, with ID, name, and units separated by ` | `.
+
+    **Example**
+
+    Input
+
+    ```text
+    5
+    3,tape,4
+    1,tape,5
+    9,clip,2
+    2,tape,0
+    7,label,8
+    ```
+
+    Output
+
+    ```text
+    2
+    1 | tape | 5
+    2 | tape | 3
+    3 | tape | 7
+    7 | label | 8
+    9 | clip | 2
+    ```
+lineas_bloqueadas: [1, 3, 4, 5, 6, 9, 11, 13, 14, 15]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, item TEXT NOT NULL, units INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO stock VALUES (?, ?, ?)", input().split(","))
+
+    # Escribe solo el SQL entre las comillas triples.
+    query = """
+
+    """
+
+    print(db.execute(query).rowcount)
+    for row in db.execute("SELECT id, item, units FROM stock ORDER BY id"):
+        print(*row, sep=" | ")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, item TEXT NOT NULL, units INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO stock VALUES (?, ?, ?)", input().split(","))
+
+    # Write only the SQL inside the triple quotes.
+    query = """
+
+    """
+
+    print(db.execute(query).rowcount)
+    for row in db.execute("SELECT id, item, units FROM stock ORDER BY id"):
+        print(*row, sep=" | ")
+pistas:
+  es:
+  - Comprueba la selección con el filtro de un SELECT.
+  - Cada ficha debe cumplir tanto el nombre como el límite.
+  - El valor nuevo se calcula a partir de la cantidad antigua.
+  en:
+  - Preview the selection with a SELECT filter.
+  - Each entry has to match both the name and the limit.
+  - Calculate the new value from the old quantity.
+casos:
+- entrada:
+  - '5'
+  - 3,tape,4
+  - 1,tape,5
+  - 9,clip,2
+  - 2,tape,0
+  - 7,label,8
+  salida_esperada: |
+    2
+    1 | tape | 5
+    2 | tape | 3
+    3 | tape | 7
+    7 | label | 8
+    9 | clip | 2
+- entrada:
+  - '2'
+  - 6,tape,5
+  - 1,folder,0
+  salida_esperada: |
+    0
+    1 | folder | 0
+    6 | tape | 5
+- entrada:
+  - '2'
+  - 2,tape,2
+  - 1,clip,4
+  salida_esperada: |
+    1
+    1 | clip | 4
+    2 | tape | 5
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, item TEXT NOT NULL, units INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO stock VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  UPDATE stock SET units = units + 3 WHERE item = 'tape' AND units < 5
+  """
+
+  print(db.execute(query).rowcount)
+  for row in db.execute("SELECT id, item, units FROM stock ORDER BY id"):
+      print(*row, sep=" | ")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, item TEXT NOT NULL, units INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO stock VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  UPDATE stock SET units = units + 3 WHERE item = 'tape' AND units <= 5
+  """
+
+  print(db.execute(query).rowcount)
+  for row in db.execute("SELECT id, item, units FROM stock ORDER BY id"):
+      print(*row, sep=" | ")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, item TEXT NOT NULL, units INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO stock VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  UPDATE stock SET units = 3 WHERE item = 'tape' AND units < 5
+  """
+
+  print(db.execute(query).rowcount)
+  for row in db.execute("SELECT id, item, units FROM stock ORDER BY id"):
+      print(*row, sep=" | ")

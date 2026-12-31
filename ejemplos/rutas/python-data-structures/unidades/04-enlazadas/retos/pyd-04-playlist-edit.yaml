@@ -1,0 +1,237 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-04-playlist-edit
+titulo:
+  es: Mueve una pista
+  en: Move a track
+tema:
+  es: Borrar e insertar en medio
+  en: Removal and insertion in the middle
+dificultad: medio
+enunciado:
+  es: |
+    Lee un entero `N` de 2 a 20 y luego `N` códigos de pista distintos, uno por línea. Cada código es una palabra. Enlaza las pistas en ese orden. Lee dos líneas más, con el código de la pista que vas a mover y el de la pista después de la cual quedará. Son dos códigos distintos presentes en la lista.
+
+    1. Retira la pista que se mueve, aunque esté al inicio.
+    2. Colócala justo después de la pista indicada. Si ya estaba ahí, el orden vuelve a quedar igual.
+    3. Imprime todos los códigos en el orden final, en una línea separados por espacios.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    5
+    A
+    B
+    C
+    D
+    E
+    B
+    D
+    ```
+
+    Salida
+    ```text
+    A C D B E
+    ```
+  en: |
+    Read an integer `N` from 2 to 20, then `N` distinct track codes, one per line. Each code is a single word. Link the tracks in that order. Read two more lines with the code of the track to move and the code of the track it should follow. Both codes occur in the list and are distinct.
+
+    1. Remove the track being moved, even if it is at the head.
+    2. Put it immediately after the specified track. If it was already there, the order ends up the same.
+    3. Print all codes in final order, on one line separated by spaces.
+
+    **Example**
+
+    Input
+    ```text
+    5
+    A
+    B
+    C
+    D
+    E
+    B
+    D
+    ```
+
+    Output
+    ```text
+    A C D B E
+    ```
+codigo_inicial:
+  es: |
+    # Al buscar una pista, recuerda también el nodo que la precede.
+  en: |
+    # When looking for a track, remember the node before it.
+pistas:
+  es:
+  - Para retirar un nodo necesitas cambiar el enlace que permite llegar a él.
+  - Ubica el destino en la cadena que queda tras retirar la pista.
+  - Conecta primero la pista movida con la parte que debe seguirla.
+  en:
+  - To remove a node, change the link that leads to it.
+  - Find the destination in the chain left after the removal.
+  - First connect the moved track to the part that should follow it.
+casos:
+- entrada:
+  - '5'
+  - A
+  - B
+  - C
+  - D
+  - E
+  - B
+  - D
+  salida_esperada: |
+    A C D B E
+- entrada:
+  - '2'
+  - A
+  - B
+  - A
+  - B
+  salida_esperada: |
+    B A
+- entrada:
+  - '3'
+  - A
+  - B
+  - C
+  - B
+  - A
+  salida_esperada: |
+    A B C
+- entrada:
+  - '4'
+  - A
+  - B
+  - C
+  - D
+  - D
+  - A
+  salida_esperada: |
+    A D B C
+solucion: |
+  class Node:
+      def __init__(self, value):
+          self.value = value
+          self.next = None
+
+
+
+  count = int(input())
+  codes = [input() for _ in range(count)]
+  head = None
+  for code in reversed(codes):
+      node = Node(code)
+      node.next = head
+      head = node
+
+  moving = input()
+  anchor = input()
+  previous = None
+  current = head
+  while current.value != moving:
+      previous = current
+      current = current.next
+
+  if previous is None:
+      head = current.next
+  else:
+      previous.next = current.next
+
+  destination = head
+  while destination.value != anchor:
+      destination = destination.next
+  current.next = destination.next
+  destination.next = current
+
+  result = []
+  while head is not None:
+      result.append(head.value)
+      head = head.next
+  print(" ".join(result))
+trampas:
+- |
+  class Node:
+      def __init__(self, value):
+          self.value = value
+          self.next = None
+
+
+
+  count = int(input())
+  codes = [input() for _ in range(count)]
+  head = None
+  for code in reversed(codes):
+      node = Node(code)
+      node.next = head
+      head = node
+
+  moving = input()
+  anchor = input()
+  previous = None
+  current = head
+  while current.value != moving:
+      previous = current
+      current = current.next
+
+  if previous is None:
+      head = current.next
+  else:
+      previous.next = current.next
+
+  destination = head
+  while destination.value != anchor:
+      destination = destination.next
+  current.next = None
+  destination.next = current
+
+  result = []
+  while head is not None:
+      result.append(head.value)
+      head = head.next
+  print(" ".join(result))
+- |
+  class Node:
+      def __init__(self, value):
+          self.value = value
+          self.next = None
+
+
+
+  count = int(input())
+  codes = [input() for _ in range(count)]
+  head = None
+  for code in reversed(codes):
+      node = Node(code)
+      node.next = head
+      head = node
+
+  moving = input()
+  anchor = input()
+  previous = None
+  current = head
+  while current.value != moving:
+      previous = current
+      current = current.next
+
+  if previous is None:
+      head = current.next
+  else:
+      previous.next = current.next
+
+  destination = head
+  while destination.value != anchor:
+      destination = destination.next
+  current.next = destination.next
+  if destination.next is not None:
+      destination.next = current
+
+  result = []
+  while head is not None:
+      result.append(head.value)
+      head = head.next
+  print(" ".join(result))

@@ -344,3 +344,24 @@ unidades:
     - reading errors
   prerrequisitos:
   - proyecto
+- id: depuracion
+  orden: 14
+  titulo:
+    es: Encuentra y arregla errores
+    en: Find and fix bugs
+  resumen:
+    es: Reproduce un fallo, sigue los valores y comprueba el arreglo con varias entradas.
+    en: Reproduce a bug, follow the values, and check the fix with several inputs.
+  temas:
+    es:
+    - reproducir un fallo
+    - mensajes de error
+    - seguimiento de valores
+    - casos de prueba
+    en:
+    - reproducing a bug
+    - error messages
+    - tracing values
+    - test cases
+  prerrequisitos:
+  - ide

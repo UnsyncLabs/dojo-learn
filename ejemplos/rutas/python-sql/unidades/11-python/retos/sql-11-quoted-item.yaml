@@ -1,0 +1,147 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-11-quoted-item
+titulo:
+  es: Una comilla en el nombre
+  en: An apostrophe in the name
+tema:
+  es: Parámetros ? y fetchone
+  en: '? parameters and fetchone'
+dificultad: facil
+enunciado:
+  es: |
+    Crea `gear` en memoria con `name TEXT` como clave primaria y `units INTEGER` obligatorio. Usa `?` para insertar y buscar por nombre exacto, distinguiendo mayúsculas de minúsculas. Una comilla simple es un carácter del nombre.
+
+    **Entrada**
+
+    Lee un contador, luego las filas `name,units` sin campos vacíos y finalmente una línea con el nombre buscado. Los nombres son únicos en la tabla y las unidades son enteras no negativas. Los nombres pueden contener espacios y comillas simples, pero no comas.
+
+    **Salida**
+
+    Imprime solo las unidades si hay coincidencia, incluido `0` si la ficha tiene cero unidades, o `MISSING` si no existe.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    2
+    worker's apron,4
+    brush,8
+    worker's apron
+    ```
+
+    Salida
+
+    ```text
+    4
+    ```
+  en: |
+    Create `gear` in memory with `name TEXT` as its primary key and a required `units INTEGER`. Use `?` for inserts and for an exact, case-sensitive name lookup. An apostrophe is part of the name.
+
+    **Input**
+
+    Read a count, then `name,units` rows with no empty fields, and finally a line with the name to look up. Names are unique in the table and units are nonnegative integers. Names may contain spaces and apostrophes, but no commas.
+
+    **Output**
+
+    Print only the units when there is a match, including `0` for an entry with no units, or `MISSING` if the entry doesn't exist.
+
+    **Example**
+
+    Input
+
+    ```text
+    2
+    worker's apron,4
+    brush,8
+    worker's apron
+    ```
+
+    Output
+
+    ```text
+    4
+    ```
+lineas_bloqueadas: [1]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    # Escribe el programa aquí.
+  en: |
+    import sqlite3
+
+    # Write your program here.
+pistas:
+  es:
+  - El nombre se compara como un valor completo.
+  - Pasa el nombre por separado al ejecutar la consulta.
+  - Comprueba si recibiste una fila antes de sacar sus unidades.
+  en:
+  - Compare the whole name as a value.
+  - Pass the name separately when executing the query.
+  - Check whether you received a row before extracting its units.
+casos:
+- entrada:
+  - '2'
+  - worker's apron,4
+  - brush,8
+  - worker's apron
+  salida_esperada: |
+    4
+- entrada:
+  - '1'
+  - Brush,5
+  - brush
+  salida_esperada: |
+    MISSING
+- entrada:
+  - '1'
+  - brush,0
+  - brush
+  salida_esperada: |
+    0
+- entrada:
+  - '0'
+  - worker's apron
+  salida_esperada: |
+    MISSING
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE gear (name TEXT PRIMARY KEY, units INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      name, units = input().split(",")
+      db.execute("INSERT INTO gear VALUES (?, ?)", (name, int(units)))
+  target = input()
+  row = db.execute("SELECT units FROM gear WHERE name = ?", (target,)).fetchone()
+  print(row[0] if row is not None else "MISSING")
+  db.close()
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE gear (name TEXT PRIMARY KEY, units INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      name, units = input().split(",")
+      db.execute("INSERT INTO gear VALUES (?, ?)", (name, int(units)))
+  target = input()
+  row = db.execute("SELECT units FROM gear WHERE name LIKE ?", (target,)).fetchone()
+  print(row[0] if row is not None else "MISSING")
+  db.close()
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE gear (name TEXT PRIMARY KEY, units INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      name, units = input().split(",")
+      db.execute("INSERT INTO gear VALUES (?, ?)", (name, int(units)))
+  target = input()
+  row = db.execute("SELECT units FROM gear WHERE name = ?", (target,)).fetchone()
+  print(row[0] if row is not None and row[0] else "MISSING")
+  db.close()

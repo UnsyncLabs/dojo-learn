@@ -1,0 +1,213 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-12-fewest-hops
+titulo:
+  es: Cuenta el mínimo de saltos
+  en: Count the fewest hops
+tema:
+  es: Distancia por capas con BFS
+  en: Layer distances with BFS
+dificultad: medio
+enunciado:
+  es: |
+    Usa este formato de red.
+
+    1. Lee dos enteros `N M` separados por un espacio, con `1 <= N <= 6` y `0 <= M <= 15`.
+    2. Lee `N` nombres distintos de equipos, uno por línea. Los nombres posibles son `router-a`, `router-b`, `router-c`, `router-d`, `router-e` y `router-f`.
+    3. Lee `M` líneas `equipo equipo latencia` con un espacio entre campos. Cada enlace une dos equipos declarados y distintos, funciona en ambos sentidos y tiene latencia entera de 1 a 99 milisegundos. Cada par de equipos aparece como máximo una vez, en cualquiera de sus dos órdenes.
+    4. Lee una última línea `origen destino` con dos nombres declarados separados por un espacio. Pueden ser el mismo equipo.
+
+    Usa BFS para imprimir un entero con el mínimo número de saltos del origen al destino. Un salto cruza un enlace, sin importar su latencia. Empieza con el origen a distancia 0 y recorre los vecinos en orden alfabético. Registra la distancia al encolar cada equipo por primera vez. Si el origen y el destino son iguales, imprime 0. Si el destino es inalcanzable, imprime -1.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    4 3
+    router-d
+    router-c
+    router-a
+    router-b
+    router-a router-c 7
+    router-a router-b 2
+    router-b router-c 3
+    router-a router-c
+    ```
+
+    Salida
+    ```text
+    1
+    ```
+  en: |
+    Use this network format.
+
+    1. Read two space-separated integers `N M`, with `1 <= N <= 6` and `0 <= M <= 15`.
+    2. Read `N` distinct device names, one per line. The possible names are `router-a`, `router-b`, `router-c`, `router-d`, `router-e`, and `router-f`.
+    3. Read `M` lines of `device device latency` with one space between fields. Each link joins two distinct declared devices, works in both directions, and has an integer latency from 1 to 99 milliseconds. Each pair of devices appears at most once, in either orientation.
+    4. Read a final `source destination` line with two declared names separated by one space. They may be the same device.
+
+    Use BFS to print one integer with the fewest hops from source to destination. One hop crosses one link, regardless of latency. Start with the source at distance 0 and consider neighbors in alphabetical order. Record each device's distance when you first enqueue it. If the source and destination match, print 0. If the destination is unreachable, print -1.
+
+    **Example**
+
+    Input
+    ```text
+    4 3
+    router-d
+    router-c
+    router-a
+    router-b
+    router-a router-c 7
+    router-a router-b 2
+    router-b router-c 3
+    router-a router-c
+    ```
+
+    Output
+    ```text
+    1
+    ```
+codigo_inicial:
+  es: |
+    from collections import deque
+
+    # La distancia cuenta enlaces desde el origen.
+  en: |
+    from collections import deque
+
+    # Distance counts links from the source.
+pistas:
+  es:
+  - Cada capa de BFS representa una distancia desde el origen.
+  - La distancia al descubrir un vecino depende de la del equipo que lo descubre.
+  - El diccionario de distancias también puede indicar qué equipos ya entraron a la cola.
+  en:
+  - Each BFS layer represents one distance from the source.
+  - The distance when you discover a neighbor depends on the distance to the device that discovered it.
+  - The distance dictionary can also tell you which devices have been queued.
+casos:
+- entrada:
+  - 4 3
+  - router-d
+  - router-c
+  - router-a
+  - router-b
+  - router-a router-c 7
+  - router-a router-b 2
+  - router-b router-c 3
+  - router-a router-c
+  salida_esperada: |
+    1
+- entrada:
+  - 1 0
+  - router-d
+  - router-d router-d
+  salida_esperada: |
+    0
+- entrada:
+  - 3 1
+  - router-b
+  - router-c
+  - router-a
+  - router-b router-a 4
+  - router-a router-c
+  salida_esperada: |
+    -1
+- entrada:
+  - 4 3
+  - router-d
+  - router-a
+  - router-c
+  - router-b
+  - router-b router-a 2
+  - router-c router-b 3
+  - router-c router-d 4
+  - router-a router-d
+  salida_esperada: |
+    3
+solucion: |
+  from collections import deque
+
+
+  def fewest_hops(graph, source, destination):
+      queue = deque([source])
+      distance = {source: 0}
+      while queue:
+          device = queue.popleft()
+          if device == destination:
+              return distance[device]
+          for neighbor, _ in sorted(graph[device]):
+              if neighbor not in distance:
+                  distance[neighbor] = distance[device] + 1
+                  queue.append(neighbor)
+      return -1
+
+
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      left, right, latency_text = input().split()
+      latency = int(latency_text)
+      graph[left].append((right, latency))
+      graph[right].append((left, latency))
+  source, destination = input().split()
+
+  print(fewest_hops(graph, source, destination))
+trampas:
+- |
+  from collections import deque
+
+
+  def fewest_hops(graph, source, destination):
+      queue = deque([source])
+      distance = {source: 1}
+      while queue:
+          device = queue.popleft()
+          if device == destination:
+              return distance[device]
+          for neighbor, _ in sorted(graph[device]):
+              if neighbor not in distance:
+                  distance[neighbor] = distance[device] + 1
+                  queue.append(neighbor)
+      return -1
+
+
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      left, right, latency_text = input().split()
+      latency = int(latency_text)
+      graph[left].append((right, latency))
+      graph[right].append((left, latency))
+  source, destination = input().split()
+
+  print(fewest_hops(graph, source, destination))
+- |
+  from collections import deque
+
+
+  def fewest_hops(graph, source, destination):
+      queue = deque([source])
+      distance = {source: 0}
+      while queue:
+          device = queue.popleft()
+          if device == destination:
+              return distance[device]
+          for neighbor, weight in sorted(graph[device]):
+              if neighbor not in distance:
+                  distance[neighbor] = distance[device] + weight
+                  queue.append(neighbor)
+      return -1
+
+
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      left, right, latency_text = input().split()
+      latency = int(latency_text)
+      graph[left].append((right, latency))
+      graph[right].append((left, latency))
+  source, destination = input().split()
+
+  print(fewest_hops(graph, source, destination))

@@ -1,0 +1,200 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-10-cancel-jobs
+titulo:
+  es: Cancela turnos pendientes
+  en: Cancel pending jobs
+tema:
+  es: Montículo y diccionario de entradas activas
+  en: Heap and dictionary of active entries
+dificultad: dificil
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 25 y luego `N` órdenes, una por línea. Separa los campos con un espacio. Los códigos posibles son `A`, `B`, `C`, `D`, `E` y `F`.
+
+    - `ADD código prioridad` añade un turno con prioridad entera de 1 a 20. El código no tendrá un turno activo al recibir esta orden. Se puede volver a usar un código tras cancelarlo o atenderlo.
+    - `CANCEL código` retira el turno activo de ese código. Si no hay ninguno, la orden no produce cambios.
+    - `NEXT` retira y muestra el turno activo con el número de prioridad menor. En empate, elige el que se añadió antes entre los turnos activos. Una nueva alta del mismo código empieza con una nueva llegada.
+
+    Por cada `NEXT`, imprime un código o `EMPTY` si no hay turnos activos. Solo `NEXT` produce salida.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    8
+    ADD C 1
+    ADD B 2
+    CANCEL C
+    ADD C 2
+    ADD A 2
+    NEXT
+    NEXT
+    NEXT
+    ```
+
+    Salida
+    ```text
+    B
+    C
+    A
+    ```
+  en: |
+    Read an integer `N` from 0 to 25, then `N` commands, one per line. Separate fields with one space. The possible codes are `A`, `B`, `C`, `D`, `E`, and `F`.
+
+    - `ADD code priority` adds a job with an integer priority from 1 to 20. The code will have no active job when this command arrives. You may reuse a code after cancellation or service.
+    - `CANCEL code` removes the active job for that code. If there is none, the command changes nothing.
+    - `NEXT` removes and prints the active job with the lowest priority number. For a tie, choose the earliest addition among active jobs. Adding the same code again creates a new arrival.
+
+    For each `NEXT`, print a code or `EMPTY` if there are no active jobs. Only `NEXT` produces output.
+
+    **Example**
+
+    Input
+    ```text
+    8
+    ADD C 1
+    ADD B 2
+    CANCEL C
+    ADD C 2
+    ADD A 2
+    NEXT
+    NEXT
+    NEXT
+    ```
+
+    Output
+    ```text
+    B
+    C
+    A
+    ```
+codigo_inicial:
+  es: |
+    from heapq import heappop, heappush
+
+    # Un mismo código puede representar dos llegadas distintas.
+  en: |
+    from heapq import heappop, heappush
+
+    # One code can represent two distinct arrivals.
+pistas:
+  es:
+  - Guarda por separado qué turnos están activos y qué candidatos faltan por extraer.
+  - Puedes esperar a que una entrada cancelada llegue a la raíz para descartarla.
+  - Usa su identidad de llegada para distinguir un turno antiguo de otro activo con el mismo código.
+  en:
+  - Track which jobs are active separately from the candidates still in the heap.
+  - You can wait to discard a canceled entry until it reaches the root.
+  - Use the entry's arrival identity to tell an old job from a live one with the same code.
+casos:
+- entrada:
+  - '8'
+  - ADD C 1
+  - ADD B 2
+  - CANCEL C
+  - ADD C 2
+  - ADD A 2
+  - NEXT
+  - NEXT
+  - NEXT
+  salida_esperada: |
+    B
+    C
+    A
+- entrada:
+  - '0'
+  salida_esperada: ''
+- entrada:
+  - '4'
+  - NEXT
+  - CANCEL F
+  - ADD E 5
+  - NEXT
+  salida_esperada: |
+    EMPTY
+    E
+- entrada:
+  - '5'
+  - ADD D 1
+  - ADD A 4
+  - CANCEL D
+  - NEXT
+  - NEXT
+  salida_esperada: |
+    A
+    EMPTY
+solucion: |
+  from heapq import heappop, heappush
+
+
+  count = int(input())
+  heap = []
+  active = {}
+  for order in range(count):
+      command, *fields = input().split()
+      if command == "ADD":
+          name, priority = fields
+          active[name] = order
+          heappush(heap, (int(priority), order, name))
+      elif command == "CANCEL":
+          active.pop(fields[0], None)
+      else:
+          while heap:
+              _, arrival, name = heappop(heap)
+              if active.get(name) == arrival:
+                  del active[name]
+                  print(name)
+                  break
+          else:
+              print("EMPTY")
+trampas:
+- |
+  from heapq import heappop, heappush
+
+
+  count = int(input())
+  heap = []
+  active = {}
+  for order in range(count):
+      command, *fields = input().split()
+      if command == "ADD":
+          name, priority = fields
+          active[name] = order
+          heappush(heap, (int(priority), order, name))
+      elif command == "CANCEL":
+          active.pop(fields[0], None)
+      else:
+          while heap:
+              _, arrival, name = heappop(heap)
+              if name in active:
+                  del active[name]
+                  print(name)
+                  break
+          else:
+              print("EMPTY")
+- |
+  from heapq import heappop, heappush
+
+
+  count = int(input())
+  heap = []
+  active = {}
+  for order in range(count):
+      command, *fields = input().split()
+      if command == "ADD":
+          name, priority = fields
+          active[name] = order
+          heappush(heap, (int(priority), order, name))
+      elif command == "CANCEL":
+          continue
+      else:
+          while heap:
+              _, arrival, name = heappop(heap)
+              if active.get(name) == arrival:
+                  del active[name]
+                  print(name)
+                  break
+          else:
+              print("EMPTY")

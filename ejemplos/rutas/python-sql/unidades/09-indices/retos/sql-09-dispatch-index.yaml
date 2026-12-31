@@ -1,0 +1,257 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-09-dispatch-index
+titulo:
+  es: Dos listas de despacho
+  en: Two dispatch lists
+tema:
+  es: Orden de las columnas y planes
+  en: Column order and plans
+dificultad: dificil
+enunciado:
+  es: |
+    Añade un solo índice de dos columnas, `zone` y `grams`, en el orden que corresponda. Escribe también la primera consulta: busca paquetes de la zona C que pesen 150 gramos o más y haz que use el índice. La segunda consulta ya viene escrita. Busca paquetes de 150 gramos o más en todas las zonas y debe recorrer la tabla.
+
+    **Entrada**
+
+    Lee el número de filas de `parcels` y luego las filas `id,zone,grams,label`, separadas por comas. El identificador es una clave primaria entera, `zone` es texto (`A`, `B` o `C`), `grams` es un entero no negativo y `label` es texto (`box`, `bag` o `tube`). No hay campos vacíos.
+
+    **Salida**
+
+    La primera lista empieza por `INDEX` y la segunda por `SCAN`. Tras cada etiqueta van las coincidencias de esa lista: identificador, zona, peso y etiqueta del paquete, separados por ` | `. Ordena cada lista por peso descendente y, para pesos iguales, por identificador ascendente. La segunda consulta ya aplica ese orden.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    5
+    9,C,150,tube
+    3,C,250,bag
+    8,A,250,box
+    4,C,149,box
+    1,B,150,bag
+    ```
+
+    Salida
+
+    ```text
+    INDEX
+    3 | C | 250 | bag
+    9 | C | 150 | tube
+    SCAN
+    3 | C | 250 | bag
+    8 | A | 250 | box
+    1 | B | 150 | bag
+    9 | C | 150 | tube
+    ```
+  en: |
+    Add one two-column index using `zone` and `grams` in the appropriate order. Write the first query as well. It should use the index to find parcels in zone C weighing at least 150 grams. The second query is provided. It looks for parcels weighing at least 150 grams across all zones and should scan the table.
+
+    **Input**
+
+    Read the row count for `parcels`, then the comma-separated `id,zone,grams,label` rows. The ID is an integer primary key, `zone` is text (`A`, `B`, or `C`), `grams` is a nonnegative integer, and `label` is text (`box`, `bag`, or `tube`). No fields are empty.
+
+    **Output**
+
+    The first list starts with `INDEX` and the second with `SCAN`. Each label is followed by that list's matches: ID, zone, weight, and parcel label separated by ` | `. Each list sorts by descending weight and then ascending ID for tied weights. The second query already applies that order.
+
+    **Example**
+
+    Input
+
+    ```text
+    5
+    9,C,150,tube
+    3,C,250,bag
+    8,A,250,box
+    4,C,149,box
+    1,B,150,bag
+    ```
+
+    Output
+
+    ```text
+    INDEX
+    3 | C | 250 | bag
+    9 | C | 150 | tube
+    SCAN
+    3 | C | 250 | bag
+    8 | A | 250 | box
+    1 | B | 150 | bag
+    9 | C | 150 | tube
+    ```
+lineas_bloqueadas: [1, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 16, 18, 19, 21, 23, 24, 25]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE parcels (id INTEGER PRIMARY KEY, zone TEXT NOT NULL, grams INTEGER NOT NULL, label TEXT NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO parcels VALUES (?, ?, ?, ?)", input().split(","))
+
+    def show(query):
+        plan = db.execute("EXPLAIN QUERY PLAN " + query)
+        uses_index = any("USING INDEX" in row[-1] or "USING COVERING INDEX" in row[-1] for row in plan)
+        print("INDEX" if uses_index else "SCAN")
+        for row in db.execute(query):
+            print(*row, sep=" | ")
+
+    # Escribe solo el SQL entre las comillas triples.
+    setup = """
+
+    """
+    dispatch = """
+
+    """
+
+    db.executescript(setup)
+    show(dispatch)
+    show("SELECT id, zone, grams, label FROM parcels WHERE grams >= 150 ORDER BY grams DESC, id")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE parcels (id INTEGER PRIMARY KEY, zone TEXT NOT NULL, grams INTEGER NOT NULL, label TEXT NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO parcels VALUES (?, ?, ?, ?)", input().split(","))
+
+    def show(query):
+        plan = db.execute("EXPLAIN QUERY PLAN " + query)
+        uses_index = any("USING INDEX" in row[-1] or "USING COVERING INDEX" in row[-1] for row in plan)
+        print("INDEX" if uses_index else "SCAN")
+        for row in db.execute(query):
+            print(*row, sep=" | ")
+
+    # Write only the SQL inside the triple quotes.
+    setup = """
+
+    """
+    dispatch = """
+
+    """
+
+    db.executescript(setup)
+    show(dispatch)
+    show("SELECT id, zone, grams, label FROM parcels WHERE grams >= 150 ORDER BY grams DESC, id")
+pistas:
+  es:
+  - Ambas consultas conocen un peso mínimo, pero solo una conoce la zona.
+  - La primera columna decide por qué valor se puede empezar a buscar.
+  - Elige una primera columna que solo la primera consulta pueda usar directamente.
+  en:
+  - Both queries know a minimum weight, but only one knows the zone.
+  - The first column determines which value can start a lookup.
+  - Choose a leading column that only the first query can use directly.
+casos:
+- entrada:
+  - '5'
+  - 9,C,150,tube
+  - 3,C,250,bag
+  - 8,A,250,box
+  - 4,C,149,box
+  - 1,B,150,bag
+  salida_esperada: |
+    INDEX
+    3 | C | 250 | bag
+    9 | C | 150 | tube
+    SCAN
+    3 | C | 250 | bag
+    8 | A | 250 | box
+    1 | B | 150 | bag
+    9 | C | 150 | tube
+- entrada:
+  - '0'
+  salida_esperada: |
+    INDEX
+    SCAN
+- entrada:
+  - '2'
+  - 5,B,500,box
+  - 1,A,200,tube
+  salida_esperada: |
+    INDEX
+    SCAN
+    5 | B | 500 | box
+    1 | A | 200 | tube
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE parcels (id INTEGER PRIMARY KEY, zone TEXT NOT NULL, grams INTEGER NOT NULL, label TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO parcels VALUES (?, ?, ?, ?)", input().split(","))
+
+  def show(query):
+      plan = db.execute("EXPLAIN QUERY PLAN " + query)
+      uses_index = any("USING INDEX" in row[-1] or "USING COVERING INDEX" in row[-1] for row in plan)
+      print("INDEX" if uses_index else "SCAN")
+      for row in db.execute(query):
+          print(*row, sep=" | ")
+
+
+  setup = """
+  CREATE INDEX parcels_dispatch ON parcels (zone, grams);
+  """
+  dispatch = """
+  SELECT id, zone, grams, label FROM parcels WHERE zone = 'C' AND grams >= 150 ORDER BY grams DESC, id;
+  """
+
+  db.executescript(setup)
+  show(dispatch)
+  show("SELECT id, zone, grams, label FROM parcels WHERE grams >= 150 ORDER BY grams DESC, id")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE parcels (id INTEGER PRIMARY KEY, zone TEXT NOT NULL, grams INTEGER NOT NULL, label TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO parcels VALUES (?, ?, ?, ?)", input().split(","))
+
+  def show(query):
+      plan = db.execute("EXPLAIN QUERY PLAN " + query)
+      uses_index = any("USING INDEX" in row[-1] or "USING COVERING INDEX" in row[-1] for row in plan)
+      print("INDEX" if uses_index else "SCAN")
+      for row in db.execute(query):
+          print(*row, sep=" | ")
+
+
+  setup = """
+  CREATE INDEX parcels_dispatch ON parcels (grams, zone);
+  """
+  dispatch = """
+  SELECT id, zone, grams, label FROM parcels WHERE zone = 'C' AND grams >= 150 ORDER BY grams DESC, id;
+  """
+
+  db.executescript(setup)
+  show(dispatch)
+  show("SELECT id, zone, grams, label FROM parcels WHERE grams >= 150 ORDER BY grams DESC, id")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE parcels (id INTEGER PRIMARY KEY, zone TEXT NOT NULL, grams INTEGER NOT NULL, label TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO parcels VALUES (?, ?, ?, ?)", input().split(","))
+
+  def show(query):
+      plan = db.execute("EXPLAIN QUERY PLAN " + query)
+      uses_index = any("USING INDEX" in row[-1] or "USING COVERING INDEX" in row[-1] for row in plan)
+      print("INDEX" if uses_index else "SCAN")
+      for row in db.execute(query):
+          print(*row, sep=" | ")
+
+
+  setup = """
+  CREATE INDEX parcels_dispatch ON parcels (zone, grams);
+  """
+  dispatch = """
+  SELECT id, zone, grams, label FROM parcels WHERE zone = 'C' AND grams > 150 ORDER BY grams DESC, id;
+  """
+
+  db.executescript(setup)
+  show(dispatch)
+  show("SELECT id, zone, grams, label FROM parcels WHERE grams >= 150 ORDER BY grams DESC, id")

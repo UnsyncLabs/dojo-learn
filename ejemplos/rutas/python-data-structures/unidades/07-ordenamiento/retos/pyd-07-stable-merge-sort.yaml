@@ -1,0 +1,230 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-07-stable-merge-sort
+titulo:
+  es: Ordena fichas sin perder los empates
+  en: Sort cards without disturbing ties
+tema:
+  es: Ordenamiento estable por mezcla y comparaciones
+  en: Stable merge sort and comparisons
+dificultad: dificil
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 20 y luego `N` fichas en el orden de llegada. Cada línea tiene `código prioridad`: un código de una palabra distinto de `EMPTY` y una prioridad entera, con un espacio. Los códigos son distintos y las prioridades pueden repetirse.
+
+    1. Ordena por mezcla ascendente. Una lista de cero o una ficha ya está ordenada. Para una lista de longitud `K` mayor que 1, la mitad izquierda contiene las primeras `K // 2` fichas y la derecha el resto. Ordena cada mitad recursivamente.
+    2. Mezcla las mitades tomando la ficha de menor prioridad entre sus dos primeras pendientes. En empate toma la de la izquierda. Cuenta una comparación cada vez que enfrentas dos prioridades. Al agotarse una mitad, copiar el resto de la otra no suma comparaciones.
+    3. Imprime los códigos ordenados en una línea separados por espacios, o `EMPTY` si no hay fichas. En otra línea imprime el total de comparaciones de todas las mezclas.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    4
+    B 2
+    C 1
+    A 2
+    D 1
+    ```
+
+    Salida
+    ```text
+    C D B A
+    5
+    ```
+  en: |
+    Read an integer `N` from 0 to 20 followed by `N` cards in arrival order. Each line contains `code priority`: a single-word code other than `EMPTY` and an integer priority, with one space. Codes are distinct and priorities may repeat.
+
+    1. Sort in ascending order using merge sort. A list of zero or one card is already sorted. For a list of length `K` greater than 1, the left half contains the first `K // 2` cards and the right half contains the rest. Recursively sort each half.
+    2. Merge the halves by taking the lower-priority card of their two first remaining cards. On equal priority, take the one from the left. Count one comparison each time two priorities are checked against each other. Once one half runs out, copying the rest of the other adds no comparisons.
+    3. Print the sorted codes on one line separated by spaces, or `EMPTY` if there are no cards. On another line, print the total number of comparisons across all merges.
+
+    **Example**
+
+    Input
+    ```text
+    4
+    B 2
+    C 1
+    A 2
+    D 1
+    ```
+
+    Output
+    ```text
+    C D B A
+    5
+    ```
+codigo_inicial:
+  es: |
+    # Una llamada puede devolver tanto sus fichas ordenadas como el trabajo que costaron.
+  en: |
+    # A call can return both its sorted cards and the work they took.
+pistas:
+  es:
+  - Una llamada puede devolver tanto sus fichas ordenadas como el trabajo que costaron.
+  - Calcula el coste de unir las mitades cuando ambas ya están ordenadas.
+  - Las fichas de la izquierda llegaron antes, aunque su código aparezca después en el alfabeto.
+  en:
+  - A call can return both its sorted cards and the work they took.
+  - Count the work of joining the halves once both are sorted.
+  - Cards from the left arrived earlier, even if their codes come later in the alphabet.
+casos:
+- entrada:
+  - '4'
+  - B 2
+  - C 1
+  - A 2
+  - D 1
+  salida_esperada: |
+    C D B A
+    5
+- entrada:
+  - '0'
+  salida_esperada: |
+    EMPTY
+    0
+- entrada:
+  - '3'
+  - A 3
+  - C 2
+  - B 1
+  salida_esperada: |
+    B C A
+    3
+- entrada:
+  - '3'
+  - D 5
+  - A 5
+  - B 5
+  salida_esperada: |
+    D A B
+    2
+- entrada:
+  - '1'
+  - C -1
+  salida_esperada: |
+    C
+    0
+solucion: |
+  def read_cards(count):
+      cards = []
+      for _ in range(count):
+          code, priority = input().split()
+          cards.append((code, int(priority)))
+      return cards
+
+
+  def merge(left, right):
+      cards = []
+      comparisons = 0
+      first = 0
+      second = 0
+      while first < len(left) and second < len(right):
+          comparisons += 1
+          if left[first][1] <= right[second][1]:
+              cards.append(left[first])
+              first += 1
+          else:
+              cards.append(right[second])
+              second += 1
+      cards.extend(left[first:])
+      cards.extend(right[second:])
+      return cards, comparisons
+
+
+  def merge_sort(cards):
+      if len(cards) <= 1:
+          return cards, 0
+      middle = len(cards) // 2
+      left, left_checks = merge_sort(cards[:middle])
+      right, right_checks = merge_sort(cards[middle:])
+      merged, merge_checks = merge(left, right)
+      return merged, left_checks + right_checks + merge_checks
+
+
+  cards, comparisons = merge_sort(read_cards(int(input())))
+  print(" ".join(code for code, _ in cards) if cards else "EMPTY")
+  print(comparisons)
+trampas:
+- |
+  def read_cards(count):
+      cards = []
+      for _ in range(count):
+          code, priority = input().split()
+          cards.append((code, int(priority)))
+      return cards
+
+
+  def merge(left, right):
+      cards = []
+      comparisons = 0
+      first = 0
+      second = 0
+      while first < len(left) and second < len(right):
+          comparisons += 1
+          if left[first][1] < right[second][1]:
+              cards.append(left[first])
+              first += 1
+          else:
+              cards.append(right[second])
+              second += 1
+      cards.extend(left[first:])
+      cards.extend(right[second:])
+      return cards, comparisons
+
+
+  def merge_sort(cards):
+      if len(cards) <= 1:
+          return cards, 0
+      middle = len(cards) // 2
+      left, left_checks = merge_sort(cards[:middle])
+      right, right_checks = merge_sort(cards[middle:])
+      merged, merge_checks = merge(left, right)
+      return merged, left_checks + right_checks + merge_checks
+
+
+  cards, comparisons = merge_sort(read_cards(int(input())))
+  print(" ".join(code for code, _ in cards) if cards else "EMPTY")
+  print(comparisons)
+- |
+  def read_cards(count):
+      cards = []
+      for _ in range(count):
+          code, priority = input().split()
+          cards.append((code, int(priority)))
+      return cards
+
+
+  def merge(left, right):
+      cards = []
+      comparisons = 0
+      first = 0
+      second = 0
+      while first < len(left) and second < len(right):
+          comparisons += 1
+          if left[first][1] <= right[second][1]:
+              cards.append(left[first])
+              first += 1
+          else:
+              cards.append(right[second])
+              second += 1
+      cards.extend(left[first:])
+      cards.extend(right[second:])
+      return cards, comparisons
+
+
+  def merge_sort(cards):
+      if len(cards) <= 1:
+          return cards, 0
+      middle = len(cards) // 2
+      left, left_checks = merge_sort(cards[:middle])
+      right, right_checks = merge_sort(cards[middle:])
+      merged, merge_checks = merge(left, right)
+      return merged, merge_checks
+
+
+  cards, comparisons = merge_sort(read_cards(int(input())))
+  print(" ".join(code for code, _ in cards) if cards else "EMPTY")
+  print(comparisons)

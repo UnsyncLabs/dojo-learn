@@ -1,0 +1,181 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-11-rooms-with-enough-seats
+titulo:
+  es: Salas con suficientes asientos
+  en: Rooms with enough seats
+tema:
+  es: executemany y parámetros con nombre
+  en: executemany and named parameters
+dificultad: facil
+enunciado:
+  es: |
+    Crea `rooms` en memoria con `id INTEGER` como clave primaria, `wing TEXT` obligatorio y `seats INTEGER` obligatorio. Carga las filas con `executemany`. Usa dos parámetros con nombre en una consulta que devuelva las salas del ala solicitada con al menos la capacidad pedida.
+
+    **Entrada**
+
+    Lee un contador seguido de filas `id,wing,seats`. Los identificadores son enteros únicos, las alas son `A`, `B` o `C` y los asientos son enteros no negativos. Al final lee `wing,minimum`, el ala y la capacidad mínima entera no negativa. No hay campos vacíos.
+
+    **Salida**
+
+    Por cada coincidencia, imprime identificador y asientos, separados por ` | `. Ordena por asientos descendentes y desempata por identificador ascendente. Sin coincidencias, no imprimas nada.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    5
+    9,A,10
+    3,A,10
+    1,B,20
+    7,A,12
+    2,A,9
+    A,10
+    ```
+
+    Salida
+
+    ```text
+    7 | 12
+    3 | 10
+    9 | 10
+    ```
+  en: |
+    Create `rooms` in memory with `id INTEGER` as its primary key, a required `wing TEXT`, and a required `seats INTEGER`. Load the rows with `executemany`. Use two named parameters in a query that returns rooms in the requested wing with at least the requested capacity.
+
+    **Input**
+
+    Read a count followed by `id,wing,seats` rows. IDs are unique integers, wings are `A`, `B`, or `C`, and seat counts are nonnegative integers. Finally read `wing,minimum`, the wing and a nonnegative integer minimum capacity. No fields are empty.
+
+    **Output**
+
+    For each match, print ID and seats separated by ` | `. Sort by seats descending, breaking ties by ascending ID. Print nothing if there are no matches.
+
+    **Example**
+
+    Input
+
+    ```text
+    5
+    9,A,10
+    3,A,10
+    1,B,20
+    7,A,12
+    2,A,9
+    A,10
+    ```
+
+    Output
+
+    ```text
+    7 | 12
+    3 | 10
+    9 | 10
+    ```
+lineas_bloqueadas: [1]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    # Escribe el programa aquí.
+  en: |
+    import sqlite3
+
+    # Write your program here.
+pistas:
+  es:
+  - Prepara una colección de filas antes de cargar.
+  - Pasa el ala y el mínimo como valores por separado.
+  - El filtro incluye el mínimo y el segundo criterio de orden resuelve los empates.
+  en:
+  - Prepare a collection of rows before loading them.
+  - Pass the wing and minimum as separate values.
+  - Include the minimum in the filter and use a second sort key for ties.
+casos:
+- entrada:
+  - '5'
+  - 9,A,10
+  - 3,A,10
+  - 1,B,20
+  - 7,A,12
+  - 2,A,9
+  - A,10
+  salida_esperada: |
+    7 | 12
+    3 | 10
+    9 | 10
+- entrada:
+  - '0'
+  - C,0
+  salida_esperada: ''
+- entrada:
+  - '2'
+  - 3,B,4
+  - 9,B,5
+  - B,4
+  salida_esperada: |
+    9 | 5
+    3 | 4
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE rooms (id INTEGER PRIMARY KEY, wing TEXT NOT NULL, seats INTEGER NOT NULL)")
+  rooms = []
+  for _ in range(int(input())):
+      room_id, wing, seats = input().split(",")
+      rooms.append((int(room_id), wing, int(seats)))
+  db.executemany("INSERT INTO rooms VALUES (?, ?, ?)", rooms)
+
+  wing, minimum = input().split(",")
+  query = """
+      SELECT id, seats FROM rooms
+      WHERE wing = :wing AND seats >= :minimum
+      ORDER BY seats DESC, id
+  """
+  for row in db.execute(query, {"wing": wing, "minimum": int(minimum)}):
+      print(*row, sep=" | ")
+  db.close()
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE rooms (id INTEGER PRIMARY KEY, wing TEXT NOT NULL, seats INTEGER NOT NULL)")
+  rooms = []
+  for _ in range(int(input())):
+      room_id, wing, seats = input().split(",")
+      rooms.append((int(room_id), wing, int(seats)))
+  db.executemany("INSERT INTO rooms VALUES (?, ?, ?)", rooms)
+
+  wing, minimum = input().split(",")
+  query = """
+      SELECT id, seats FROM rooms
+      WHERE wing = :wing AND seats > :minimum
+      ORDER BY seats DESC, id
+  """
+  for row in db.execute(query, {"wing": wing, "minimum": int(minimum)}):
+      print(*row, sep=" | ")
+  db.close()
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE rooms (id INTEGER PRIMARY KEY, wing TEXT NOT NULL, seats INTEGER NOT NULL)")
+  rooms = []
+  for _ in range(int(input())):
+      room_id, wing, seats = input().split(",")
+      rooms.append((int(room_id), wing, int(seats)))
+  db.executemany("INSERT INTO rooms VALUES (?, ?, ?)", rooms)
+
+  wing, minimum = input().split(",")
+  query = """
+      SELECT id, seats FROM rooms
+      WHERE wing = :wing AND seats >= :minimum
+      ORDER BY id
+  """
+  for row in db.execute(query, {"wing": wing, "minimum": int(minimum)}):
+      print(*row, sep=" | ")
+  db.close()

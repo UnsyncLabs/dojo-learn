@@ -1,0 +1,195 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-04-reliable-sensors
+titulo:
+  es: Sensores con suficientes lecturas
+  en: Sensors with enough readings
+tema:
+  es: Filtrar filas y grupos
+  en: Filtering rows and groups
+dificultad: dificil
+enunciado:
+  es: |
+    Descarta las lecturas negativas. Un sensor entra en el informe si conserva al menos dos lecturas. El cero cuenta como lectura válida.
+
+    **Entrada**
+
+    El programa lee un entero `N` de 0 a 40 y luego `N` filas sin encabezado. Cada fila de `readings` tiene `id,sensor,reading`: clave primaria entera, código de sensor de texto y lectura entera. No hay campos vacíos. Cada fila separa sus campos con comas. Valores posibles de sensor: `north`, `south`, `east`.
+
+    **Salida**
+
+    Muestra el código del sensor, cuántas lecturas válidas conserva y la suma de esas lecturas. Ordena de mayor a menor suma. Si hay empate, pon primero el código de sensor alfabéticamente menor. Separa las columnas con ` | `. Si no hay filas en el resultado, no se imprime nada.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    6
+    7,north,5
+    1,north,0
+    9,south,4
+    2,south,1
+    5,east,12
+    3,east,-2
+    ```
+
+    Salida
+
+    ```text
+    north | 2 | 5
+    south | 2 | 5
+    ```
+  en: |
+    Discard negative readings. A sensor appears in the report if it has at least two readings left. Zero is a valid reading.
+
+    **Input**
+
+    The program reads an integer `N` from 0 to 40, followed by `N` rows without a header. Each `readings` row has `id,sensor,reading`: an integer primary key, a text sensor code, and an integer reading. No fields are empty. Commas separate the fields in each row. Possible sensor values: `north`, `south`, `east`.
+
+    **Output**
+
+    Show the sensor code, remaining valid reading count, and sum of those readings. Sort from highest to lowest sum. For ties, put the alphabetically earlier sensor code first. Separate columns with ` | `. An empty result prints nothing.
+
+    **Example**
+
+    Input
+
+    ```text
+    6
+    7,north,5
+    1,north,0
+    9,south,4
+    2,south,1
+    5,east,12
+    3,east,-2
+    ```
+
+    Output
+
+    ```text
+    north | 2 | 5
+    south | 2 | 5
+    ```
+lineas_bloqueadas: [1, 3, 4, 5, 6, 9, 11, 13, 14]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE readings (id INTEGER PRIMARY KEY, sensor TEXT NOT NULL, reading INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO readings VALUES (?, ?, ?)", input().split(","))
+
+    # Escribe solo el SQL entre las comillas triples.
+    query = """
+
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE readings (id INTEGER PRIMARY KEY, sensor TEXT NOT NULL, reading INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO readings VALUES (?, ?, ?)", input().split(","))
+
+    # Write only the SQL inside the triple quotes.
+    query = """
+
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+pistas:
+  es:
+  - 'Hay dos decisiones: qué lecturas cuentan y qué sensores aparecen.'
+  - La cantidad de lecturas del sensor se puede comprobar después de descartar filas.
+  - La suma solo debe usar las lecturas que llegaron a formar el grupo.
+  en:
+  - 'There are two decisions: which readings count and which sensors appear.'
+  - You can check the sensor's reading count after discarding rows.
+  - The sum should use only the readings that reached the group.
+casos:
+- entrada:
+  - '6'
+  - 7,north,5
+  - 1,north,0
+  - 9,south,4
+  - 2,south,1
+  - 5,east,12
+  - 3,east,-2
+  salida_esperada: |
+    north | 2 | 5
+    south | 2 | 5
+- entrada:
+  - '2'
+  - 2,east,0
+  - 1,south,-1
+  salida_esperada: ''
+- entrada:
+  - '4'
+  - 1,north,4
+  - 2,north,0
+  - 3,south,6
+  - 4,south,2
+  salida_esperada: |
+    south | 2 | 8
+    north | 2 | 4
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE readings (id INTEGER PRIMARY KEY, sensor TEXT NOT NULL, reading INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO readings VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  SELECT sensor, COUNT(*), SUM(reading) AS total FROM readings
+  WHERE reading >= 0
+  GROUP BY sensor
+  HAVING COUNT(*) >= 2
+  ORDER BY total DESC, sensor
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE readings (id INTEGER PRIMARY KEY, sensor TEXT NOT NULL, reading INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO readings VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  SELECT sensor, COUNT(*), SUM(reading) AS total FROM readings
+  GROUP BY sensor
+  HAVING COUNT(*) >= 2
+  ORDER BY total DESC, sensor
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE readings (id INTEGER PRIMARY KEY, sensor TEXT NOT NULL, reading INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO readings VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  SELECT sensor, COUNT(*), SUM(reading) AS total FROM readings
+  WHERE reading > 0
+  GROUP BY sensor
+  HAVING COUNT(*) >= 2
+  ORDER BY total DESC, sensor
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")

@@ -1,0 +1,212 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-12-connected-devices
+titulo:
+  es: Comprueba si llega el mensaje
+  en: Check if the message can get through
+tema:
+  es: Conectividad en un grafo de red
+  en: Reachability in a network graph
+dificultad: facil
+enunciado:
+  es: |
+    Usa este formato de red.
+
+    1. Lee dos enteros `N M` separados por un espacio, con `1 <= N <= 6` y `0 <= M <= 15`.
+    2. Lee `N` nombres distintos de equipos, uno por línea. Los nombres posibles son `router-a`, `router-b`, `router-c`, `router-d`, `router-e` y `router-f`.
+    3. Lee `M` líneas `equipo equipo latencia` con un espacio entre campos. Cada enlace une dos equipos declarados y distintos, funciona en ambos sentidos y tiene latencia entera de 1 a 99 milisegundos. Cada par de equipos aparece como máximo una vez, en cualquiera de sus dos órdenes.
+    4. Lee una última línea `origen destino` con dos nombres declarados separados por un espacio. Pueden ser el mismo equipo.
+
+    Imprime `YES` si puedes llegar del origen al destino siguiendo cualquier cantidad de enlaces. Si coincide con el origen, ya has llegado y la respuesta es `YES`. Imprime `NO` si el destino es inalcanzable. Al explorar vecinos, consúltalos en orden alfabético. Cada enlace disponible sirve sin importar su latencia.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    4 3
+    router-d
+    router-a
+    router-c
+    router-b
+    router-b router-a 2
+    router-c router-b 3
+    router-c router-d 4
+    router-a router-d
+    ```
+
+    Salida
+    ```text
+    YES
+    ```
+  en: |
+    Use this network format.
+
+    1. Read two space-separated integers `N M`, with `1 <= N <= 6` and `0 <= M <= 15`.
+    2. Read `N` distinct device names, one per line. The possible names are `router-a`, `router-b`, `router-c`, `router-d`, `router-e`, and `router-f`.
+    3. Read `M` lines of `device device latency` with one space between fields. Each link joins two distinct declared devices, works in both directions, and has an integer latency from 1 to 99 milliseconds. Each pair of devices appears at most once, in either orientation.
+    4. Read a final `source destination` line with two declared names separated by one space. They may be the same device.
+
+    Print `YES` if you can reach the destination from the source across any number of links. If it is the source itself, you have already arrived and the answer is `YES`. Print `NO` if the destination is unreachable. When exploring neighbors, consider them in alphabetical order. Every link is available regardless of latency.
+
+    **Example**
+
+    Input
+    ```text
+    4 3
+    router-d
+    router-a
+    router-c
+    router-b
+    router-b router-a 2
+    router-c router-b 3
+    router-c router-d 4
+    router-a router-d
+    ```
+
+    Output
+    ```text
+    YES
+    ```
+codigo_inicial:
+  es: |
+    from collections import deque
+
+    # Empieza el recorrido en el origen declarado.
+  en: |
+    from collections import deque
+
+    # Begin the traversal at the declared source.
+pistas:
+  es:
+  - Piensa qué significa poder llegar en cero pasos.
+  - Desde cada vecino también puedes buscar sus vecinos.
+  - Marca un equipo cuando lo descubres para no volver a ponerlo en espera.
+  en:
+  - Think about what it means to arrive in zero steps.
+  - From each neighbor, you can explore its neighbors too.
+  - Mark a device on discovery so you only enqueue it once.
+casos:
+- entrada:
+  - 4 3
+  - router-d
+  - router-a
+  - router-c
+  - router-b
+  - router-b router-a 2
+  - router-c router-b 3
+  - router-c router-d 4
+  - router-a router-d
+  salida_esperada: |
+    YES
+- entrada:
+  - 1 0
+  - router-d
+  - router-d router-d
+  salida_esperada: |
+    YES
+- entrada:
+  - 3 1
+  - router-b
+  - router-c
+  - router-a
+  - router-b router-a 4
+  - router-a router-c
+  salida_esperada: |
+    NO
+- entrada:
+  - 4 3
+  - router-d
+  - router-c
+  - router-a
+  - router-b
+  - router-a router-c 7
+  - router-a router-b 2
+  - router-b router-c 3
+  - router-a router-c
+  salida_esperada: |
+    YES
+solucion: |
+  from collections import deque
+
+
+  def reachable(graph, source, destination):
+      queue = deque([source])
+      seen = {source}
+      while queue:
+          device = queue.popleft()
+          if device == destination:
+              return True
+          for neighbor, _ in sorted(graph[device]):
+              if neighbor not in seen:
+                  seen.add(neighbor)
+                  queue.append(neighbor)
+      return False
+
+
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      left, right, latency_text = input().split()
+      latency = int(latency_text)
+      graph[left].append((right, latency))
+      graph[right].append((left, latency))
+  source, destination = input().split()
+
+  print("YES" if reachable(graph, source, destination) else "NO")
+trampas:
+- |
+  from collections import deque
+
+
+  def reachable(graph, source, destination):
+      queue = deque([source])
+      seen = {source}
+      while queue:
+          device = queue.popleft()
+          if device == destination:
+              return True
+          for neighbor, _ in sorted(graph[device]):
+              if neighbor not in seen:
+                  seen.add(neighbor)
+                  queue.append(neighbor)
+      return False
+
+
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      left, right, latency_text = input().split()
+      latency = int(latency_text)
+      graph[left].append((right, latency))
+  source, destination = input().split()
+
+  print("YES" if reachable(graph, source, destination) else "NO")
+- |
+  from collections import deque
+
+
+  def reachable(graph, source, destination):
+      queue = deque(neighbor for neighbor, _ in graph[source])
+      seen = {source}
+      while queue:
+          device = queue.popleft()
+          if device == destination:
+              return True
+          for neighbor, _ in sorted(graph[device]):
+              if neighbor not in seen:
+                  seen.add(neighbor)
+                  queue.append(neighbor)
+      return False
+
+
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      left, right, latency_text = input().split()
+      latency = int(latency_text)
+      graph[left].append((right, latency))
+      graph[right].append((left, latency))
+  source, destination = input().split()
+
+  print("YES" if reachable(graph, source, destination) else "NO")

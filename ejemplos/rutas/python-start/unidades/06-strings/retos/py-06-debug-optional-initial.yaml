@@ -1,0 +1,116 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: py-06-debug-optional-initial
+titulo:
+  es: 'Depura: lee la inicial de una nota'
+  en: 'Debug: read a note''s initial'
+tema:
+  es: índice y corte
+  en: index and slice
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo**. Arregla el programa para marcar las notas que empiezan por X.
+
+    **Entrada**. Lee una línea que puede estar vacía. Contiene solo letras ASCII. Distingue mayúsculas de minúsculas.
+
+    **Salida**. Imprime `MARK` si la primera letra es `X`. En todos los demás casos, incluida la línea vacía, imprime `KEEP`.
+
+    Con una línea vacía aparece `IndexError: string index out of range`. Debería salir `KEEP`.
+
+    **Ejemplo**
+
+    Entrada
+    (una línea vacía)
+
+    Salida
+    ```
+    KEEP
+    ```
+  en: |
+    **Goal**. Fix the program so it flags notes starting with X.
+
+    **Input**. Read a line that may be empty. It contains only ASCII letters. Letter case matters.
+
+    **Output**. Print `MARK` if the first letter is `X`. In every other case, including an empty line, print `KEEP`.
+
+    An empty line raises `IndexError: string index out of range`. It should print `KEEP`.
+
+    **Example**
+
+    Input
+    (one empty line)
+
+    Output
+    ```
+    KEEP
+    ```
+codigo_inicial:
+  es: |
+    # Arregla el programa para marcar las notas que empiezan por X.
+    note = input()
+    initial = note[0]
+    if initial == "X":
+        print("MARK")
+    else:
+        print("KEEP")
+  en: |
+    # Fix the program so it flags notes starting with X.
+    note = input()
+    initial = note[0]
+    if initial == "X":
+        print("MARK")
+    else:
+        print("KEEP")
+pistas:
+  es:
+  - Prueba primero una nota de un carácter y luego una vacía.
+  - Mira qué valor se obtiene de la nota antes de compararlo.
+  - Un índice pide un carácter que debe existir. Un corte puede devolver una cadena vacía.
+  en:
+  - Try a one-character note and then an empty one.
+  - Look at the value taken from the note before comparing it.
+  - An index requires a character to exist. A slice can return an empty string.
+casos:
+- entrada:
+  - ''
+  salida_esperada: |
+    KEEP
+- entrada:
+  - X
+  salida_esperada: |
+    MARK
+- entrada:
+  - Xenon
+  salida_esperada: |
+    MARK
+- entrada:
+  - other
+  salida_esperada: |
+    KEEP
+- entrada:
+  - aX
+  salida_esperada: |
+    KEEP
+solucion: |
+  note = input()
+  initial = note[:1]
+  if initial == "X":
+      print("MARK")
+  else:
+      print("KEEP")
+trampas:
+- |
+  note = input()
+  if "X" in note:
+      print("MARK")
+  else:
+      print("KEEP")
+- |
+  note = input()
+  initial = note[:2]
+  if initial == "X":
+      print("MARK")
+  else:
+      print("KEEP")

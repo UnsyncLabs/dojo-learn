@@ -1,0 +1,146 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-08-bucket-shelves
+titulo:
+  es: Organiza el estante por cubetas
+  en: Arrange the shelf by bucket
+tema:
+  es: Listas de colisiones en orden de llegada
+  en: Collision lists in arrival order
+dificultad: facil
+enunciado:
+  es: |
+    Lee un entero `B` de 1 a 8, luego un entero `N` de 0 a 20 y luego `N` claves distintas de 1 a 8 letras ASCII mayúsculas, una por línea. Usa cubetas numeradas desde 0. Para cada clave, suma los valores de `ord` de sus caracteres y toma el residuo al dividir entre `B`. Agrega la clave al final de su cubeta. Imprime una línea por cubeta, de menor a mayor índice, con sus claves separadas por espacios en orden de llegada. Para una cubeta vacía, imprime `-`.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    4
+    4
+    BA
+    A
+    AB
+    C
+    ```
+
+    Salida
+    ```text
+    -
+    A
+    -
+    BA AB C
+    ```
+  en: |
+    Read an integer `B` from 1 to 8, then an integer `N` from 0 to 20, and then `N` distinct keys of 1 to 8 uppercase ASCII letters, one per line. Number the buckets from 0. For each key, add its characters’ `ord` values and take the remainder after dividing by `B`. Append the key to its bucket. Print one line per bucket in increasing index order, with the keys separated by spaces in arrival order. For an empty bucket, print `-`.
+
+    **Example**
+
+    Input
+    ```text
+    4
+    4
+    BA
+    A
+    AB
+    C
+    ```
+
+    Output
+    ```text
+    -
+    A
+    -
+    BA AB C
+    ```
+codigo_inicial:
+  es: |
+    # Cada cubeta necesita su propia lista.
+  en: |
+    # Each bucket needs its own list.
+pistas:
+  es:
+  - Cada cubeta necesita su propia lista.
+  - Dos claves que comparten índice siguen siendo dos entradas.
+  - El orden de las líneas y el orden dentro de una línea siguen reglas distintas.
+  en:
+  - Each bucket needs its own list.
+  - Two keys with the same index are still two entries.
+  - Line order and order within a line follow different rules.
+casos:
+- entrada:
+  - '4'
+  - '4'
+  - BA
+  - A
+  - AB
+  - C
+  salida_esperada: |
+    -
+    A
+    -
+    BA AB C
+- entrada:
+  - '2'
+  - '0'
+  salida_esperada: |
+    -
+    -
+- entrada:
+  - '1'
+  - '3'
+  - C
+  - BA
+  - A
+  salida_esperada: |
+    C BA A
+- entrada:
+  - '3'
+  - '2'
+  - A
+  - B
+  salida_esperada: |
+    B
+    -
+    A
+solucion: |
+  def bucket_index(key, size):
+      return sum(ord(letter) for letter in key) % size
+
+
+  size = int(input())
+  count = int(input())
+  buckets = [[] for _ in range(size)]
+  for _ in range(count):
+      key = input()
+      buckets[bucket_index(key, size)].append(key)
+  for bucket in buckets:
+      print(" ".join(bucket) if bucket else "-")
+trampas:
+- |
+  def bucket_index(key, size):
+      return sum(ord(letter) for letter in key) % size
+
+
+  size = int(input())
+  count = int(input())
+  buckets = [[] for _ in range(size)]
+  for _ in range(count):
+      key = input()
+      buckets[bucket_index(key, size)] = [key]
+  for bucket in buckets:
+      print(" ".join(bucket) if bucket else "-")
+- |
+  def bucket_index(key, size):
+      return sum(ord(letter) for letter in key) % size
+
+
+  size = int(input())
+  count = int(input())
+  buckets = [[] for _ in range(size)]
+  for _ in range(count):
+      key = input()
+      buckets[bucket_index(key, size)].append(key)
+  for bucket in buckets:
+      print(" ".join(sorted(bucket)) if bucket else "-")

@@ -1,0 +1,132 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-03-ticket-line
+titulo:
+  es: Fila de boletos
+  en: Ticket line
+tema:
+  es: Primero en entrar, primero en salir
+  en: First in, first out
+dificultad: facil
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 20 y luego `N` órdenes, una por línea. `JOIN código` añade un turno con un código de una palabra al final de la fila. `SERVE` imprime el código del turno al frente y lo retira. Si la fila está vacía cuando llega `SERVE`, imprime `EMPTY`. La fila empieza vacía. Solo imprime una línea por cada `SERVE`.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    5
+    JOIN B
+    JOIN A
+    SERVE
+    SERVE
+    SERVE
+    ```
+
+    Salida
+    ```text
+    B
+    A
+    EMPTY
+    ```
+  en: |
+    Read an integer `N` from 0 to 20 followed by `N` commands, one per line. `JOIN code` adds a turn with a single-word code to the back of the line. `SERVE` prints the code at the front and removes it. If the line is empty when `SERVE` arrives, print `EMPTY`. The line starts empty. Print one line for each `SERVE` only.
+
+    **Example**
+
+    Input
+    ```text
+    5
+    JOIN B
+    JOIN A
+    SERVE
+    SERVE
+    SERVE
+    ```
+
+    Output
+    ```text
+    B
+    A
+    EMPTY
+    ```
+codigo_inicial:
+  es: |
+    # Decide por qué extremo entra y sale cada turno.
+  en: |
+    # Decide which end turns enter and leave from.
+pistas:
+  es:
+  - El turno más antiguo debe salir primero.
+  - Agrega al extremo donde se acumulan las llegadas nuevas.
+  - Consulta si queda un turno antes de retirarlo.
+  en:
+  - The oldest turn should leave first.
+  - Add items at the end where new arrivals collect.
+  - Check whether a turn is available before removing it.
+casos:
+- entrada:
+  - '5'
+  - JOIN B
+  - JOIN A
+  - SERVE
+  - SERVE
+  - SERVE
+  salida_esperada: |
+    B
+    A
+    EMPTY
+- entrada:
+  - '0'
+  salida_esperada: ''
+- entrada:
+  - '2'
+  - SERVE
+  - JOIN A
+  salida_esperada: |
+    EMPTY
+- entrada:
+  - '4'
+  - JOIN A
+  - JOIN A
+  - SERVE
+  - SERVE
+  salida_esperada: |
+    A
+    A
+solucion: |
+  from collections import deque
+
+  line = deque()
+  count = int(input())
+  for _ in range(count):
+      command = input().split()
+      if command[0] == "JOIN":
+          line.append(command[1])
+      else:
+          print(line.popleft() if line else "EMPTY")
+trampas:
+- |
+  from collections import deque
+
+  line = deque()
+  count = int(input())
+  for _ in range(count):
+      command = input().split()
+      if command[0] == "JOIN":
+          line.append(command[1])
+      else:
+          print(line.pop() if line else "EMPTY")
+- |
+  from collections import deque
+
+  line = deque()
+  count = int(input())
+  for _ in range(count):
+      command = input().split()
+      if command[0] == "JOIN":
+          line.append(command[1])
+      else:
+          print(line[0] if line else "EMPTY")

@@ -1,0 +1,114 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: py-09-debug-fallback-rate
+titulo:
+  es: 'Depura: usa la tarifa general cuando falte un código'
+  en: 'Debug: use the standard rate for a missing code'
+tema:
+  es: clave ausente
+  en: missing key
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo**. Arregla la consulta de tarifas de impresión.
+
+    **Entrada**. Lee la tarifa general como entero no negativo y luego un código de papel en mayúscula, uno por línea. Los códigos especiales son `R` y `G`.
+
+    **Salida**. Imprime `2` para `R` y `6` para `G`. Para cualquier otro código, imprime la tarifa general recibida.
+
+    Con tarifa general `4` y código `M` aparece `KeyError: 'M'`. Debería salir `4`.
+
+    **Ejemplo**
+
+    Entrada
+    ```
+    4
+    M
+    ```
+
+    Salida
+    ```
+    4
+    ```
+  en: |
+    **Goal**. Fix the lookup for printing rates.
+
+    **Input**. Read a nonnegative integer for the standard rate, then one uppercase paper code on the next line. The special codes are `R` and `G`.
+
+    **Output**. Print `2` for `R` and `6` for `G`. For every other code, print the standard rate from the input.
+
+    With a standard rate of `4` and code `M`, the program raises `KeyError: 'M'`. It should print `4`.
+
+    **Example**
+
+    Input
+    ```
+    4
+    M
+    ```
+
+    Output
+    ```
+    4
+    ```
+codigo_inicial:
+  es: |
+    # Arregla la consulta de tarifas de impresión.
+    standard = int(input())
+    paper = input()
+    rates = {"R": 2, "G": 6}
+    print(rates[paper])
+  en: |
+    # Fix the lookup for printing rates.
+    standard = int(input())
+    paper = input()
+    rates = {"R": 2, "G": 6}
+    print(rates[paper])
+pistas:
+  es:
+  - Prueba un código especial y uno que usa la tarifa general.
+  - Revisa qué tabla se consulta justo antes de imprimir.
+  - Una consulta directa exige que exista la clave. Una búsqueda con respaldo puede producir un valor
+    para los demás códigos.
+  en:
+  - Try a special code and one that uses the standard rate.
+  - Check the table the program looks up just before printing.
+  - A direct lookup requires the key to exist. A lookup with a fallback can return a value for other codes.
+casos:
+- entrada:
+  - '4'
+  - M
+  salida_esperada: |
+    4
+- entrada:
+  - '0'
+  - W
+  salida_esperada: |
+    0
+- entrada:
+  - '10'
+  - R
+  salida_esperada: |
+    2
+- entrada:
+  - '9'
+  - G
+  salida_esperada: |
+    6
+solucion: |
+  standard = int(input())
+  paper = input()
+  rates = {"R": 2, "G": 6}
+  print(rates.get(paper, standard))
+trampas:
+- |
+  standard = int(input())
+  paper = input()
+  rates = {"R": 2, "G": 6}
+  print(rates.get(paper, 0))
+- |
+  standard = int(input())
+  paper = input()
+  rates = {"R": 2, "G": 6}
+  print(rates.get(paper, 4))

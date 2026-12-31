@@ -1,0 +1,165 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-05-trail-return
+titulo:
+  es: Regreso por los postes
+  en: Return past the markers
+tema:
+  es: Recorre enlaces al entrar y al volver
+  en: Traverse links on entry and return
+dificultad: medio
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 20 y luego `N` códigos de una palabra, uno por línea. Guarda los códigos en una cadena de nodos en el mismo orden. Se pueden repetir. Recorre desde el primer nodo con una función recursiva. Al llegar a un nodo, imprime `GO código`. Visita el nodo siguiente y, al volver, imprime `BACK código` del nodo actual. Usa un espacio en cada línea. El final de la cadena no genera salida y si no hay nodos no debes imprimir nada.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    3
+    C
+    A
+    B
+    ```
+
+    Salida
+    ```text
+    GO C
+    GO A
+    GO B
+    BACK B
+    BACK A
+    BACK C
+    ```
+  en: |
+    Read an integer `N` from 0 to 20 followed by `N` single-word codes, one per line. Store the codes in a linked chain in the same order. Codes may repeat. Traverse from the first node with a recursive function. On reaching a node, print `GO code`. Visit the next node and, when that call returns, print `BACK code` for the current node. Use one space per line. The end of the chain produces no output, so print nothing if there are no nodes.
+
+    **Example**
+
+    Input
+    ```text
+    3
+    C
+    A
+    B
+    ```
+
+    Output
+    ```text
+    GO C
+    GO A
+    GO B
+    BACK B
+    BACK A
+    BACK C
+    ```
+codigo_inicial:
+  es: |
+    # Un nodo puede apuntar al siguiente aunque los dos tengan el mismo código.
+  en: |
+    # A node can point to another node with the same code.
+pistas:
+  es:
+  - Un nodo puede apuntar al siguiente aunque los dos tengan el mismo código.
+  - La referencia al nodo actual sigue disponible cuando regresa la llamada siguiente.
+  - Distingue entre el último nodo, que se visita, y el enlace vacío que lo sigue.
+  en:
+  - A node can point to another node with the same code.
+  - The current node reference is still available when the next call returns.
+  - Distinguish the last node, which you visit, from the empty link after it.
+casos:
+- entrada:
+  - '3'
+  - C
+  - A
+  - B
+  salida_esperada: |
+    GO C
+    GO A
+    GO B
+    BACK B
+    BACK A
+    BACK C
+- entrada:
+  - '0'
+  salida_esperada: ''
+- entrada:
+  - '1'
+  - A
+  salida_esperada: |
+    GO A
+    BACK A
+- entrada:
+  - '2'
+  - B
+  - B
+  salida_esperada: |
+    GO B
+    GO B
+    BACK B
+    BACK B
+solucion: |
+  class Node:
+      def __init__(self, code, following):
+          self.code = code
+          self.next = following
+
+
+  def walk(node):
+      if node is None:
+          return
+      print("GO", node.code)
+      walk(node.next)
+      print("BACK", node.code)
+
+
+  count = int(input())
+  codes = [input() for _ in range(count)]
+  head = None
+  for code in reversed(codes):
+      head = Node(code, head)
+  walk(head)
+trampas:
+- |
+  class Node:
+      def __init__(self, code, following):
+          self.code = code
+          self.next = following
+
+
+  def walk(node):
+      if node is None:
+          return
+      print("GO", node.code)
+      walk(node.next)
+      print("BACK", node.code)
+
+
+  count = int(input())
+  codes = [input() for _ in range(count)]
+  head = None
+  for code in codes:
+      head = Node(code, head)
+  walk(head)
+- |
+  class Node:
+      def __init__(self, code, following):
+          self.code = code
+          self.next = following
+
+
+  def walk(node):
+      if node is None or node.next is None:
+          return
+      print("GO", node.code)
+      walk(node.next)
+      print("BACK", node.code)
+
+
+  count = int(input())
+  codes = [input() for _ in range(count)]
+  head = None
+  for code in reversed(codes):
+      head = Node(code, head)
+  walk(head)

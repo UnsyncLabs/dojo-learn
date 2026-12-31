@@ -1,0 +1,356 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-12-make-a-sale
+titulo:
+  es: Una venta y su salida de almacén
+  en: A sale and its stock deduction
+tema:
+  es: Venta e inventario en una transacción
+  en: Sale and inventory in one transaction
+dificultad: medio
+enunciado:
+  es: |
+    Registra la venta fija de identificador 90: el cliente 1 compra tres unidades del producto 2 el `2026-04-20` al precio actual de ese producto. Descuenta tres unidades e inserta la venta como una sola operación. Recházala si falta el cliente o el producto, si no alcanza el saldo o si el identificador 90 ya está ocupado. En caso de rechazo deben conservarse todas las ventas y existencias iniciales.
+
+    Crea en memoria estas tres tablas, con claves foráneas activas.
+
+    - `customers(id,name)`: `id INTEGER` como clave primaria y `name TEXT` obligatorio.
+    - `products(id,name,price_cents,stock)`: `id INTEGER` como clave primaria, `name TEXT` obligatorio, `price_cents INTEGER` y `stock INTEGER` obligatorios y no negativos.
+    - `sales(id,customer_id,product_id,day,qty,unit_cents)`: `id INTEGER` como clave primaria; `customer_id INTEGER` y `product_id INTEGER` obligatorios que referencian `customers.id` y `products.id`; `day TEXT` obligatorio en formato `AAAA-MM-DD`; `qty INTEGER` obligatorio y mayor que cero, y `unit_cents INTEGER` obligatorio y no negativo.
+
+    **Entrada**
+
+    Lee las tablas en el orden anterior. Cada bloque empieza por su número de filas y cada fila contiene los campos separados por comas, en el orden del esquema. Todos los datos de entrada cumplen las restricciones; los nombres no contienen comas. Los nombres posibles son `Luz`, `Sol` y `Mar` para clientes y `clip`, `tape` y `bag` para productos. Los precios están en centavos enteros. `stock` es el saldo actual: cargar `sales` no lo modifica.
+
+    **Salida**
+
+    1. Imprime `OK` si guardas la venta o `REJECTED` si falla.
+    2. Muestra el identificador y el saldo de cada producto, separados por ` | ` y ordenados por identificador ascendente.
+    3. Imprime el número final de ventas en su propia línea.
+    4. Si la venta 90 existe al final, muestra sus seis campos en el orden del esquema, separados por ` | `, incluso si ya existía antes del intento.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    3
+    8,Mar
+    3,Luz
+    1,Sol
+    3
+    3,bag,200,0
+    2,tape,300,4
+    1,clip,100,4
+    4
+    12,3,2,2026-03-31,2,75
+    11,1,1,2026-04-01,2,50
+    9,8,2,2026-04-30,1,100
+    10,3,1,2026-05-01,1,90
+    ```
+
+    Salida
+
+    ```text
+    OK
+    1 | 4
+    2 | 1
+    3 | 0
+    5
+    90 | 1 | 2 | 2026-04-20 | 3 | 300
+    ```
+  en: |
+    Record the fixed sale with ID 90: customer 1 buys three units of product 2 on `2026-04-20` at that product's current price. Deduct three units and insert the sale as a single operation. Reject it if the customer or product is missing, stock is insufficient, or ID 90 is already taken. If rejected, preserve all initial sales and stock.
+
+    Create these three tables in memory with foreign keys enabled.
+
+    - `customers(id,name)`: `id INTEGER` as the primary key and a required `name TEXT`.
+    - `products(id,name,price_cents,stock)`: `id INTEGER` as the primary key, a required `name TEXT`, and required, nonnegative `price_cents INTEGER` and `stock INTEGER`.
+    - `sales(id,customer_id,product_id,day,qty,unit_cents)`: `id INTEGER` as the primary key; required `customer_id INTEGER` and `product_id INTEGER` referencing `customers.id` and `products.id`; a required `day TEXT` in `YYYY-MM-DD` format; a required `qty INTEGER` greater than zero; and a required, nonnegative `unit_cents INTEGER`.
+
+    **Input**
+
+    Read the tables in the order above. Each block starts with its row count, and each row contains comma-separated fields in schema order. All input satisfies the constraints, and names contain no commas. Possible customer names are `Luz`, `Sol`, and `Mar`, and possible product names are `clip`, `tape`, and `bag`. Prices are integer cents. `stock` is the current balance. Loading `sales` doesn't change it.
+
+    **Output**
+
+    1. Print `OK` if the sale was saved or `REJECTED` if it failed.
+    2. Print each product's ID and stock separated by ` | `, in ascending ID order.
+    3. Print the final sale count on its own line.
+    4. If sale 90 exists at the end, print its six fields in schema order separated by ` | `, even if it already existed before the attempt.
+
+    **Example**
+
+    Input
+
+    ```text
+    3
+    8,Mar
+    3,Luz
+    1,Sol
+    3
+    3,bag,200,0
+    2,tape,300,4
+    1,clip,100,4
+    4
+    12,3,2,2026-03-31,2,75
+    11,1,1,2026-04-01,2,50
+    9,8,2,2026-04-30,1,100
+    10,3,1,2026-05-01,1,90
+    ```
+
+    Output
+
+    ```text
+    OK
+    1 | 4
+    2 | 1
+    3 | 0
+    5
+    90 | 1 | 2 | 2026-04-20 | 3 | 300
+    ```
+codigo_inicial:
+  es: |
+    # Escribe tu programa aquí.
+  en: |
+    # Write your program here.
+pistas:
+  es:
+  - Trabaja con el saldo actual y el precio de catálogo del producto.
+  - Una escritura puede salir bien antes de que la otra tropiece con una restricción.
+  - Comprueba el rechazo mirando ambas tablas, incluida una venta previa con el mismo identificador.
+  en:
+  - Work with the product's current stock and catalog price.
+  - One write can succeed before the other hits a constraint.
+  - Check both tables after rejection, including an existing sale with the same ID.
+casos:
+- entrada:
+  - '3'
+  - 8,Mar
+  - 3,Luz
+  - 1,Sol
+  - '3'
+  - 3,bag,200,0
+  - 2,tape,300,4
+  - 1,clip,100,4
+  - '4'
+  - 12,3,2,2026-03-31,2,75
+  - 11,1,1,2026-04-01,2,50
+  - 9,8,2,2026-04-30,1,100
+  - 10,3,1,2026-05-01,1,90
+  salida_esperada: |
+    OK
+    1 | 4
+    2 | 1
+    3 | 0
+    5
+    90 | 1 | 2 | 2026-04-20 | 3 | 300
+- entrada:
+  - '1'
+  - 1,Luz
+  - '1'
+  - 2,tape,200,3
+  - '1'
+  - 90,1,2,2026-03-31,1,50
+  salida_esperada: |
+    REJECTED
+    2 | 3
+    1
+    90 | 1 | 2 | 2026-03-31 | 1 | 50
+- entrada:
+  - '1'
+  - 1,Sol
+  - '1'
+  - 2,tape,200,2
+  - '0'
+  salida_esperada: |
+    REJECTED
+    2 | 2
+    0
+- entrada:
+  - '0'
+  - '0'
+  - '0'
+  salida_esperada: |
+    REJECTED
+    0
+- entrada:
+  - '0'
+  - '1'
+  - 2,tape,0,3
+  - '0'
+  salida_esperada: |
+    REJECTED
+    2 | 3
+    0
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("PRAGMA foreign_keys = ON")
+  db.executescript("""
+      CREATE TABLE customers (
+          id INTEGER PRIMARY KEY,
+          name TEXT NOT NULL
+      );
+      CREATE TABLE products (
+          id INTEGER PRIMARY KEY,
+          name TEXT NOT NULL,
+          price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
+          stock INTEGER NOT NULL CHECK (stock >= 0)
+      );
+      CREATE TABLE sales (
+          id INTEGER PRIMARY KEY,
+          customer_id INTEGER NOT NULL REFERENCES customers(id),
+          product_id INTEGER NOT NULL REFERENCES products(id),
+          day TEXT NOT NULL,
+          qty INTEGER NOT NULL CHECK (qty > 0),
+          unit_cents INTEGER NOT NULL CHECK (unit_cents >= 0)
+      );
+  """)
+
+  def read_rows():
+      return [input().split(",") for _ in range(int(input()))]
+
+  with db:
+      db.executemany("INSERT INTO customers VALUES (?, ?)", read_rows())
+      db.executemany("INSERT INTO products VALUES (?, ?, ?, ?)", read_rows())
+      db.executemany("INSERT INTO sales VALUES (?, ?, ?, ?, ?, ?)", read_rows())
+
+  try:
+      with db:
+          product = db.execute("SELECT price_cents FROM products WHERE id = ?", (2,)).fetchone()
+          if product is None:
+              raise ValueError("missing product")
+          db.execute("UPDATE products SET stock = stock - ? WHERE id = ?", (3, 2))
+          db.execute("INSERT INTO sales VALUES (?, ?, ?, ?, ?, ?)", (90, 1, 2, "2026-04-20", 3, product[0]))
+  except (sqlite3.IntegrityError, ValueError):
+      print("REJECTED")
+  else:
+      print("OK")
+
+  for row in db.execute("SELECT id, stock FROM products ORDER BY id"):
+      print(*row, sep=" | ")
+  print(*db.execute("SELECT COUNT(*) FROM sales").fetchone())
+  for row in db.execute(
+      "SELECT id, customer_id, product_id, day, qty, unit_cents FROM sales WHERE id = ?",
+      (90,),
+  ):
+      print(*row, sep=" | ")
+
+  db.close()
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("PRAGMA foreign_keys = ON")
+  db.executescript("""
+      CREATE TABLE customers (
+          id INTEGER PRIMARY KEY,
+          name TEXT NOT NULL
+      );
+      CREATE TABLE products (
+          id INTEGER PRIMARY KEY,
+          name TEXT NOT NULL,
+          price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
+          stock INTEGER NOT NULL CHECK (stock >= 0)
+      );
+      CREATE TABLE sales (
+          id INTEGER PRIMARY KEY,
+          customer_id INTEGER NOT NULL REFERENCES customers(id),
+          product_id INTEGER NOT NULL REFERENCES products(id),
+          day TEXT NOT NULL,
+          qty INTEGER NOT NULL CHECK (qty > 0),
+          unit_cents INTEGER NOT NULL CHECK (unit_cents >= 0)
+      );
+  """)
+
+  def read_rows():
+      return [input().split(",") for _ in range(int(input()))]
+
+  with db:
+      db.executemany("INSERT INTO customers VALUES (?, ?)", read_rows())
+      db.executemany("INSERT INTO products VALUES (?, ?, ?, ?)", read_rows())
+      db.executemany("INSERT INTO sales VALUES (?, ?, ?, ?, ?, ?)", read_rows())
+
+  try:
+      with db:
+          product = db.execute("SELECT price_cents FROM products WHERE id = ?", (2,)).fetchone()
+          if product is None:
+              raise ValueError("missing product")
+          db.execute("UPDATE products SET stock = stock - ? WHERE id = ?", (3, 2))
+      with db:
+          db.execute("INSERT INTO sales VALUES (?, ?, ?, ?, ?, ?)", (90, 1, 2, "2026-04-20", 3, product[0]))
+  except (sqlite3.IntegrityError, ValueError):
+      print("REJECTED")
+  else:
+      print("OK")
+
+  for row in db.execute("SELECT id, stock FROM products ORDER BY id"):
+      print(*row, sep=" | ")
+  print(*db.execute("SELECT COUNT(*) FROM sales").fetchone())
+  for row in db.execute(
+      "SELECT id, customer_id, product_id, day, qty, unit_cents FROM sales WHERE id = ?",
+      (90,),
+  ):
+      print(*row, sep=" | ")
+
+  db.close()
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("PRAGMA foreign_keys = ON")
+  db.executescript("""
+      CREATE TABLE customers (
+          id INTEGER PRIMARY KEY,
+          name TEXT NOT NULL
+      );
+      CREATE TABLE products (
+          id INTEGER PRIMARY KEY,
+          name TEXT NOT NULL,
+          price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
+          stock INTEGER NOT NULL CHECK (stock >= 0)
+      );
+      CREATE TABLE sales (
+          id INTEGER PRIMARY KEY,
+          customer_id INTEGER NOT NULL REFERENCES customers(id),
+          product_id INTEGER NOT NULL REFERENCES products(id),
+          day TEXT NOT NULL,
+          qty INTEGER NOT NULL CHECK (qty > 0),
+          unit_cents INTEGER NOT NULL CHECK (unit_cents >= 0)
+      );
+  """)
+
+  def read_rows():
+      return [input().split(",") for _ in range(int(input()))]
+
+  with db:
+      db.executemany("INSERT INTO customers VALUES (?, ?)", read_rows())
+      db.executemany("INSERT INTO products VALUES (?, ?, ?, ?)", read_rows())
+      db.executemany("INSERT INTO sales VALUES (?, ?, ?, ?, ?, ?)", read_rows())
+
+  try:
+      with db:
+          product = db.execute("SELECT price_cents FROM products WHERE id = ?", (2,)).fetchone()
+          if product is None:
+              raise ValueError("missing product")
+          db.execute("UPDATE products SET stock = stock - ? WHERE id = ?", (3, 2))
+          db.execute("INSERT INTO sales VALUES (?, ?, ?, ?, ?, ?)", (90, 1, 2, "2026-04-20", 3, product[0] * 3))
+  except (sqlite3.IntegrityError, ValueError):
+      print("REJECTED")
+  else:
+      print("OK")
+
+  for row in db.execute("SELECT id, stock FROM products ORDER BY id"):
+      print(*row, sep=" | ")
+  print(*db.execute("SELECT COUNT(*) FROM sales").fetchone())
+  for row in db.execute(
+      "SELECT id, customer_id, product_id, day, qty, unit_cents FROM sales WHERE id = ?",
+      (90,),
+  ):
+      print(*row, sep=" | ")
+
+  db.close()

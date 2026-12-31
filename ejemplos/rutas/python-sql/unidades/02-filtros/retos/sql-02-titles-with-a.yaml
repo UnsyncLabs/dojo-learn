@@ -1,0 +1,176 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-02-titles-with-a
+titulo:
+  es: Títulos que empiezan por a
+  en: Titles starting with a
+tema:
+  es: WHERE y LIKE
+  en: WHERE and LIKE
+dificultad: facil
+enunciado:
+  es: |
+    Usa `WHERE` y `LIKE` para elegir los títulos cuyo primer carácter es `a`.
+
+    **Entrada**
+
+    El programa lee un entero `N` de 0 a 40 y luego `N` filas sin encabezado. Cada fila de `books` tiene `id,title,copies`: clave primaria entera, título de texto en minúsculas y número entero de copias. No hay campos vacíos. Cada fila separa sus campos con comas. Valores posibles de título: `atlas`, `almanac`, `sea atlas`, `map`.
+
+    **Salida**
+
+    Muestra solo `title` por `id` ascendente, según el orden ya fijado. Si no hay filas en el resultado, no se imprime nada.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    3
+    8,almanac,2
+    7,sea atlas,5
+    4,atlas,0
+    ```
+
+    Salida
+
+    ```text
+    atlas
+    almanac
+    ```
+  en: |
+    Use `WHERE` and `LIKE` to select titles whose first character is `a`.
+
+    **Input**
+
+    The program reads an integer `N` from 0 to 40, followed by `N` rows without a header. Each `books` row has `id,title,copies`: an integer primary key, a lowercase text title, and an integer copy count. No fields are empty. Commas separate the fields in each row. Possible title values: `atlas`, `almanac`, `sea atlas`, `map`.
+
+    **Output**
+
+    Show only `title` in ascending `id` order, using the provided ordering. An empty result prints nothing.
+
+    **Example**
+
+    Input
+
+    ```text
+    3
+    8,almanac,2
+    7,sea atlas,5
+    4,atlas,0
+    ```
+
+    Output
+
+    ```text
+    atlas
+    almanac
+    ```
+lineas_bloqueadas: [1, 3, 4, 5, 6, 9, 11, 12, 14, 15]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT NOT NULL, copies INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO books VALUES (?, ?, ?)", input().split(","))
+
+    # Escribe solo el SQL entre las comillas triples.
+    query = """
+
+    ORDER BY id
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT NOT NULL, copies INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO books VALUES (?, ?, ?)", input().split(","))
+
+    # Write only the SQL inside the triple quotes.
+    query = """
+
+    ORDER BY id
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+pistas:
+  es:
+  - Busca un patrón en una columna de texto.
+  - El comienzo del patrón debe fijar la primera letra.
+  - El resto puede tener cualquier longitud.
+  en:
+  - Look for a pattern in a text column.
+  - The start of the pattern must fix the first letter.
+  - The rest of the title can have any length.
+casos:
+- entrada:
+  - '3'
+  - 8,almanac,2
+  - 7,sea atlas,5
+  - 4,atlas,0
+  salida_esperada: |
+    atlas
+    almanac
+- entrada:
+  - '1'
+  - 1,map,1
+  salida_esperada: ''
+- entrada:
+  - '0'
+  salida_esperada: ''
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT NOT NULL, copies INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO books VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  SELECT title FROM books
+  WHERE title LIKE 'a%'
+  ORDER BY id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT NOT NULL, copies INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO books VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  SELECT title FROM books
+  WHERE title LIKE '%a%'
+  ORDER BY id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT NOT NULL, copies INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO books VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  SELECT title FROM books
+  WHERE title = 'a'
+  ORDER BY id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")

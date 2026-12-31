@@ -1,0 +1,144 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-10-repair-queue
+titulo:
+  es: Ordena los turnos del taller
+  en: Schedule workshop repairs
+tema:
+  es: Prioridad numérica y desempate por llegada
+  en: Numeric priority and arrival-order ties
+dificultad: facil
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 20 y luego `N` líneas con `código prioridad`, separados por un espacio. La prioridad es un entero de 1 a 20. Los códigos posibles son `A`, `B`, `C`, `D`, `E` y `F`. Un código puede aparecer en más de una reparación. Usa la prioridad numérica menor primero y atiende los empates en el orden de entrada. Imprime un código por línea en orden de atención. Si no hay reparaciones, no imprimas nada.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    4
+    C 2
+    A 2
+    B 10
+    D 1
+    ```
+
+    Salida
+    ```text
+    D
+    C
+    A
+    B
+    ```
+  en: |
+    Read an integer `N` from 0 to 20 and then `N` lines with `code priority`, separated by one space. Priority is an integer from 1 to 20. The possible codes are `A`, `B`, `C`, `D`, `E`, and `F`. A code can appear on more than one repair. Serve smaller numeric priorities first and break ties in input order. Print one code per line in service order. If there are no repairs, print nothing.
+
+    **Example**
+
+    Input
+    ```text
+    4
+    C 2
+    A 2
+    B 10
+    D 1
+    ```
+
+    Output
+    ```text
+    D
+    C
+    A
+    B
+    ```
+codigo_inicial:
+  es: |
+    from heapq import heappop, heappush
+
+    # Separa la prioridad del código de la reparación.
+  en: |
+    from heapq import heappop, heappush
+
+    # Keep the priority separate from the repair code.
+pistas:
+  es:
+  - Piensa qué campo comparará primero el montículo.
+  - Añade algo que indique cuál de dos entradas iguales llegó antes.
+  - El código debe quedar después de los dos campos que deciden el orden.
+  en:
+  - Think about which field the heap compares first.
+  - Add something that records which of two equal-priority entries came earlier.
+  - Put the code after the two fields that determine the order.
+casos:
+- entrada:
+  - '4'
+  - C 2
+  - A 2
+  - B 10
+  - D 1
+  salida_esperada: |
+    D
+    C
+    A
+    B
+- entrada:
+  - '0'
+  salida_esperada: ''
+- entrada:
+  - '4'
+  - F 7
+  - D 7
+  - B 7
+  - A 7
+  salida_esperada: |
+    F
+    D
+    B
+    A
+- entrada:
+  - '3'
+  - B 4
+  - A 3
+  - B 2
+  salida_esperada: |
+    B
+    A
+    B
+solucion: |
+  from heapq import heappop, heappush
+
+
+  count = int(input())
+  heap = []
+  for order in range(count):
+      name, priority = input().split()
+      heappush(heap, (int(priority), order, name))
+  while heap:
+      _, _, name = heappop(heap)
+      print(name)
+trampas:
+- |
+  from heapq import heappop, heappush
+
+
+  count = int(input())
+  heap = []
+  for order in range(count):
+      name, priority = input().split()
+      heappush(heap, (priority, order, name))
+  while heap:
+      _, _, name = heappop(heap)
+      print(name)
+- |
+  from heapq import heappop, heappush
+
+
+  count = int(input())
+  heap = []
+  for order in range(count):
+      name, priority = input().split()
+      heappush(heap, (int(priority), -order, name))
+  while heap:
+      _, _, name = heappop(heap)
+      print(name)

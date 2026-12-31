@@ -3,8 +3,8 @@
 # Escrito con Codex (gpt-6.2-sol)
 id: py-00-fix-character
 titulo:
-  es: Arregla un carácter
-  en: Fix one character
+  es: "Depura: arregla un carácter"
+  en: "Debug: fix one character"
 tema:
   es: leer un error
   en: reading an error

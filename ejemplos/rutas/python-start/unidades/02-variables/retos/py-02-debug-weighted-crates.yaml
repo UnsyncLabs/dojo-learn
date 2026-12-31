@@ -1,0 +1,114 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: py-02-debug-weighted-crates
+titulo:
+  es: 'Depura: cuenta las piezas de dos tamaños de caja'
+  en: 'Debug: count pieces in two crate sizes'
+tema:
+  es: prioridad de operaciones
+  en: operator precedence
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo**. Arregla el cálculo de piezas en dos grupos de cajas.
+
+    **Entrada**. Lee dos cantidades enteras no negativas en líneas separadas. La primera cuenta cajas de papel y la segunda cajas de cartón. Cada caja llena contiene cuatro piezas.
+
+    **Salida**. Imprime el total de piezas de ambos grupos como entero.
+
+    Con `2` y `2` sale `10` y debería salir `16`.
+
+    **Ejemplo**
+
+    Entrada
+    ```
+    2
+    2
+    ```
+
+    Salida
+    ```
+    16
+    ```
+  en: |
+    **Goal**. Fix the piece count for two groups of crates.
+
+    **Input**. Read two nonnegative integers on separate lines. The first counts paper crates and the second cardboard crates. Each full crate holds four pieces.
+
+    **Output**. Print the total number of pieces across both groups as an integer.
+
+    With `2` and `2`, the program prints `10` but should print `16`.
+
+    **Example**
+
+    Input
+    ```
+    2
+    2
+    ```
+
+    Output
+    ```
+    16
+    ```
+codigo_inicial:
+  es: |
+    # Arregla el cálculo de piezas en dos grupos de cajas.
+    paper_crates = int(input())
+    cardboard_crates = int(input())
+    pieces = paper_crates + cardboard_crates * 4
+    print(pieces)
+  en: |
+    # Fix the piece count for two groups of crates.
+    paper_crates = int(input())
+    cardboard_crates = int(input())
+    pieces = paper_crates + cardboard_crates * 4
+    print(pieces)
+pistas:
+  es:
+  - Calcula a mano cuántas piezas aporta cada grupo.
+  - Compara ese cálculo con la expresión que guarda el total.
+  - La multiplicación se calcula antes que la suma si no indicas otra agrupación.
+  en:
+  - Work out how many pieces each group contributes.
+  - Compare that calculation with the expression that stores the total.
+  - Multiplication happens before addition unless you specify a different grouping.
+casos:
+- entrada:
+  - '2'
+  - '2'
+  salida_esperada: |
+    16
+- entrada:
+  - '0'
+  - '3'
+  salida_esperada: |
+    12
+- entrada:
+  - '3'
+  - '0'
+  salida_esperada: |
+    12
+- entrada:
+  - '1'
+  - '4'
+  salida_esperada: |
+    20
+solucion: |
+  paper_crates = int(input())
+  cardboard_crates = int(input())
+  pieces = (paper_crates + cardboard_crates) * 4
+  print(pieces)
+trampas:
+- |
+  # Arregla el cálculo de piezas en dos grupos de cajas.
+  paper_crates = int(input())
+  cardboard_crates = int(input())
+  pieces = paper_crates + cardboard_crates * 4
+  print(pieces)
+- |
+  paper_crates = int(input())
+  cardboard_crates = int(input())
+  pieces = paper_crates * 8
+  print(pieces)

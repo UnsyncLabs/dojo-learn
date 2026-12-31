@@ -1,0 +1,275 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-12-lowest-latency
+titulo:
+  es: Traza la ruta de menor latencia
+  en: Trace the lowest-latency route
+tema:
+  es: Dijkstra con heapq y desempate por camino completo
+  en: Dijkstra with heapq and full-path ties
+dificultad: dificil
+enunciado:
+  es: |
+    Usa este formato de red.
+
+    1. Lee dos enteros `N M` separados por un espacio, con `1 <= N <= 6` y `0 <= M <= 15`.
+    2. Lee `N` nombres distintos de equipos, uno por línea. Los nombres posibles son `router-a`, `router-b`, `router-c`, `router-d`, `router-e` y `router-f`.
+    3. Lee `M` líneas `equipo equipo latencia` con un espacio entre campos. Cada enlace une dos equipos declarados y distintos, funciona en ambos sentidos y tiene latencia entera de 1 a 99 milisegundos. Cada par de equipos aparece como máximo una vez, en cualquiera de sus dos órdenes.
+    4. Lee una última línea `origen destino` con dos nombres declarados separados por un espacio. Pueden ser el mismo equipo.
+
+    Usa Dijkstra con `heapq` para encontrar un camino cuya suma de latencias sea mínima. Al explorar vecinos, consúltalos en orden alfabético. Si dos caminos empatan en latencia total, elige el que va antes alfabéticamente al comparar sus secuencias completas desde el origen, equipo por equipo. Decide el primer nombre distinto. Si una secuencia fuera prefijo de la otra, iría primero la más corta.
+
+    Si el destino es alcanzable, imprime la latencia total como entero en la primera línea. En la segunda imprime todos los equipos del camino desde el origen hasta el destino, separados por espacios. Si el origen y el destino son iguales, imprime 0 y, en la segunda línea, ese único nombre. Si el destino es inalcanzable, imprime solo `UNREACHABLE`.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    4 3
+    router-d
+    router-c
+    router-a
+    router-b
+    router-a router-c 7
+    router-a router-b 2
+    router-b router-c 3
+    router-a router-c
+    ```
+
+    Salida
+    ```text
+    5
+    router-a router-b router-c
+    ```
+  en: |
+    Use this network format.
+
+    1. Read two space-separated integers `N M`, with `1 <= N <= 6` and `0 <= M <= 15`.
+    2. Read `N` distinct device names, one per line. The possible names are `router-a`, `router-b`, `router-c`, `router-d`, `router-e`, and `router-f`.
+    3. Read `M` lines of `device device latency` with one space between fields. Each link joins two distinct declared devices, works in both directions, and has an integer latency from 1 to 99 milliseconds. Each pair of devices appears at most once, in either orientation.
+    4. Read a final `source destination` line with two declared names separated by one space. They may be the same device.
+
+    Use Dijkstra with `heapq` to find a path with the lowest sum of link latencies. When exploring neighbors, consider them in alphabetical order. If two paths tie on total latency, pick the one that comes first alphabetically when comparing their full sequences from the source, device by device. The first differing name decides. If one sequence were a prefix of the other, the shorter one would come first.
+
+    If the destination is reachable, print the total latency as an integer on the first line. On the second, print all devices on the path from source to destination, separated by spaces. If the source and destination match, print 0 and then that single name on the second line. If the destination is unreachable, print only `UNREACHABLE`.
+
+    **Example**
+
+    Input
+    ```text
+    4 3
+    router-d
+    router-c
+    router-a
+    router-b
+    router-a router-c 7
+    router-a router-b 2
+    router-b router-c 3
+    router-a router-c
+    ```
+
+    Output
+    ```text
+    5
+    router-a router-b router-c
+    ```
+codigo_inicial:
+  es: |
+    from heapq import heappop, heappush
+
+    # Anota cómo llegaste, además de cuánto costó.
+  en: |
+    from heapq import heappop, heappush
+
+    # Record how you arrived as well as how much it cost.
+pistas:
+  es:
+  - Prioriza la latencia acumulada de cada candidato.
+  - Guarda la secuencia completa para poder distinguir candidatos de igual coste.
+  - Si sacas un candidato que ya tiene una alternativa preferida para ese equipo, puedes descartarlo.
+  en:
+  - Give each candidate priority by its accumulated latency.
+  - Keep the full sequence so you can distinguish candidates of equal cost.
+  - When a candidate comes out and you already have a preferred alternative for that device, you can skip
+    it.
+casos:
+- entrada:
+  - 4 3
+  - router-d
+  - router-c
+  - router-a
+  - router-b
+  - router-a router-c 7
+  - router-a router-b 2
+  - router-b router-c 3
+  - router-a router-c
+  salida_esperada: |
+    5
+    router-a router-b router-c
+- entrada:
+  - 1 0
+  - router-d
+  - router-d router-d
+  salida_esperada: |
+    0
+    router-d
+- entrada:
+  - 3 1
+  - router-b
+  - router-c
+  - router-a
+  - router-b router-a 4
+  - router-a router-c
+  salida_esperada: |
+    UNREACHABLE
+- entrada:
+  - 4 4
+  - router-f
+  - router-a
+  - router-c
+  - router-b
+  - router-a router-c 1
+  - router-c router-f 4
+  - router-a router-b 4
+  - router-b router-f 1
+  - router-a router-f
+  salida_esperada: |
+    5
+    router-a router-b router-f
+- entrada:
+  - 6 6
+  - router-a
+  - router-f
+  - router-c
+  - router-b
+  - router-d
+  - router-e
+  - router-a router-b 2
+  - router-b router-e 2
+  - router-e router-f 2
+  - router-a router-c 1
+  - router-c router-d 1
+  - router-d router-f 4
+  - router-a router-f
+  salida_esperada: |
+    6
+    router-a router-b router-e router-f
+solucion: |
+  from heapq import heappop, heappush
+
+
+  def shortest_path(graph, source, destination):
+      start = (0, (source,))
+      heap = [start]
+      best = {source: start}
+      while heap:
+          latency, path = heappop(heap)
+          device = path[-1]
+          if best[device] != (latency, path):
+              continue
+          if device == destination:
+              return latency, path
+          for neighbor, weight in sorted(graph[device]):
+              candidate = (latency + weight, path + (neighbor,))
+              if neighbor not in best or candidate < best[neighbor]:
+                  best[neighbor] = candidate
+                  heappush(heap, candidate)
+      return None
+
+
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      left, right, latency_text = input().split()
+      latency = int(latency_text)
+      graph[left].append((right, latency))
+      graph[right].append((left, latency))
+  source, destination = input().split()
+
+  result = shortest_path(graph, source, destination)
+  if result is None:
+      print("UNREACHABLE")
+  else:
+      latency, path = result
+      print(latency)
+      print(*path)
+trampas:
+- |
+  from heapq import heappop, heappush
+
+
+  def shortest_path(graph, source, destination):
+      start = (0, (source,))
+      heap = [start]
+      best = {source: start}
+      while heap:
+          latency, path = heappop(heap)
+          device = path[-1]
+          if best[device] != (latency, path):
+              continue
+          if device == destination:
+              return latency, path
+          for neighbor, weight in sorted(graph[device]):
+              candidate = (latency + weight, path + (neighbor,))
+              if neighbor not in best or candidate[0] < best[neighbor][0]:
+                  best[neighbor] = candidate
+                  heappush(heap, candidate)
+      return None
+
+
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      left, right, latency_text = input().split()
+      latency = int(latency_text)
+      graph[left].append((right, latency))
+      graph[right].append((left, latency))
+  source, destination = input().split()
+
+  result = shortest_path(graph, source, destination)
+  if result is None:
+      print("UNREACHABLE")
+  else:
+      latency, path = result
+      print(latency)
+      print(*path)
+- |
+  from heapq import heappop, heappush
+
+
+  def shortest_path(graph, source, destination):
+      start = (0, (source,))
+      heap = [start]
+      best = {source: start}
+      while heap:
+          latency, path = heappop(heap)
+          device = path[-1]
+          if best[device] != (latency, path):
+              continue
+          if device == destination:
+              return latency, path
+          for neighbor, weight in sorted(graph[device]):
+              candidate = (latency + weight, path + (neighbor,))
+              if neighbor not in best:
+                  best[neighbor] = candidate
+                  heappush(heap, candidate)
+      return None
+
+
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      left, right, latency_text = input().split()
+      latency = int(latency_text)
+      graph[left].append((right, latency))
+      graph[right].append((left, latency))
+  source, destination = input().split()
+
+  result = shortest_path(graph, source, destination)
+  if result is None:
+      print("UNREACHABLE")
+  else:
+      latency, path = result
+      print(latency)
+      print(*path)

@@ -1,0 +1,130 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-06-first-reading
+titulo:
+  es: Encuentra la primera lectura
+  en: Find the first reading
+tema:
+  es: Índice y comparaciones de búsqueda lineal
+  en: Linear search index and comparisons
+dificultad: facil
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 20, luego `N` lecturas enteras en cualquier orden, una por línea, y al final un entero buscado. Recorre desde el índice 0 y detente en la primera coincidencia. Cuenta una comparación por cada lectura que revisas, incluida la que coincide. Imprime el índice y el número de comparaciones en una línea con un espacio. Si no hay coincidencia, usa el índice `-1`.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    4
+    5
+    3
+    3
+    7
+    3
+    ```
+
+    Salida
+    ```text
+    1 2
+    ```
+  en: |
+    Read an integer `N` from 0 to 20, then `N` integer readings in any order, one per line, and finally an integer target. Scan from index 0 and stop at the first match. Count one comparison for each reading checked, including a match. Print the index and comparison count on one line with one space. Use index `-1` if there is no match.
+
+    **Example**
+
+    Input
+    ```text
+    4
+    5
+    3
+    3
+    7
+    3
+    ```
+
+    Output
+    ```text
+    1 2
+    ```
+codigo_inicial:
+  es: |
+    # La posición y el número de lecturas revisadas son datos distintos.
+  en: |
+    # The position and the number of readings checked are different values.
+pistas:
+  es:
+  - La posición y el número de lecturas revisadas son datos distintos.
+  - Puedes recordar el índice a medida que recorres la lista.
+  - La coincidencia también requirió revisar una lectura.
+  en:
+  - The position and the number of readings checked are different values.
+  - You can track the index as you scan the list.
+  - Finding a match still required checking a reading.
+casos:
+- entrada:
+  - '4'
+  - '5'
+  - '3'
+  - '3'
+  - '7'
+  - '3'
+  salida_esperada: |
+    1 2
+- entrada:
+  - '0'
+  - '8'
+  salida_esperada: |
+    -1 0
+- entrada:
+  - '2'
+  - '8'
+  - '-1'
+  - '8'
+  salida_esperada: |
+    0 1
+- entrada:
+  - '3'
+  - '8'
+  - '-1'
+  - '2'
+  - '4'
+  salida_esperada: |
+    -1 3
+solucion: |
+  count = int(input())
+  readings = [int(input()) for _ in range(count)]
+  target = int(input())
+  found = -1
+  comparisons = 0
+  for index, reading in enumerate(readings):
+      comparisons += 1
+      if reading == target:
+          found = index
+          break
+  print(found, comparisons)
+trampas:
+- |
+  count = int(input())
+  readings = [int(input()) for _ in range(count)]
+  target = int(input())
+  found = -1
+  comparisons = 0
+  for index, reading in enumerate(readings):
+      comparisons += 1
+      if reading == target:
+          found = index
+  print(found, comparisons)
+- |
+  count = int(input())
+  readings = [int(input()) for _ in range(count)]
+  target = int(input())
+  found = -1
+  comparisons = 0
+  for index, reading in enumerate(readings):
+      comparisons += 1
+      if reading == target:
+          found = index
+          break
+  print(found, comparisons - (found != -1))

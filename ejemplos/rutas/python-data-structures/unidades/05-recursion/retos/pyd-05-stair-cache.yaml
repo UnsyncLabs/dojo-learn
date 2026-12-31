@@ -1,0 +1,170 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-05-stair-cache
+titulo:
+  es: Cuenta caminos por la escalera
+  en: Count routes up the stairs
+tema:
+  es: Memoización entre consultas
+  en: Memoization across queries
+dificultad: dificil
+enunciado:
+  es: |
+    Lee un entero `Q` de 1 a 8 y luego `Q` alturas de 0 a 20, un entero por línea. Para llegar a una altura puedes subir de uno o dos escalones. Hay una forma de llegar a 0 sin moverte y una de llegar a 1.
+
+    1. Guarda los resultados de 0 y 1 en un diccionario antes de atender consultas. Conserva el mismo diccionario en todas las consultas.
+    2. Si falta una altura, calcula recursivamente las formas de llegar a la altura una unidad menor y luego a la altura dos unidades menor. Suma ambos resultados y guarda la suma. Anota la altura justo cuando se guarda por primera vez. Usar un valor ya guardado no añade nada a la lista.
+    3. Por consulta, imprime primero el número de formas en su propia línea. En otra línea imprime las alturas anotadas durante esa consulta en el orden en que se guardaron, con espacios, o `NONE` si no hubo ninguna.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    3
+    4
+    2
+    5
+    ```
+
+    Salida
+    ```text
+    5
+    2 3 4
+    2
+    NONE
+    8
+    5
+    ```
+  en: |
+    Read an integer `Q` from 1 to 8 followed by `Q` heights from 0 to 20, one integer per line. To reach a height you can climb by one or two steps. There is one way to reach 0 without moving and one way to reach 1.
+
+    1. Store the results for 0 and 1 in a dictionary before answering queries. Keep the same dictionary across all queries.
+    2. For a missing height, recursively count the ways to reach one step lower and then two steps lower. Add the two results and store the sum. Record the height as soon as it is stored for the first time. Using a stored value adds nothing to the list.
+    3. For each query, print the number of ways on its own line first. On another line, print the heights recorded during that query in the order they were stored, separated by spaces, or `NONE` if there were none.
+
+    **Example**
+
+    Input
+    ```text
+    3
+    4
+    2
+    5
+    ```
+
+    Output
+    ```text
+    5
+    2 3 4
+    2
+    NONE
+    8
+    5
+    ```
+codigo_inicial:
+  es: |
+    # Un valor guardado puede servir tanto a otra rama como a una consulta futura.
+  en: |
+    # A stored value can serve another branch or a future query.
+pistas:
+  es:
+  - Un valor guardado puede servir tanto a otra rama como a una consulta futura.
+  - Las alturas recién guardadas y el diccionario tienen vidas distintas entre consultas.
+  - Anota una altura al regresar de ambas llamadas para mostrar cuándo quedó lista.
+  en:
+  - A stored value can serve another branch or a future query.
+  - The newly stored heights and the dictionary have different lifetimes across queries.
+  - Record a height after both calls return to show when it became ready.
+casos:
+- entrada:
+  - '3'
+  - '4'
+  - '2'
+  - '5'
+  salida_esperada: |
+    5
+    2 3 4
+    2
+    NONE
+    8
+    5
+- entrada:
+  - '2'
+  - '0'
+  - '1'
+  salida_esperada: |
+    1
+    NONE
+    1
+    NONE
+- entrada:
+  - '2'
+  - '2'
+  - '2'
+  salida_esperada: |
+    2
+    2
+    2
+    NONE
+- entrada:
+  - '2'
+  - '3'
+  - '6'
+  salida_esperada: |
+    3
+    2 3
+    13
+    4 5 6
+solucion: |
+  def ways(height, memo, saved):
+      if height not in memo:
+          lower = ways(height - 1, memo, saved)
+          earlier = ways(height - 2, memo, saved)
+          memo[height] = lower + earlier
+          saved.append(height)
+      return memo[height]
+
+
+  queries = int(input())
+  memo = {0: 1, 1: 1}
+  for _ in range(queries):
+      height = int(input())
+      saved = []
+      print(ways(height, memo, saved))
+      print(" ".join(map(str, saved)) if saved else "NONE")
+trampas:
+- |
+  def ways(height, memo, saved):
+      if height not in memo:
+          lower = ways(height - 1, memo, saved)
+          earlier = ways(height - 2, memo, saved)
+          memo[height] = lower + earlier
+          saved.append(height)
+      return memo[height]
+
+
+  queries = int(input())
+  for _ in range(queries):
+      memo = {0: 1, 1: 1}
+      height = int(input())
+      saved = []
+      print(ways(height, memo, saved))
+      print(" ".join(map(str, saved)) if saved else "NONE")
+- |
+  def ways(height, memo, saved):
+      if height not in memo:
+          saved.append(height)
+          lower = ways(height - 1, memo, saved)
+          earlier = ways(height - 2, memo, saved)
+          memo[height] = lower + earlier
+      return memo[height]
+
+
+  queries = int(input())
+  memo = {0: 1, 1: 1}
+  for _ in range(queries):
+      height = int(input())
+      saved = []
+      print(ways(height, memo, saved))
+      print(" ".join(map(str, saved)) if saved else "NONE")

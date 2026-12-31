@@ -1,0 +1,144 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: py-12-debug-blank-divider
+titulo:
+  es: 'Depura: lee más allá de la línea vacía'
+  en: 'Debug: read past the empty line'
+tema:
+  es: línea vacía y fin de entrada
+  en: empty line and end of input
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo**. Arregla el recuento de caracteres de un guion de subtítulos.
+
+    **Entrada**. Lee todas las líneas hasta el fin de la entrada estándar. Una línea con cero caracteres separa dos partes del guion. Los espacios cuentan como caracteres.
+
+    **Salida**. Imprime el total de caracteres, sin contar los saltos de línea. Sigue contando después de cualquier línea vacía. Con entrada vacía imprime `0`.
+
+    Con `Sun`, una línea vacía y `Moon` sale `3` y debería salir `7`.
+
+    **Ejemplo**
+
+    Entrada
+    ```
+    Sun
+
+    Moon
+    ```
+
+    Salida
+    ```
+    7
+    ```
+  en: |
+    **Goal**. Fix the character count for a subtitle script.
+
+    **Input**. Read every line until the end of standard input. A line with zero characters separates two parts of the script. Spaces count as characters.
+
+    **Output**. Print the total character count, excluding line breaks. Keep counting after any empty line. With no input, print `0`.
+
+    With `Sun`, an empty line, and `Moon`, the program prints `3` but should print `7`.
+
+    **Example**
+
+    Input
+    ```
+    Sun
+
+    Moon
+    ```
+
+    Output
+    ```
+    7
+    ```
+codigo_inicial:
+  es: |
+    # Arregla el recuento de caracteres de un guion de subtítulos.
+    total = 0
+    while True:
+        try:
+            line = input()
+        except EOFError:
+            break
+        if line == "":
+            break
+        total = total + len(line)
+    print(total)
+  en: |
+    # Fix the character count for a subtitle script.
+    total = 0
+    while True:
+        try:
+            line = input()
+        except EOFError:
+            break
+        if line == "":
+            break
+        total = total + len(line)
+    print(total)
+pistas:
+  es:
+  - Prueba una línea vacía seguida de una palabra.
+  - Mira las dos rutas que pueden sacar al programa del bucle.
+  - input devuelve texto vacío al leer una línea vacía. El fin de la entrada se señala mediante EOFError.
+  en:
+  - Try an empty line followed by a word.
+  - Look at the two paths that can take the program out of the loop.
+  - Reading an empty line returns empty text. EOFError signals the end of input.
+casos:
+- entrada:
+  - Sun
+  - ''
+  - Moon
+  salida_esperada: |
+    7
+- entrada: []
+  salida_esperada: |
+    0
+- entrada:
+  - Sun
+  - Moon
+  salida_esperada: |
+    7
+- entrada:
+  - ''
+  - '  '
+  - A
+  salida_esperada: |
+    3
+solucion: |
+  total = 0
+  while True:
+      try:
+          line = input()
+      except EOFError:
+          break
+      total = total + len(line)
+  print(total)
+trampas:
+- |
+  # Arregla el recuento de caracteres de un guion de subtítulos.
+  total = 0
+  while True:
+      try:
+          line = input()
+      except EOFError:
+          break
+      if line == "":
+          break
+      total = total + len(line)
+  print(total)
+- |
+  total = 0
+  while True:
+      try:
+          line = input()
+      except EOFError:
+          break
+      if line.strip() == "":
+          continue
+      total = total + len(line)
+  print(total)

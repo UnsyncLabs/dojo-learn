@@ -1,0 +1,121 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-01-shelf-search
+titulo:
+  es: Busca en el estante
+  en: Search the shelf
+tema:
+  es: Comparaciones en una búsqueda lineal
+  en: Linear search comparisons
+dificultad: facil
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 20, luego `N` códigos de una palabra, uno por línea, y al final el código buscado. Recorre los códigos en orden y compara cada uno con el buscado. Una comparación cuenta como un paso, incluso si coincide. Detente en la primera coincidencia o al agotar los códigos. Imprime cuántos pasos diste.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    4
+    A
+    B
+    B
+    C
+    B
+    ```
+
+    Salida
+    ```text
+    2
+    ```
+  en: |
+    Read an integer `N` from 0 to 20, then `N` single-word codes, one per line, and finally the target code. Visit the codes in order and compare each one with the target. Each comparison counts as one step, including a match. Stop at the first match or when you run out of codes. Print the number of steps.
+
+    **Example**
+
+    Input
+    ```text
+    4
+    A
+    B
+    B
+    C
+    B
+    ```
+
+    Output
+    ```text
+    2
+    ```
+codigo_inicial:
+  es: |
+    # Guarda los códigos antes de buscar.
+  en: |
+    # Store the codes before searching.
+pistas:
+  es:
+  - Un recorrido puede terminar antes de visitar toda la lista.
+  - Lleva un contador aparte de los códigos.
+  - La comprobación que descubre la coincidencia también hizo trabajo.
+  en:
+  - A scan can stop before visiting the entire list.
+  - Keep a counter separate from the codes.
+  - The check that discovers the match also did work.
+casos:
+- entrada:
+  - '4'
+  - A
+  - B
+  - B
+  - C
+  - B
+  salida_esperada: |
+    2
+- entrada:
+  - '0'
+  - B
+  salida_esperada: |
+    0
+- entrada:
+  - '2'
+  - A
+  - C
+  - B
+  salida_esperada: |
+    2
+- entrada:
+  - '1'
+  - B
+  - B
+  salida_esperada: |
+    1
+solucion: |
+  count = int(input())
+  codes = [input() for _ in range(count)]
+  target = input()
+  steps = 0
+  for code in codes:
+      steps += 1
+      if code == target:
+          break
+  print(steps)
+trampas:
+- |
+  count = int(input())
+  codes = [input() for _ in range(count)]
+  target = input()
+  steps = 0
+  for code in codes:
+      if code == target:
+          break
+      steps += 1
+  print(steps)
+- |
+  count = int(input())
+  codes = [input() for _ in range(count)]
+  target = input()
+  steps = 0
+  for code in codes:
+      steps += 1
+  print(steps)

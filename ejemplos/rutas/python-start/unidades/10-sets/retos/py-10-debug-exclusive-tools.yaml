@@ -1,0 +1,137 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: py-10-debug-exclusive-tools
+titulo:
+  es: 'Depura: cuenta las herramientas de un solo armario'
+  en: 'Debug: count tools in only one cabinet'
+tema:
+  es: unión e intersección
+  en: union and intersection
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo**. Arregla el recuento de herramientas que figuran en un solo armario.
+
+    **Entrada**. Lee dos líneas. Cada una tiene los códigos de un armario, escritos como letras mayúsculas sin espacios. Se admiten líneas vacías y códigos repetidos.
+
+    **Salida**. Imprime cuántos códigos distintos aparecen en exactamente uno de los dos armarios. Un código presente en ambos no cuenta.
+
+    Con `AAB` y `C` sale `0` y debería salir `3`.
+
+    **Ejemplo**
+
+    Entrada
+    ```
+    AAB
+    C
+    ```
+
+    Salida
+    ```
+    3
+    ```
+  en: |
+    **Goal**. Fix the count of tools listed in only one cabinet.
+
+    **Input**. Read two lines. Each lists cabinet codes as uppercase letters without spaces. Lines may be empty, and codes may repeat.
+
+    **Output**. Print how many distinct codes appear in exactly one cabinet. A code present in both does not count.
+
+    With `AAB` and `C`, the program prints `0` but should print `3`.
+
+    **Example**
+
+    Input
+    ```
+    AAB
+    C
+    ```
+
+    Output
+    ```
+    3
+    ```
+codigo_inicial:
+  es: |
+    # Arregla el recuento de herramientas que figuran en un solo armario.
+    left = set()
+    for code in input():
+        left.add(code)
+    right = set()
+    for code in input():
+        right.add(code)
+    listed = left & right
+    shared = left & right
+    print(len(listed) - len(shared))
+  en: |
+    # Fix the count of tools listed in only one cabinet.
+    left = set()
+    for code in input():
+        left.add(code)
+    right = set()
+    for code in input():
+        right.add(code)
+    listed = left & right
+    shared = left & right
+    print(len(listed) - len(shared))
+pistas:
+  es:
+  - Haz una lista de los códigos que aparecen en cada armario.
+  - Compara el primer recuento con el recuento de códigos compartidos.
+  - La unión incluye cualquier código presente. La intersección incluye solo los códigos compartidos.
+  en:
+  - List the codes that appear in each cabinet.
+  - Compare the first count with the count of shared codes.
+  - The union includes every code that is present. The intersection includes only shared codes.
+casos:
+- entrada:
+  - AAB
+  - C
+  salida_esperada: |
+    3
+- entrada:
+  - ''
+  - ''
+  salida_esperada: |
+    0
+- entrada:
+  - AB
+  - BC
+  salida_esperada: |
+    2
+- entrada:
+  - ZZ
+  - Z
+  salida_esperada: |
+    0
+solucion: |
+  left = set()
+  for code in input():
+      left.add(code)
+  right = set()
+  for code in input():
+      right.add(code)
+  listed = left | right
+  shared = left & right
+  print(len(listed) - len(shared))
+trampas:
+- |
+  # Arregla el recuento de herramientas que figuran en un solo armario.
+  left = set()
+  for code in input():
+      left.add(code)
+  right = set()
+  for code in input():
+      right.add(code)
+  listed = left & right
+  shared = left & right
+  print(len(listed) - len(shared))
+- |
+  left = set()
+  for code in input():
+      left.add(code)
+  right = set()
+  for code in input():
+      right.add(code)
+  print(len(left | right))

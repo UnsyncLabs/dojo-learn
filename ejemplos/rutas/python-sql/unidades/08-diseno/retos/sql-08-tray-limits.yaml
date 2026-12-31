@@ -1,0 +1,245 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-08-tray-limits
+titulo:
+  es: Capacidad de las bandejas
+  en: Tray capacity
+tema:
+  es: UNIQUE, NOT NULL y CHECK
+  en: UNIQUE, NOT NULL, and CHECK
+dificultad: facil
+enunciado:
+  es: |
+    Crea `trays` con `id INTEGER` como clave primaria, `slot TEXT` y `capacity INTEGER`. La ubicación `slot` es obligatoria y no se puede repetir. La capacidad también es obligatoria y tiene que estar entre 1 y 12, ambos incluidos. Dos bandejas pueden tener la misma capacidad.
+
+    **Entrada**
+
+    Lee el número de intentos y una fila `id,slot,capacity` por intento, separada por comas. El identificador siempre tiene un valor entero. La ubicación puede venir vacía y la capacidad se suministra como entero o vacía. El programa pasa los campos vacíos a la base como `NULL`.
+
+    **Salida**
+
+    El programa intenta las inserciones en orden e imprime una línea por intento: `OK` si se guarda o `REJECTED` si el esquema lo impide. Las filas aceptadas siguen presentes para los intentos siguientes.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    8
+    1,A,1
+    2,B,12
+    3,C,13
+    4,A,2
+    5,D,
+    6,,4
+    7,C,1
+    8,E,0
+    ```
+
+    Salida
+
+    ```text
+    OK
+    OK
+    REJECTED
+    REJECTED
+    REJECTED
+    REJECTED
+    OK
+    REJECTED
+    ```
+  en: |
+    Create `trays` with `id INTEGER` as the primary key, `slot TEXT`, and `capacity INTEGER`. A slot is required and may only be used once. Capacity is required and must be between 1 and 12 inclusive. Two trays can have the same capacity.
+
+    **Input**
+
+    Read the number of attempts and one comma-separated `id,slot,capacity` row per attempt. The ID always has an integer value. The slot may be empty and capacity is supplied as an integer or left empty. The program passes empty fields to the database as `NULL`.
+
+    **Output**
+
+    The program attempts the inserts in order and prints one line per attempt: `OK` if saved or `REJECTED` if blocked by the schema. Accepted rows remain for later attempts.
+
+    **Example**
+
+    Input
+
+    ```text
+    8
+    1,A,1
+    2,B,12
+    3,C,13
+    4,A,2
+    5,D,
+    6,,4
+    7,C,1
+    8,E,0
+    ```
+
+    Output
+
+    ```text
+    OK
+    OK
+    REJECTED
+    REJECTED
+    REJECTED
+    REJECTED
+    OK
+    REJECTED
+    ```
+lineas_bloqueadas: [1, 3, 4, 7, 9, 11, 13, 14, 15, 16, 17, 18, 19]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("PRAGMA foreign_keys = ON")
+
+    # Escribe solo el SQL entre las comillas triples.
+    query = """
+
+    """
+
+    db.executescript(query)
+
+    for _ in range(int(input())):
+        values = [value or None for value in input().split(",")]
+        try:
+            db.execute("INSERT INTO trays (id, slot, capacity) VALUES (?, ?, ?)", values)
+            print("OK")
+        except sqlite3.IntegrityError:
+            print("REJECTED")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("PRAGMA foreign_keys = ON")
+
+    # Write only the SQL inside the triple quotes.
+    query = """
+
+    """
+
+    db.executescript(query)
+
+    for _ in range(int(input())):
+        values = [value or None for value in input().split(",")]
+        try:
+            db.execute("INSERT INTO trays (id, slot, capacity) VALUES (?, ?, ?)", values)
+            print("OK")
+        except sqlite3.IntegrityError:
+            print("REJECTED")
+pistas:
+  es:
+  - La ficha, la ubicación y la capacidad tienen reglas distintas.
+  - Usa una regla de unicidad para la ubicación y una de rango para la capacidad.
+  - Un rango no basta para exigir valor. Comprueba también los dos límites incluidos.
+  en:
+  - The entry ID, slot, and capacity have different rules.
+  - Use a uniqueness rule for location and a range rule for capacity.
+  - The range alone does not require a value. Check both inclusive endpoints too.
+casos:
+- entrada:
+  - '8'
+  - 1,A,1
+  - 2,B,12
+  - 3,C,13
+  - 4,A,2
+  - 5,D,
+  - 6,,4
+  - 7,C,1
+  - 8,E,0
+  salida_esperada: |
+    OK
+    OK
+    REJECTED
+    REJECTED
+    REJECTED
+    REJECTED
+    OK
+    REJECTED
+- entrada:
+  - '3'
+  - 1,B,0
+  - 1,B,2
+  - 1,C,3
+  salida_esperada: |
+    REJECTED
+    OK
+    REJECTED
+- entrada:
+  - '1'
+  - 1,E,
+  salida_esperada: |
+    REJECTED
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("PRAGMA foreign_keys = ON")
+
+  query = """
+  CREATE TABLE trays (
+      id INTEGER PRIMARY KEY,
+      slot TEXT NOT NULL UNIQUE,
+      capacity INTEGER NOT NULL CHECK (capacity BETWEEN 1 AND 12)
+  );
+  """
+
+  db.executescript(query)
+
+  for _ in range(int(input())):
+      values = [value or None for value in input().split(",")]
+      try:
+          db.execute("INSERT INTO trays (id, slot, capacity) VALUES (?, ?, ?)", values)
+          print("OK")
+      except sqlite3.IntegrityError:
+          print("REJECTED")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("PRAGMA foreign_keys = ON")
+
+  query = """
+  CREATE TABLE trays (
+      id INTEGER PRIMARY KEY,
+      slot TEXT NOT NULL UNIQUE,
+      capacity INTEGER CHECK (capacity BETWEEN 1 AND 12)
+  );
+  """
+
+  db.executescript(query)
+
+  for _ in range(int(input())):
+      values = [value or None for value in input().split(",")]
+      try:
+          db.execute("INSERT INTO trays (id, slot, capacity) VALUES (?, ?, ?)", values)
+          print("OK")
+      except sqlite3.IntegrityError:
+          print("REJECTED")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("PRAGMA foreign_keys = ON")
+
+  query = """
+  CREATE TABLE trays (
+      id INTEGER PRIMARY KEY,
+      slot TEXT NOT NULL UNIQUE,
+      capacity INTEGER NOT NULL CHECK (capacity BETWEEN 1 AND 11)
+  );
+  """
+
+  db.executescript(query)
+
+  for _ in range(int(input())):
+      values = [value or None for value in input().split(",")]
+      try:
+          db.execute("INSERT INTO trays (id, slot, capacity) VALUES (?, ?, ?)", values)
+          print("OK")
+      except sqlite3.IntegrityError:
+          print("REJECTED")

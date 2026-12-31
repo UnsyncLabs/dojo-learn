@@ -1,0 +1,168 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-04-count-listed-prices
+titulo:
+  es: Cuántos precios están registrados
+  en: How many prices are recorded
+tema:
+  es: COUNT(*) y COUNT(columna)
+  en: COUNT(*) and COUNT(column)
+dificultad: facil
+enunciado:
+  es: |
+    Usa `COUNT` para comparar el número de ofertas con el número de precios registrados. Cuenta también los precios que valen cero.
+
+    **Entrada**
+
+    El programa lee un entero `N` de 0 a 40 y luego `N` filas sin encabezado. Cada fila de `offers` trae `id,name,price`: clave primaria entera, nombre de texto y precio entero en centavos. Cada fila separa sus campos con comas. Valores posibles de nombre: `clip`, `tape`, `folder`. Solo `price` puede estar vacío. El programa convierte ese campo vacío en `NULL`.
+
+    **Salida**
+
+    Muestra una fila con el número total de registros seguido del número de registros con precio. Para una tabla vacía los dos conteos son cero. Separa las columnas con ` | `.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    3
+    5,tape,100
+    2,clip,
+    3,folder,0
+    ```
+
+    Salida
+
+    ```text
+    3 | 2
+    ```
+  en: |
+    Use `COUNT` to compare the number of offers with the number of recorded prices. Include prices of zero.
+
+    **Input**
+
+    The program reads an integer `N` from 0 to 40, followed by `N` rows without a header. Each `offers` row contains `id,name,price`: an integer primary key, a text name, and an integer price in cents. Commas separate the fields in each row. Possible name values: `clip`, `tape`, `folder`. Only `price` can be empty. The program loads an empty price as `NULL`.
+
+    **Output**
+
+    Show one row with the total record count followed by the number of records with a price. Both counts are zero for an empty table. Separate columns with ` | `.
+
+    **Example**
+
+    Input
+
+    ```text
+    3
+    5,tape,100
+    2,clip,
+    3,folder,0
+    ```
+
+    Output
+
+    ```text
+    3 | 2
+    ```
+lineas_bloqueadas: [1, 3, 4, 5, 6, 9, 11, 13, 14]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE offers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO offers VALUES (?, ?, ?)", [value or None for value in input().split(",")])
+
+    # Escribe solo el SQL entre las comillas triples.
+    query = """
+
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE offers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO offers VALUES (?, ?, ?)", [value or None for value in input().split(",")])
+
+    # Write only the SQL inside the triple quotes.
+    query = """
+
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+pistas:
+  es:
+  - Contar ofertas y contar precios responde a dos preguntas distintas.
+  - Un conteo observa las filas completas y el otro, lo que contiene un campo.
+  - Un precio de cero ocupa ese campo igual que un precio positivo.
+  en:
+  - Counting offers and counting prices answer two different questions.
+  - One count looks at whole rows and the other looks at the contents of one field.
+  - A zero price fills that field just like a positive price.
+casos:
+- entrada:
+  - '3'
+  - 5,tape,100
+  - 2,clip,
+  - 3,folder,0
+  salida_esperada: |
+    3 | 2
+- entrada:
+  - '0'
+  salida_esperada: |
+    0 | 0
+- entrada:
+  - '2'
+  - 1,clip,
+  - 2,clip,
+  salida_esperada: |
+    2 | 0
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE offers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO offers VALUES (?, ?, ?)", [value or None for value in input().split(",")])
+
+  query = """
+  SELECT COUNT(*), COUNT(price) FROM offers
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE offers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO offers VALUES (?, ?, ?)", [value or None for value in input().split(",")])
+
+  query = """
+  SELECT COUNT(*), COUNT(*) FROM offers
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE offers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO offers VALUES (?, ?, ?)", [value or None for value in input().split(",")])
+
+  query = """
+  SELECT COUNT(price), COUNT(*) FROM offers
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")

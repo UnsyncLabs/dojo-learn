@@ -1,0 +1,125 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-05-room-check
+titulo:
+  es: Revisa salas anidadas
+  en: Check nested rooms
+tema:
+  es: Entrada y retorno de la pila de llamadas
+  en: Call stack entry and return
+dificultad: facil
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 20, el número de la sala exterior. Al entrar en una sala, imprime `IN número`. Si su número es mayor que 0, visita recursivamente la sala con número una unidad menor. Al volver de esa visita, o de inmediato en la sala 0, imprime `OUT número`. Cada mensaje va en su propia línea con un espacio.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    2
+    ```
+
+    Salida
+    ```text
+    IN 2
+    IN 1
+    IN 0
+    OUT 0
+    OUT 1
+    OUT 2
+    ```
+  en: |
+    Read an integer `N` from 0 to 20, the number of the outermost room. When entering a room, print `IN number`. If its number is greater than 0, recursively visit the room with the next lower number. When that visit returns, or immediately in room 0, print `OUT number`. Print each message on its own line with one space.
+
+    **Example**
+
+    Input
+    ```text
+    2
+    ```
+
+    Output
+    ```text
+    IN 2
+    IN 1
+    IN 0
+    OUT 0
+    OUT 1
+    OUT 2
+    ```
+codigo_inicial:
+  es: |
+    # Dibuja qué llamadas siguen abiertas al entrar en la sala 0.
+  en: |
+    # Draw which calls are still open when you enter room 0.
+pistas:
+  es:
+  - Dibuja qué llamadas siguen abiertas al entrar en la sala 0.
+  - Una línea se imprime antes de la llamada recursiva y otra después.
+  - La sala más interna también tiene entrada y salida.
+  en:
+  - Draw which calls are still open when you enter room 0.
+  - One line is printed before the recursive call and one after.
+  - The innermost room also has an entry and an exit.
+casos:
+- entrada:
+  - '2'
+  salida_esperada: |
+    IN 2
+    IN 1
+    IN 0
+    OUT 0
+    OUT 1
+    OUT 2
+- entrada:
+  - '0'
+  salida_esperada: |
+    IN 0
+    OUT 0
+- entrada:
+  - '1'
+  salida_esperada: |
+    IN 1
+    IN 0
+    OUT 0
+    OUT 1
+- entrada:
+  - '3'
+  salida_esperada: |
+    IN 3
+    IN 2
+    IN 1
+    IN 0
+    OUT 0
+    OUT 1
+    OUT 2
+    OUT 3
+solucion: |
+  def visit(room):
+      print("IN", room)
+      if room > 0:
+          visit(room - 1)
+      print("OUT", room)
+
+
+  visit(int(input()))
+trampas:
+- |
+  def visit(room):
+      print("IN", room)
+      print("OUT", room)
+      if room > 0:
+          visit(room - 1)
+
+
+  visit(int(input()))
+- |
+  def visit(room):
+      print("IN", room)
+      if room > 1:
+          visit(room - 1)
+      print("OUT", room)
+
+
+  visit(int(input()))

@@ -1,0 +1,314 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-08-shelves-and-boxes
+titulo:
+  es: Estantes y cajas
+  en: Shelves and boxes
+tema:
+  es: Relación uno a muchos
+  en: One-to-many relationship
+dificultad: medio
+enunciado:
+  es: |
+    Crea `shelves` con `id INTEGER` como clave primaria y `code TEXT` obligatorio y único. Crea `boxes` con `id INTEGER` como clave primaria, `shelf_id INTEGER` obligatorio que referencia `shelves.id` y `units INTEGER` obligatorio de cero o más. Varias cajas pueden pertenecer al mismo estante.
+
+    **Entrada**
+
+    Lee el número de intentos de `shelves` y sus filas `id,code`. Después, lee el número de intentos de `boxes` y sus filas `id,shelf_id,units`. Los campos se separan con comas. Cada `id` viene como entero; `shelf_id` y `units` pueden venir como enteros o vacíos. Cualquier campo vacío se pasa como `NULL`. Las referencias se comprueban en la misma conexión.
+
+    **Salida**
+
+    El programa intenta las inserciones en orden e imprime una línea por intento: `OK` si se guarda o `REJECTED` si el esquema lo impide. Las filas aceptadas siguen presentes para los intentos siguientes.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    3
+    1,A
+    2,B
+    3,A
+    6
+    1,1,0
+    2,1,6
+    3,3,2
+    4,,2
+    5,2,-1
+    6,2,3
+    ```
+
+    Salida
+
+    ```text
+    OK
+    OK
+    REJECTED
+    OK
+    OK
+    REJECTED
+    REJECTED
+    REJECTED
+    OK
+    ```
+  en: |
+    Create `shelves` with `id INTEGER` as the primary key and a required, unique `code TEXT`. Create `boxes` with `id INTEGER` as the primary key, a required `shelf_id INTEGER` referencing `shelves.id`, and a required `units INTEGER` of zero or more. Several boxes can belong to the same shelf.
+
+    **Input**
+
+    Read the number of attempts for `shelves`, then the `id,code` rows. Next read the number of attempts for `boxes`, then the `id,shelf_id,units` rows. Commas separate fields. Each `id` is given as an integer. `shelf_id` and `units` hold integers or are left empty. Empty fields are passed as `NULL`. References are checked on the same connection.
+
+    **Output**
+
+    The program attempts the inserts in order and prints one line per attempt: `OK` if saved or `REJECTED` if blocked by the schema. Accepted rows remain for later attempts.
+
+    **Example**
+
+    Input
+
+    ```text
+    3
+    1,A
+    2,B
+    3,A
+    6
+    1,1,0
+    2,1,6
+    3,3,2
+    4,,2
+    5,2,-1
+    6,2,3
+    ```
+
+    Output
+
+    ```text
+    OK
+    OK
+    REJECTED
+    OK
+    OK
+    REJECTED
+    REJECTED
+    REJECTED
+    OK
+    ```
+lineas_bloqueadas: [1, 3, 4, 7, 9, 11, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("PRAGMA foreign_keys = ON")
+
+    # Escribe solo el SQL entre las comillas triples.
+    query = """
+
+    """
+
+    db.executescript(query)
+
+    for _ in range(int(input())):
+        values = [value or None for value in input().split(",")]
+        try:
+            db.execute("INSERT INTO shelves (id, code) VALUES (?, ?)", values)
+            print("OK")
+        except sqlite3.IntegrityError:
+            print("REJECTED")
+
+    for _ in range(int(input())):
+        values = [value or None for value in input().split(",")]
+        try:
+            db.execute("INSERT INTO boxes (id, shelf_id, units) VALUES (?, ?, ?)", values)
+            print("OK")
+        except sqlite3.IntegrityError:
+            print("REJECTED")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("PRAGMA foreign_keys = ON")
+
+    # Write only the SQL inside the triple quotes.
+    query = """
+
+    """
+
+    db.executescript(query)
+
+    for _ in range(int(input())):
+        values = [value or None for value in input().split(",")]
+        try:
+            db.execute("INSERT INTO shelves (id, code) VALUES (?, ?)", values)
+            print("OK")
+        except sqlite3.IntegrityError:
+            print("REJECTED")
+
+    for _ in range(int(input())):
+        values = [value or None for value in input().split(",")]
+        try:
+            db.execute("INSERT INTO boxes (id, shelf_id, units) VALUES (?, ?, ?)", values)
+            print("OK")
+        except sqlite3.IntegrityError:
+            print("REJECTED")
+pistas:
+  es:
+  - Los catálogos de estantes y cajas tienen sus propios identificadores.
+  - Coloca la referencia en el lado que puede repetirse.
+  - Una referencia válida exige tanto un valor presente como un estante existente.
+  en:
+  - Shelf and box records have their own IDs.
+  - Put the reference on the side that can occur many times.
+  - A valid reference needs both a present value and an existing shelf.
+casos:
+- entrada:
+  - '3'
+  - 1,A
+  - 2,B
+  - 3,A
+  - '6'
+  - 1,1,0
+  - 2,1,6
+  - 3,3,2
+  - 4,,2
+  - 5,2,-1
+  - 6,2,3
+  salida_esperada: |
+    OK
+    OK
+    REJECTED
+    OK
+    OK
+    REJECTED
+    REJECTED
+    REJECTED
+    OK
+- entrada:
+  - '0'
+  - '2'
+  - 1,1,1
+  - 2,,3
+  salida_esperada: |
+    REJECTED
+    REJECTED
+- entrada:
+  - '2'
+  - 1,
+  - 2,C
+  - '3'
+  - 3,2,
+  - 4,2,0
+  - 5,2,4
+  salida_esperada: |
+    REJECTED
+    OK
+    REJECTED
+    OK
+    OK
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("PRAGMA foreign_keys = ON")
+
+  query = """
+  CREATE TABLE shelves (
+      id INTEGER PRIMARY KEY,
+      code TEXT NOT NULL UNIQUE
+  );
+  CREATE TABLE boxes (
+      id INTEGER PRIMARY KEY,
+      shelf_id INTEGER NOT NULL REFERENCES shelves(id),
+      units INTEGER NOT NULL CHECK (units >= 0)
+  );
+  """
+
+  db.executescript(query)
+
+  for _ in range(int(input())):
+      values = [value or None for value in input().split(",")]
+      try:
+          db.execute("INSERT INTO shelves (id, code) VALUES (?, ?)", values)
+          print("OK")
+      except sqlite3.IntegrityError:
+          print("REJECTED")
+
+  for _ in range(int(input())):
+      values = [value or None for value in input().split(",")]
+      try:
+          db.execute("INSERT INTO boxes (id, shelf_id, units) VALUES (?, ?, ?)", values)
+          print("OK")
+      except sqlite3.IntegrityError:
+          print("REJECTED")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("PRAGMA foreign_keys = ON")
+
+  query = """
+  CREATE TABLE shelves (
+      id INTEGER PRIMARY KEY,
+      code TEXT NOT NULL UNIQUE
+  );
+  CREATE TABLE boxes (
+      id INTEGER PRIMARY KEY,
+      shelf_id INTEGER NOT NULL,
+      units INTEGER NOT NULL CHECK (units >= 0)
+  );
+  """
+
+  db.executescript(query)
+
+  for _ in range(int(input())):
+      values = [value or None for value in input().split(",")]
+      try:
+          db.execute("INSERT INTO shelves (id, code) VALUES (?, ?)", values)
+          print("OK")
+      except sqlite3.IntegrityError:
+          print("REJECTED")
+
+  for _ in range(int(input())):
+      values = [value or None for value in input().split(",")]
+      try:
+          db.execute("INSERT INTO boxes (id, shelf_id, units) VALUES (?, ?, ?)", values)
+          print("OK")
+      except sqlite3.IntegrityError:
+          print("REJECTED")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("PRAGMA foreign_keys = ON")
+
+  query = """
+  CREATE TABLE shelves (
+      id INTEGER PRIMARY KEY,
+      code TEXT NOT NULL UNIQUE
+  );
+  CREATE TABLE boxes (
+      id INTEGER PRIMARY KEY,
+      shelf_id INTEGER NOT NULL UNIQUE REFERENCES shelves(id),
+      units INTEGER NOT NULL CHECK (units >= 0)
+  );
+  """
+
+  db.executescript(query)
+
+  for _ in range(int(input())):
+      values = [value or None for value in input().split(",")]
+      try:
+          db.execute("INSERT INTO shelves (id, code) VALUES (?, ?)", values)
+          print("OK")
+      except sqlite3.IntegrityError:
+          print("REJECTED")
+
+  for _ in range(int(input())):
+      values = [value or None for value in input().split(",")]
+      try:
+          db.execute("INSERT INTO boxes (id, shelf_id, units) VALUES (?, ?, ?)", values)
+          print("OK")
+      except sqlite3.IntegrityError:
+          print("REJECTED")

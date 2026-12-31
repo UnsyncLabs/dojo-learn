@@ -1,0 +1,285 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-12-sales-by-product
+titulo:
+  es: Ventas acumuladas por producto
+  en: All-time sales by product
+tema:
+  es: JOIN, GROUP BY y SUM
+  en: JOIN, GROUP BY, and SUM
+dificultad: facil
+enunciado:
+  es: |
+    Carga la tienda y usa `JOIN` y `GROUP BY` para resumir todos los productos que tienen al menos una venta. Usa el precio unitario de cada venta para calcular sus ingresos.
+
+    Crea en memoria estas tres tablas, con claves foráneas activas.
+
+    - `customers(id,name)`: `id INTEGER` como clave primaria y `name TEXT` obligatorio.
+    - `products(id,name,price_cents,stock)`: `id INTEGER` como clave primaria, `name TEXT` obligatorio, `price_cents INTEGER` y `stock INTEGER` obligatorios y no negativos.
+    - `sales(id,customer_id,product_id,day,qty,unit_cents)`: `id INTEGER` como clave primaria; `customer_id INTEGER` y `product_id INTEGER` obligatorios que referencian `customers.id` y `products.id`; `day TEXT` obligatorio en formato `AAAA-MM-DD`; `qty INTEGER` obligatorio y mayor que cero, y `unit_cents INTEGER` obligatorio y no negativo.
+
+    **Entrada**
+
+    Lee las tablas en el orden anterior. Cada bloque empieza por su número de filas y cada fila contiene los campos separados por comas, en el orden del esquema. Todos los datos de entrada cumplen las restricciones; los nombres no contienen comas. Los nombres posibles son `Luz`, `Sol` y `Mar` para clientes y `clip`, `tape` y `bag` para productos. Los precios están en centavos enteros. `stock` es el saldo actual: cargar `sales` no lo modifica.
+
+    **Salida**
+
+    Imprime nombre del producto, unidades vendidas e ingresos acumulados en centavos, separados por ` | `. Ordena por ingresos descendentes y desempata por identificador de producto ascendente. Si no hay ventas, no imprimas nada.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    3
+    8,Mar
+    3,Luz
+    1,Sol
+    3
+    3,bag,200,0
+    2,tape,300,4
+    1,clip,100,4
+    4
+    12,3,2,2026-03-31,2,75
+    11,1,1,2026-04-01,2,50
+    9,8,2,2026-04-30,1,100
+    10,3,1,2026-05-01,1,90
+    ```
+
+    Salida
+
+    ```text
+    tape | 3 | 250
+    clip | 3 | 190
+    ```
+  en: |
+    Load the store and use `JOIN` and `GROUP BY` to summarize every product with at least one sale. Calculate revenue using the unit price on each sale.
+
+    Create these three tables in memory with foreign keys enabled.
+
+    - `customers(id,name)`: `id INTEGER` as the primary key and a required `name TEXT`.
+    - `products(id,name,price_cents,stock)`: `id INTEGER` as the primary key, a required `name TEXT`, and required, nonnegative `price_cents INTEGER` and `stock INTEGER`.
+    - `sales(id,customer_id,product_id,day,qty,unit_cents)`: `id INTEGER` as the primary key; required `customer_id INTEGER` and `product_id INTEGER` referencing `customers.id` and `products.id`; a required `day TEXT` in `YYYY-MM-DD` format; a required `qty INTEGER` greater than zero; and a required, nonnegative `unit_cents INTEGER`.
+
+    **Input**
+
+    Read the tables in the order above. Each block starts with its row count, and each row contains comma-separated fields in schema order. All input satisfies the constraints, and names contain no commas. Possible customer names are `Luz`, `Sol`, and `Mar`, and possible product names are `clip`, `tape`, and `bag`. Prices are integer cents. `stock` is the current balance. Loading `sales` doesn't change it.
+
+    **Output**
+
+    Print product name, units sold, and total revenue in cents separated by ` | `. Sort by revenue descending, breaking ties by ascending product ID. Print nothing if there are no sales.
+
+    **Example**
+
+    Input
+
+    ```text
+    3
+    8,Mar
+    3,Luz
+    1,Sol
+    3
+    3,bag,200,0
+    2,tape,300,4
+    1,clip,100,4
+    4
+    12,3,2,2026-03-31,2,75
+    11,1,1,2026-04-01,2,50
+    9,8,2,2026-04-30,1,100
+    10,3,1,2026-05-01,1,90
+    ```
+
+    Output
+
+    ```text
+    tape | 3 | 250
+    clip | 3 | 190
+    ```
+codigo_inicial:
+  es: |
+    # Escribe tu programa aquí.
+  en: |
+    # Write your program here.
+pistas:
+  es:
+  - Las ventas y el catálogo tienen datos distintos.
+  - Agrupa las coincidencias por producto y conserva su nombre.
+  - La suma de ingresos necesita el importe de cada fila de venta antes de agrupar.
+  en:
+  - Sales and the catalog hold different data.
+  - Group the matches by product and keep its name.
+  - Calculate each sale row's amount before summing revenue.
+casos:
+- entrada:
+  - '3'
+  - 8,Mar
+  - 3,Luz
+  - 1,Sol
+  - '3'
+  - 3,bag,200,0
+  - 2,tape,300,4
+  - 1,clip,100,4
+  - '4'
+  - 12,3,2,2026-03-31,2,75
+  - 11,1,1,2026-04-01,2,50
+  - 9,8,2,2026-04-30,1,100
+  - 10,3,1,2026-05-01,1,90
+  salida_esperada: |
+    tape | 3 | 250
+    clip | 3 | 190
+- entrada:
+  - '0'
+  - '2'
+  - 9,clip,500,2
+  - 4,bag,400,3
+  - '0'
+  salida_esperada: ''
+- entrada:
+  - '1'
+  - 1,Luz
+  - '2'
+  - 5,tape,200,3
+  - 2,clip,300,0
+  - '2'
+  - 1,1,5,2026-04-01,2,50
+  - 2,1,2,2026-04-02,1,100
+  salida_esperada: |
+    clip | 1 | 100
+    tape | 2 | 100
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("PRAGMA foreign_keys = ON")
+  db.executescript("""
+      CREATE TABLE customers (
+          id INTEGER PRIMARY KEY,
+          name TEXT NOT NULL
+      );
+      CREATE TABLE products (
+          id INTEGER PRIMARY KEY,
+          name TEXT NOT NULL,
+          price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
+          stock INTEGER NOT NULL CHECK (stock >= 0)
+      );
+      CREATE TABLE sales (
+          id INTEGER PRIMARY KEY,
+          customer_id INTEGER NOT NULL REFERENCES customers(id),
+          product_id INTEGER NOT NULL REFERENCES products(id),
+          day TEXT NOT NULL,
+          qty INTEGER NOT NULL CHECK (qty > 0),
+          unit_cents INTEGER NOT NULL CHECK (unit_cents >= 0)
+      );
+  """)
+
+  def read_rows():
+      return [input().split(",") for _ in range(int(input()))]
+
+  with db:
+      db.executemany("INSERT INTO customers VALUES (?, ?)", read_rows())
+      db.executemany("INSERT INTO products VALUES (?, ?, ?, ?)", read_rows())
+      db.executemany("INSERT INTO sales VALUES (?, ?, ?, ?, ?, ?)", read_rows())
+
+  query = """
+      SELECT p.name, SUM(s.qty), SUM(s.qty * s.unit_cents)
+      FROM products AS p
+      JOIN sales AS s ON s.product_id = p.id
+      GROUP BY p.id, p.name
+      ORDER BY SUM(s.qty * s.unit_cents) DESC, p.id
+  """
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+
+  db.close()
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("PRAGMA foreign_keys = ON")
+  db.executescript("""
+      CREATE TABLE customers (
+          id INTEGER PRIMARY KEY,
+          name TEXT NOT NULL
+      );
+      CREATE TABLE products (
+          id INTEGER PRIMARY KEY,
+          name TEXT NOT NULL,
+          price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
+          stock INTEGER NOT NULL CHECK (stock >= 0)
+      );
+      CREATE TABLE sales (
+          id INTEGER PRIMARY KEY,
+          customer_id INTEGER NOT NULL REFERENCES customers(id),
+          product_id INTEGER NOT NULL REFERENCES products(id),
+          day TEXT NOT NULL,
+          qty INTEGER NOT NULL CHECK (qty > 0),
+          unit_cents INTEGER NOT NULL CHECK (unit_cents >= 0)
+      );
+  """)
+
+  def read_rows():
+      return [input().split(",") for _ in range(int(input()))]
+
+  with db:
+      db.executemany("INSERT INTO customers VALUES (?, ?)", read_rows())
+      db.executemany("INSERT INTO products VALUES (?, ?, ?, ?)", read_rows())
+      db.executemany("INSERT INTO sales VALUES (?, ?, ?, ?, ?, ?)", read_rows())
+
+  query = """
+      SELECT p.name, SUM(s.qty), SUM(s.qty * p.price_cents)
+      FROM products AS p
+      JOIN sales AS s ON s.product_id = p.id
+      GROUP BY p.id, p.name
+      ORDER BY SUM(s.qty * p.price_cents) DESC, p.id
+  """
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+
+  db.close()
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("PRAGMA foreign_keys = ON")
+  db.executescript("""
+      CREATE TABLE customers (
+          id INTEGER PRIMARY KEY,
+          name TEXT NOT NULL
+      );
+      CREATE TABLE products (
+          id INTEGER PRIMARY KEY,
+          name TEXT NOT NULL,
+          price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
+          stock INTEGER NOT NULL CHECK (stock >= 0)
+      );
+      CREATE TABLE sales (
+          id INTEGER PRIMARY KEY,
+          customer_id INTEGER NOT NULL REFERENCES customers(id),
+          product_id INTEGER NOT NULL REFERENCES products(id),
+          day TEXT NOT NULL,
+          qty INTEGER NOT NULL CHECK (qty > 0),
+          unit_cents INTEGER NOT NULL CHECK (unit_cents >= 0)
+      );
+  """)
+
+  def read_rows():
+      return [input().split(",") for _ in range(int(input()))]
+
+  with db:
+      db.executemany("INSERT INTO customers VALUES (?, ?)", read_rows())
+      db.executemany("INSERT INTO products VALUES (?, ?, ?, ?)", read_rows())
+      db.executemany("INSERT INTO sales VALUES (?, ?, ?, ?, ?, ?)", read_rows())
+
+  query = """
+      SELECT p.name, COUNT(*), SUM(s.qty * s.unit_cents)
+      FROM products AS p
+      JOIN sales AS s ON s.product_id = p.id
+      GROUP BY p.id, p.name
+      ORDER BY SUM(s.qty * s.unit_cents) DESC, p.id
+  """
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+
+  db.close()

@@ -1,0 +1,134 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: py-14-debug-tile-border
+titulo:
+  es: 'Depura: pasa las medidas en el orden correcto'
+  en: 'Debug: pass the measurements in the correct order'
+tema:
+  es: funciones y aritmética
+  en: functions and arithmetic
+dificultad: facil
+enunciado:
+  es: |
+    **Objetivo**. Arregla el cálculo del área de un mosaico con borde.
+
+    **Entrada**. Lee el lado interior de un mosaico cuadrado y el ancho del borde, dos enteros no negativos en ese orden y en líneas separadas.
+
+    **Salida**. Cada lado exterior mide lo que mide el lado interior más dos veces el ancho del borde. Imprime el cuadrado de esa medida como entero.
+
+    Con lado `4` y borde `0` sale `64` y debería salir `16`.
+
+    **Ejemplo**
+
+    Entrada
+    ```
+    4
+    0
+    ```
+
+    Salida
+    ```
+    16
+    ```
+  en: |
+    **Goal**. Fix the area calculation for a mosaic with a border.
+
+    **Input**. Read the inner side length of a square mosaic and its border width, two nonnegative integers in that order on separate lines.
+
+    **Output**. Each outer side is the inner side plus twice the border width. Print the square of that measurement as an integer.
+
+    With side `4` and border `0`, the program prints `64` but should print `16`.
+
+    **Example**
+
+    Input
+    ```
+    4
+    0
+    ```
+
+    Output
+    ```
+    16
+    ```
+codigo_inicial:
+  es: |
+    # Arregla el cálculo del área de un mosaico con borde.
+    def mosaic_area(side, border):
+        outer = side + 2 * border
+        return outer ** 2
+
+
+    side = int(input())
+    border = int(input())
+    print(mosaic_area(border, side))
+  en: |
+    # Fix the area calculation for a mosaic with a border.
+    def mosaic_area(side, border):
+        outer = side + 2 * border
+        return outer ** 2
+
+
+    side = int(input())
+    border = int(input())
+    print(mosaic_area(border, side))
+pistas:
+  es:
+  - Prueba con borde cero y calcula primero cuánto mide un lado exterior.
+  - Sigue los dos valores desde la lectura hasta la llamada a la función.
+  - Los argumentos por posición se asignan según el orden de los parámetros.
+  en:
+  - Try a zero-width border and work out the length of one outer side first.
+  - Follow the two values from the input to the function call.
+  - Positional arguments are assigned in parameter order.
+casos:
+- entrada:
+  - '4'
+  - '0'
+  salida_esperada: |
+    16
+- entrada:
+  - '0'
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '2'
+  - '2'
+  salida_esperada: |
+    36
+- entrada:
+  - '4'
+  - '1'
+  salida_esperada: |
+    36
+solucion: |
+  def mosaic_area(side, border):
+      outer = side + 2 * border
+      return outer ** 2
+
+
+  side = int(input())
+  border = int(input())
+  print(mosaic_area(side, border))
+trampas:
+- |
+  # Arregla el cálculo del área de un mosaico con borde.
+  def mosaic_area(side, border):
+      outer = side + 2 * border
+      return outer ** 2
+
+
+  side = int(input())
+  border = int(input())
+  print(mosaic_area(border, side))
+- |
+  def mosaic_area(side, border):
+      outer = side + border
+      return outer ** 2
+
+
+  side = int(input())
+  border = int(input())
+  print(mosaic_area(side, border))

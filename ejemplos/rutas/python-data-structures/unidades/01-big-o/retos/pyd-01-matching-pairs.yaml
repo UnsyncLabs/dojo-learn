@@ -1,0 +1,122 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-01-matching-pairs
+titulo:
+  es: Parejas con el mismo nivel
+  en: Pairs at the same level
+tema:
+  es: Bucles anidados
+  en: Nested loops
+dificultad: medio
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 20 y luego `N` niveles enteros, uno por línea. Para cada posición, compara su nivel con el de cada posición posterior, incluso si ya encontraste una coincidencia. Cada comparación de dos niveles cuenta como un paso. Imprime primero el número de pasos y luego el número de parejas con niveles iguales, separados por un espacio.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    4
+    9
+    3
+    9
+    9
+    ```
+
+    Salida
+    ```text
+    6 3
+    ```
+  en: |
+    Read an integer `N` from 0 to 20 followed by `N` integer levels, one per line. For each position, compare its level with every later position, even if you already found a match. Each comparison of two levels counts as one step. Print the number of steps followed by the number of pairs with equal levels, separated by a space.
+
+    **Example**
+
+    Input
+    ```text
+    4
+    9
+    3
+    9
+    9
+    ```
+
+    Output
+    ```text
+    6 3
+    ```
+codigo_inicial:
+  es: |
+    # Lleva una cuenta para cada parte de la salida.
+  en: |
+    # Keep a separate count for each part of the output.
+pistas:
+  es:
+  - Las parejas las forman posiciones, así que un nivel repetido puede formar varias.
+  - Cada posición puede servir de inicio de un recorrido más corto.
+  - La primera comparación de cada recorrido interior usa la posición siguiente.
+  en:
+  - Pairs are made of positions, so a repeated level can form several pairs.
+  - Each position can start a shorter scan.
+  - The first comparison of each inner scan uses the next position.
+casos:
+- entrada:
+  - '4'
+  - '9'
+  - '3'
+  - '9'
+  - '9'
+  salida_esperada: |
+    6 3
+- entrada:
+  - '0'
+  salida_esperada: |
+    0 0
+- entrada:
+  - '1'
+  - '4'
+  salida_esperada: |
+    0 0
+- entrada:
+  - '3'
+  - '1'
+  - '2'
+  - '3'
+  salida_esperada: |
+    3 0
+solucion: |
+  count = int(input())
+  levels = [int(input()) for _ in range(count)]
+  steps = 0
+  matches = 0
+  for left in range(count):
+      for right in range(left + 1, count):
+          steps += 1
+          if levels[left] == levels[right]:
+              matches += 1
+  print(steps, matches)
+trampas:
+- |
+  count = int(input())
+  levels = [int(input()) for _ in range(count)]
+  steps = 0
+  matches = 0
+  for left in range(count):
+      for right in range(left, count):
+          steps += 1
+          if levels[left] == levels[right]:
+              matches += 1
+  print(steps, matches)
+- |
+  count = int(input())
+  levels = [int(input()) for _ in range(count)]
+  steps = 0
+  matches = 0
+  for left in range(count):
+      for right in range(left + 1, count):
+          steps += 1
+          if levels[left] == levels[right]:
+              matches += 1
+              break
+  print(steps, matches)

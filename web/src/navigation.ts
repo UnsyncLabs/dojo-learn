@@ -9,7 +9,7 @@ export function nextUnit<T extends Pick<Unit, "estado">>(units: T[]) {
 }
 
 // The Python courses follow one another; the other bundled routes keep the server's order.
-const PYTHON_COURSE = ["python-start", "python-intermediate", "python-data-structures"];
+const PYTHON_COURSE = ["python-start", "python-intermediate", "python-data-structures", "python-sql"];
 
 export function bundledRoutes<T extends Pick<RouteSummary, "id" | "fuente">>(routes: T[]) {
   const position = (route: T) => {

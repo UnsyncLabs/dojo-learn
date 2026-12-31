@@ -1,0 +1,208 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-06-unreserved-bins
+titulo:
+  es: Casilleros sin reserva
+  en: Bins without reservations
+tema:
+  es: NOT EXISTS y valores ausentes
+  en: NOT EXISTS and missing values
+dificultad: facil
+enunciado:
+  es: |
+    Usa `NOT EXISTS` para encontrar los casilleros sin reserva asignada. Una reserva sin casillero asignado no ocupa ninguno.
+
+    **Entrada**
+
+    Lee el número de filas de `bins` y sus filas `id,code`: clave primaria entera y código de texto (`A`, `B` o `C`). Luego lee el número de filas de `holds` y sus filas `id,bin_id`: clave primaria entera e identificador entero de casillero. Separa los campos con comas. Solo `bin_id` puede estar vacío; en ese caso el código lo guarda como `NULL`.
+
+    **Salida**
+
+    Muestra identificador y código separados por ` | ` en orden ascendente de identificador. Si todos están reservados o no hay casilleros, la salida queda vacía.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    3
+    9,A
+    2,B
+    4,C
+    3
+    1,4
+    2,
+    3,4
+    ```
+
+    Salida
+
+    ```text
+    2 | B
+    9 | A
+    ```
+  en: |
+    Use `NOT EXISTS` to find bins without an assigned reservation. A reservation without an assigned bin occupies none.
+
+    **Input**
+
+    Read the row count for `bins` and its `id,code` rows: an integer primary key and a text code (`A`, `B`, or `C`). Next read the row count for `holds` and its `id,bin_id` rows: an integer primary key and an integer bin ID. Commas separate fields. Only `bin_id` can be empty, in which case the code stores it as `NULL`.
+
+    **Output**
+
+    Show the ID and code separated by ` | ` in ascending ID order. If all bins are reserved or there are no bins, print nothing.
+
+    **Example**
+
+    Input
+
+    ```text
+    3
+    9,A
+    2,B
+    4,C
+    3
+    1,4
+    2,
+    3,4
+    ```
+
+    Output
+
+    ```text
+    2 | B
+    9 | A
+    ```
+lineas_bloqueadas: [1, 3, 4, 5, 6, 7, 8, 9, 12, 14, 16, 17]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE bins (id INTEGER PRIMARY KEY, code TEXT NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO bins VALUES (?, ?)", input().split(","))
+    db.execute("CREATE TABLE holds (id INTEGER PRIMARY KEY, bin_id INTEGER)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO holds VALUES (?, ?)", [value or None for value in input().split(",")])
+
+    # Escribe solo el SQL entre las comillas triples.
+    query = """
+
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE bins (id INTEGER PRIMARY KEY, code TEXT NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO bins VALUES (?, ?)", input().split(","))
+    db.execute("CREATE TABLE holds (id INTEGER PRIMARY KEY, bin_id INTEGER)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO holds VALUES (?, ?)", [value or None for value in input().split(",")])
+
+    # Write only the SQL inside the triple quotes.
+    query = """
+
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+pistas:
+  es:
+  - Pregunta por cada casillero si tiene pareja en las reservas.
+  - Usa el identificador del casillero actual en la búsqueda.
+  - Varias reservas del mismo casillero dan la misma respuesta que una sola.
+  en:
+  - For each bin, ask whether it has a match among the reservations.
+  - Use the current bin's ID in that lookup.
+  - Several reservations for one bin give the same answer as one.
+casos:
+- entrada:
+  - '3'
+  - 9,A
+  - 2,B
+  - 4,C
+  - '3'
+  - 1,4
+  - 2,
+  - 3,4
+  salida_esperada: |
+    2 | B
+    9 | A
+- entrada:
+  - '2'
+  - 5,C
+  - 3,A
+  - '0'
+  salida_esperada: |
+    3 | A
+    5 | C
+- entrada:
+  - '1'
+  - 1,B
+  - '1'
+  - 1,1
+  salida_esperada: ''
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE bins (id INTEGER PRIMARY KEY, code TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO bins VALUES (?, ?)", input().split(","))
+  db.execute("CREATE TABLE holds (id INTEGER PRIMARY KEY, bin_id INTEGER)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO holds VALUES (?, ?)", [value or None for value in input().split(",")])
+
+  query = """
+  SELECT b.id, b.code FROM bins AS b
+  WHERE NOT EXISTS (SELECT 1 FROM holds AS h WHERE h.bin_id = b.id)
+  ORDER BY b.id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE bins (id INTEGER PRIMARY KEY, code TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO bins VALUES (?, ?)", input().split(","))
+  db.execute("CREATE TABLE holds (id INTEGER PRIMARY KEY, bin_id INTEGER)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO holds VALUES (?, ?)", [value or None for value in input().split(",")])
+
+  query = """
+  SELECT b.id, b.code FROM bins AS b
+  WHERE b.id NOT IN (SELECT h.bin_id FROM holds AS h)
+  ORDER BY b.id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE bins (id INTEGER PRIMARY KEY, code TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO bins VALUES (?, ?)", input().split(","))
+  db.execute("CREATE TABLE holds (id INTEGER PRIMARY KEY, bin_id INTEGER)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO holds VALUES (?, ?)", [value or None for value in input().split(",")])
+
+  query = """
+  SELECT b.id, b.code FROM bins AS b
+  WHERE NOT EXISTS (SELECT 1 FROM holds AS h WHERE h.bin_id IS NOT NULL)
+  ORDER BY b.id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
