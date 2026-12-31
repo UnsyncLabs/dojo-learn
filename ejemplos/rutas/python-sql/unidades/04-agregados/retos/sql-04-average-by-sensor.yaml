@@ -1,0 +1,181 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-04-average-by-sensor
+titulo:
+  es: El promedio de cada sensor
+  en: Average by sensor
+tema:
+  es: GROUP BY y AVG
+  en: GROUP BY and AVG
+dificultad: medio
+enunciado:
+  es: |
+    Resume las lecturas por sensor. Cada sensor presente debe tener su propia fila, aunque solo tenga una lectura.
+
+    **Entrada**
+
+    El programa lee un entero `N` de 0 a 40 y luego `N` filas sin encabezado. Cada fila de `readings` tiene `id,sensor,reading`: clave primaria entera, código de sensor de texto y lectura entera. No hay campos vacíos. Cada fila separa sus campos con comas. Valores posibles de sensor: `north`, `south`, `east`.
+
+    **Salida**
+
+    Muestra el código de sensor, la cantidad de lecturas y el promedio. Pide el promedio con `ROUND(..., 2)`. Se muestra como `12.5` o `350.0`, sin rellenar decimales con ceros. Ordena por código de sensor ascendente. Separa las columnas con ` | `. Si no hay filas en el resultado, no se imprime nada.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    5
+    9,south,12
+    2,north,2
+    5,south,13
+    1,north,1
+    8,north,1
+    ```
+
+    Salida
+
+    ```text
+    north | 3 | 1.33
+    south | 2 | 12.5
+    ```
+  en: |
+    Summarize readings by sensor. Each sensor that appears should have its own row, even if it has only one reading.
+
+    **Input**
+
+    The program reads an integer `N` from 0 to 40, followed by `N` rows without a header. Each `readings` row has `id,sensor,reading`: an integer primary key, a text sensor code, and an integer reading. No fields are empty. Commas separate the fields in each row. Possible sensor values: `north`, `south`, `east`.
+
+    **Output**
+
+    Show the sensor code, reading count, and average. Use `ROUND(..., 2)` for the average. It displays as `12.5` or `350.0`, without padding decimal places. Sort by sensor code ascending. Separate columns with ` | `. An empty result prints nothing.
+
+    **Example**
+
+    Input
+
+    ```text
+    5
+    9,south,12
+    2,north,2
+    5,south,13
+    1,north,1
+    8,north,1
+    ```
+
+    Output
+
+    ```text
+    north | 3 | 1.33
+    south | 2 | 12.5
+    ```
+lineas_bloqueadas: [1, 3, 4, 5, 6, 9, 11, 13, 14]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE readings (id INTEGER PRIMARY KEY, sensor TEXT NOT NULL, reading INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO readings VALUES (?, ?, ?)", input().split(","))
+
+    # Escribe solo el SQL entre las comillas triples.
+    query = """
+
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE readings (id INTEGER PRIMARY KEY, sensor TEXT NOT NULL, reading INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO readings VALUES (?, ?, ?)", input().split(","))
+
+    # Write only the SQL inside the triple quotes.
+    query = """
+
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+pistas:
+  es:
+  - Cada fila de salida resume un conjunto de lecturas.
+  - Las lecturas del mismo sensor pertenecen al mismo conjunto.
+  - Redondea el promedio una vez calculado y usa el código del sensor para ordenar los resultados.
+  en:
+  - Each output row summarizes a set of readings.
+  - Readings from the same sensor belong in the same set.
+  - Round the computed average and use the sensor code to order the results.
+casos:
+- entrada:
+  - '5'
+  - 9,south,12
+  - 2,north,2
+  - 5,south,13
+  - 1,north,1
+  - 8,north,1
+  salida_esperada: |
+    north | 3 | 1.33
+    south | 2 | 12.5
+- entrada:
+  - '0'
+  salida_esperada: ''
+- entrada:
+  - '1'
+  - 1,east,350
+  salida_esperada: |
+    east | 1 | 350.0
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE readings (id INTEGER PRIMARY KEY, sensor TEXT NOT NULL, reading INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO readings VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  SELECT sensor, COUNT(*), ROUND(AVG(reading), 2) FROM readings
+  GROUP BY sensor
+  ORDER BY sensor
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE readings (id INTEGER PRIMARY KEY, sensor TEXT NOT NULL, reading INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO readings VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  SELECT sensor, COUNT(*), ROUND(SUM(reading) / COUNT(*), 2) FROM readings
+  GROUP BY sensor
+  ORDER BY sensor
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE readings (id INTEGER PRIMARY KEY, sensor TEXT NOT NULL, reading INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO readings VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  SELECT sensor, COUNT(*), AVG(reading) FROM readings
+  GROUP BY sensor
+  ORDER BY sensor
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")

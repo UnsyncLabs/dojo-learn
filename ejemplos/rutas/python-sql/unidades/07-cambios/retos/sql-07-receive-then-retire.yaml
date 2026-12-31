@@ -1,0 +1,238 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-07-receive-then-retire
+titulo:
+  es: Entrega y retiro de fichas
+  en: Receiving and retiring entries
+tema:
+  es: Actualizar existencias y borrar después de la entrega
+  en: Updating stock and deleting after delivery
+dificultad: dificil
+enunciado:
+  es: |
+    1. Registra la entrega fija `2,clip,3`, `5,label,0` y `8,folder,4`. Cuando el identificador ya esté en el inventario, suma las unidades recibidas y conserva el nombre que ya tenía esa ficha. Cuando sea nuevo, guarda la ficha de la entrega.
+    2. Después de la entrega, retira las fichas que tengan cero unidades y cuyo nombre final aparezca en la lista de retiro.
+
+    **Entrada**
+
+    Lee el número de filas de `stock`, seguido de las filas `id,item,units`: clave primaria entera, nombre de texto y unidades enteras no negativas. Los campos van separados por comas. No hay campos vacíos. Los nombres posibles son `clip`, `tape`, `folder` y `label`. Después lee el número de filas de `retirements` y sus filas `id,item`: clave primaria entera y nombre de texto de la misma lista, separados por comas y sin campos vacíos. Los identificadores de la entrega pueden existir o estar libres.
+
+    **Salida**
+
+    El programa muestra la tabla final completa como identificador, nombre y unidades, separados por ` | ` y en orden ascendente de identificador.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    5
+    2,tape,0
+    8,folder,2
+    9,label,0
+    3,clip,0
+    7,tape,1
+    2
+    1,label
+    2,tape
+    ```
+
+    Salida
+
+    ```text
+    2 | tape | 3
+    3 | clip | 0
+    7 | tape | 1
+    8 | folder | 6
+    ```
+  en: |
+    1. Record the fixed delivery `2,clip,3`, `5,label,0`, and `8,folder,4`. For an ID already in inventory, add the received units and keep the entry's existing name. For a new ID, use the delivery entry.
+    2. After receiving the delivery, remove entries with zero units whose final name appears on the retirement list.
+
+    **Input**
+
+    Read the row count for `stock`, then the `id,item,units` rows: an integer primary key, a text name, and a nonnegative integer unit count. Commas separate fields. No fields are empty. Possible names are `clip`, `tape`, `folder`, and `label`. Then read the row count for `retirements` and its `id,item` rows: an integer primary key and a text name from the same list, separated by a comma, with no empty fields. Delivery IDs may already exist or be available.
+
+    **Output**
+
+    The program displays the full final table as ID, name, and units separated by ` | `, in ascending ID order.
+
+    **Example**
+
+    Input
+
+    ```text
+    5
+    2,tape,0
+    8,folder,2
+    9,label,0
+    3,clip,0
+    7,tape,1
+    2
+    1,label
+    2,tape
+    ```
+
+    Output
+
+    ```text
+    2 | tape | 3
+    3 | clip | 0
+    7 | tape | 1
+    8 | folder | 6
+    ```
+lineas_bloqueadas: [1, 3, 4, 5, 6, 7, 8, 9, 12, 14, 16, 17, 18]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, item TEXT NOT NULL, units INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO stock VALUES (?, ?, ?)", input().split(","))
+    db.execute("CREATE TABLE retirements (id INTEGER PRIMARY KEY, item TEXT NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO retirements VALUES (?, ?)", input().split(","))
+
+    # Escribe solo el SQL entre las comillas triples.
+    query = """
+
+    """
+
+    db.executescript(query)
+    for row in db.execute("SELECT id, item, units FROM stock ORDER BY id"):
+        print(*row, sep=" | ")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, item TEXT NOT NULL, units INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO stock VALUES (?, ?, ?)", input().split(","))
+    db.execute("CREATE TABLE retirements (id INTEGER PRIMARY KEY, item TEXT NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO retirements VALUES (?, ?)", input().split(","))
+
+    # Write only the SQL inside the triple quotes.
+    query = """
+
+    """
+
+    db.executescript(query)
+    for row in db.execute("SELECT id, item, units FROM stock ORDER BY id"):
+        print(*row, sep=" | ")
+pistas:
+  es:
+  - La decisión de retirar depende de las cantidades después de recibir.
+  - En el conflicto importa la diferencia entre una ficha almacenada y la propuesta.
+  - Cuando haya conflicto, calcula la cantidad con los dos valores y deja intacto el nombre almacenado.
+  en:
+  - The retirement decision depends on quantities after receiving the delivery.
+  - Distinguish the stored entry from the proposed one when a conflict occurs.
+  - When there is a conflict, calculate the quantity from both values and leave the stored name alone.
+casos:
+- entrada:
+  - '5'
+  - 2,tape,0
+  - 8,folder,2
+  - 9,label,0
+  - 3,clip,0
+  - 7,tape,1
+  - '2'
+  - 1,label
+  - 2,tape
+  salida_esperada: |
+    2 | tape | 3
+    3 | clip | 0
+    7 | tape | 1
+    8 | folder | 6
+- entrada:
+  - '2'
+  - 5,tape,7
+  - 1,folder,0
+  - '0'
+  salida_esperada: |
+    1 | folder | 0
+    2 | clip | 3
+    5 | tape | 7
+    8 | folder | 4
+- entrada:
+  - '1'
+  - 2,clip,5
+  - '1'
+  - 4,clip
+  salida_esperada: |
+    2 | clip | 8
+    5 | label | 0
+    8 | folder | 4
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, item TEXT NOT NULL, units INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO stock VALUES (?, ?, ?)", input().split(","))
+  db.execute("CREATE TABLE retirements (id INTEGER PRIMARY KEY, item TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO retirements VALUES (?, ?)", input().split(","))
+
+  query = """
+  INSERT INTO stock (id, item, units)
+  VALUES (2, 'clip', 3), (5, 'label', 0), (8, 'folder', 4)
+  ON CONFLICT (id) DO UPDATE SET units = stock.units + excluded.units;
+  DELETE FROM stock
+  WHERE units = 0
+    AND EXISTS (SELECT 1 FROM retirements AS r WHERE r.item = stock.item);
+  """
+
+  db.executescript(query)
+  for row in db.execute("SELECT id, item, units FROM stock ORDER BY id"):
+      print(*row, sep=" | ")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, item TEXT NOT NULL, units INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO stock VALUES (?, ?, ?)", input().split(","))
+  db.execute("CREATE TABLE retirements (id INTEGER PRIMARY KEY, item TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO retirements VALUES (?, ?)", input().split(","))
+
+  query = """
+  INSERT INTO stock (id, item, units)
+  VALUES (2, 'clip', 3), (5, 'label', 0), (8, 'folder', 4)
+  ON CONFLICT (id) DO UPDATE SET units = excluded.units;
+  DELETE FROM stock
+  WHERE units = 0
+    AND EXISTS (SELECT 1 FROM retirements AS r WHERE r.item = stock.item);
+  """
+
+  db.executescript(query)
+  for row in db.execute("SELECT id, item, units FROM stock ORDER BY id"):
+      print(*row, sep=" | ")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, item TEXT NOT NULL, units INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO stock VALUES (?, ?, ?)", input().split(","))
+  db.execute("CREATE TABLE retirements (id INTEGER PRIMARY KEY, item TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO retirements VALUES (?, ?)", input().split(","))
+
+  query = """
+  DELETE FROM stock
+  WHERE units = 0
+    AND EXISTS (SELECT 1 FROM retirements AS r WHERE r.item = stock.item);
+  INSERT INTO stock (id, item, units)
+  VALUES (2, 'clip', 3), (5, 'label', 0), (8, 'folder', 4)
+  ON CONFLICT (id) DO UPDATE SET units = stock.units + excluded.units;
+  """
+
+  db.executescript(query)
+  for row in db.execute("SELECT id, item, units FROM stock ORDER BY id"):
+      print(*row, sep=" | ")

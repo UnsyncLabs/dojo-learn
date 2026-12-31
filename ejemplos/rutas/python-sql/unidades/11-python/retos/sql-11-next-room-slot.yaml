@@ -1,0 +1,214 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-11-next-room-slot
+titulo:
+  es: El próximo turno de cada sala
+  en: Each room's next slot
+tema:
+  es: sqlite3.Row y consultas repetidas
+  en: sqlite3.Row and repeated queries
+dificultad: medio
+enunciado:
+  es: |
+    Responde una serie de búsquedas de turnos. Crea `slots` en memoria con `id INTEGER` como clave primaria, `room TEXT` obligatorio y `hour INTEGER` obligatorio. Usa la misma consulta con parámetros para todas las búsquedas. Obtén como máximo una fila por búsqueda, con `sqlite3.Row`, y léela por nombre de columna.
+
+    **Entrada**
+
+    Lee la cantidad de turnos y las filas `id,room,hour`, seguidas de la cantidad de búsquedas y las filas `room,start`. Los identificadores son enteros únicos. Las salas son `A`, `B` o `C`. Las horas y los inicios son enteros de 0 a 23. No hay campos vacíos.
+
+    **Salida**
+
+    Emite una línea por búsqueda, en el orden recibido. Muestra el identificador y la hora separados por ` | ` del primer turno de esa sala con hora mayor o igual al inicio. Elige la hora más temprana y desempata por menor identificador. Si no hay turno, imprime `MISSING`.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    5
+    9,A,10
+    5,A,10
+    1,A,12
+    4,B,9
+    7,A,0
+    4
+    A,10
+    A,11
+    C,0
+    A,0
+    ```
+
+    Salida
+
+    ```text
+    5 | 10
+    1 | 12
+    MISSING
+    7 | 0
+    ```
+  en: |
+    Answer a series of slot lookups. Create `slots` in memory with `id INTEGER` as its primary key, a required `room TEXT`, and a required `hour INTEGER`. Reuse the same parameterized query for each lookup. Fetch at most one row per lookup with `sqlite3.Row` and read it by column name.
+
+    **Input**
+
+    Read the slot count and the `id,room,hour` rows, followed by the lookup count and the `room,start` rows. IDs are unique integers. Rooms are `A`, `B`, or `C`. Hours and start times are integers from 0 to 23. No fields are empty.
+
+    **Output**
+
+    Print one line per lookup in input order. Show the ID and hour separated by ` | ` for the first slot in that room at or after the start time. Choose the earliest hour, breaking ties by lowest ID. Print `MISSING` if there's no slot.
+
+    **Example**
+
+    Input
+
+    ```text
+    5
+    9,A,10
+    5,A,10
+    1,A,12
+    4,B,9
+    7,A,0
+    4
+    A,10
+    A,11
+    C,0
+    A,0
+    ```
+
+    Output
+
+    ```text
+    5 | 10
+    1 | 12
+    MISSING
+    7 | 0
+    ```
+lineas_bloqueadas: [1]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    # Escribe el programa aquí.
+  en: |
+    import sqlite3
+
+    # Write your program here.
+pistas:
+  es:
+  - Cada búsqueda tiene su propio mínimo y su propia sala.
+  - Define el orden de preferencia antes de quedarte con una fila.
+  - Distingue entre una fila con hora cero y una búsqueda sin fila.
+  en:
+  - Each lookup has its own starting time and room.
+  - Define the preference order before keeping just one row.
+  - Distinguish a row at hour zero from a lookup with no row.
+casos:
+- entrada:
+  - '5'
+  - 9,A,10
+  - 5,A,10
+  - 1,A,12
+  - 4,B,9
+  - 7,A,0
+  - '4'
+  - A,10
+  - A,11
+  - C,0
+  - A,0
+  salida_esperada: |
+    5 | 10
+    1 | 12
+    MISSING
+    7 | 0
+- entrada:
+  - '0'
+  - '1'
+  - A,23
+  salida_esperada: |
+    MISSING
+- entrada:
+  - '2'
+  - 1,A,1
+  - 2,B,0
+  - '0'
+  salida_esperada: ''
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.row_factory = sqlite3.Row
+  db.execute("CREATE TABLE slots (id INTEGER PRIMARY KEY, room TEXT NOT NULL, hour INTEGER NOT NULL)")
+  slots = []
+  for _ in range(int(input())):
+      slot_id, room, hour = input().split(",")
+      slots.append((int(slot_id), room, int(hour)))
+  db.executemany("INSERT INTO slots VALUES (?, ?, ?)", slots)
+
+  query = """
+      SELECT id AS slot_id, hour FROM slots
+      WHERE room = :room AND hour >= :start
+      ORDER BY hour, id
+      LIMIT 1
+  """
+  for _ in range(int(input())):
+      room, start = input().split(",")
+      row = db.execute(query, {"room": room, "start": int(start)}).fetchone()
+      if row is None:
+          print("MISSING")
+      else:
+          print(row["slot_id"], row["hour"], sep=" | ")
+  db.close()
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.row_factory = sqlite3.Row
+  db.execute("CREATE TABLE slots (id INTEGER PRIMARY KEY, room TEXT NOT NULL, hour INTEGER NOT NULL)")
+  slots = []
+  for _ in range(int(input())):
+      slot_id, room, hour = input().split(",")
+      slots.append((int(slot_id), room, int(hour)))
+  db.executemany("INSERT INTO slots VALUES (?, ?, ?)", slots)
+
+  query = """
+      SELECT id AS slot_id, hour FROM slots
+      WHERE room = :room AND hour >= :start
+      ORDER BY hour DESC, id
+      LIMIT 1
+  """
+  for _ in range(int(input())):
+      room, start = input().split(",")
+      row = db.execute(query, {"room": room, "start": int(start)}).fetchone()
+      if row is None:
+          print("MISSING")
+      else:
+          print(row["slot_id"], row["hour"], sep=" | ")
+  db.close()
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.row_factory = sqlite3.Row
+  db.execute("CREATE TABLE slots (id INTEGER PRIMARY KEY, room TEXT NOT NULL, hour INTEGER NOT NULL)")
+  slots = []
+  for _ in range(int(input())):
+      slot_id, room, hour = input().split(",")
+      slots.append((int(slot_id), room, int(hour)))
+  db.executemany("INSERT INTO slots VALUES (?, ?, ?)", slots)
+
+  query = """
+      SELECT id AS slot_id, hour FROM slots
+      WHERE hour >= :start
+      ORDER BY hour, id
+      LIMIT 1
+  """
+  for _ in range(int(input())):
+      room, start = input().split(",")
+      row = db.execute(query, {"room": room, "start": int(start)}).fetchone()
+      if row is None:
+          print("MISSING")
+      else:
+          print(row["slot_id"], row["hour"], sep=" | ")
+  db.close()

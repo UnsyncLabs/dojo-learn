@@ -1,0 +1,176 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-01-stock-entry
+titulo:
+  es: Una entrada al inventario
+  en: A new stock entry
+tema:
+  es: Insertar una fila y leer el estado
+  en: Inserting a row and reading table state
+dificultad: dificil
+enunciado:
+  es: |
+    Añade una sola fila con `id` 50, nombre `folder` y precio 275 centavos. La ficha de alta trae esos datos en el orden nombre, precio, identificador. Conserva ese orden en tu lista explícita de columnas y en la de valores.
+
+    **Entrada**
+
+    El programa lee un entero `N` de 0 a 40 y luego `N` filas sin encabezado. La tabla `products` recibe `id,name,price` en ese orden. `id` es una clave primaria entera, `name` es texto y `price` es un entero en centavos. No hay campos vacíos. Cada fila separa sus campos con comas. Valores posibles de nombre: `clip`, `tape`, `folder`. Los identificadores de entrada son menores que 50.
+
+    **Salida**
+
+    El código bloqueado lee la tabla después del cambio. Muestra el nombre y el precio en centavos de cada producto por `id` ascendente, incluida la nueva fila. Separa las columnas con ` | `.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    2
+    7,tape,140
+    2,clip,25
+    ```
+
+    Salida
+
+    ```text
+    clip | 25
+    tape | 140
+    folder | 275
+    ```
+  en: |
+    Add exactly one row with `id` 50, name `folder`, and a price of 275 cents. The intake form lists the values as name, price, then identifier. Keep that order in your explicit column and value lists.
+
+    **Input**
+
+    The program reads an integer `N` from 0 to 40, followed by `N` rows without a header. The `products` table takes `id,name,price` in that order. `id` is an integer primary key, `name` is text, and `price` is an integer in cents. No fields are empty. Commas separate the fields in each row. Possible name values: `clip`, `tape`, `folder`. All input identifiers are below 50.
+
+    **Output**
+
+    The locked code reads the table after the change. It shows each product's name and price in cents in ascending `id` order, including the new row. Separate columns with ` | `.
+
+    **Example**
+
+    Input
+
+    ```text
+    2
+    7,tape,140
+    2,clip,25
+    ```
+
+    Output
+
+    ```text
+    clip | 25
+    tape | 140
+    folder | 275
+    ```
+lineas_bloqueadas: [1, 3, 4, 5, 6, 9, 11, 13, 14, 15]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO products VALUES (?, ?, ?)", input().split(","))
+
+    # Escribe solo el SQL entre las comillas triples.
+    query = """
+
+    """
+
+    db.execute(query)
+    for row in db.execute("SELECT name, price FROM products ORDER BY id"):
+        print(*row, sep=" | ")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO products VALUES (?, ?, ?)", input().split(","))
+
+    # Write only the SQL inside the triple quotes.
+    query = """
+
+    """
+
+    db.execute(query)
+    for row in db.execute("SELECT name, price FROM products ORDER BY id"):
+        print(*row, sep=" | ")
+pistas:
+  es:
+  - Incorporar un producto cambia el contenido de la tabla.
+  - Puedes decidir cómo se asigna cada valor sin tocar el esquema.
+  - Relaciona la primera columna nombrada con el primer valor, y así sucesivamente.
+  en:
+  - Adding a product changes the table's contents.
+  - You can control which field receives each value without changing the schema.
+  - Match the first named column with the first value, and so on.
+casos:
+- entrada:
+  - '2'
+  - 7,tape,140
+  - 2,clip,25
+  salida_esperada: |
+    clip | 25
+    tape | 140
+    folder | 275
+- entrada:
+  - '0'
+  salida_esperada: |
+    folder | 275
+- entrada:
+  - '1'
+  - 49,folder,0
+  salida_esperada: |
+    folder | 0
+    folder | 275
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO products VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  INSERT INTO products (name, price, id) VALUES ('folder', 275, 50)
+  """
+
+  db.execute(query)
+  for row in db.execute("SELECT name, price FROM products ORDER BY id"):
+      print(*row, sep=" | ")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO products VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  INSERT INTO products (name, id, price) VALUES ('folder', 275, 50)
+  """
+
+  db.execute(query)
+  for row in db.execute("SELECT name, price FROM products ORDER BY id"):
+      print(*row, sep=" | ")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO products VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  SELECT 'folder', 275, 50
+  """
+
+  db.execute(query)
+  for row in db.execute("SELECT name, price FROM products ORDER BY id"):
+      print(*row, sep=" | ")

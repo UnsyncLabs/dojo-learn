@@ -1,0 +1,293 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+version_esquema: 1
+id: python-sql
+titulo:
+  es: SQL y bases de datos con Python
+  en: SQL and Databases with Python
+lenguaje: python
+fuente:
+  tipo: ejemplo
+descripcion:
+  es: 'Guarda y consulta datos de verdad: aprende SQL desde la primera consulta, diseña tablas y úsalo todo desde Python con
+    SQLite.'
+  en: 'Store and query real data: learn SQL from your first query, design tables, and put it all to work in Python with SQLite.'
+unidades:
+- id: tablas
+  orden: 1
+  titulo:
+    es: Tablas y primeras consultas
+    en: Tables and first queries
+  resumen:
+    es: Crea una tabla, añade una fila y elige las columnas que quieres ver.
+    en: Create a table, add a row, and choose which columns to display.
+  temas:
+    es:
+    - tablas, filas y columnas
+    - INTEGER, TEXT y REAL
+    - clave primaria
+    - CREATE TABLE
+    - INSERT de una fila
+    - SELECT * y selección de columnas
+    - bases de datos frente a CSV
+    en:
+    - tables, rows, and columns
+    - INTEGER, TEXT, and REAL
+    - primary key
+    - CREATE TABLE
+    - single-row INSERT
+    - SELECT * and column selection
+    - databases compared with CSV
+  prerrequisitos: []
+- id: filtros
+  orden: 2
+  titulo:
+    es: Filtros y expresiones
+    en: Filters and expressions
+  resumen:
+    es: Elige filas según condiciones y calcula columnas para la salida.
+    en: Filter rows by condition and calculate columns for the output.
+  temas:
+    es:
+    - WHERE y comparaciones
+    - AND, OR, NOT y paréntesis
+    - IN
+    - BETWEEN
+    - LIKE
+    - expresiones y AS
+    en:
+    - WHERE and comparisons
+    - AND, OR, NOT, and parentheses
+    - IN
+    - BETWEEN
+    - LIKE
+    - expressions and AS
+  prerrequisitos:
+  - tablas
+- id: orden
+  orden: 3
+  titulo:
+    es: Orden, páginas y datos faltantes
+    en: Sorting, pages, and missing data
+  resumen:
+    es: Ordena con desempates, salta filas y decide cómo mostrar los valores que faltan.
+    en: Break sorting ties, skip rows, and decide how to display missing values.
+  temas:
+    es:
+    - ORDER BY de varias columnas y DESC
+    - LIMIT y OFFSET
+    - DISTINCT
+    - NULL, IS NULL y COALESCE
+    en:
+    - ORDER BY with multiple columns and DESC
+    - LIMIT and OFFSET
+    - DISTINCT
+    - NULL, IS NULL, and COALESCE
+  prerrequisitos:
+  - filtros
+- id: agregados
+  orden: 4
+  titulo:
+    es: Totales y grupos
+    en: Totals and groups
+  resumen:
+    es: Resume filas con agregados y filtra los grupos que cumplen una condición.
+    en: Summarize rows with aggregates and filter groups by a condition.
+  temas:
+    es:
+    - COUNT, SUM, AVG, MIN y MAX
+    - COUNT(*) frente a COUNT(columna)
+    - GROUP BY
+    - WHERE frente a HAVING
+    en:
+    - COUNT, SUM, AVG, MIN, and MAX
+    - COUNT(*) versus COUNT(column)
+    - GROUP BY
+    - WHERE versus HAVING
+  prerrequisitos:
+  - orden
+- id: join
+  orden: 5
+  titulo:
+    es: Unir tablas
+    en: Joining tables
+  resumen:
+    es: Relaciona filas de hasta tres tablas y localiza las que no tienen pareja.
+    en: Match rows across up to three tables and find unmatched rows.
+  temas:
+    es:
+    - INNER JOIN
+    - alias de tabla
+    - LEFT JOIN
+    - filas sin pareja
+    - unión de tres tablas
+    en:
+    - INNER JOIN
+    - table aliases
+    - LEFT JOIN
+    - unmatched rows
+    - joining three tables
+  prerrequisitos:
+  - agregados
+- id: subconsultas
+  orden: 6
+  titulo:
+    es: Subconsultas y consultas con nombre
+    en: Subqueries and named queries
+  resumen:
+    es: Usa resultados intermedios dentro de una consulta.
+    en: Use intermediate results within a query.
+  temas:
+    es:
+    - subconsultas en WHERE y FROM
+    - EXISTS
+    - WITH y CTE
+    - mención de funciones de ventana
+    en:
+    - subqueries in WHERE and FROM
+    - EXISTS
+    - WITH and CTEs
+    - brief mention of window functions
+  prerrequisitos:
+  - join
+- id: cambios
+  orden: 7
+  titulo:
+    es: Cambiar los datos
+    en: Changing data
+  resumen:
+    es: Comprueba qué filas cambiarán antes de modificar o borrar datos.
+    en: Check which rows will change before updating or deleting data.
+  temas:
+    es:
+    - INSERT de varias filas
+    - UPDATE
+    - DELETE
+    - SELECT previo con el mismo WHERE
+    - cambios sin WHERE
+    - ON CONFLICT
+    en:
+    - multi-row INSERT
+    - UPDATE
+    - DELETE
+    - previewing with SELECT and the same WHERE
+    - changes without WHERE
+    - ON CONFLICT
+  prerrequisitos:
+  - subconsultas
+- id: diseno
+  orden: 8
+  titulo:
+    es: Diseñar tablas relacionadas
+    en: Designing related tables
+  resumen:
+    es: Representa relaciones sin repetir datos y pon reglas para conservar su coherencia.
+    en: Model relationships without duplicating data and enforce consistency with constraints.
+  temas:
+    es:
+    - claves foráneas y PRAGMA foreign_keys = ON
+    - uno a muchos
+    - muchos a muchos
+    - evitar datos repetidos
+    - NOT NULL, UNIQUE y CHECK
+    en:
+    - foreign keys and PRAGMA foreign_keys = ON
+    - one-to-many
+    - many-to-many
+    - avoiding duplicate data
+    - NOT NULL, UNIQUE, and CHECK
+  prerrequisitos:
+  - cambios
+- id: indices
+  orden: 9
+  titulo:
+    es: Índices y planes de consulta
+    en: Indexes and query plans
+  resumen:
+    es: Descubre por qué una consulta recorre datos y cuándo un índice puede ayudar.
+    en: See why a query scans data and when an index can help.
+  temas:
+    es:
+    - coste de una consulta
+    - CREATE INDEX
+    - EXPLAIN QUERY PLAN
+    - cuándo no se usa un índice
+    - coste de mantener índices
+    en:
+    - query cost
+    - CREATE INDEX
+    - EXPLAIN QUERY PLAN
+    - when an index goes unused
+    - index maintenance cost
+  prerrequisitos:
+  - diseno
+- id: transacciones
+  orden: 10
+  titulo:
+    es: Transacciones
+    en: Transactions
+  resumen:
+    es: Transfiere existencias con cambios que se confirman o se deshacen juntos.
+    en: Transfer stock with changes that commit or roll back together.
+  temas:
+    es:
+    - BEGIN, COMMIT y ROLLBACK
+    - transferencia de existencias
+    - todo o nada
+    - errores a mitad
+    en:
+    - BEGIN, COMMIT, and ROLLBACK
+    - stock transfers
+    - all-or-nothing changes
+    - errors halfway through
+  prerrequisitos:
+  - indices
+- id: python
+  orden: 11
+  titulo:
+    es: SQLite desde Python
+    en: SQLite from Python
+  resumen:
+    es: Conecta a SQLite, pasa datos con parámetros y recupera el resultado desde Python.
+    en: Connect to SQLite, bind parameters, and retrieve results from Python.
+  temas:
+    es:
+    - sqlite3 y conexión
+    - execute y executemany
+    - parámetros ? y con nombre
+    - fetchone y row_factory
+    - with
+    - f-strings e inyección SQL
+    - archivos .db
+    en:
+    - sqlite3 and connections
+    - execute and executemany
+    - '? and named parameters'
+    - fetchone and row_factory
+    - with
+    - f-strings and SQL injection
+    - .db files
+  prerrequisitos:
+  - transacciones
+- id: proyecto
+  orden: 12
+  titulo:
+    es: Proyecto de base de datos de una tienda
+    en: Store database project
+  resumen:
+    es: Construye la base de una tienda, registra ventas y prepara informes.
+    en: Build a store database, record sales, and produce reports.
+  temas:
+    es:
+    - esquema y carga
+    - ventas por producto
+    - venta y existencias en una transacción
+    - informe mensual con clientes, totales y productos sin ventas
+    en:
+    - schema and loading
+    - sales by product
+    - selling and updating stock in a transaction
+    - monthly report with customers, totals, and unsold products
+  prerrequisitos:
+  - python

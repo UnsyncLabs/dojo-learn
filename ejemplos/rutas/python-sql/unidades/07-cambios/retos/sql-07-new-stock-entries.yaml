@@ -1,0 +1,183 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-07-new-stock-entries
+titulo:
+  es: Dos nuevas fichas de inventario
+  en: Two new inventory entries
+tema:
+  es: INSERT de varias filas
+  en: Multi-row INSERT
+dificultad: facil
+enunciado:
+  es: |
+    Escribe un solo `INSERT` que añada `7,clip,0` y `8,tape,4`. Conserva todas las fichas existentes.
+
+    **Entrada**
+
+    Lee el número de filas de `stock`, seguido de las filas `id,item,units`: clave primaria entera, nombre de texto y unidades enteras no negativas. Los campos van separados por comas. No hay campos vacíos. Los nombres posibles son `clip`, `tape`, `folder` y `label`. Los identificadores 7 y 8 están libres.
+
+    **Salida**
+
+    El programa muestra la tabla final completa como identificador, nombre y unidades, separados por ` | ` y en orden ascendente de identificador.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    2
+    12,folder,6
+    3,label,1
+    ```
+
+    Salida
+
+    ```text
+    3 | label | 1
+    7 | clip | 0
+    8 | tape | 4
+    12 | folder | 6
+    ```
+  en: |
+    Write a single `INSERT` that adds `7,clip,0` and `8,tape,4`. Keep every existing entry.
+
+    **Input**
+
+    Read the row count for `stock`, then the `id,item,units` rows: an integer primary key, a text name, and a nonnegative integer unit count. Commas separate fields. No fields are empty. Possible names are `clip`, `tape`, `folder`, and `label`. IDs 7 and 8 are available.
+
+    **Output**
+
+    The program displays the full final table as ID, name, and units separated by ` | `, in ascending ID order.
+
+    **Example**
+
+    Input
+
+    ```text
+    2
+    12,folder,6
+    3,label,1
+    ```
+
+    Output
+
+    ```text
+    3 | label | 1
+    7 | clip | 0
+    8 | tape | 4
+    12 | folder | 6
+    ```
+lineas_bloqueadas: [1, 3, 4, 5, 6, 9, 11, 13, 14, 15]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, item TEXT NOT NULL, units INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO stock VALUES (?, ?, ?)", input().split(","))
+
+    # Escribe solo el SQL entre las comillas triples.
+    query = """
+
+    """
+
+    db.execute(query)
+    for row in db.execute("SELECT id, item, units FROM stock ORDER BY id"):
+        print(*row, sep=" | ")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, item TEXT NOT NULL, units INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO stock VALUES (?, ?, ?)", input().split(","))
+
+    # Write only the SQL inside the triple quotes.
+    query = """
+
+    """
+
+    db.execute(query)
+    for row in db.execute("SELECT id, item, units FROM stock ORDER BY id"):
+        print(*row, sep=" | ")
+pistas:
+  es:
+  - Una ficha sin unidades también forma parte del inventario.
+  - Enumera las columnas de destino en el mismo orden de los datos.
+  - Cada ficha nueva necesita su propio grupo de valores.
+  en:
+  - An entry with zero units still belongs in the inventory.
+  - List the destination columns in the same order as the data.
+  - Each new entry needs its own group of values.
+casos:
+- entrada:
+  - '2'
+  - 12,folder,6
+  - 3,label,1
+  salida_esperada: |
+    3 | label | 1
+    7 | clip | 0
+    8 | tape | 4
+    12 | folder | 6
+- entrada:
+  - '0'
+  salida_esperada: |
+    7 | clip | 0
+    8 | tape | 4
+- entrada:
+  - '2'
+  - 4,tape,20
+  - 6,clip,0
+  salida_esperada: |
+    4 | tape | 20
+    6 | clip | 0
+    7 | clip | 0
+    8 | tape | 4
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, item TEXT NOT NULL, units INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO stock VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  INSERT INTO stock (id, item, units) VALUES (7, 'clip', 0), (8, 'tape', 4)
+  """
+
+  db.execute(query)
+  for row in db.execute("SELECT id, item, units FROM stock ORDER BY id"):
+      print(*row, sep=" | ")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, item TEXT NOT NULL, units INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO stock VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  INSERT INTO stock (id, item, units) VALUES (8, 'tape', 4)
+  """
+
+  db.execute(query)
+  for row in db.execute("SELECT id, item, units FROM stock ORDER BY id"):
+      print(*row, sep=" | ")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, item TEXT NOT NULL, units INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO stock VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  INSERT INTO stock (id, item, units) VALUES (7, 'clip', 4), (8, 'tape', 0)
+  """
+
+  db.execute(query)
+  for row in db.execute("SELECT id, item, units FROM stock ORDER BY id"):
+      print(*row, sep=" | ")

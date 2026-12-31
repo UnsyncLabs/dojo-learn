@@ -1,0 +1,229 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-05-open-loan-counts
+titulo:
+  es: Préstamos abiertos por libro
+  en: Open loans per book
+tema:
+  es: Conteo con LEFT JOIN
+  en: Counting with LEFT JOIN
+dificultad: medio
+enunciado:
+  es: |
+    Prepara un informe de préstamos abiertos para todos los libros. Cuenta cero si el libro solo tiene préstamos cerrados o nunca se ha prestado.
+
+    **Entrada**
+
+    Lee el número de filas de `books` y sus filas `id,title`: clave primaria entera y título de texto (`Atlas`, `Poems` o `Maps`). Luego lee el número de filas de `loans` y sus filas `id,book_id,state`: clave primaria entera, identificador entero de libro y estado de texto (`open` o `closed`). Los campos van separados por comas. Ninguno está vacío.
+
+    **Salida**
+
+    Muestra identificador, título y número de préstamos abiertos con ` | ` entre columnas. Ordena por conteo descendente y desempata por identificador ascendente. Un catálogo vacío produce salida vacía.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    4
+    2,Poems
+    5,Atlas
+    3,Atlas
+    1,Maps
+    5
+    7,5,open
+    1,2,closed
+    3,5,open
+    4,3,open
+    8,5,closed
+    ```
+
+    Salida
+
+    ```text
+    5 | Atlas | 2
+    3 | Atlas | 1
+    1 | Maps | 0
+    2 | Poems | 0
+    ```
+  en: |
+    Report open loans for every book. Count zero if it only has closed loans or has never been borrowed.
+
+    **Input**
+
+    Read the row count for `books` and its `id,title` rows: an integer primary key and a text title (`Atlas`, `Poems`, or `Maps`). Then read the row count for `loans` and its `id,book_id,state` rows: an integer primary key, an integer book ID, and a text status (`open` or `closed`). Commas separate the fields. No fields are empty.
+
+    **Output**
+
+    Show ID, title, and open loan count with ` | ` between columns. Sort by count descending and break ties by ID ascending. An empty catalog prints nothing.
+
+    **Example**
+
+    Input
+
+    ```text
+    4
+    2,Poems
+    5,Atlas
+    3,Atlas
+    1,Maps
+    5
+    7,5,open
+    1,2,closed
+    3,5,open
+    4,3,open
+    8,5,closed
+    ```
+
+    Output
+
+    ```text
+    5 | Atlas | 2
+    3 | Atlas | 1
+    1 | Maps | 0
+    2 | Poems | 0
+    ```
+lineas_bloqueadas: [1, 3, 4, 5, 6, 7, 8, 9, 12, 14, 16, 17]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO books VALUES (?, ?)", input().split(","))
+    db.execute("CREATE TABLE loans (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL, state TEXT NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO loans VALUES (?, ?, ?)", input().split(","))
+
+    # Escribe solo el SQL entre las comillas triples.
+    query = """
+
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO books VALUES (?, ?)", input().split(","))
+    db.execute("CREATE TABLE loans (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL, state TEXT NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO loans VALUES (?, ?, ?)", input().split(","))
+
+    # Write only the SQL inside the triple quotes.
+    query = """
+
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+pistas:
+  es:
+  - Decide cuándo un préstamo debe ser pareja del libro.
+  - El filtro del estado afecta a las parejas posibles, y el catálogo debe conservarse completo.
+  - Cuenta una columna que tenga valor solo si el préstamo existe.
+  en:
+  - Decide when a loan should count as a match for a book.
+  - The status affects which rows can match, while the full catalog needs to stay.
+  - Count a column that has a value only if a loan exists.
+casos:
+- entrada:
+  - '4'
+  - 2,Poems
+  - 5,Atlas
+  - 3,Atlas
+  - 1,Maps
+  - '5'
+  - 7,5,open
+  - 1,2,closed
+  - 3,5,open
+  - 4,3,open
+  - 8,5,closed
+  salida_esperada: |
+    5 | Atlas | 2
+    3 | Atlas | 1
+    1 | Maps | 0
+    2 | Poems | 0
+- entrada:
+  - '2'
+  - 6,Maps
+  - 1,Poems
+  - '0'
+  salida_esperada: |
+    1 | Poems | 0
+    6 | Maps | 0
+- entrada:
+  - '0'
+  - '1'
+  - 3,7,open
+  salida_esperada: ''
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO books VALUES (?, ?)", input().split(","))
+  db.execute("CREATE TABLE loans (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL, state TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO loans VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  SELECT b.id, b.title, COUNT(l.id) AS total
+  FROM books AS b
+  LEFT JOIN loans AS l ON b.id = l.book_id AND l.state = 'open'
+  GROUP BY b.id, b.title
+  ORDER BY total DESC, b.id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO books VALUES (?, ?)", input().split(","))
+  db.execute("CREATE TABLE loans (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL, state TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO loans VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  SELECT b.id, b.title, COUNT(l.id) AS total
+  FROM books AS b
+  LEFT JOIN loans AS l ON b.id = l.book_id
+  WHERE l.state = 'open'
+  GROUP BY b.id, b.title
+  ORDER BY total DESC, b.id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO books VALUES (?, ?)", input().split(","))
+  db.execute("CREATE TABLE loans (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL, state TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO loans VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  SELECT b.id, b.title, COUNT(*) AS total
+  FROM books AS b
+  LEFT JOIN loans AS l ON b.id = l.book_id AND l.state = 'open'
+  GROUP BY b.id, b.title
+  ORDER BY total DESC, b.id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")

@@ -1,0 +1,209 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-05-books-without-loans
+titulo:
+  es: Libros sin préstamos
+  en: Books without loans
+tema:
+  es: LEFT JOIN y filas sin pareja
+  en: LEFT JOIN and unmatched rows
+dificultad: facil
+enunciado:
+  es: |
+    Usa `LEFT JOIN` para encontrar los libros sin ningún préstamo.
+
+    **Entrada**
+
+    Lee primero el número de filas de `books` y sus filas `id,title`: clave primaria entera y título de texto (`Atlas`, `Poems` o `Maps`). Después, lee el número de filas de `loans` y sus filas `id,book_id`: clave primaria entera e identificador entero de libro. Cada fila separa sus campos con comas y no tiene campos vacíos. Un préstamo puede mencionar un libro que falta.
+
+    **Salida**
+
+    Muestra identificador y título del libro separados por ` | `, en orden ascendente de identificador. Si todos los libros tienen préstamo o no hay libros, la salida queda vacía.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    3
+    4,Atlas
+    2,Poems
+    5,Maps
+    3
+    20,4
+    2,5
+    21,4
+    ```
+
+    Salida
+
+    ```text
+    2 | Poems
+    ```
+  en: |
+    Use `LEFT JOIN` to find books that have no loans.
+
+    **Input**
+
+    First comes the row count for `books`, then its `id,title` rows: an integer primary key and a text title (`Atlas`, `Poems`, or `Maps`). Next comes the row count for `loans`, then its `id,book_id` rows: an integer primary key and an integer book ID. Fields are comma-separated and none are empty. A loan can reference a missing book.
+
+    **Output**
+
+    Show the book ID and title separated by ` | `, in ascending book ID order. If every book has a loan or there are no books, print nothing.
+
+    **Example**
+
+    Input
+
+    ```text
+    3
+    4,Atlas
+    2,Poems
+    5,Maps
+    3
+    20,4
+    2,5
+    21,4
+    ```
+
+    Output
+
+    ```text
+    2 | Poems
+    ```
+lineas_bloqueadas: [1, 3, 4, 5, 6, 7, 8, 9, 12, 14, 16, 17]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO books VALUES (?, ?)", input().split(","))
+    db.execute("CREATE TABLE loans (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO loans VALUES (?, ?)", input().split(","))
+
+    # Escribe solo el SQL entre las comillas triples.
+    query = """
+
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO books VALUES (?, ?)", input().split(","))
+    db.execute("CREATE TABLE loans (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO loans VALUES (?, ?)", input().split(","))
+
+    # Write only the SQL inside the triple quotes.
+    query = """
+
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+pistas:
+  es:
+  - Empieza por el catálogo completo.
+  - Después de unir, busca las filas con datos de préstamo ausentes.
+  - El identificador de un préstamo real siempre tiene valor.
+  en:
+  - Start with the full catalog.
+  - After joining, look for rows with missing loan data.
+  - A real loan always has an ID.
+casos:
+- entrada:
+  - '3'
+  - 4,Atlas
+  - 2,Poems
+  - 5,Maps
+  - '3'
+  - 20,4
+  - 2,5
+  - 21,4
+  salida_esperada: |
+    2 | Poems
+- entrada:
+  - '2'
+  - 3,Atlas
+  - 1,Atlas
+  - '0'
+  salida_esperada: |
+    1 | Atlas
+    3 | Atlas
+- entrada:
+  - '1'
+  - 7,Maps
+  - '2'
+  - 7,7
+  - 8,1
+  salida_esperada: ''
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO books VALUES (?, ?)", input().split(","))
+  db.execute("CREATE TABLE loans (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO loans VALUES (?, ?)", input().split(","))
+
+  query = """
+  SELECT b.id, b.title FROM books AS b
+  LEFT JOIN loans AS l ON b.id = l.book_id
+  WHERE l.id IS NULL
+  ORDER BY b.id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO books VALUES (?, ?)", input().split(","))
+  db.execute("CREATE TABLE loans (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO loans VALUES (?, ?)", input().split(","))
+
+  query = """
+  SELECT b.id, b.title FROM books AS b
+  INNER JOIN loans AS l ON b.id = l.book_id
+  WHERE l.id IS NULL
+  ORDER BY b.id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO books VALUES (?, ?)", input().split(","))
+  db.execute("CREATE TABLE loans (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO loans VALUES (?, ?)", input().split(","))
+
+  query = """
+  SELECT b.id, b.title FROM books AS b
+  LEFT JOIN loans AS l ON b.id = l.book_id
+  WHERE l.id = NULL
+  ORDER BY b.id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")

@@ -1,0 +1,265 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-06-above-average-ready-depots
+titulo:
+  es: Depósitos listos por encima del promedio
+  en: Ready depots above average
+tema:
+  es: Resultados intermedios y ausencia de coincidencias
+  en: Intermediate results and missing matches
+dificultad: dificil
+enunciado:
+  es: |
+    Suma las unidades expedidas por depósito. La referencia es el promedio de los totales de los depósitos con envíos, incluidos los que tienen bloqueos. Prepara un informe de depósitos cuyo total supera esa referencia y que no tienen ningún bloqueo asignado.
+
+    **Entrada**
+
+    Cada tabla empieza con su número de filas. Lee `depots` (`id,code`), `shipments` (`id,depot_id,units`) y `holds` (`id,depot_id`), en ese orden. Cada `id` es una clave primaria entera. El código es texto (`A`, `B`, `C` o `D`), las unidades son enteros positivos y las referencias conocidas apuntan a depósitos existentes. Los campos van separados por comas. Solo `holds.depot_id` puede estar vacío y se guarda como `NULL`.
+
+    **Salida**
+
+    Muestra identificador, código y total de unidades separados por ` | `. Ordena por total descendente y desempata por identificador ascendente. Compara con el promedio sin redondearlo. Un bloqueo sin depósito asignado no afecta a ningún depósito. Si ninguno cumple, la salida queda vacía.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    4
+    4,D
+    3,C
+    1,A
+    2,B
+    5
+    1,4,9
+    2,1,5
+    3,1,4
+    4,2,2
+    5,3,12
+    2
+    3,3
+    4,
+    ```
+
+    Salida
+
+    ```text
+    1 | A | 9
+    4 | D | 9
+    ```
+  en: |
+    Sum the units shipped by each depot. The baseline is the average of the totals for depots with shipments, including depots that have holds. Report depots whose total exceeds that baseline and have no assigned hold.
+
+    **Input**
+
+    Each table starts with its row count. Read `depots` (`id,code`), `shipments` (`id,depot_id,units`), and `holds` (`id,depot_id`), in that order. Each `id` is an integer primary key. The code is text (`A`, `B`, `C`, or `D`), units are positive integers, and known references point to existing depots. Commas separate fields. Only `holds.depot_id` may be empty, and is stored as `NULL`.
+
+    **Output**
+
+    Show depot ID, code, and total units separated by ` | `. Sort by total descending, breaking ties by ID ascending. Compare against the unrounded average. A hold with no assigned depot affects no depot. If none qualify, print nothing.
+
+    **Example**
+
+    Input
+
+    ```text
+    4
+    4,D
+    3,C
+    1,A
+    2,B
+    5
+    1,4,9
+    2,1,5
+    3,1,4
+    4,2,2
+    5,3,12
+    2
+    3,3
+    4,
+    ```
+
+    Output
+
+    ```text
+    1 | A | 9
+    4 | D | 9
+    ```
+lineas_bloqueadas: [1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 17, 19, 20]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE depots (id INTEGER PRIMARY KEY, code TEXT NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO depots VALUES (?, ?)", input().split(","))
+    db.execute("CREATE TABLE shipments (id INTEGER PRIMARY KEY, depot_id INTEGER NOT NULL, units INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO shipments VALUES (?, ?, ?)", input().split(","))
+    db.execute("CREATE TABLE holds (id INTEGER PRIMARY KEY, depot_id INTEGER)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO holds VALUES (?, ?)", [value or None for value in input().split(",")])
+
+    # Escribe solo el SQL entre las comillas triples.
+    query = """
+
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE depots (id INTEGER PRIMARY KEY, code TEXT NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO depots VALUES (?, ?)", input().split(","))
+    db.execute("CREATE TABLE shipments (id INTEGER PRIMARY KEY, depot_id INTEGER NOT NULL, units INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO shipments VALUES (?, ?, ?)", input().split(","))
+    db.execute("CREATE TABLE holds (id INTEGER PRIMARY KEY, depot_id INTEGER)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO holds VALUES (?, ?)", [value or None for value in input().split(",")])
+
+    # Write only the SQL inside the triple quotes.
+    query = """
+
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+pistas:
+  es:
+  - Cada depósito con envíos aporta un solo valor al promedio.
+  - Puedes reutilizar la misma tabla de totales para el informe y su referencia.
+  - Comprueba el bloqueo para cada depósito después de calcular la referencia con todos los totales.
+  en:
+  - Each depot with shipments contributes one value to the average.
+  - You can reuse the same totals table for the report and its baseline.
+  - Check for a hold per depot after building a baseline from all totals.
+casos:
+- entrada:
+  - '4'
+  - 4,D
+  - 3,C
+  - 1,A
+  - 2,B
+  - '5'
+  - 1,4,9
+  - 2,1,5
+  - 3,1,4
+  - 4,2,2
+  - 5,3,12
+  - '2'
+  - 3,3
+  - 4,
+  salida_esperada: |
+    1 | A | 9
+    4 | D | 9
+- entrada:
+  - '4'
+  - 1,A
+  - 2,B
+  - 3,C
+  - 4,D
+  - '4'
+  - 1,1,3
+  - 2,2,4
+  - 3,3,18
+  - 4,1,5
+  - '1'
+  - 1,3
+  salida_esperada: ''
+- entrada:
+  - '3'
+  - 1,A
+  - 2,B
+  - 3,C
+  - '0'
+  - '1'
+  - 1,
+  salida_esperada: ''
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE depots (id INTEGER PRIMARY KEY, code TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO depots VALUES (?, ?)", input().split(","))
+  db.execute("CREATE TABLE shipments (id INTEGER PRIMARY KEY, depot_id INTEGER NOT NULL, units INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO shipments VALUES (?, ?, ?)", input().split(","))
+  db.execute("CREATE TABLE holds (id INTEGER PRIMARY KEY, depot_id INTEGER)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO holds VALUES (?, ?)", [value or None for value in input().split(",")])
+
+  query = """
+  WITH totals AS (
+      SELECT depot_id, SUM(units) AS total FROM shipments GROUP BY depot_id
+  )
+  SELECT d.id, d.code, t.total
+  FROM depots AS d INNER JOIN totals AS t ON t.depot_id = d.id
+  WHERE t.total > (SELECT AVG(total) FROM totals)
+    AND NOT EXISTS (SELECT 1 FROM holds AS h WHERE h.depot_id = d.id)
+  ORDER BY t.total DESC, d.id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE depots (id INTEGER PRIMARY KEY, code TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO depots VALUES (?, ?)", input().split(","))
+  db.execute("CREATE TABLE shipments (id INTEGER PRIMARY KEY, depot_id INTEGER NOT NULL, units INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO shipments VALUES (?, ?, ?)", input().split(","))
+  db.execute("CREATE TABLE holds (id INTEGER PRIMARY KEY, depot_id INTEGER)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO holds VALUES (?, ?)", [value or None for value in input().split(",")])
+
+  query = """
+  WITH totals AS (
+      SELECT depot_id, SUM(units) AS total FROM shipments GROUP BY depot_id
+  )
+  SELECT d.id, d.code, t.total
+  FROM depots AS d INNER JOIN totals AS t ON t.depot_id = d.id
+  WHERE t.total > (SELECT AVG(units) FROM shipments)
+    AND NOT EXISTS (SELECT 1 FROM holds AS h WHERE h.depot_id = d.id)
+  ORDER BY t.total DESC, d.id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE depots (id INTEGER PRIMARY KEY, code TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO depots VALUES (?, ?)", input().split(","))
+  db.execute("CREATE TABLE shipments (id INTEGER PRIMARY KEY, depot_id INTEGER NOT NULL, units INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO shipments VALUES (?, ?, ?)", input().split(","))
+  db.execute("CREATE TABLE holds (id INTEGER PRIMARY KEY, depot_id INTEGER)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO holds VALUES (?, ?)", [value or None for value in input().split(",")])
+
+  query = """
+  WITH totals AS (
+      SELECT depot_id, SUM(units) AS total FROM shipments GROUP BY depot_id
+  )
+  SELECT d.id, d.code, t.total
+  FROM depots AS d INNER JOIN totals AS t ON t.depot_id = d.id
+  WHERE t.total > (SELECT AVG(t2.total) FROM totals AS t2 WHERE NOT EXISTS (SELECT 1 FROM holds AS h2 WHERE h2.depot_id = t2.depot_id))
+    AND NOT EXISTS (SELECT 1 FROM holds AS h WHERE h.depot_id = d.id)
+  ORDER BY t.total DESC, d.id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")

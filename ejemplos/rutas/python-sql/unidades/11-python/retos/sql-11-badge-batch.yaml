@@ -1,0 +1,211 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-11-badge-batch
+titulo:
+  es: Lote de etiquetas indivisible
+  en: All-or-nothing badge batch
+tema:
+  es: executemany, restricciones y with
+  en: executemany, constraints, and with
+dificultad: dificil
+enunciado:
+  es: |
+    1. Crea `badges` con `code TEXT` como clave primaria y `shelf INTEGER` obligatorio entre 1 y 9, inclusive. Carga y guarda las etiquetas iniciales.
+    2. Intenta insertar el lote nuevo de forma indivisible con parámetros. Si un código se repite o una balda queda fuera del intervalo, descarta todo el lote y conserva las etiquetas iniciales.
+
+    **Entrada**
+
+    Lee el contador y las filas `code,shelf` de las etiquetas iniciales y después el contador y las filas del lote nuevo. Cada código es un texto no vacío formado por letras mayúsculas de `A` a `Z` y cada balda es un entero. Las filas iniciales cumplen las restricciones. El lote puede venir vacío.
+
+    **Salida**
+
+    Imprime `OK` si guardaste todo el lote, incluso si está vacío, o `REJECTED` si lo deshiciste. Luego muestra todas las etiquetas que queden: balda y código separados por ` | `, ordenados por balda ascendente y después por código ascendente (orden alfabético ASCII).
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    2
+    TAPE,2
+    CLIP,1
+    3
+    BAG,3
+    BOX,1
+    TAPE,8
+    ```
+
+    Salida
+
+    ```text
+    REJECTED
+    1 | CLIP
+    2 | TAPE
+    ```
+  en: |
+    1. Create `badges` with `code TEXT` as its primary key and a required `shelf INTEGER` from 1 through 9. Load and save the initial badges.
+    2. Try to insert the new batch as a single unit using parameters. If a code repeats or a shelf is outside the range, discard the whole batch and keep the initial badges.
+
+    **Input**
+
+    Read the count and `code,shelf` rows for the initial badges, then the count and rows for the new batch. Every code is nonempty text made of uppercase letters `A` through `Z`, and every shelf is an integer. The initial rows satisfy the constraints. The batch may be empty.
+
+    **Output**
+
+    Print `OK` if the entire batch was saved, including an empty batch, or `REJECTED` if it was rolled back. Then display all remaining badges as shelf and code separated by ` | `, sorted by ascending shelf and then ascending code (ASCII alphabetical order).
+
+    **Example**
+
+    Input
+
+    ```text
+    2
+    TAPE,2
+    CLIP,1
+    3
+    BAG,3
+    BOX,1
+    TAPE,8
+    ```
+
+    Output
+
+    ```text
+    REJECTED
+    1 | CLIP
+    2 | TAPE
+    ```
+lineas_bloqueadas: [1]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    # Escribe el programa aquí.
+  en: |
+    import sqlite3
+
+    # Write your program here.
+pistas:
+  es:
+  - Las etiquetas iniciales ya son parte del inventario que debe sobrevivir.
+  - Separa la confirmación de la carga inicial de la transacción del lote.
+  - En un lote fallido, la excepción debe salir del bloque que administra sus escrituras.
+  en:
+  - The initial badges are already inventory and need to survive.
+  - Commit the initial load separately from the batch transaction.
+  - For a failed batch, let the exception leave the block managing its writes.
+casos:
+- entrada:
+  - '2'
+  - TAPE,2
+  - CLIP,1
+  - '3'
+  - BAG,3
+  - BOX,1
+  - TAPE,8
+  salida_esperada: |
+    REJECTED
+    1 | CLIP
+    2 | TAPE
+- entrada:
+  - '0'
+  - '3'
+  - TAPE,2
+  - BOX,1
+  - BAG,1
+  salida_esperada: |
+    OK
+    1 | BAG
+    1 | BOX
+    2 | TAPE
+- entrada:
+  - '1'
+  - CLIP,9
+  - '0'
+  salida_esperada: |
+    OK
+    9 | CLIP
+- entrada:
+  - '0'
+  - '2'
+  - BOX,2
+  - BAG,10
+  salida_esperada: |
+    REJECTED
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE badges (code TEXT PRIMARY KEY, shelf INTEGER NOT NULL CHECK (shelf BETWEEN 1 AND 9))")
+  insert = "INSERT INTO badges VALUES (?, ?)"
+  with db:
+      for _ in range(int(input())):
+          code, shelf = input().split(",")
+          db.execute(insert, (code, int(shelf)))
+  batch = []
+  for _ in range(int(input())):
+      code, shelf = input().split(",")
+      batch.append((code, int(shelf)))
+  try:
+      with db:
+          db.executemany(insert, batch)
+  except sqlite3.IntegrityError:
+      print("REJECTED")
+  else:
+      print("OK")
+
+  for row in db.execute("SELECT shelf, code FROM badges ORDER BY shelf, code"):
+      print(*row, sep=" | ")
+  db.close()
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE badges (code TEXT PRIMARY KEY, shelf INTEGER NOT NULL CHECK (shelf BETWEEN 1 AND 9))")
+  insert = "INSERT OR IGNORE INTO badges VALUES (?, ?)"
+  with db:
+      for _ in range(int(input())):
+          code, shelf = input().split(",")
+          db.execute(insert, (code, int(shelf)))
+  batch = []
+  for _ in range(int(input())):
+      code, shelf = input().split(",")
+      batch.append((code, int(shelf)))
+  try:
+      with db:
+          db.executemany(insert, batch)
+  except sqlite3.IntegrityError:
+      print("REJECTED")
+  else:
+      print("OK")
+
+  for row in db.execute("SELECT shelf, code FROM badges ORDER BY shelf, code"):
+      print(*row, sep=" | ")
+  db.close()
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE badges (code TEXT PRIMARY KEY, shelf INTEGER NOT NULL CHECK (shelf BETWEEN 1 AND 9))")
+  insert = "INSERT INTO badges VALUES (?, ?)"
+  with db:
+      for _ in range(int(input())):
+          code, shelf = input().split(",")
+          db.execute(insert, (code, int(shelf)))
+  batch = []
+  for _ in range(int(input())):
+      code, shelf = input().split(",")
+      batch.append((code, int(shelf)))
+  with db:
+      try:
+          db.executemany(insert, batch)
+      except sqlite3.IntegrityError:
+          print("REJECTED")
+      else:
+          print("OK")
+
+  for row in db.execute("SELECT shelf, code FROM badges ORDER BY shelf, code"):
+      print(*row, sep=" | ")
+  db.close()

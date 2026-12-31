@@ -1,0 +1,184 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-06-below-average-stock
+titulo:
+  es: Casilleros por debajo del promedio
+  en: Bins below average
+tema:
+  es: Subconsulta escalar en WHERE
+  en: Scalar subquery in WHERE
+dificultad: facil
+enunciado:
+  es: |
+    Usa una subconsulta para encontrar los casilleros con menos unidades que el promedio del inventario. El cero sí cuenta para el promedio.
+
+    **Entrada**
+
+    Lee el número de filas de `bins`, seguido de las filas `id,units`: clave primaria entera y cantidad entera de unidades. Los campos se separan con comas y ninguno está vacío.
+
+    **Salida**
+
+    Muestra identificador y cantidad separados por ` | `, de menor a mayor cantidad y por identificador ascendente si hay empate. Si ningún casillero queda por debajo del promedio, la salida queda vacía.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    5
+    9,0
+    2,8
+    7,4
+    1,0
+    4,8
+    ```
+
+    Salida
+
+    ```text
+    1 | 0
+    9 | 0
+    ```
+  en: |
+    Use a subquery to find bins with fewer units than the inventory average. Zero still counts toward the average.
+
+    **Input**
+
+    Read the row count for `bins`, then the `id,units` rows: an integer primary key and an integer unit count. Commas separate fields, and none are empty.
+
+    **Output**
+
+    Show ID and quantity separated by ` | `, from smallest to largest quantity, breaking ties by ID ascending. If no bin falls below the average, print nothing.
+
+    **Example**
+
+    Input
+
+    ```text
+    5
+    9,0
+    2,8
+    7,4
+    1,0
+    4,8
+    ```
+
+    Output
+
+    ```text
+    1 | 0
+    9 | 0
+    ```
+lineas_bloqueadas: [1, 3, 4, 5, 6, 9, 11, 13, 14]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE bins (id INTEGER PRIMARY KEY, units INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO bins VALUES (?, ?)", input().split(","))
+
+    # Escribe solo el SQL entre las comillas triples.
+    query = """
+
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE bins (id INTEGER PRIMARY KEY, units INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO bins VALUES (?, ?)", input().split(","))
+
+    # Write only the SQL inside the triple quotes.
+    query = """
+
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+pistas:
+  es:
+  - El promedio se calcula para el inventario entero.
+  - El resultado interior es un solo valor.
+  - Un casillero exactamente en el promedio queda fuera.
+  en:
+  - Calculate the average across the entire inventory.
+  - The inner query returns one value.
+  - A bin exactly at the average stays out.
+casos:
+- entrada:
+  - '5'
+  - 9,0
+  - 2,8
+  - 7,4
+  - 1,0
+  - 4,8
+  salida_esperada: |
+    1 | 0
+    9 | 0
+- entrada:
+  - '0'
+  salida_esperada: ''
+- entrada:
+  - '4'
+  - 6,2
+  - 4,1
+  - 2,3
+  - 1,2
+  salida_esperada: |
+    4 | 1
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE bins (id INTEGER PRIMARY KEY, units INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO bins VALUES (?, ?)", input().split(","))
+
+  query = """
+  SELECT id, units FROM bins
+  WHERE units < (SELECT AVG(units) FROM bins)
+  ORDER BY units, id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE bins (id INTEGER PRIMARY KEY, units INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO bins VALUES (?, ?)", input().split(","))
+
+  query = """
+  SELECT id, units FROM bins
+  WHERE units <= (SELECT AVG(units) FROM bins)
+  ORDER BY units, id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE bins (id INTEGER PRIMARY KEY, units INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO bins VALUES (?, ?)", input().split(","))
+
+  query = """
+  SELECT id, units FROM bins
+  WHERE units < (SELECT AVG(units) FROM bins WHERE units > 0)
+  ORDER BY units, id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
