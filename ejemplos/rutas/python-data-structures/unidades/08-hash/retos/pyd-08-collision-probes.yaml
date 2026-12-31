@@ -1,0 +1,171 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-08-collision-probes
+titulo:
+  es: Consulta claves que chocan
+  en: Look up colliding keys
+tema:
+  es: Búsqueda y conteo dentro de una cubeta
+  en: Lookup and counting inside a bucket
+dificultad: medio
+enunciado:
+  es: |
+    Lee un entero `B` de 1 a 8 y un entero `N` de 0 a 20, cada uno en su línea. Lee luego `N` líneas con `clave valor`, con un espacio: una clave distinta de 1 a 8 letras ASCII mayúsculas y un valor entero. Lee al final una clave buscada del mismo tipo.
+
+    1. Suma los valores de `ord` de los caracteres de cada clave y toma el residuo al dividir por `B`. Agrega cada par al final de su cubeta.
+    2. En la cubeta de la clave buscada, revisa los pares en orden de llegada hasta encontrar exactamente esa clave o agotar la cubeta. Cuenta una comparación por cada clave revisada, incluida una coincidencia.
+    3. Imprime el valor encontrado y el número de comparaciones, en una línea separados por un espacio. Para una clave ausente, imprime `MISS` en lugar del valor.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    4
+    3
+    BA 8
+    A 3
+    AB 9
+    AB
+    ```
+
+    Salida
+    ```text
+    9 2
+    ```
+  en: |
+    Read an integer `B` from 1 to 8 and an integer `N` from 0 to 20, each on its own line. Then read `N` lines with `key value` separated by one space: a distinct key of 1 to 8 uppercase ASCII letters and an integer value. Finally read a target key of the same kind.
+
+    1. Add the `ord` values of each key’s characters and take the remainder after dividing by `B`. Append each pair to its bucket.
+    2. In the target key’s bucket, check pairs in arrival order until you find the exact key or run out of pairs. Count one comparison for every key checked, including a match.
+    3. Print the value found and the comparison count on one line separated by one space. For an absent key, print `MISS` in place of the value.
+
+    **Example**
+
+    Input
+    ```text
+    4
+    3
+    BA 8
+    A 3
+    AB 9
+    AB
+    ```
+
+    Output
+    ```text
+    9 2
+    ```
+codigo_inicial:
+  es: |
+    # Acertar la cubeta solo reduce dónde buscar.
+  en: |
+    # Finding the bucket only narrows the search.
+pistas:
+  es:
+  - Acertar la cubeta solo reduce dónde buscar.
+  - Cada par conserva su clave porque el número de cubeta puede compartirse.
+  - Si el recorrido termina sin coincidencia, el contador guarda los intentos hechos.
+  en:
+  - Finding the bucket only narrows the search.
+  - Each pair keeps its key because the bucket number can be shared.
+  - If the scan ends without a match, the counter holds the number of attempts made.
+casos:
+- entrada:
+  - '4'
+  - '3'
+  - BA 8
+  - A 3
+  - AB 9
+  - AB
+  salida_esperada: |
+    9 2
+- entrada:
+  - '4'
+  - '0'
+  - A
+  salida_esperada: |
+    MISS 0
+- entrada:
+  - '4'
+  - '2'
+  - BA 8
+  - AB 9
+  - C
+  salida_esperada: |
+    MISS 2
+- entrada:
+  - '1'
+  - '2'
+  - B -1
+  - A 7
+  - B
+  salida_esperada: |
+    -1 1
+solucion: |
+  def bucket_index(key, size):
+      return sum(ord(letter) for letter in key) % size
+
+
+  def lookup(bucket, target):
+      comparisons = 0
+      for key, value in bucket:
+          comparisons += 1
+          if key == target:
+              return value, comparisons
+      return "MISS", comparisons
+
+
+  size = int(input())
+  count = int(input())
+  buckets = [[] for _ in range(size)]
+  for _ in range(count):
+      key, value = input().split()
+      buckets[bucket_index(key, size)].append((key, int(value)))
+  target = input()
+  print(*lookup(buckets[bucket_index(target, size)], target))
+trampas:
+- |
+  def bucket_index(key, size):
+      return sum(ord(letter) for letter in key) % size
+
+
+  def lookup(bucket, target):
+      comparisons = 0
+      for key, value in bucket:
+          comparisons += 1
+          if bucket_index(key, size) == bucket_index(target, size):
+              return value, comparisons
+      return "MISS", comparisons
+
+
+  size = int(input())
+  count = int(input())
+  buckets = [[] for _ in range(size)]
+  for _ in range(count):
+      key, value = input().split()
+      buckets[bucket_index(key, size)].append((key, int(value)))
+  target = input()
+  print(*lookup(buckets[bucket_index(target, size)], target))
+- |
+  def bucket_index(key, size):
+      return sum(ord(letter) for letter in key) % size
+
+
+  def lookup(bucket, target):
+      comparisons = 0
+      for key, value in sorted(bucket):
+          comparisons += 1
+          if key == target:
+              return value, comparisons
+      return "MISS", comparisons
+
+
+  size = int(input())
+  count = int(input())
+  buckets = [[] for _ in range(size)]
+  for _ in range(count):
+      key, value = input().split()
+      buckets[bucket_index(key, size)].append((key, int(value)))
+  target = input()
+  print(*lookup(buckets[bucket_index(target, size)], target))

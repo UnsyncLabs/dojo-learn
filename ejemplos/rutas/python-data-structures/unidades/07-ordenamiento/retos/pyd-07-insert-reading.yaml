@@ -1,0 +1,136 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-07-insert-reading
+titulo:
+  es: Haz sitio a una lectura
+  en: Make room for a reading
+tema:
+  es: Una pasada de inserción y desplazamientos
+  en: One insertion pass and shifts
+dificultad: facil
+enunciado:
+  es: |
+    Lee un entero `N` de 1 a 20 y luego `N` lecturas enteras, una por línea. Las primeras `N - 1` ya están en orden ascendente y pueden repetirse. Inserta la última en esa parte ordenada: guarda su valor y desplaza una posición a la derecha cada lectura anterior estrictamente mayor, desde la derecha hasta encontrar un valor menor o igual o llegar al inicio. Un movimiento es un desplazamiento a la derecha. Guardar el valor y escribirlo en el hueco final no cuentan. Imprime las lecturas ordenadas en una línea separadas por espacios y el número de movimientos en otra.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    4
+    2
+    4
+    7
+    3
+    ```
+
+    Salida
+    ```text
+    2 3 4 7
+    2
+    ```
+  en: |
+    Read an integer `N` from 1 to 20 followed by `N` integer readings, one per line. The first `N - 1` are already in ascending order and may repeat. Insert the last reading into the sorted portion: save it and shift each strictly greater earlier reading one place to the right, working from the right until you find a smaller or equal value or reach the start. One move is one shift to the right. Saving the value and writing it into the final gap do not count. Print the sorted readings on one line separated by spaces and the number of moves on another line.
+
+    **Example**
+
+    Input
+    ```text
+    4
+    2
+    4
+    7
+    3
+    ```
+
+    Output
+    ```text
+    2 3 4 7
+    2
+    ```
+codigo_inicial:
+  es: |
+    # Solo falta ubicar un elemento.
+  en: |
+    # Only one item is out of place.
+pistas:
+  es:
+  - Solo falta ubicar un elemento.
+  - Cada desplazamiento cambia la posición del hueco.
+  - Un valor igual puede quedarse en el lugar que ya tenía.
+  en:
+  - Only one item is out of place.
+  - Each shift changes the position of the gap.
+  - An equal value can stay where it is.
+casos:
+- entrada:
+  - '4'
+  - '2'
+  - '4'
+  - '7'
+  - '3'
+  salida_esperada: |
+    2 3 4 7
+    2
+- entrada:
+  - '1'
+  - '-3'
+  salida_esperada: |
+    -3
+    0
+- entrada:
+  - '3'
+  - '2'
+  - '2'
+  - '2'
+  salida_esperada: |
+    2 2 2
+    0
+- entrada:
+  - '3'
+  - '0'
+  - '5'
+  - '-2'
+  salida_esperada: |
+    -2 0 5
+    2
+solucion: |
+  count = int(input())
+  readings = [int(input()) for _ in range(count)]
+  value = readings[-1]
+  position = len(readings) - 1
+  moves = 0
+  while position > 0 and readings[position - 1] > value:
+      readings[position] = readings[position - 1]
+      position -= 1
+      moves += 1
+  readings[position] = value
+  print(*readings)
+  print(moves)
+trampas:
+- |
+  count = int(input())
+  readings = [int(input()) for _ in range(count)]
+  value = readings[-1]
+  position = len(readings) - 1
+  moves = 0
+  while position > 0 and readings[position - 1] >= value:
+      readings[position] = readings[position - 1]
+      position -= 1
+      moves += 1
+  readings[position] = value
+  print(*readings)
+  print(moves)
+- |
+  count = int(input())
+  readings = [int(input()) for _ in range(count)]
+  value = readings[-1]
+  position = len(readings) - 1
+  moves = 0
+  while position > 0 and readings[position - 1] > value:
+      readings[position] = readings[position - 1]
+      position -= 1
+      moves += 1
+  readings[position] = value
+  print(*readings)
+  print(moves + 1)

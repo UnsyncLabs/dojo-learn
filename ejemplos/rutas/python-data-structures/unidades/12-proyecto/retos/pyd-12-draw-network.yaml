@@ -1,0 +1,179 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-12-draw-network
+titulo:
+  es: Muestra los enlaces de la red
+  en: Display the network links
+tema:
+  es: Entrada común y adyacencia con latencia
+  en: Shared input and weighted adjacency
+dificultad: facil
+enunciado:
+  es: |
+    Usa este formato de red.
+
+    1. Lee dos enteros `N M` separados por un espacio, con `1 <= N <= 6` y `0 <= M <= 15`.
+    2. Lee `N` nombres distintos de equipos, uno por línea. Los nombres posibles son `router-a`, `router-b`, `router-c`, `router-d`, `router-e` y `router-f`.
+    3. Lee `M` líneas `equipo equipo latencia` con un espacio entre campos. Cada enlace une dos equipos declarados y distintos, funciona en ambos sentidos y tiene latencia entera de 1 a 99 milisegundos. Cada par de equipos aparece como máximo una vez, en cualquiera de sus dos órdenes.
+    4. Lee una última línea `origen destino` con dos nombres declarados separados por un espacio. Pueden ser el mismo equipo.
+
+    Imprime toda la red. Por cada equipo en orden alfabético, imprime su nombre seguido inmediatamente de dos puntos. Añade, por nombre de vecino en orden alfabético, un espacio y `vecino=latencia` por enlace. Un equipo aislado termina su línea en los dos puntos.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    4 3
+    router-d
+    router-c
+    router-a
+    router-b
+    router-a router-c 7
+    router-a router-b 2
+    router-b router-c 3
+    router-a router-c
+    ```
+
+    Salida
+    ```text
+    router-a: router-b=2 router-c=7
+    router-b: router-a=2 router-c=3
+    router-c: router-a=7 router-b=3
+    router-d:
+    ```
+  en: |
+    Use this network format.
+
+    1. Read two space-separated integers `N M`, with `1 <= N <= 6` and `0 <= M <= 15`.
+    2. Read `N` distinct device names, one per line. The possible names are `router-a`, `router-b`, `router-c`, `router-d`, `router-e`, and `router-f`.
+    3. Read `M` lines of `device device latency` with one space between fields. Each link joins two distinct declared devices, works in both directions, and has an integer latency from 1 to 99 milliseconds. Each pair of devices appears at most once, in either orientation.
+    4. Read a final `source destination` line with two declared names separated by one space. They may be the same device.
+
+    Print the entire network. For each device in alphabetical order, print its name immediately followed by a colon. In alphabetical neighbor order, append one space and `neighbor=latency` per link. An isolated device ends its line at the colon.
+
+    **Example**
+
+    Input
+    ```text
+    4 3
+    router-d
+    router-c
+    router-a
+    router-b
+    router-a router-c 7
+    router-a router-b 2
+    router-b router-c 3
+    router-a router-c
+    ```
+
+    Output
+    ```text
+    router-a: router-b=2 router-c=7
+    router-b: router-a=2 router-c=3
+    router-c: router-a=7 router-b=3
+    router-d:
+    ```
+codigo_inicial:
+  es: |
+    # Declara todos los equipos antes de procesar los enlaces.
+  en: |
+    # Declare all devices before processing the links.
+pistas:
+  es:
+  - Guarda juntos el vecino y la latencia de cada conexión.
+  - Cada conexión debe verse desde ambos extremos.
+  - Ordena por nombre antes de dar formato a cada lista.
+  en:
+  - Keep the neighbor and latency of each connection together.
+  - A connection must be visible from both endpoints.
+  - Sort by name before formatting each list.
+casos:
+- entrada:
+  - 4 3
+  - router-d
+  - router-c
+  - router-a
+  - router-b
+  - router-a router-c 7
+  - router-a router-b 2
+  - router-b router-c 3
+  - router-a router-c
+  salida_esperada: |
+    router-a: router-b=2 router-c=7
+    router-b: router-a=2 router-c=3
+    router-c: router-a=7 router-b=3
+    router-d:
+- entrada:
+  - 1 0
+  - router-d
+  - router-d router-d
+  salida_esperada: |
+    router-d:
+- entrada:
+  - 3 1
+  - router-b
+  - router-c
+  - router-a
+  - router-b router-a 4
+  - router-a router-c
+  salida_esperada: |
+    router-a: router-b=4
+    router-b: router-a=4
+    router-c:
+- entrada:
+  - 4 2
+  - router-f
+  - router-a
+  - router-e
+  - router-b
+  - router-f router-e 90
+  - router-f router-a 10
+  - router-b router-f
+  salida_esperada: |
+    router-a: router-f=10
+    router-b:
+    router-e: router-f=90
+    router-f: router-a=10 router-e=90
+solucion: |
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      left, right, latency_text = input().split()
+      latency = int(latency_text)
+      graph[left].append((right, latency))
+      graph[right].append((left, latency))
+  source, destination = input().split()
+
+  for device in sorted(graph):
+      neighbors = [f"{neighbor}={latency}"
+                   for neighbor, latency in sorted(graph[device])]
+      print(device + ":", *neighbors)
+trampas:
+- |
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      left, right, latency_text = input().split()
+      latency = int(latency_text)
+      graph[left].append((right, latency))
+  source, destination = input().split()
+
+  for device in sorted(graph):
+      neighbors = [f"{neighbor}={latency}"
+                   for neighbor, latency in sorted(graph[device])]
+      print(device + ":", *neighbors)
+- |
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      left, right, latency_text = input().split()
+      latency = int(latency_text)
+      graph[left].append((right, latency))
+      graph[right].append((left, latency))
+  source, destination = input().split()
+
+  for device in sorted(graph):
+      neighbors = [f"{neighbor}={latency}"
+                   for neighbor, latency in graph[device]]
+      print(device + ":", *neighbors)

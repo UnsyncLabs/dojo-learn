@@ -1,0 +1,176 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-11-visit-by-branch
+titulo:
+  es: Sigue cada rama del mapa
+  en: Follow each branch of the map
+tema:
+  es: DFS recursivo y orden de descubrimiento
+  en: Recursive DFS and discovery order
+dificultad: medio
+enunciado:
+  es: |
+    Lee dos enteros `N M` separados por un espacio, con `1 <= N <= 6` y `0 <= M <= 15`. Lee luego `N` nombres distintos, uno por línea. Los códigos posibles son `A`, `B`, `C`, `D`, `E` y `F`. Lee después `M` líneas con dos nombres declarados y distintos separados por un espacio. Cada par aparece como máximo una vez, en cualquiera de sus dos órdenes. Cada enlace va en ambos sentidos. Lee un último nombre declarado como inicio. Haz un DFS recursivo desde ese nodo. Al entrar a un nodo, márcalo y anota su nombre. Examina sus vecinos en orden alfabético y llama recursivamente solo a los que sigan sin marca cuando les toque. Imprime los nombres en el orden en que los anotaste, en una línea separados por espacios.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    5 4
+    E
+    D
+    C
+    B
+    A
+    A C
+    C D
+    A B
+    B D
+    A
+    ```
+
+    Salida
+    ```text
+    A B D C
+    ```
+  en: |
+    Read two space-separated integers `N M`, with `1 <= N <= 6` and `0 <= M <= 15`. Then read `N` distinct names, one per line. The possible codes are `A`, `B`, `C`, `D`, `E`, and `F`. Then read `M` lines with two distinct declared names separated by one space. Each pair appears at most once, in either orientation. Each edge goes both ways. Read one final declared name as the start. Run recursive DFS from that node. When you enter a node, mark it and record its name. Examine its neighbors in alphabetical order and recurse only into those still unmarked when their turn comes. Print the names in the order you recorded them, on one line separated by spaces.
+
+    **Example**
+
+    Input
+    ```text
+    5 4
+    E
+    D
+    C
+    B
+    A
+    A C
+    C D
+    A B
+    B D
+    A
+    ```
+
+    Output
+    ```text
+    A B D C
+    ```
+codigo_inicial:
+  es: |
+    # Comparte las marcas entre todas las llamadas.
+  en: |
+    # Share the same marks across all calls.
+pistas:
+  es:
+  - Completa una rama antes de volver a la lista de vecinos anterior.
+  - Anota el nodo al entrar en su llamada.
+  - Comprueba la marca justo antes de cada llamada, porque una rama anterior pudo añadirla.
+  en:
+  - Finish one branch before returning to the previous neighbor list.
+  - Record a node when you enter its call.
+  - Check the mark just before each call, since an earlier branch might have added it.
+casos:
+- entrada:
+  - 5 4
+  - E
+  - D
+  - C
+  - B
+  - A
+  - A C
+  - C D
+  - A B
+  - B D
+  - A
+  salida_esperada: |
+    A B D C
+- entrada:
+  - 1 0
+  - E
+  - E
+  salida_esperada: |
+    E
+- entrada:
+  - 4 2
+  - C
+  - B
+  - A
+  - F
+  - B A
+  - B C
+  - B
+  salida_esperada: |
+    B A C
+- entrada:
+  - 3 1
+  - A
+  - B
+  - D
+  - B A
+  - D
+  salida_esperada: |
+    D
+solucion: |
+  def visit(node, seen, order):
+      seen.add(node)
+      order.append(node)
+      for neighbor in sorted(graph[node]):
+          if neighbor not in seen:
+              visit(neighbor, seen, order)
+
+
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      source, destination = input().split()
+      graph[source].append(destination)
+      graph[destination].append(source)
+
+  start = input()
+  order = []
+  visit(start, set(), order)
+  print(*order)
+trampas:
+- |
+  def visit(node, seen, order):
+      seen.add(node)
+      order.append(node)
+      for neighbor in sorted(graph[node], reverse=True):
+          if neighbor not in seen:
+              visit(neighbor, seen, order)
+
+
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      source, destination = input().split()
+      graph[source].append(destination)
+      graph[destination].append(source)
+
+  start = input()
+  order = []
+  visit(start, set(), order)
+  print(*order)
+- |
+  def visit(node, seen, order):
+      seen.add(node)
+      for neighbor in sorted(graph[node]):
+          if neighbor not in seen:
+              visit(neighbor, seen, order)
+      order.append(node)
+
+
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      source, destination = input().split()
+      graph[source].append(destination)
+      graph[destination].append(source)
+
+  start = input()
+  order = []
+  visit(start, set(), order)
+  print(*order)

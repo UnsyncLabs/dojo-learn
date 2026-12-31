@@ -1,0 +1,134 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-02-tool-stack
+titulo:
+  es: Pila de herramientas
+  en: Tool stack
+tema:
+  es: Cima de una pila
+  en: Top of a stack
+dificultad: facil
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 20 y luego `N` órdenes, una por línea. Con `PUSH código`, añade una herramienta con un código de una palabra a la cima. Con `POP`, retira la herramienta de la cima si existe. La pila empieza vacía. Después de cada orden imprime el código que queda en la cima o `EMPTY` si la pila queda vacía. Si `N` es 0, no imprimas nada.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    5
+    PUSH A
+    PUSH B
+    POP
+    POP
+    POP
+    ```
+
+    Salida
+    ```text
+    A
+    B
+    A
+    EMPTY
+    EMPTY
+    ```
+  en: |
+    Read an integer `N` from 0 to 20 followed by `N` commands, one per line. With `PUSH code`, add a tool with a single-word code to the top. With `POP`, remove the top tool if it exists. The stack starts empty. After each command print the code now on top or `EMPTY` if the stack is empty. If `N` is 0, print nothing.
+
+    **Example**
+
+    Input
+    ```text
+    5
+    PUSH A
+    PUSH B
+    POP
+    POP
+    POP
+    ```
+
+    Output
+    ```text
+    A
+    B
+    A
+    EMPTY
+    EMPTY
+    ```
+codigo_inicial:
+  es: |
+    # Procesa una orden y luego consulta la cima.
+  en: |
+    # Process one command, then inspect the top.
+pistas:
+  es:
+  - Una lista vacía representa una pila sin herramientas.
+  - Puedes consultar el último elemento sin retirarlo.
+  - Una orden de retirada sobre una pila vacía deja el estado como estaba.
+  en:
+  - An empty list represents a stack with no tools.
+  - You can check the last item without removing it.
+  - A removal command on an empty stack leaves its state unchanged.
+casos:
+- entrada:
+  - '5'
+  - PUSH A
+  - PUSH B
+  - POP
+  - POP
+  - POP
+  salida_esperada: |
+    A
+    B
+    A
+    EMPTY
+    EMPTY
+- entrada:
+  - '0'
+  salida_esperada: ''
+- entrada:
+  - '1'
+  - POP
+  salida_esperada: |
+    EMPTY
+- entrada:
+  - '3'
+  - PUSH A
+  - PUSH A
+  - POP
+  salida_esperada: |
+    A
+    A
+    A
+solucion: |
+  count = int(input())
+  tools = []
+  for _ in range(count):
+      command = input().split()
+      if command[0] == "PUSH":
+          tools.append(command[1])
+      elif tools:
+          tools.pop()
+      print(tools[-1] if tools else "EMPTY")
+trampas:
+- |
+  count = int(input())
+  tools = []
+  for _ in range(count):
+      command = input().split()
+      if command[0] == "PUSH":
+          tools.append(command[1])
+      elif tools:
+          tools.pop()
+      print(tools[0] if tools else "EMPTY")
+- |
+  count = int(input())
+  tools = []
+  for _ in range(count):
+      command = input().split()
+      if command[0] == "PUSH":
+          tools.append(command[1])
+      elif tools:
+          tools.pop()
+      print(tools.pop() if tools else "EMPTY")

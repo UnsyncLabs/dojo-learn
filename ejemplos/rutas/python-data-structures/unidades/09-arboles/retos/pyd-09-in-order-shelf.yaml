@@ -1,0 +1,188 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-09-in-order-shelf
+titulo:
+  es: Lee el catálogo en orden
+  en: Read the catalog in order
+tema:
+  es: Recorrido en orden y valores únicos
+  en: In-order traversal and unique values
+dificultad: facil
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 20 y luego `N` enteros, uno por línea. Insértalos en ese orden en un árbol binario de búsqueda vacío. Ignora los repetidos. Recorre el árbol en orden. Visita el subárbol izquierdo, luego el nodo y por último el subárbol derecho. Imprime los valores visitados en una línea con un espacio entre valores. Si el árbol está vacío, imprime `EMPTY`.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    6
+    6
+    2
+    8
+    3
+    1
+    2
+    ```
+
+    Salida
+    ```text
+    1 2 3 6 8
+    ```
+  en: |
+    Read an integer `N` from 0 to 20, then `N` integers, one per line. Insert them in that order into an empty binary search tree. Ignore duplicates. Traverse the tree in order. Visit the left subtree, then the node, then the right subtree. Print the values you visited on one line with a single space between values. If the tree is empty, print `EMPTY`.
+
+    **Example**
+
+    Input
+    ```text
+    6
+    6
+    2
+    8
+    3
+    1
+    2
+    ```
+
+    Output
+    ```text
+    1 2 3 6 8
+    ```
+codigo_inicial:
+  es: |
+    # La visita a un hijo ausente termina de inmediato.
+  en: |
+    # A visit to a missing child ends immediately.
+pistas:
+  es:
+  - Piensa qué parte contiene los valores menores que la raíz.
+  - Aplica el mismo orden dentro de cada subárbol.
+  - Añade el valor del nodo después de terminar su lado izquierdo.
+  en:
+  - Think about which side contains values smaller than the root.
+  - Apply the same order within every subtree.
+  - Add the node's value after finishing its left side.
+casos:
+- entrada:
+  - '6'
+  - '6'
+  - '2'
+  - '8'
+  - '3'
+  - '1'
+  - '2'
+  salida_esperada: |
+    1 2 3 6 8
+- entrada:
+  - '0'
+  salida_esperada: |
+    EMPTY
+- entrada:
+  - '1'
+  - '-5'
+  salida_esperada: |
+    -5
+- entrada:
+  - '4'
+  - '4'
+  - '3'
+  - '2'
+  - '1'
+  salida_esperada: |
+    1 2 3 4
+solucion: |
+  class Node:
+      def __init__(self, value):
+          self.value = value
+          self.left = None
+          self.right = None
+
+
+  def insert(node, value):
+      if node is None:
+          return Node(value)
+      if value < node.value:
+          node.left = insert(node.left, value)
+      elif value > node.value:
+          node.right = insert(node.right, value)
+      return node
+
+
+  def in_order(node):
+      if node is None:
+          return []
+      return in_order(node.left) + [node.value] + in_order(node.right)
+
+
+  count = int(input())
+  root = None
+  for _ in range(count):
+      root = insert(root, int(input()))
+
+  values = in_order(root)
+  print(*values if values else ["EMPTY"])
+trampas:
+- |
+  class Node:
+      def __init__(self, value):
+          self.value = value
+          self.left = None
+          self.right = None
+
+
+  def insert(node, value):
+      if node is None:
+          return Node(value)
+      if value < node.value:
+          node.left = insert(node.left, value)
+      elif value > node.value:
+          node.right = insert(node.right, value)
+      return node
+
+
+  def in_order(node):
+      if node is None:
+          return []
+      return [node.value] + in_order(node.left) + in_order(node.right)
+
+
+  count = int(input())
+  root = None
+  for _ in range(count):
+      root = insert(root, int(input()))
+
+  values = in_order(root)
+  print(*values if values else ["EMPTY"])
+- |
+  class Node:
+      def __init__(self, value):
+          self.value = value
+          self.left = None
+          self.right = None
+
+
+  def insert(node, value):
+      if node is None:
+          return Node(value)
+      if value < node.value:
+          node.left = insert(node.left, value)
+      else:
+          node.right = insert(node.right, value)
+      return node
+
+
+  def in_order(node):
+      if node is None:
+          return []
+      return in_order(node.left) + [node.value] + in_order(node.right)
+
+
+  count = int(input())
+  root = None
+  for _ in range(count):
+      root = insert(root, int(input()))
+
+  values = in_order(root)
+  print(*values if values else ["EMPTY"])

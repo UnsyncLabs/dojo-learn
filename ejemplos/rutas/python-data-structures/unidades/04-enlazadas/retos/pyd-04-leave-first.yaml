@@ -1,0 +1,174 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-04-leave-first
+titulo:
+  es: Retira la primera ficha
+  en: Remove the first token
+tema:
+  es: Borrar al inicio
+  en: Removing the head
+dificultad: facil
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 20, luego `N` códigos de ficha en orden de aparición, uno por línea, y al final un entero `K` de 0 a 20. Los códigos son de una palabra, distintos de `EMPTY`, y pueden repetirse. Enlaza las fichas en el orden leído. Retira las primeras `K` fichas o todas si hay menos. Imprime los códigos restantes en orden, en una línea separados por espacios, o `EMPTY` si no queda ninguno.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    5
+    A
+    C
+    A
+    D
+    B
+    2
+    ```
+
+    Salida
+    ```text
+    A D B
+    ```
+  en: |
+    Read an integer `N` from 0 to 20, then `N` token codes in appearance order, one per line, and finally an integer `K` from 0 to 20. Codes are single words other than `EMPTY` and may repeat. Link the tokens in input order. Remove the first `K` tokens or all of them if there are fewer. Print the remaining codes in order on one line separated by spaces, or `EMPTY` if none remain.
+
+    **Example**
+
+    Input
+    ```text
+    5
+    A
+    C
+    A
+    D
+    B
+    2
+    ```
+
+    Output
+    ```text
+    A D B
+    ```
+codigo_inicial:
+  es: |
+    # Conserva una referencia al primer nodo pendiente.
+  en: |
+    # Keep a reference to the first remaining node.
+pistas:
+  es:
+  - Quitar la primera ficha cambia el inicio de la cadena.
+  - La primera ficha ya conoce a la que viene después.
+  - En cada retirada vuelve a comprobar si queda una primera ficha.
+  en:
+  - Removing the first token changes the head of the chain.
+  - The first token already knows which one comes next.
+  - Before each removal, check again whether there is a first token.
+casos:
+- entrada:
+  - '5'
+  - A
+  - C
+  - A
+  - D
+  - B
+  - '2'
+  salida_esperada: |
+    A D B
+- entrada:
+  - '0'
+  - '2'
+  salida_esperada: |
+    EMPTY
+- entrada:
+  - '1'
+  - A
+  - '2'
+  salida_esperada: |
+    EMPTY
+- entrada:
+  - '2'
+  - B
+  - A
+  - '0'
+  salida_esperada: |
+    B A
+solucion: |
+  class Node:
+      def __init__(self, value):
+          self.value = value
+          self.next = None
+
+
+
+  count = int(input())
+  codes = [input() for _ in range(count)]
+  head = None
+  for code in reversed(codes):
+      node = Node(code)
+      node.next = head
+      head = node
+
+  removals = int(input())
+  for _ in range(removals):
+      if head is not None:
+          head = head.next
+
+  remaining = []
+  while head is not None:
+      remaining.append(head.value)
+      head = head.next
+  print(" ".join(remaining) if remaining else "EMPTY")
+trampas:
+- |
+  class Node:
+      def __init__(self, value):
+          self.value = value
+          self.next = None
+
+
+
+  count = int(input())
+  codes = [input() for _ in range(count)]
+  head = None
+  for code in reversed(codes):
+      node = Node(code)
+      node.next = head
+      head = node
+
+  removals = int(input())
+  for _ in range(removals + 1):
+      if head is not None:
+          head = head.next
+
+  remaining = []
+  while head is not None:
+      remaining.append(head.value)
+      head = head.next
+  print(" ".join(remaining) if remaining else "EMPTY")
+- |
+  class Node:
+      def __init__(self, value):
+          self.value = value
+          self.next = None
+
+
+
+  count = int(input())
+  codes = [input() for _ in range(count)]
+  head = None
+  for code in codes:
+      node = Node(code)
+      node.next = head
+      head = node
+
+  removals = int(input())
+  for _ in range(removals):
+      if head is not None:
+          head = head.next
+
+  remaining = []
+  while head is not None:
+      remaining.append(head.value)
+      head = head.next
+  print(" ".join(remaining) if remaining else "EMPTY")

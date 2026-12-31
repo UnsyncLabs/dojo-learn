@@ -1,0 +1,215 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-09-search-trace
+titulo:
+  es: Sigue la búsqueda de una pieza
+  en: Trace a part lookup
+tema:
+  es: Rama de búsqueda y nodos consultados
+  en: Search branch and inspected nodes
+dificultad: facil
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 20 y luego `N` enteros, uno por línea. Insértalos en ese orden en un árbol binario de búsqueda vacío. Ignora los repetidos. Lee luego un entero buscado. Desde la raíz visita solo la rama que corresponde al valor. Imprime en una línea los valores consultados en orden, seguidos de `YES` si lo encuentras o `NO` si llegas a un hijo ausente. Separa los elementos de la línea con un espacio. Incluye el nodo donde coincida el valor. En el árbol vacío imprime solo `NO`.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    5
+    8
+    3
+    10
+    6
+    3
+    6
+    ```
+
+    Salida
+    ```text
+    8 3 6 YES
+    ```
+  en: |
+    Read an integer `N` from 0 to 20, then `N` integers, one per line. Insert them in that order into an empty binary search tree. Ignore duplicates. Then read an integer target. Starting at the root, follow only the branch that matches the target. Print the values you checked in order on one line, followed by `YES` if found or `NO` if you reach a missing child. Separate the items on the line with a single space. Include the node where you find a match. For an empty tree, print only `NO`.
+
+    **Example**
+
+    Input
+    ```text
+    5
+    8
+    3
+    10
+    6
+    3
+    6
+    ```
+
+    Output
+    ```text
+    8 3 6 YES
+    ```
+codigo_inicial:
+  es: |
+    # Guarda cada nodo al que llega la búsqueda.
+  en: |
+    # Record each node the search reaches.
+pistas:
+  es:
+  - Dibuja la ruta que recorre una consulta desde la raíz.
+  - Una consulta ausente también puede visitar varios nodos.
+  - Incluye el valor del nodo que confirma una coincidencia.
+  en:
+  - Draw the path a query follows from the root.
+  - A missing target can still visit several nodes.
+  - Include the value of the node that confirms a match.
+casos:
+- entrada:
+  - '5'
+  - '8'
+  - '3'
+  - '10'
+  - '6'
+  - '3'
+  - '6'
+  salida_esperada: |
+    8 3 6 YES
+- entrada:
+  - '0'
+  - '4'
+  salida_esperada: |
+    NO
+- entrada:
+  - '4'
+  - '9'
+  - '6'
+  - '2'
+  - '7'
+  - '5'
+  salida_esperada: |
+    9 6 2 NO
+- entrada:
+  - '1'
+  - '-2'
+  - '-2'
+  salida_esperada: |
+    -2 YES
+solucion: |
+  class Node:
+      def __init__(self, value):
+          self.value = value
+          self.left = None
+          self.right = None
+
+
+  def insert(node, value):
+      if node is None:
+          return Node(value)
+      if value < node.value:
+          node.left = insert(node.left, value)
+      elif value > node.value:
+          node.right = insert(node.right, value)
+      return node
+
+
+  def search_trace(node, target):
+      trace = []
+      while node is not None:
+          trace.append(node.value)
+          if target == node.value:
+              return trace, "YES"
+          if target < node.value:
+              node = node.left
+          else:
+              node = node.right
+      return trace, "NO"
+
+
+  count = int(input())
+  root = None
+  for _ in range(count):
+      root = insert(root, int(input()))
+
+  target = int(input())
+  trace, found = search_trace(root, target)
+  print(*trace, found)
+trampas:
+- |
+  class Node:
+      def __init__(self, value):
+          self.value = value
+          self.left = None
+          self.right = None
+
+
+  def insert(node, value):
+      if node is None:
+          return Node(value)
+      if value < node.value:
+          node.left = insert(node.left, value)
+      elif value > node.value:
+          node.right = insert(node.right, value)
+      return node
+
+
+  def search_trace(node, target):
+      trace = []
+      while node is not None:
+          trace.append(node.value)
+          if target == node.value:
+              return trace, "YES"
+          if target > node.value:
+              node = node.left
+          else:
+              node = node.right
+      return trace, "NO"
+
+
+  count = int(input())
+  root = None
+  for _ in range(count):
+      root = insert(root, int(input()))
+
+  target = int(input())
+  trace, found = search_trace(root, target)
+  print(*trace, found)
+- |
+  class Node:
+      def __init__(self, value):
+          self.value = value
+          self.left = None
+          self.right = None
+
+
+  def insert(node, value):
+      if node is None:
+          return Node(value)
+      if value < node.value:
+          node.left = insert(node.left, value)
+      elif value > node.value:
+          node.right = insert(node.right, value)
+      return node
+
+
+  def search_trace(node, target):
+      trace = []
+      while node is not None:
+          trace.append(node.value)
+          if target == node.value:
+              return trace[:-1], "YES"
+          if target < node.value:
+              node = node.left
+          else:
+              node = node.right
+      return trace, "NO"
+
+
+  count = int(input())
+  root = None
+  for _ in range(count):
+      root = insert(root, int(input()))
+
+  target = int(input())
+  trace, found = search_trace(root, target)
+  print(*trace, found)

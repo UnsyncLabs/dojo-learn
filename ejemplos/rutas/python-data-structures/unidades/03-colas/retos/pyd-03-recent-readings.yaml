@@ -1,0 +1,133 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-03-recent-readings
+titulo:
+  es: Lecturas recientes
+  en: Recent readings
+tema:
+  es: Ventana con maxlen
+  en: Window with maxlen
+dificultad: facil
+enunciado:
+  es: |
+    Lee un entero `K` de 0 a 10 y luego un entero `N` de 0 a 20. En las siguientes `N` líneas lee una lectura entera por línea. Conserva las últimas `K` lecturas, o todas si recibes menos de `K`. Al final imprime las lecturas conservadas de la más antigua a la más reciente, en una sola línea separadas por espacios. Si no queda ninguna, imprime `EMPTY`.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    3
+    5
+    8
+    2
+    9
+    -1
+    9
+    ```
+
+    Salida
+    ```text
+    9 -1 9
+    ```
+  en: |
+    Read an integer `K` from 0 to 10 and then an integer `N` from 0 to 20. Read one integer reading on each of the next `N` lines. Keep the last `K` readings, or all of them if you receive fewer than `K`. At the end print the retained readings from oldest to newest, on one line separated by spaces. If none remain, print `EMPTY`.
+
+    **Example**
+
+    Input
+    ```text
+    3
+    5
+    8
+    2
+    9
+    -1
+    9
+    ```
+
+    Output
+    ```text
+    9 -1 9
+    ```
+codigo_inicial:
+  es: |
+    # Piensa qué lectura desaparece cuando llega otra.
+  en: |
+    # Think about which reading disappears when another arrives.
+pistas:
+  es:
+  - La ventana deja salir primero el dato más viejo.
+  - Una capacidad fija permite guardar solo las llegadas recientes.
+  - Si la capacidad es cero, la ventana queda vacía incluso después de agregar un dato.
+  en:
+  - The oldest item leaves the window first.
+  - A fixed capacity lets you keep only recent arrivals.
+  - With a capacity of zero the window stays empty even after adding an item.
+casos:
+- entrada:
+  - '3'
+  - '5'
+  - '8'
+  - '2'
+  - '9'
+  - '-1'
+  - '9'
+  salida_esperada: |
+    9 -1 9
+- entrada:
+  - '0'
+  - '2'
+  - '8'
+  - '2'
+  salida_esperada: |
+    EMPTY
+- entrada:
+  - '5'
+  - '0'
+  salida_esperada: |
+    EMPTY
+- entrada:
+  - '5'
+  - '2'
+  - '-1'
+  - '-2'
+  salida_esperada: |
+    -1 -2
+solucion: |
+  from collections import deque
+
+  capacity = int(input())
+  count = int(input())
+  readings = deque(maxlen=capacity)
+  for _ in range(count):
+      readings.append(int(input()))
+  if readings:
+      print(*readings)
+  else:
+      print("EMPTY")
+trampas:
+- |
+  from collections import deque
+
+  capacity = int(input())
+  count = int(input())
+  readings = deque(maxlen=capacity)
+  for _ in range(count):
+      readings.appendleft(int(input()))
+  if readings:
+      print(*readings)
+  else:
+      print("EMPTY")
+- |
+  from collections import deque
+
+  capacity = int(input())
+  count = int(input())
+  readings = deque(maxlen=capacity or None)
+  for _ in range(count):
+      readings.append(int(input()))
+  if readings:
+      print(*readings)
+  else:
+      print("EMPTY")

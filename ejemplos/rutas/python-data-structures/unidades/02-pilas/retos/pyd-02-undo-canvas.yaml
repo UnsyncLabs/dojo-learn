@@ -1,0 +1,206 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-02-undo-canvas
+titulo:
+  es: Deshacer en el lienzo
+  en: Undo on the canvas
+tema:
+  es: Clase Stack y guardado de estados
+  en: Stack class and saved states
+dificultad: dificil
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 20 y luego `N` órdenes, una por línea. El lienzo empieza con color `BASE` y tamaño `0`. Las órdenes son `COLOR código` (código de una palabra), `SIZE entero` (de 0 a 99) y `UNDO`.
+
+    1. Antes de cada orden `COLOR` o `SIZE`, guarda la pareja de color y tamaño actual en una pila, aunque la orden mantenga el mismo valor. Después cambia solo el campo indicado.
+    2. Con `UNDO`, retira de la pila el último estado guardado y restáuralo. Si la pila está vacía, conserva el estado actual.
+    3. Tras cada orden imprime `color tamaño`, con un espacio. Si no hay órdenes, no imprimas nada.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    5
+    COLOR A
+    SIZE 4
+    COLOR B
+    UNDO
+    UNDO
+    ```
+
+    Salida
+    ```text
+    A 0
+    A 4
+    B 4
+    A 4
+    A 0
+    ```
+  en: |
+    Read an integer `N` from 0 to 20 followed by `N` commands, one per line. The canvas starts with color `BASE` and size `0`. Commands are `COLOR code` (a single-word code), `SIZE integer` (from 0 to 99), and `UNDO`.
+
+    1. Before each `COLOR` or `SIZE` command, save the current color and size pair on a stack, even if the command keeps the same value. Then change only the specified field.
+    2. With `UNDO`, take the last saved state off the stack and restore it. If the stack is empty, keep the current state.
+    3. After each command print `color size`, with one space. If there are no commands, print nothing.
+
+    **Example**
+
+    Input
+    ```text
+    5
+    COLOR A
+    SIZE 4
+    COLOR B
+    UNDO
+    UNDO
+    ```
+
+    Output
+    ```text
+    A 0
+    A 4
+    B 4
+    A 4
+    A 0
+    ```
+codigo_inicial:
+  es: |
+    # Una pareja puede guardar el estado del lienzo.
+  en: |
+    # A pair can hold the canvas state.
+pistas:
+  es:
+  - Cada cambio necesita una copia de los dos valores del estado.
+  - Pon las parejas anteriores en una pila y deja la pareja actual fuera de ella.
+  - Cuando deshaces, consume la pareja guardada para que la próxima orden alcance un estado más antiguo.
+  en:
+  - Each change needs a snapshot of both state values.
+  - Put the earlier pairs on a stack and keep the current pair outside it.
+  - When you undo, consume the saved pair so the next undo can reach an older state.
+casos:
+- entrada:
+  - '5'
+  - COLOR A
+  - SIZE 4
+  - COLOR B
+  - UNDO
+  - UNDO
+  salida_esperada: |
+    A 0
+    A 4
+    B 4
+    A 4
+    A 0
+- entrada:
+  - '0'
+  salida_esperada: ''
+- entrada:
+  - '2'
+  - UNDO
+  - UNDO
+  salida_esperada: |
+    BASE 0
+    BASE 0
+- entrada:
+  - '4'
+  - SIZE 2
+  - SIZE 2
+  - UNDO
+  - UNDO
+  salida_esperada: |
+    BASE 2
+    BASE 2
+    BASE 2
+    BASE 0
+solucion: |
+  class Stack:
+      def __init__(self):
+          self.items = []
+
+      def push(self, item):
+          self.items.append(item)
+
+      def pop(self):
+          if self.items:
+              return self.items.pop()
+          return None
+
+
+  history = Stack()
+  color, size = "BASE", 0
+  count = int(input())
+  for _ in range(count):
+      command = input().split()
+      if command[0] == "UNDO":
+          previous = history.pop()
+          if previous is not None:
+              color, size = previous
+      else:
+          history.push((color, size))
+          if command[0] == "COLOR":
+              color = command[1]
+          else:
+              size = int(command[1])
+      print(color, size)
+trampas:
+- |
+  class Stack:
+      def __init__(self):
+          self.items = []
+
+      def push(self, item):
+          self.items.append(item)
+
+      def pop(self):
+          if self.items:
+              return self.items[-1]
+          return None
+
+
+  history = Stack()
+  color, size = "BASE", 0
+  count = int(input())
+  for _ in range(count):
+      command = input().split()
+      if command[0] == "UNDO":
+          previous = history.pop()
+          if previous is not None:
+              color, size = previous
+      else:
+          history.push((color, size))
+          if command[0] == "COLOR":
+              color = command[1]
+          else:
+              size = int(command[1])
+      print(color, size)
+- |
+  class Stack:
+      def __init__(self):
+          self.items = []
+
+      def push(self, item):
+          self.items.append(item)
+
+      def pop(self):
+          if self.items:
+              return self.items.pop()
+          return None
+
+
+  history = Stack()
+  color, size = "BASE", 0
+  count = int(input())
+  for _ in range(count):
+      command = input().split()
+      if command[0] == "UNDO":
+          previous = history.pop()
+          if previous is not None:
+              color, size = previous
+      else:
+          if command[0] == "COLOR":
+              color = command[1]
+          else:
+              size = int(command[1])
+          history.push((color, size))
+      print(color, size)

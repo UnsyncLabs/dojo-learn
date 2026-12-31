@@ -1,0 +1,158 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-01-badge-queries
+titulo:
+  es: Consultas de pases
+  en: Pass lookups
+tema:
+  es: Búsqueda repetida y pertenencia
+  en: Repeated search and membership
+dificultad: dificil
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 20 y luego `N` códigos de pases, uno por línea. Lee un entero `Q` de 0 a 20 seguido de `Q` códigos de consulta, uno por línea. Todos los códigos son de una palabra y pueden repetirse.
+
+    1. Para cada consulta empieza desde el primer pase y compara con cada código en orden. Cuenta una comparación por pase examinado y termina al encontrar la primera coincidencia o al agotar la lista.
+    2. Imprime dos enteros separados por un espacio: el total de comparaciones de esas búsquedas y la cantidad de códigos distintos consultados que existen entre los pases.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    4
+    B
+    A
+    B
+    C
+    4
+    B
+    C
+    B
+    X
+    ```
+
+    Salida
+    ```text
+    10 2
+    ```
+  en: |
+    Read an integer `N` from 0 to 20, then `N` pass codes, one per line. Read an integer `Q` from 0 to 20 followed by `Q` query codes, one per line. All codes are single words and may repeat.
+
+    1. For each query start at the first pass and compare codes in order. Count one comparison per pass inspected and stop at the first match or when the list runs out.
+    2. Print two integers separated by a space: total comparisons from those searches and the number of distinct queried codes that exist among the passes.
+
+    **Example**
+
+    Input
+    ```text
+    4
+    B
+    A
+    B
+    C
+    4
+    B
+    C
+    B
+    X
+    ```
+
+    Output
+    ```text
+    10 2
+    ```
+codigo_inicial:
+  es: |
+    # Conserva el orden de los pases para contar comparaciones.
+  en: |
+    # Keep the passes in order for the comparison count.
+pistas:
+  es:
+  - Una consulta repetida vuelve a hacer comparaciones, pero el código encontrado solo cuenta una vez.
+  - Puedes registrar los códigos encontrados en un conjunto.
+  - Cuando encuentres un pase, deja de recorrer los pases para esa consulta y pasa a la siguiente.
+  en:
+  - A repeated query makes its comparisons again, but a code found counts only once.
+  - You can record the codes found in a set.
+  - When you find a pass, stop scanning passes for that query and move on to the next one.
+casos:
+- entrada:
+  - '4'
+  - B
+  - A
+  - B
+  - C
+  - '4'
+  - B
+  - C
+  - B
+  - X
+  salida_esperada: |
+    10 2
+- entrada:
+  - '0'
+  - '2'
+  - A
+  - A
+  salida_esperada: |
+    0 0
+- entrada:
+  - '2'
+  - A
+  - B
+  - '0'
+  salida_esperada: |
+    0 0
+- entrada:
+  - '3'
+  - A
+  - B
+  - B
+  - '2'
+  - B
+  - A
+  salida_esperada: |
+    3 2
+solucion: |
+  count = int(input())
+  passes = [input() for _ in range(count)]
+  queries = int(input())
+  found = set()
+  steps = 0
+  for _ in range(queries):
+      target = input()
+      for code in passes:
+          steps += 1
+          if code == target:
+              found.add(code)
+              break
+  print(steps, len(found))
+trampas:
+- |
+  count = int(input())
+  passes = [input() for _ in range(count)]
+  queries = int(input())
+  found = []
+  steps = 0
+  for _ in range(queries):
+      target = input()
+      for code in passes:
+          steps += 1
+          if code == target:
+              found.append(code)
+              break
+  print(steps, len(found))
+- |
+  count = int(input())
+  passes = [input() for _ in range(count)]
+  queries = int(input())
+  found = set()
+  steps = 0
+  for _ in range(queries):
+      target = input()
+      for code in passes:
+          steps += 1
+          if code == target:
+              found.add(code)
+  print(steps, len(found))

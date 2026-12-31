@@ -1,0 +1,155 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-06-sorted-catalog
+titulo:
+  es: Busca en el catálogo ordenado
+  en: Search the sorted catalog
+tema:
+  es: Índice por búsqueda binaria
+  en: Index from binary search
+dificultad: facil
+enunciado:
+  es: |
+    Lee un entero `N` de 0 a 20, luego `N` identificadores enteros en orden estrictamente ascendente, uno por línea, y al final un entero buscado. Los índices comienzan en 0. Empieza con los límites incluidos `low = 0` y `high = N - 1`. Mientras `low <= high`, consulta `mid = (low + high) // 2`. Si coincide, termina. Si el valor en ese índice es menor que el buscado, descarta hasta `mid` incluido. Si es mayor, descarta desde `mid` incluido hacia el final. Cuenta una comparación por posición central consultada, incluso cuando coincide. Imprime el índice encontrado y el número de comparaciones con un espacio. Usa el índice `-1` si el intervalo se agota.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    4
+    1
+    4
+    7
+    10
+    10
+    ```
+
+    Salida
+    ```text
+    3 3
+    ```
+  en: |
+    Read an integer `N` from 0 to 20, then `N` integer IDs in strictly ascending order, one per line, and finally an integer target. Indices start at 0. Start with inclusive bounds `low = 0` and `high = N - 1`. While `low <= high`, inspect `mid = (low + high) // 2`. Stop on a match. If the value at that index is below the target, discard everything through `mid` inclusive. If it is above the target, discard everything from `mid` onward. Count one comparison per middle position inspected, including a match. Print the index found and the comparison count with one space. Use index `-1` if the interval runs out.
+
+    **Example**
+
+    Input
+    ```text
+    4
+    1
+    4
+    7
+    10
+    10
+    ```
+
+    Output
+    ```text
+    3 3
+    ```
+codigo_inicial:
+  es: |
+    # Usa el orden de los valores para descartar todo un lado.
+  en: |
+    # Use the order of the values to rule out an entire side.
+pistas:
+  es:
+  - Usa el orden de los valores para descartar todo un lado.
+  - Un intervalo con extremos iguales aún contiene una posición.
+  - Anota cuántas posiciones centrales llegas a consultar.
+  en:
+  - Use the order of the values to rule out an entire side.
+  - An interval with equal endpoints still has one position.
+  - Track how many middle positions you actually inspect.
+casos:
+- entrada:
+  - '4'
+  - '1'
+  - '4'
+  - '7'
+  - '10'
+  - '10'
+  salida_esperada: |
+    3 3
+- entrada:
+  - '0'
+  - '4'
+  salida_esperada: |
+    -1 0
+- entrada:
+  - '1'
+  - '-2'
+  - '-2'
+  salida_esperada: |
+    0 1
+- entrada:
+  - '4'
+  - '1'
+  - '4'
+  - '7'
+  - '10'
+  - '3'
+  salida_esperada: |
+    -1 2
+solucion: |
+  count = int(input())
+  values = [int(input()) for _ in range(count)]
+  target = int(input())
+
+  low = 0
+  high = len(values) - 1
+  found = -1
+  comparisons = 0
+  while low <= high:
+      mid = (low + high) // 2
+      comparisons += 1
+      if values[mid] == target:
+          found = mid
+          break
+      if values[mid] < target:
+          low = mid + 1
+      else:
+          high = mid - 1
+  print(found, comparisons)
+trampas:
+- |
+  count = int(input())
+  values = [int(input()) for _ in range(count)]
+  target = int(input())
+
+  low = 0
+  high = len(values) - 1
+  found = -1
+  comparisons = 0
+  while low < high:
+      mid = (low + high) // 2
+      comparisons += 1
+      if values[mid] == target:
+          found = mid
+          break
+      if values[mid] < target:
+          low = mid + 1
+      else:
+          high = mid - 1
+  print(found, comparisons)
+- |
+  count = int(input())
+  values = [int(input()) for _ in range(count)]
+  target = int(input())
+
+  low = 0
+  high = len(values) - 1
+  found = -1
+  comparisons = 0
+  while low <= high:
+      mid = (low + high + 1) // 2
+      comparisons += 1
+      if values[mid] == target:
+          found = mid
+          break
+      if values[mid] < target:
+          low = mid + 1
+      else:
+          high = mid - 1
+  print(found, comparisons)

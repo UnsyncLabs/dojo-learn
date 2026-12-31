@@ -1,0 +1,153 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-11-directed-map
+titulo:
+  es: Dibuja un mapa de paso único
+  en: Draw a one-way map
+tema:
+  es: Adyacencia dirigida y nodos aislados
+  en: Directed adjacency and isolated nodes
+dificultad: facil
+enunciado:
+  es: |
+    Lee dos enteros `N M` separados por un espacio, con `1 <= N <= 6` y `0 <= M <= 15`. Lee luego `N` nombres distintos, uno por línea. Los códigos posibles son `A`, `B`, `C`, `D`, `E` y `F`. Lee después `M` líneas con dos nombres declarados y distintos separados por un espacio. Cada par aparece como máximo una vez, en cualquiera de sus dos órdenes. Cada enlace va del primer nombre al segundo. Imprime una línea por nodo en orden alfabético. Empieza la línea con su nombre y dos puntos pegados, luego añade sus vecinos salientes en orden alfabético, cada uno precedido por un espacio. Si no tiene vecinos salientes, termina la línea en los dos puntos.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    5 4
+    D
+    C
+    A
+    E
+    B
+    A D
+    B C
+    A B
+    D C
+    ```
+
+    Salida
+    ```text
+    A: B D
+    B: C
+    C:
+    D: C
+    E:
+    ```
+  en: |
+    Read two space-separated integers `N M`, with `1 <= N <= 6` and `0 <= M <= 15`. Then read `N` distinct names, one per line. The possible codes are `A`, `B`, `C`, `D`, `E`, and `F`. Then read `M` lines with two distinct declared names separated by one space. Each pair appears at most once, in either orientation. Each edge goes from the first name to the second. Print one line per node in alphabetical order. Start with its name followed immediately by a colon, then add its outgoing neighbors in alphabetical order, each preceded by a space. If it has no outgoing neighbors, end the line at the colon.
+
+    **Example**
+
+    Input
+    ```text
+    5 4
+    D
+    C
+    A
+    E
+    B
+    A D
+    B C
+    A B
+    D C
+    ```
+
+    Output
+    ```text
+    A: B D
+    B: C
+    C:
+    D: C
+    E:
+    ```
+codigo_inicial:
+  es: |
+    # Crea una lista para cada nombre declarado.
+  en: |
+    # Create a list for every declared name.
+pistas:
+  es:
+  - Un enlace dirigido registra de cuál extremo puedes salir.
+  - Un nodo que solo recibe enlaces también cuenta.
+  - Ordena por separado los nombres y las listas de vecinos que muestras.
+  en:
+  - A directed edge records which endpoint you can leave from.
+  - A node that only receives edges still counts.
+  - Sort the names and the displayed neighbor lists separately.
+casos:
+- entrada:
+  - 5 4
+  - D
+  - C
+  - A
+  - E
+  - B
+  - A D
+  - B C
+  - A B
+  - D C
+  salida_esperada: |
+    A: B D
+    B: C
+    C:
+    D: C
+    E:
+- entrada:
+  - 1 0
+  - F
+  salida_esperada: |
+    F:
+- entrada:
+  - 3 0
+  - B
+  - A
+  - C
+  salida_esperada: |
+    A:
+    B:
+    C:
+- entrada:
+  - 3 3
+  - C
+  - A
+  - B
+  - A B
+  - B C
+  - C A
+  salida_esperada: |
+    A: B
+    B: C
+    C: A
+solucion: |
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      source, destination = input().split()
+      graph[source].append(destination)
+
+  for node in sorted(graph):
+      print(node + ":", *sorted(graph[node]))
+trampas:
+- |
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      source, destination = input().split()
+      graph[source].append(destination)
+      graph[destination].append(source)
+
+  for node in sorted(graph):
+      print(node + ":", *sorted(graph[node]))
+- |
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      source, destination = input().split()
+      graph[source].append(destination)
+
+  for node in sorted(graph):
+      print(node + ":", *graph[node])

@@ -1,0 +1,197 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: pyd-11-separate-components
+titulo:
+  es: Separa las zonas del mapa
+  en: Separate the areas of the map
+tema:
+  es: Componentes, DFS y conjunto compartido
+  en: Components, DFS, and a shared visited set
+dificultad: dificil
+enunciado:
+  es: |
+    Lee dos enteros `N M` separados por un espacio, con `1 <= N <= 6` y `0 <= M <= 15`. Lee luego `N` nombres distintos, uno por línea. Los códigos posibles son `A`, `B`, `C`, `D`, `E` y `F`. Lee después `M` líneas con dos nombres declarados y distintos separados por un espacio. Cada par aparece como máximo una vez, en cualquiera de sus dos órdenes. Cada enlace va en ambos sentidos. Separa el mapa en componentes.
+
+    1. Examina los nombres en orden alfabético. Si uno sigue sin marca, empieza una nueva componente con un DFS recursivo desde ese nombre. Conserva las marcas entre componentes.
+    2. Al entrar a un nodo, márcalo y anota su nombre. Desde allí, examina los vecinos en orden alfabético y visita recursivamente cada uno que siga sin marca cuando le toque.
+    3. Imprime una línea por componente, en el orden en que las empezaste. Dentro de cada línea imprime los nombres en el orden en que los anotaste, separados por espacios. Incluye los nodos aislados en una línea propia.
+
+    **Ejemplo**
+
+    Entrada
+    ```text
+    6 4
+    F
+    D
+    C
+    B
+    A
+    E
+    A D
+    A B
+    B F
+    D F
+    ```
+
+    Salida
+    ```text
+    A B F D
+    C
+    E
+    ```
+  en: |
+    Read two space-separated integers `N M`, with `1 <= N <= 6` and `0 <= M <= 15`. Then read `N` distinct names, one per line. The possible codes are `A`, `B`, `C`, `D`, `E`, and `F`. Then read `M` lines with two distinct declared names separated by one space. Each pair appears at most once, in either orientation. Each edge goes both ways. Split the map into components.
+
+    1. Consider names in alphabetical order. If one is still unmarked, start a new component with a recursive DFS from that name. Keep marks across components.
+    2. When you enter a node, mark it and record its name. From there, examine neighbors in alphabetical order and recurse into each one that is still unmarked when its turn comes.
+    3. Print one line per component, in the order you started them. Within each line, print names in the order you recorded them, separated by spaces. Include isolated nodes on their own lines.
+
+    **Example**
+
+    Input
+    ```text
+    6 4
+    F
+    D
+    C
+    B
+    A
+    E
+    A D
+    A B
+    B F
+    D F
+    ```
+
+    Output
+    ```text
+    A B F D
+    C
+    E
+    ```
+codigo_inicial:
+  es: |
+    # Elige el próximo inicio entre los nombres sin marca.
+  en: |
+    # Pick the next start from the unmarked names.
+pistas:
+  es:
+  - Un recorrido termina cuando agotas la parte conectada al punto de partida.
+  - Una lista puede recoger los nombres de esa componente mientras buscas.
+  - Conserva las marcas al reiniciar la lista para la siguiente componente.
+  en:
+  - A traversal ends when it runs out of nodes connected to its starting point.
+  - One list can collect that component's names while you search.
+  - Keep the marks when you reset the list for the next component.
+casos:
+- entrada:
+  - 6 4
+  - F
+  - D
+  - C
+  - B
+  - A
+  - E
+  - A D
+  - A B
+  - B F
+  - D F
+  salida_esperada: |
+    A B F D
+    C
+    E
+- entrada:
+  - 1 0
+  - C
+  salida_esperada: |
+    C
+- entrada:
+  - 4 0
+  - F
+  - D
+  - B
+  - A
+  salida_esperada: |
+    A
+    B
+    D
+    F
+- entrada:
+  - 4 2
+  - A
+  - B
+  - C
+  - D
+  - C A
+  - D B
+  salida_esperada: |
+    A C
+    B D
+solucion: |
+  def visit(node, seen, order):
+      seen.add(node)
+      order.append(node)
+      for neighbor in sorted(graph[node]):
+          if neighbor not in seen:
+              visit(neighbor, seen, order)
+
+
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      source, destination = input().split()
+      graph[source].append(destination)
+      graph[destination].append(source)
+
+  seen = set()
+  for start in sorted(graph):
+      if start not in seen:
+          order = []
+          visit(start, seen, order)
+          print(*order)
+trampas:
+- |
+  def visit(node, seen, order):
+      seen.add(node)
+      order.append(node)
+      for neighbor in sorted(graph[node]):
+          if neighbor not in seen:
+              visit(neighbor, seen, order)
+
+
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      source, destination = input().split()
+      graph[source].append(destination)
+      graph[destination].append(source)
+
+  seen = set()
+  for start in graph:
+      if start not in seen:
+          order = []
+          visit(start, seen, order)
+          print(*order)
+- |
+  def visit(node, seen, order):
+      seen.add(node)
+      order.append(node)
+      for neighbor in sorted(graph[node]):
+          if neighbor not in seen:
+              visit(neighbor, seen, order)
+
+
+  size, links = map(int, input().split())
+  graph = {input(): [] for _ in range(size)}
+  for _ in range(links):
+      source, destination = input().split()
+      graph[source].append(destination)
+      graph[destination].append(source)
+
+  seen = set()
+  for start in sorted(graph):
+      if start not in seen:
+          order = []
+          visit(start, seen, order)
+          print(*sorted(order))
