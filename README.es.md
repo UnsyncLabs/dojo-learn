@@ -48,7 +48,7 @@ Revisa lo que piensas compartir antes de pedir ayuda al tutor. Consulta [Privaci
 
 ## Rutas incluidas
 
-**Python desde cero**, **C++ desde cero**, **Java desde cero** y **Rust desde cero** tienen 14 unidades cada una, con lecciones en español e inglés. La unidad 0 te prepara y la última enseña a seguir programando en un editor como VS Code. Elige una ruta, abre **Mapa** y empieza donde dice **Continúa donde lo dejaste**. Puedes cambiar el idioma con **ES / EN** y conservar el progreso.
+**Python desde cero** tiene 15 unidades, y **C++ desde cero**, **Java desde cero** y **Rust desde cero** tienen 14 cada una, con lecciones en español e inglés. La unidad 0 te prepara y la 13 enseña a seguir programando en un editor como VS Code. Python desde cero trae además un reto **Depura** en cada unidad de la 0 a la 12, donde arreglas un programa que viene con un fallo, y una unidad final para encontrar y arreglar errores. Elige una ruta, abre **Mapa** y empieza donde dice **Continúa donde lo dejaste**. Puedes cambiar el idioma con **ES / EN** y conservar el progreso.
 
 Después de Python desde cero puedes seguir con **Python intermedio** (13 unidades: archivos, CSV y JSON, módulos, clases), **Estructuras de datos con Python** (12 unidades: de pilas y colas a árboles, grafos y un proyecto de ruta más corta) y **SQL y bases de datos con Python** (12 unidades: de la primera consulta a las transacciones y la base de datos de una tienda).
 

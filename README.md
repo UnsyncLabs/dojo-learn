@@ -48,7 +48,7 @@ Review what you plan to share before asking the tutor for help. See [Privacy and
 
 ## Included courses
 
-**Python from Zero**, **C++ from Zero**, **Java from Zero** and **Rust from Zero** each have 14 units with lessons in English and Spanish. Unit 0 gets you ready, and the last unit shows how to keep coding in an editor such as VS Code. Choose a course, open **Map** and start where it says **Pick up where you left off**. You can change the language with **ES / EN** and keep your progress.
+**Python from Zero** has 15 units, and **C++ from Zero**, **Java from Zero** and **Rust from Zero** have 14 each, with lessons in English and Spanish. Unit 0 gets you ready, and unit 13 shows how to keep coding in an editor such as VS Code. Python from Zero also has a **Debug** challenge in every unit from 0 to 12, where you fix a program that comes with a bug, and a final unit on finding and fixing bugs. Choose a course, open **Map** and start where it says **Pick up where you left off**. You can change the language with **ES / EN** and keep your progress.
 
 After Python from Zero you can go on with **Intermediate Python** (13 units: files, CSV and JSON, modules, classes), **Data Structures with Python** (12 units: from stacks and queues to trees, graphs and a shortest path project) and **SQL and Databases with Python** (12 units: from your first query to transactions and a store database project).
 

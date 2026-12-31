@@ -14,6 +14,7 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - New example route, Data Structures with Python, that follows Intermediate Python: Big O, stacks, queues, linked lists, recursion, searching, sorting, hash tables, binary search trees, heaps, graphs and a shortest path project. 12 units, 48 challenges, in Spanish and English.
 - New example route, SQL and Databases with Python: queries, filters, sorting, grouping, joins, subqueries, changing data, table design, indexes, transactions, SQLite from Python and a store database project. The first ten units provide the Python, so you only write SQL. 12 units, 48 challenges, in Spanish and English.
+- Python from Zero: Debug challenges. Units 1 to 12 each have a new one where you fix a program that comes with a bug, and the new unit 14, Find and fix bugs, teaches a method and has 4 more. 16 new challenges, in Spanish and English.
 
 ### Fixed
 
