@@ -1,0 +1,123 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: py-04-debug-greenhouse-warning
+titulo:
+  es: 'Depura: elige el aviso de temperatura'
+  en: 'Debug: choose the temperature warning'
+tema:
+  es: orden de las ramas
+  en: branch order
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo**. Arregla el aviso de temperatura de un invernadero.
+
+    **Entrada**. Lee una temperatura entera en grados.
+
+    **Salida**. Imprime `HIGH` a partir de 35 grados, `WARM` de 25 a 34 y `OK` por debajo de 25.
+
+    Con `38` sale `WARM` y debería salir `HIGH`.
+
+    **Ejemplo**
+
+    Entrada
+    ```
+    38
+    ```
+
+    Salida
+    ```
+    HIGH
+    ```
+  en: |
+    **Goal**. Fix the temperature warning for a greenhouse.
+
+    **Input**. Read an integer temperature in degrees.
+
+    **Output**. Print `HIGH` at 35 degrees or above, `WARM` from 25 to 34, and `OK` below 25.
+
+    At `38`, the program prints `WARM` but should print `HIGH`.
+
+    **Example**
+
+    Input
+    ```
+    38
+    ```
+
+    Output
+    ```
+    HIGH
+    ```
+codigo_inicial:
+  es: |
+    # Arregla el aviso de temperatura de un invernadero.
+    temperature = int(input())
+    if temperature >= 25:
+        print("WARM")
+    elif temperature >= 35:
+        print("HIGH")
+    else:
+        print("OK")
+  en: |
+    # Fix the temperature warning for a greenhouse.
+    temperature = int(input())
+    if temperature >= 25:
+        print("WARM")
+    elif temperature >= 35:
+        print("HIGH")
+    else:
+        print("OK")
+pistas:
+  es:
+  - Prueba una temperatura de cada intervalo.
+  - Sigue las condiciones en el orden en que Python las comprueba.
+  - Una cadena de if y elif ejecuta solo la primera rama cuya condición se cumple.
+  en:
+  - Try one temperature from each interval.
+  - Follow the conditions in the order Python checks them.
+  - An if and elif chain runs only the first branch whose condition is true.
+casos:
+- entrada:
+  - '38'
+  salida_esperada: |
+    HIGH
+- entrada:
+  - '35'
+  salida_esperada: |
+    HIGH
+- entrada:
+  - '25'
+  salida_esperada: |
+    WARM
+- entrada:
+  - '24'
+  salida_esperada: |
+    OK
+solucion: |
+  temperature = int(input())
+  if temperature >= 25 and temperature < 35:
+      print("WARM")
+  elif temperature >= 35:
+      print("HIGH")
+  else:
+      print("OK")
+trampas:
+- |
+  # Arregla el aviso de temperatura de un invernadero.
+  temperature = int(input())
+  if temperature >= 25:
+      print("WARM")
+  elif temperature >= 35:
+      print("HIGH")
+  else:
+      print("OK")
+- |
+  temperature = int(input())
+  if temperature >= 25 and temperature <= 35:
+      print("WARM")
+  elif temperature >= 35:
+      print("HIGH")
+  else:
+      print("OK")

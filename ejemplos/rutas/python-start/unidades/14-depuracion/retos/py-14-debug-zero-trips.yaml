@@ -1,0 +1,169 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: py-14-debug-zero-trips
+titulo:
+  es: 'Depura: cuenta también los turnos sin viajes'
+  en: 'Debug: count shifts with no trips too'
+tema:
+  es: validación y acumulación
+  en: validation and accumulation
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo**. Arregla el resumen de turnos de un ascensor.
+
+    **Entrada**. Lee el número de turnos (0 a 20) y luego el número de viajes de cada turno en una línea separada. Un registro válido se convierte con `int()` y es mayor o igual a cero.
+
+    **Salida**. Ignora los registros inválidos. Imprime primero cuántos turnos válidos hubo y después el total de viajes, en una segunda línea.
+
+    Con los registros `0` y `3` sale `1` y `3`. Deberían salir `2` y `3`, en líneas separadas.
+
+    **Ejemplo**
+
+    Entrada
+    ```
+    2
+    0
+    3
+    ```
+
+    Salida
+    ```
+    2
+    3
+    ```
+  en: |
+    **Goal**. Fix the shift summary for an elevator.
+
+    **Input**. Read the number of shifts (0 to 20), followed by one trip count per line. A valid record can be converted by `int()` and is at least zero.
+
+    **Output**. Skip invalid records. Print the number of valid shifts first and the total number of trips on the next line.
+
+    For records `0` and `3`, the program prints `1` and `3`. It should print `2` and `3` on separate lines.
+
+    **Example**
+
+    Input
+    ```
+    2
+    0
+    3
+    ```
+
+    Output
+    ```
+    2
+    3
+    ```
+codigo_inicial:
+  es: |
+    # Arregla el resumen de turnos de un ascensor.
+    shifts = int(input())
+    valid = 0
+    total = 0
+    for _ in range(shifts):
+        try:
+            trips = int(input())
+        except ValueError:
+            continue
+        if trips > 0:
+            valid = valid + 1
+            total = total + trips
+    print(valid)
+    print(total)
+  en: |
+    # Fix the shift summary for an elevator.
+    shifts = int(input())
+    valid = 0
+    total = 0
+    for _ in range(shifts):
+        try:
+            trips = int(input())
+        except ValueError:
+            continue
+        if trips > 0:
+            valid = valid + 1
+            total = total + trips
+    print(valid)
+    print(total)
+pistas:
+  es:
+  - Prueba un turno con cero viajes y compara las dos líneas de salida.
+  - Mira qué registros llegan a actualizar los contadores después de la conversión.
+  - Un límite inferior inclusivo acepta el valor del propio límite.
+  en:
+  - Try a shift with zero trips and compare the two output lines.
+  - Check which records reach the counters after conversion.
+  - An inclusive lower bound accepts the boundary value itself.
+casos:
+- entrada:
+  - '2'
+  - '0'
+  - '3'
+  salida_esperada: |
+    2
+    3
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+    0
+- entrada:
+  - '2'
+  - bad
+  - '5'
+  salida_esperada: |
+    1
+    5
+- entrada:
+  - '3'
+  - '0'
+  - '-2'
+  - '6'
+  salida_esperada: |
+    2
+    6
+solucion: |
+  shifts = int(input())
+  valid = 0
+  total = 0
+  for _ in range(shifts):
+      try:
+          trips = int(input())
+      except ValueError:
+          continue
+      if trips >= 0:
+          valid = valid + 1
+          total = total + trips
+  print(valid)
+  print(total)
+trampas:
+- |
+  # Arregla el resumen de turnos de un ascensor.
+  shifts = int(input())
+  valid = 0
+  total = 0
+  for _ in range(shifts):
+      try:
+          trips = int(input())
+      except ValueError:
+          continue
+      if trips > 0:
+          valid = valid + 1
+          total = total + trips
+  print(valid)
+  print(total)
+- |
+  shifts = int(input())
+  valid = 0
+  total = 0
+  for _ in range(shifts):
+      try:
+          trips = int(input())
+      except ValueError:
+          continue
+      valid = valid + 1
+      total = total + trips
+  print(valid)
+  print(total)

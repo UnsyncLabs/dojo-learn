@@ -1,0 +1,133 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: py-14-debug-matching-tags
+titulo:
+  es: 'Depura: reconoce etiquetas equivalentes'
+  en: 'Debug: recognize equivalent tags'
+tema:
+  es: normalización de cadenas y conjuntos
+  en: string normalization and sets
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo**. Arregla el recuento para que etiquetas equivalentes cuenten una sola vez.
+
+    **Entrada**. Lee cuántas etiquetas hay, un entero de 0 a 30. Lee después una etiqueta por línea, con al menos una letra ASCII y con posibles espacios al principio o al final.
+
+    **Salida**. Imprime cuántas etiquetas distintas quedan tras quitar los espacios de los extremos y comparar sin distinguir mayúsculas de minúsculas.
+
+    Con `Pine` y `pine` sale `2` y debería salir `1`.
+
+    **Ejemplo**
+
+    Entrada
+    ```
+    2
+    Pine
+    pine
+    ```
+
+    Salida
+    ```
+    1
+    ```
+  en: |
+    **Goal**. Fix the count so equivalent tags count once.
+
+    **Input**. Read an integer tag count from 0 to 30. Then read one tag per line, each with at least one ASCII letter and optional spaces at either end.
+
+    **Output**. Print how many distinct tags remain after trimming surrounding spaces and comparing without regard to letter case.
+
+    With `Pine` and `pine`, the program prints `2` but should print `1`.
+
+    **Example**
+
+    Input
+    ```
+    2
+    Pine
+    pine
+    ```
+
+    Output
+    ```
+    1
+    ```
+codigo_inicial:
+  es: |
+    # Arregla el recuento para que etiquetas equivalentes cuenten una sola vez.
+    count = int(input())
+    tags = set()
+    for _ in range(count):
+        tag = input().strip()
+        tag.lower()
+        tags.add(tag)
+    print(len(tags))
+  en: |
+    # Fix the count so equivalent tags count once.
+    count = int(input())
+    tags = set()
+    for _ in range(count):
+        tag = input().strip()
+        tag.lower()
+        tags.add(tag)
+    print(len(tags))
+pistas:
+  es:
+  - Prueba dos etiquetas que difieran solo en mayúsculas.
+  - Revisa qué texto recibe el conjunto en cada vuelta.
+  - El conjunto compara los valores que se guardan. Los métodos de cadenas devuelven un valor nuevo.
+  en:
+  - Try two tags that differ only in letter case.
+  - Check which text the set receives on each iteration.
+  - The set compares stored values. String methods return a new value.
+casos:
+- entrada:
+  - '2'
+  - Pine
+  - pine
+  salida_esperada: |
+    1
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '2'
+  - '  Elm'
+  - 'Elm '
+  salida_esperada: |
+    1
+- entrada:
+  - '3'
+  - ' Oak'
+  - 'OAK '
+  - elm
+  salida_esperada: |
+    2
+solucion: |
+  count = int(input())
+  tags = set()
+  for _ in range(count):
+      tag = input().strip()
+      tag = tag.lower()
+      tags.add(tag)
+  print(len(tags))
+trampas:
+- |
+  # Arregla el recuento para que etiquetas equivalentes cuenten una sola vez.
+  count = int(input())
+  tags = set()
+  for _ in range(count):
+      tag = input().strip()
+      tag.lower()
+      tags.add(tag)
+  print(len(tags))
+- |
+  count = int(input())
+  tags = set()
+  for _ in range(count):
+      tag = input().lower()
+      tags.add(tag)
+  print(len(tags))

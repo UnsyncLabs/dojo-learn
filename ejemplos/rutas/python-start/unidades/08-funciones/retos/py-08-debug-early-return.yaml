@@ -1,0 +1,161 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: py-08-debug-early-return
+titulo:
+  es: 'Depura: suma todos los minutos de riego'
+  en: 'Debug: add all the watering minutes'
+tema:
+  es: retorno en un bucle
+  en: return inside a loop
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo**. Arregla la función que suma los minutos de riego.
+
+    **Entrada**. Lee la cantidad de turnos de riego (0 a 20) y después los minutos de cada turno, enteros no negativos, uno por línea.
+
+    **Salida**. Imprime una sola línea con la suma de todos los minutos. Con cero turnos, imprime `0`.
+
+    Con dos turnos de `3` y `5` minutos sale `3` y debería salir `8`.
+
+    **Ejemplo**
+
+    Entrada
+    ```
+    2
+    3
+    5
+    ```
+
+    Salida
+    ```
+    8
+    ```
+  en: |
+    **Goal**. Fix the function that totals watering minutes.
+
+    **Input**. Read the number of watering sessions (0 to 20), followed by the minutes for each session, as nonnegative integers on separate lines.
+
+    **Output**. Print a single line with the sum of all the minutes. With zero sessions, print `0`.
+
+    For two sessions of `3` and `5` minutes, the program prints `3` but should print `8`.
+
+    **Example**
+
+    Input
+    ```
+    2
+    3
+    5
+    ```
+
+    Output
+    ```
+    8
+    ```
+codigo_inicial:
+  es: |
+    # Arregla la función que suma los minutos de riego.
+    def total_minutes(sessions):
+        total = 0
+        for minutes in sessions:
+            total = total + minutes
+            return total
+        return 0
+
+
+    count = int(input())
+    sessions = []
+    for _ in range(count):
+        sessions.append(int(input()))
+    print(total_minutes(sessions))
+  en: |
+    # Fix the function that totals watering minutes.
+    def total_minutes(sessions):
+        total = 0
+        for minutes in sessions:
+            total = total + minutes
+            return total
+        return 0
+
+
+    count = int(input())
+    sessions = []
+    for _ in range(count):
+        sessions.append(int(input()))
+    print(total_minutes(sessions))
+pistas:
+  es:
+  - Comprueba si la función usa el segundo turno.
+  - Mira cuándo sale la función del bucle.
+  - return termina la llamada incluso si al bucle todavía le quedan elementos.
+  en:
+  - Check whether the function uses the second session.
+  - Look at when the function exits the loop.
+  - A return ends the call even when the loop still has elements left.
+casos:
+- entrada:
+  - '2'
+  - '3'
+  - '5'
+  salida_esperada: |
+    8
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '1'
+  - '7'
+  salida_esperada: |
+    7
+- entrada:
+  - '3'
+  - '3'
+  - '5'
+  - '4'
+  salida_esperada: |
+    12
+solucion: |
+  def total_minutes(sessions):
+      total = 0
+      for minutes in sessions:
+          total = total + minutes
+      return total
+
+
+  count = int(input())
+  sessions = []
+  for _ in range(count):
+      sessions.append(int(input()))
+  print(total_minutes(sessions))
+trampas:
+- |
+  # Arregla la función que suma los minutos de riego.
+  def total_minutes(sessions):
+      total = 0
+      for minutes in sessions:
+          total = total + minutes
+          return total
+      return 0
+
+
+  count = int(input())
+  sessions = []
+  for _ in range(count):
+      sessions.append(int(input()))
+  print(total_minutes(sessions))
+- |
+  def total_minutes(sessions):
+      total = 0
+      for minutes in sessions[:2]:
+          total = total + minutes
+      return total
+
+
+  count = int(input())
+  sessions = []
+  for _ in range(count):
+      sessions.append(int(input()))
+  print(total_minutes(sessions))

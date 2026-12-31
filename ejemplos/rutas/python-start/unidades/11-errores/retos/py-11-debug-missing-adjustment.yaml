@@ -1,0 +1,121 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: py-11-debug-missing-adjustment
+titulo:
+  es: 'Depura: maneja los ajustes inválidos'
+  en: 'Debug: handle invalid adjustments'
+tema:
+  es: tipo de excepción
+  en: exception type
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo**. Arregla el programa para que acepte ajustes válidos y avise cuando falte un entero.
+
+    **Entrada**. Lee una línea que puede estar vacía. Un ajuste es válido si se puede convertir con `int()`.
+
+    **Salida**. Para un ajuste válido, imprime `Delta=` seguido del entero, sin espacios. Para una línea inválida, imprime `ERROR`.
+
+    Con una línea vacía aparece `ValueError: invalid literal for int() with base 10: ''`. Debería salir `ERROR`.
+
+    **Ejemplo**
+
+    Entrada
+    (una línea vacía)
+
+    Salida
+    ```
+    ERROR
+    ```
+  en: |
+    **Goal**. Fix the program so it accepts valid adjustments and reports a missing integer.
+
+    **Input**. Read one line, which may be empty. An adjustment is valid if `int()` can convert it.
+
+    **Output**. For a valid adjustment, print `Delta=` followed by the integer, without spaces. For an invalid line, print `ERROR`.
+
+    An empty line raises `ValueError: invalid literal for int() with base 10: ''`. It should print `ERROR`.
+
+    **Example**
+
+    Input
+    (one empty line)
+
+    Output
+    ```
+    ERROR
+    ```
+codigo_inicial:
+  es: |
+    # Arregla el programa para que acepte ajustes válidos y avise cuando falte un entero.
+    text = input()
+    try:
+        adjustment = int(text)
+    except TypeError:
+        print("ERROR")
+    else:
+        print(f"Delta={adjustment}")
+  en: |
+    # Fix the program so it accepts valid adjustments and reports a missing integer.
+    text = input()
+    try:
+        adjustment = int(text)
+    except TypeError:
+        print("ERROR")
+    else:
+        print(f"Delta={adjustment}")
+pistas:
+  es:
+  - Compara una línea vacía con una que contenga un entero.
+  - Mira qué operación falla dentro del bloque try.
+  - El tipo que aparece después de except debe corresponder al error que lanza la conversión.
+  en:
+  - Compare an empty line with one that contains an integer.
+  - Look at which operation fails inside the try block.
+  - The type after except must match the error raised by the conversion.
+casos:
+- entrada:
+  - ''
+  salida_esperada: |
+    ERROR
+- entrada:
+  - '3.5'
+  salida_esperada: |
+    ERROR
+- entrada:
+  - '0'
+  salida_esperada: |
+    Delta=0
+- entrada:
+  - '-4'
+  salida_esperada: |
+    Delta=-4
+solucion: |
+  text = input()
+  try:
+      adjustment = int(text)
+  except ValueError:
+      print("ERROR")
+  else:
+      print(f"Delta={adjustment}")
+trampas:
+- |
+  text = input()
+  try:
+      adjustment = int(text)
+  except ValueError:
+      print("Delta=0")
+  else:
+      print(f"Delta={adjustment}")
+- |
+  text = input()
+  try:
+      adjustment = int(text)
+  except ValueError:
+      if text.strip() == "":
+          print("ERROR")
+      else:
+          print("Delta=0")
+  else:
+      print(f"Delta={adjustment}")

@@ -1,0 +1,173 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: py-07-debug-discard-readings
+titulo:
+  es: 'Depura: quita las lecturas negativas'
+  en: 'Debug: remove negative readings'
+tema:
+  es: modificación durante el recorrido
+  en: mutation during iteration
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo**. Arregla la lista de lecturas que se van a conservar.
+
+    **Entrada**. Lee una cantidad entera de 0 a 20 seguida de esa cantidad de lecturas enteras, una por línea.
+
+    **Salida**. Descarta todas las lecturas negativas. Imprime cuántas quedan y luego sus valores, uno por línea, en el orden original. El cero se conserva.
+
+    Con las lecturas `-2`, `-3` y `7` sale `2`, `-3` y `7`, en líneas separadas. Deberían salir solo `1` y `7`.
+
+    **Ejemplo**
+
+    Entrada
+    ```
+    3
+    -2
+    -3
+    7
+    ```
+
+    Salida
+    ```
+    1
+    7
+    ```
+  en: |
+    **Goal**. Fix the list of readings to keep.
+
+    **Input**. Read an integer count from 0 to 20 followed by that many integer readings, one per line.
+
+    **Output**. Discard all negative readings. Print the number remaining, then their values one per line in their original order. Keep zero.
+
+    With readings `-2`, `-3`, and `7`, the program prints `2`, `-3`, and `7` on separate lines. It should print only `1` and `7`.
+
+    **Example**
+
+    Input
+    ```
+    3
+    -2
+    -3
+    7
+    ```
+
+    Output
+    ```
+    1
+    7
+    ```
+codigo_inicial:
+  es: |
+    # Arregla la lista de lecturas que se van a conservar.
+    count = int(input())
+    readings = []
+    for _ in range(count):
+        readings.append(int(input()))
+
+    for reading in readings:
+        if reading < 0:
+            readings.remove(reading)
+
+    print(len(readings))
+    for reading in readings:
+        print(reading)
+  en: |
+    # Fix the list of readings to keep.
+    count = int(input())
+    readings = []
+    for _ in range(count):
+        readings.append(int(input()))
+
+    for reading in readings:
+        if reading < 0:
+            readings.remove(reading)
+
+    print(len(readings))
+    for reading in readings:
+        print(reading)
+pistas:
+  es:
+  - Prueba dos lecturas negativas seguidas y mira cuál queda.
+  - Sigue el recorrido de la lista justo después de borrar un valor.
+  - Al quitar un elemento, los siguientes se desplazan. Puedes recorrer una copia mientras modificas la
+    lista original.
+  en:
+  - Try two negative readings in a row and see which one remains.
+  - Follow the iteration right after a value is removed.
+  - Removing one element shifts the ones after it. You can iterate over a copy while changing the original.
+casos:
+- entrada:
+  - '3'
+  - '-2'
+  - '-3'
+  - '7'
+  salida_esperada: |
+    1
+    7
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '3'
+  - '-2'
+  - '7'
+  - '0'
+  salida_esperada: |
+    2
+    7
+    0
+- entrada:
+  - '5'
+  - '-1'
+  - '-2'
+  - '-3'
+  - '-4'
+  - '0'
+  salida_esperada: |
+    1
+    0
+solucion: |
+  count = int(input())
+  readings = []
+  for _ in range(count):
+      readings.append(int(input()))
+
+  for reading in readings[:]:
+      if reading < 0:
+          readings.remove(reading)
+
+  print(len(readings))
+  for reading in readings:
+      print(reading)
+trampas:
+- |
+  # Arregla la lista de lecturas que se van a conservar.
+  count = int(input())
+  readings = []
+  for _ in range(count):
+      readings.append(int(input()))
+
+  for reading in readings:
+      if reading < 0:
+          readings.remove(reading)
+
+  print(len(readings))
+  for reading in readings:
+      print(reading)
+- |
+  count = int(input())
+  readings = []
+  for _ in range(count):
+      readings.append(int(input()))
+
+  for _ in range(2):
+      for reading in readings:
+          if reading < 0:
+              readings.remove(reading)
+
+  print(len(readings))
+  for reading in readings:
+      print(reading)

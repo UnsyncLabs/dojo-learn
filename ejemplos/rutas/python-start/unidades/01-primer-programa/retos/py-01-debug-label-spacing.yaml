@@ -1,0 +1,104 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: py-01-debug-label-spacing
+titulo:
+  es: 'Depura: separa las partes de una etiqueta'
+  en: 'Debug: separate the parts of a label'
+tema:
+  es: separador de print
+  en: print separator
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo**. Arregla el programa para mostrar las partes de una etiqueta en su orden original.
+
+    **Entrada**. Lee dos códigos, uno por línea. El primero contiene una o más letras mayúsculas, como `AB`, `M` o `B`. El segundo puede estar vacío o contener letras mayúsculas, como `K`.
+
+    **Salida**. Imprime el primer código seguido del segundo, con un espacio entre ellos si el segundo tiene letras. Si el segundo está vacío, solo debe verse el primero.
+
+    Con `AB` y `AB` sale `ABAB` y debería salir `AB AB`.
+
+    **Ejemplo**
+
+    Entrada
+    ```
+    AB
+    AB
+    ```
+
+    Salida
+    ```
+    AB AB
+    ```
+  en: |
+    **Goal**. Fix the program so it displays the parts of a label in their original order.
+
+    **Input**. Read two codes on separate lines. The first contains one or more uppercase letters, such as `AB`, `M`, or `B`. The second can be empty or contain uppercase letters, such as `K`.
+
+    **Output**. Print the first code followed by the second, with one space between them if the second has letters. If the second is empty, only the first should be visible.
+
+    With `AB` and `AB`, the program prints `ABAB` but should print `AB AB`.
+
+    **Example**
+
+    Input
+    ```
+    AB
+    AB
+    ```
+
+    Output
+    ```
+    AB AB
+    ```
+codigo_inicial:
+  es: |
+    # Arregla el programa para mostrar las partes de una etiqueta en su orden original.
+    section = input()
+    shelf = input()
+    print(section, shelf, sep="")
+  en: |
+    # Fix the program so it displays the parts of a label in their original order.
+    section = input()
+    shelf = input()
+    print(section, shelf, sep="")
+pistas:
+  es:
+  - Mira qué aparece justo entre los dos códigos impresos.
+  - Revisa la llamada que muestra ambos códigos.
+  - El separador de print controla lo que se escribe entre sus argumentos.
+  en:
+  - Look at what appears between the two printed codes.
+  - Check the call that displays both codes.
+  - The print separator controls what appears between its arguments.
+casos:
+- entrada:
+  - AB
+  - AB
+  salida_esperada: |
+    AB AB
+- entrada:
+  - M
+  - ''
+  salida_esperada: |
+    M
+- entrada:
+  - B
+  - K
+  salida_esperada: |
+    B K
+solucion: |
+  section = input()
+  shelf = input()
+  print(section, shelf)
+trampas:
+- |
+  # Arregla el programa para mostrar las partes de una etiqueta en su orden original.
+  section = input()
+  shelf = input()
+  print(section, shelf, sep="")
+- |
+  section = input()
+  shelf = input()
+  print(shelf, section)

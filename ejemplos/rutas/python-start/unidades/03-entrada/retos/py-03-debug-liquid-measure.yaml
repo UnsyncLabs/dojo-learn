@@ -1,0 +1,97 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: py-03-debug-liquid-measure
+titulo:
+  es: 'Depura: conserva la medida decimal'
+  en: 'Debug: keep the decimal measurement'
+tema:
+  es: conversión a número decimal
+  en: decimal conversion
+dificultad: medio
+enunciado:
+  es: |
+    **Objetivo**. Arregla la conversión de litros a mililitros.
+
+    **Entrada**. Lee una medida de 0 a 100 litros. Puede ser un entero o llevar punto y hasta tres cifras decimales.
+
+    **Salida**. Imprime los mililitros con exactamente una cifra decimal. Un litro equivale a 1000 mililitros.
+
+    Con `2.0` aparece `ValueError: invalid literal for int() with base 10: '2.0'`.
+
+    **Ejemplo**
+
+    Entrada
+    ```
+    2.0
+    ```
+
+    Salida
+    ```
+    2000.0
+    ```
+  en: |
+    **Goal**. Fix the conversion from liters to milliliters.
+
+    **Input**. Read a measurement from 0 to 100 liters. It can be an integer or use a decimal point with up to three decimal places.
+
+    **Output**. Print the number of milliliters with exactly one decimal place. One liter equals 1000 milliliters.
+
+    With `2.0`, the program raises `ValueError: invalid literal for int() with base 10: '2.0'`.
+
+    **Example**
+
+    Input
+    ```
+    2.0
+    ```
+
+    Output
+    ```
+    2000.0
+    ```
+codigo_inicial:
+  es: |
+    # Arregla la conversión de litros a mililitros.
+    liters = int(input())
+    milliliters = liters * 1000
+    print(f"{milliliters:.1f}")
+  en: |
+    # Fix the conversion from liters to milliliters.
+    liters = int(input())
+    milliliters = liters * 1000
+    print(f"{milliliters:.1f}")
+pistas:
+  es:
+  - Compara lo que ocurre con 2 y con 2.0.
+  - Mira cómo se convierte la línea recién leída.
+  - El tipo usado para leer la medida debe conservar la parte fraccionaria.
+  en:
+  - Compare what happens with 2 and 2.0.
+  - Look at how the line you just read is converted.
+  - The type used to read the measurement must preserve its fractional part.
+casos:
+- entrada:
+  - '2.0'
+  salida_esperada: |
+    2000.0
+- entrada:
+  - '0'
+  salida_esperada: |
+    0.0
+- entrada:
+  - '0.125'
+  salida_esperada: |
+    125.0
+solucion: |
+  liters = float(input())
+  milliliters = liters * 1000
+  print(f"{milliliters:.1f}")
+trampas:
+- |
+  liters = float(input())
+  print(liters)
+- |
+  liters = int(float(input()))
+  milliliters = liters * 1000
+  print(f"{milliliters:.1f}")

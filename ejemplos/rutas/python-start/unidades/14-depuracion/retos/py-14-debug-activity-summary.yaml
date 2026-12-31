@@ -1,0 +1,286 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: py-14-debug-activity-summary
+titulo:
+  es: 'Depura: repara el informe de actividades'
+  en: 'Debug: repair the activity report'
+tema:
+  es: validación, diccionarios y orden de salida
+  en: validation, dictionaries, and output order
+dificultad: dificil
+enunciado:
+  es: |
+    **Objetivo**. Encuentra y arregla dos fallos independientes en el informe de minutos de actividad.
+
+    **Entrada**. Lee cuántos registros hay, un entero de 0 a 30, y después un registro por línea. Un registro válido contiene exactamente dos campos separados por una coma. Tras quitar espacios de los extremos, el primero debe ser `R` o `W` y el segundo debe convertirse con `int()` a un entero no negativo.
+
+    **Salida**. Imprime cuántos registros son inválidos. Después imprime `código=minutos` por cada código con registros válidos, en el orden de su primera aparición válida. Suma todos sus minutos e incluye los códigos que sumen cero.
+
+    Con `W,3` y `R,1` salen `0`, `R=1` y `W=3`. Deberían salir `0`, `W=3` y `R=1`, en ese orden. Prueba también con un registro que tenga un tercer campo.
+
+    **Ejemplo**
+
+    Entrada
+    ```
+    2
+    W,3
+    R,1
+    ```
+
+    Salida
+    ```
+    0
+    W=3
+    R=1
+    ```
+  en: |
+    **Goal**. Find and fix two independent bugs in the activity minutes report.
+
+    **Input**. Read a record count from 0 to 30 and then one record per line. A valid record has exactly two comma-separated fields. After trimming surrounding spaces, the first must be `R` or `W`, and `int()` must convert the second to a nonnegative integer.
+
+    **Output**. Print the number of invalid records. Then print one `code=minutes` line for each code with valid records, in order of first valid appearance. Add all minutes for each code and include codes totaling zero.
+
+    With `W,3` and `R,1`, the program prints `0`, `R=1`, and `W=3`. It should print `0`, `W=3`, and `R=1`, in that order. Also try a record with a third field.
+
+    **Example**
+
+    Input
+    ```
+    2
+    W,3
+    R,1
+    ```
+
+    Output
+    ```
+    0
+    W=3
+    R=1
+    ```
+codigo_inicial:
+  es: |
+    # Encuentra y arregla dos fallos independientes en el informe de minutos de actividad.
+    def read_activity(line):
+        fields = line.split(",")
+        if len(fields) < 2:
+            return []
+        code = fields[0].strip()
+        if code not in {"R", "W"}:
+            return []
+        try:
+            minutes = int(fields[1].strip())
+        except ValueError:
+            return []
+        if minutes < 0:
+            return []
+        return [code, minutes]
+
+
+    totals = {}
+    invalid = 0
+    count = int(input())
+    for _ in range(count):
+        activity = read_activity(input())
+        if not activity:
+            invalid = invalid + 1
+            continue
+        code, minutes = activity
+        totals[code] = totals.get(code, 0) + minutes
+
+    print(invalid)
+    codes = []
+    for code in totals:
+        codes.append(code)
+    codes.sort()
+    for code in codes:
+        print(code, totals[code], sep="=")
+  en: |
+    # Find and fix two independent bugs in the activity minutes report.
+    def read_activity(line):
+        fields = line.split(",")
+        if len(fields) < 2:
+            return []
+        code = fields[0].strip()
+        if code not in {"R", "W"}:
+            return []
+        try:
+            minutes = int(fields[1].strip())
+        except ValueError:
+            return []
+        if minutes < 0:
+            return []
+        return [code, minutes]
+
+
+    totals = {}
+    invalid = 0
+    count = int(input())
+    for _ in range(count):
+        activity = read_activity(input())
+        if not activity:
+            invalid = invalid + 1
+            continue
+        code, minutes = activity
+        totals[code] = totals.get(code, 0) + minutes
+
+    print(invalid)
+    codes = []
+    for code in totals:
+        codes.append(code)
+    codes.sort()
+    for code in codes:
+        print(code, totals[code], sep="=")
+pistas:
+  es:
+  - Empieza por dos registros válidos en orden inverso al alfabético y después prueba un registro inválido
+    por separado.
+  - Revisa la lista de códigos antes de imprimir y la primera comprobación del lector de registros.
+  - El diccionario recuerda el orden de inserción de las claves. La regla de los campos exige una cantidad
+    exacta.
+  en:
+  - Start with two valid records in reverse alphabetical order, then try an invalid record separately.
+  - Check the list of codes just before printing and the first check in the record reader.
+  - The dictionary remembers key insertion order. The field rule requires an exact count.
+casos:
+- entrada:
+  - '2'
+  - W,3
+  - R,1
+  salida_esperada: |
+    0
+    W=3
+    R=1
+- entrada:
+  - '0'
+  salida_esperada: |
+    0
+- entrada:
+  - '2'
+  - R,4
+  - W,0
+  salida_esperada: |
+    0
+    R=4
+    W=0
+- entrada:
+  - '1'
+  - R,4,extra
+  salida_esperada: |
+    1
+- entrada:
+  - '5'
+  - R,9,extra
+  - ' W , 0 '
+  - R,2
+  - W,5
+  - R,-1
+  salida_esperada: |
+    2
+    W=5
+    R=2
+solucion: |
+  def read_activity(line):
+      fields = line.split(",")
+      if len(fields) != 2:
+          return []
+      code = fields[0].strip()
+      if code not in {"R", "W"}:
+          return []
+      try:
+          minutes = int(fields[1].strip())
+      except ValueError:
+          return []
+      if minutes < 0:
+          return []
+      return [code, minutes]
+
+
+  totals = {}
+  invalid = 0
+  count = int(input())
+  for _ in range(count):
+      activity = read_activity(input())
+      if not activity:
+          invalid = invalid + 1
+          continue
+      code, minutes = activity
+      totals[code] = totals.get(code, 0) + minutes
+
+  print(invalid)
+  codes = []
+  for code in totals:
+      codes.append(code)
+  for code in codes:
+      print(code, totals[code], sep="=")
+trampas:
+- |
+  # Encuentra y arregla dos fallos independientes en el informe de minutos de actividad.
+  def read_activity(line):
+      fields = line.split(",")
+      if len(fields) < 2:
+          return []
+      code = fields[0].strip()
+      if code not in {"R", "W"}:
+          return []
+      try:
+          minutes = int(fields[1].strip())
+      except ValueError:
+          return []
+      if minutes < 0:
+          return []
+      return [code, minutes]
+
+
+  totals = {}
+  invalid = 0
+  count = int(input())
+  for _ in range(count):
+      activity = read_activity(input())
+      if not activity:
+          invalid = invalid + 1
+          continue
+      code, minutes = activity
+      totals[code] = totals.get(code, 0) + minutes
+
+  print(invalid)
+  codes = []
+  for code in totals:
+      codes.append(code)
+  codes.sort()
+  for code in codes:
+      print(code, totals[code], sep="=")
+- |
+  def read_activity(line):
+      fields = line.split(",")
+      if len(fields) < 2:
+          return []
+      code = fields[0].strip()
+      if code not in {"R", "W"}:
+          return []
+      try:
+          minutes = int(fields[1].strip())
+      except ValueError:
+          return []
+      if minutes < 0:
+          return []
+      return [code, minutes]
+
+
+  totals = {}
+  invalid = 0
+  count = int(input())
+  for _ in range(count):
+      activity = read_activity(input())
+      if not activity:
+          invalid = invalid + 1
+          continue
+      code, minutes = activity
+      totals[code] = totals.get(code, 0) + minutes
+
+  print(invalid)
+  codes = []
+  for code in totals:
+      codes.append(code)
+  for code in codes:
+      print(code, totals[code], sep="=")
