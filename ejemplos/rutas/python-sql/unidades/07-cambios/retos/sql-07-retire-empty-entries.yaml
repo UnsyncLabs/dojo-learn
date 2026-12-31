@@ -1,0 +1,226 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-07-retire-empty-entries
+titulo:
+  es: Retiro de fichas vacías
+  en: Retiring empty entries
+tema:
+  es: Borrar con una lista de retiro
+  en: Deleting against a retirement list
+dificultad: medio
+enunciado:
+  es: |
+    Retira únicamente las fichas sin unidades cuyo nombre aparece en la lista de retiro. Una ficha con unidades debe seguir en el inventario aunque su nombre aparezca en esa lista.
+
+    **Entrada**
+
+    Lee el número de filas de `stock`, seguido de las filas `id,item,units`: clave primaria entera, nombre de texto y unidades enteras no negativas. Los campos van separados por comas. No hay campos vacíos. Los nombres posibles son `clip`, `tape`, `folder` y `label`. Después lee el número de filas de `retirements` y sus filas `id,item`: clave primaria entera y nombre de texto de la misma lista, separados por comas y sin campos vacíos.
+
+    **Salida**
+
+    El programa imprime el número de fichas retiradas en la primera línea. Luego imprime identificador, nombre y unidades de cada ficha restante separados por ` | `, en orden ascendente de identificador.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    4
+    3,clip,0
+    1,tape,0
+    2,clip,2
+    9,label,5
+    2
+    8,clip
+    7,clip
+    ```
+
+    Salida
+
+    ```text
+    1
+    1 | tape | 0
+    2 | clip | 2
+    9 | label | 5
+    ```
+  en: |
+    Remove only zero-stock entries whose names appear on the retirement list. An entry with units must stay in inventory even if its name is on the list.
+
+    **Input**
+
+    Read the row count for `stock`, then the `id,item,units` rows: an integer primary key, a text name, and a nonnegative integer unit count. Commas separate fields. No fields are empty. Possible names are `clip`, `tape`, `folder`, and `label`. Then read the row count for `retirements` and its `id,item` rows: an integer primary key and a text name from the same list, separated by a comma, with no empty fields.
+
+    **Output**
+
+    The program prints the number of removed entries on the first line. Then it prints the remaining ID, name, and units separated by ` | `, in ascending ID order.
+
+    **Example**
+
+    Input
+
+    ```text
+    4
+    3,clip,0
+    1,tape,0
+    2,clip,2
+    9,label,5
+    2
+    8,clip
+    7,clip
+    ```
+
+    Output
+
+    ```text
+    1
+    1 | tape | 0
+    2 | clip | 2
+    9 | label | 5
+    ```
+lineas_bloqueadas: [1, 3, 4, 5, 6, 7, 8, 9, 12, 14, 16, 17, 18]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, item TEXT NOT NULL, units INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO stock VALUES (?, ?, ?)", input().split(","))
+    db.execute("CREATE TABLE retirements (id INTEGER PRIMARY KEY, item TEXT NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO retirements VALUES (?, ?)", input().split(","))
+
+    # Escribe solo el SQL entre las comillas triples.
+    query = """
+
+    """
+
+    print(db.execute(query).rowcount)
+    for row in db.execute("SELECT id, item, units FROM stock ORDER BY id"):
+        print(*row, sep=" | ")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, item TEXT NOT NULL, units INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO stock VALUES (?, ?, ?)", input().split(","))
+    db.execute("CREATE TABLE retirements (id INTEGER PRIMARY KEY, item TEXT NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO retirements VALUES (?, ?)", input().split(","))
+
+    # Write only the SQL inside the triple quotes.
+    query = """
+
+    """
+
+    print(db.execute(query).rowcount)
+    for row in db.execute("SELECT id, item, units FROM stock ORDER BY id"):
+        print(*row, sep=" | ")
+pistas:
+  es:
+  - Cada ficha se evalúa por separado.
+  - Cruza la lista de retiro con el nombre de la ficha actual.
+  - Solo una ficha vacía y con coincidencia se puede retirar.
+  en:
+  - Evaluate each entry independently.
+  - Match the retirement list against the current entry's name.
+  - Only remove entries that are both empty and matched.
+casos:
+- entrada:
+  - '4'
+  - 3,clip,0
+  - 1,tape,0
+  - 2,clip,2
+  - 9,label,5
+  - '2'
+  - 8,clip
+  - 7,clip
+  salida_esperada: |
+    1
+    1 | tape | 0
+    2 | clip | 2
+    9 | label | 5
+- entrada:
+  - '2'
+  - 3,folder,0
+  - 2,tape,1
+  - '0'
+  salida_esperada: |
+    0
+    2 | tape | 1
+    3 | folder | 0
+- entrada:
+  - '2'
+  - 7,tape,0
+  - 3,folder,4
+  - '1'
+  - 2,tape
+  salida_esperada: |
+    1
+    3 | folder | 4
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, item TEXT NOT NULL, units INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO stock VALUES (?, ?, ?)", input().split(","))
+  db.execute("CREATE TABLE retirements (id INTEGER PRIMARY KEY, item TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO retirements VALUES (?, ?)", input().split(","))
+
+  query = """
+  DELETE FROM stock
+  WHERE units = 0 AND EXISTS (
+      SELECT 1 FROM retirements AS r WHERE r.item = stock.item
+  )
+  """
+
+  print(db.execute(query).rowcount)
+  for row in db.execute("SELECT id, item, units FROM stock ORDER BY id"):
+      print(*row, sep=" | ")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, item TEXT NOT NULL, units INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO stock VALUES (?, ?, ?)", input().split(","))
+  db.execute("CREATE TABLE retirements (id INTEGER PRIMARY KEY, item TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO retirements VALUES (?, ?)", input().split(","))
+
+  query = """
+  DELETE FROM stock
+  WHERE units = 0 OR EXISTS (
+      SELECT 1 FROM retirements AS r WHERE r.item = stock.item
+  )
+  """
+
+  print(db.execute(query).rowcount)
+  for row in db.execute("SELECT id, item, units FROM stock ORDER BY id"):
+      print(*row, sep=" | ")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, item TEXT NOT NULL, units INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO stock VALUES (?, ?, ?)", input().split(","))
+  db.execute("CREATE TABLE retirements (id INTEGER PRIMARY KEY, item TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO retirements VALUES (?, ?)", input().split(","))
+
+  query = """
+  DELETE FROM stock
+  WHERE units = 0 AND EXISTS (
+      SELECT 1 FROM retirements AS r
+  )
+  """
+
+  print(db.execute(query).rowcount)
+  for row in db.execute("SELECT id, item, units FROM stock ORDER BY id"):
+      print(*row, sep=" | ")

@@ -1,0 +1,277 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-05-room-capacity-report
+titulo:
+  es: Salas con tiempo disponible
+  en: Rooms with time available
+tema:
+  es: Tres tablas y un límite por grupo
+  en: Three tables and a group threshold
+dificultad: dificil
+enunciado:
+  es: |
+    Busca salas con un total de 60 minutos confirmados o menos. Una reserva cuenta si su evento está registrado y confirmado. Cuenta cada reserva que cumpla esa regla, aunque el mismo evento tenga más de una reserva en la sala.
+
+    **Entrada**
+
+    Cada tabla empieza con su número de filas. Sigue el orden `rooms` (`id,name`), `bookings` (`id,room_id,event_id`), `events` (`id,state,minutes`). Cada `id` es la clave primaria entera de su tabla. Las referencias y los minutos son enteros; los minutos pueden ser cero. Los nombres son textos (`oak`, `pine`, `birch`, `elm`) y los estados son textos (`confirmed` o `draft`). Los campos se separan con comas y ninguno está vacío. Una reserva puede mencionar un evento ausente.
+
+    **Salida**
+
+    Muestra identificador, nombre, número de reservas confirmadas y total de minutos, separados por ` | `. Incluye las salas sin reservas confirmadas con cero en ambas cifras. Ordena por minutos descendentes y luego por identificador ascendente. Si ninguna sala cumple, no se imprime nada.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    4
+    3,oak
+    1,pine
+    2,birch
+    4,elm
+    7
+    8,3,8
+    1,1,1
+    2,1,1
+    3,2,2
+    4,2,3
+    5,2,9
+    6,2,4
+    5
+    8,confirmed,70
+    1,confirmed,30
+    2,confirmed,0
+    3,draft,70
+    4,confirmed,30
+    ```
+
+    Salida
+
+    ```text
+    1 | pine | 2 | 60
+    2 | birch | 2 | 30
+    4 | elm | 0 | 0
+    ```
+  en: |
+    Find rooms with at most 60 confirmed minutes. A booking counts if its event exists and is confirmed. Count every qualifying booking, even when the same event has multiple bookings in the room.
+
+    **Input**
+
+    Each table starts with its row count. Read `rooms` (`id,name`), `bookings` (`id,room_id,event_id`), then `events` (`id,state,minutes`). Each `id` is its table's integer primary key. References and minutes are integers, and minutes may be zero. Room names are text (`oak`, `pine`, `birch`, `elm`) and states are text (`confirmed` or `draft`). Commas separate fields, and none are empty. A booking can reference a missing event.
+
+    **Output**
+
+    Show ID, name, confirmed booking count, and total minutes, separated by ` | `. Include rooms without confirmed bookings with zeros in both figures. Sort by minutes descending, then ID ascending. If no room qualifies, print nothing.
+
+    **Example**
+
+    Input
+
+    ```text
+    4
+    3,oak
+    1,pine
+    2,birch
+    4,elm
+    7
+    8,3,8
+    1,1,1
+    2,1,1
+    3,2,2
+    4,2,3
+    5,2,9
+    6,2,4
+    5
+    8,confirmed,70
+    1,confirmed,30
+    2,confirmed,0
+    3,draft,70
+    4,confirmed,30
+    ```
+
+    Output
+
+    ```text
+    1 | pine | 2 | 60
+    2 | birch | 2 | 30
+    4 | elm | 0 | 0
+    ```
+lineas_bloqueadas: [1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 17, 19, 20]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE rooms (id INTEGER PRIMARY KEY, name TEXT NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO rooms VALUES (?, ?)", input().split(","))
+    db.execute("CREATE TABLE bookings (id INTEGER PRIMARY KEY, room_id INTEGER NOT NULL, event_id INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO bookings VALUES (?, ?, ?)", input().split(","))
+    db.execute("CREATE TABLE events (id INTEGER PRIMARY KEY, state TEXT NOT NULL, minutes INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO events VALUES (?, ?, ?)", input().split(","))
+
+    # Escribe solo el SQL entre las comillas triples.
+    query = """
+
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE rooms (id INTEGER PRIMARY KEY, name TEXT NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO rooms VALUES (?, ?)", input().split(","))
+    db.execute("CREATE TABLE bookings (id INTEGER PRIMARY KEY, room_id INTEGER NOT NULL, event_id INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO bookings VALUES (?, ?, ?)", input().split(","))
+    db.execute("CREATE TABLE events (id INTEGER PRIMARY KEY, state TEXT NOT NULL, minutes INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO events VALUES (?, ?, ?)", input().split(","))
+
+    # Write only the SQL inside the triple quotes.
+    query = """
+
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+pistas:
+  es:
+  - Distingue la reserva del evento que le da sus minutos.
+  - Conserva la sala cuando falte una reserva o cuando el evento no cumpla.
+  - Decide qué total representa un grupo sin minutos conocidos antes de aplicar el límite.
+  en:
+  - Distinguish the booking from the event that supplies its minutes.
+  - Keep the room when there's no booking or its event doesn't qualify.
+  - Decide what total represents a group with no known minutes before applying the threshold.
+casos:
+- entrada:
+  - '4'
+  - 3,oak
+  - 1,pine
+  - 2,birch
+  - 4,elm
+  - '7'
+  - 8,3,8
+  - 1,1,1
+  - 2,1,1
+  - 3,2,2
+  - 4,2,3
+  - 5,2,9
+  - 6,2,4
+  - '5'
+  - 8,confirmed,70
+  - 1,confirmed,30
+  - 2,confirmed,0
+  - 3,draft,70
+  - 4,confirmed,30
+  salida_esperada: |
+    1 | pine | 2 | 60
+    2 | birch | 2 | 30
+    4 | elm | 0 | 0
+- entrada:
+  - '2'
+  - 3,pine
+  - 1,oak
+  - '1'
+  - 6,3,3
+  - '1'
+  - 3,draft,200
+  salida_esperada: |
+    1 | oak | 0 | 0
+    3 | pine | 0 | 0
+- entrada:
+  - '1'
+  - 1,birch
+  - '2'
+  - 1,1,4
+  - 2,1,4
+  - '1'
+  - 4,confirmed,31
+  salida_esperada: ''
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE rooms (id INTEGER PRIMARY KEY, name TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO rooms VALUES (?, ?)", input().split(","))
+  db.execute("CREATE TABLE bookings (id INTEGER PRIMARY KEY, room_id INTEGER NOT NULL, event_id INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO bookings VALUES (?, ?, ?)", input().split(","))
+  db.execute("CREATE TABLE events (id INTEGER PRIMARY KEY, state TEXT NOT NULL, minutes INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO events VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  SELECT r.id, r.name, COUNT(e.id) AS confirmed, COALESCE(SUM(e.minutes), 0) AS total
+  FROM rooms AS r
+  LEFT JOIN bookings AS b ON b.room_id = r.id
+  LEFT JOIN events AS e ON e.id = b.event_id AND e.state = 'confirmed'
+  GROUP BY r.id, r.name
+  HAVING COALESCE(SUM(e.minutes), 0) <= 60
+  ORDER BY total DESC, r.id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE rooms (id INTEGER PRIMARY KEY, name TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO rooms VALUES (?, ?)", input().split(","))
+  db.execute("CREATE TABLE bookings (id INTEGER PRIMARY KEY, room_id INTEGER NOT NULL, event_id INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO bookings VALUES (?, ?, ?)", input().split(","))
+  db.execute("CREATE TABLE events (id INTEGER PRIMARY KEY, state TEXT NOT NULL, minutes INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO events VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  SELECT r.id, r.name, COUNT(b.id) AS confirmed, COALESCE(SUM(e.minutes), 0) AS total
+  FROM rooms AS r
+  LEFT JOIN bookings AS b ON b.room_id = r.id
+  LEFT JOIN events AS e ON e.id = b.event_id AND e.state = 'confirmed'
+  GROUP BY r.id, r.name
+  HAVING COALESCE(SUM(e.minutes), 0) <= 60
+  ORDER BY total DESC, r.id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE rooms (id INTEGER PRIMARY KEY, name TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO rooms VALUES (?, ?)", input().split(","))
+  db.execute("CREATE TABLE bookings (id INTEGER PRIMARY KEY, room_id INTEGER NOT NULL, event_id INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO bookings VALUES (?, ?, ?)", input().split(","))
+  db.execute("CREATE TABLE events (id INTEGER PRIMARY KEY, state TEXT NOT NULL, minutes INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO events VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  SELECT r.id, r.name, COUNT(e.id) AS confirmed, COALESCE(SUM(e.minutes), 0) AS total
+  FROM rooms AS r
+  LEFT JOIN bookings AS b ON b.room_id = r.id
+  LEFT JOIN events AS e ON e.id = b.event_id AND e.state = 'confirmed'
+  GROUP BY r.id, r.name
+  HAVING SUM(e.minutes) <= 60
+  ORDER BY total DESC, r.id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")

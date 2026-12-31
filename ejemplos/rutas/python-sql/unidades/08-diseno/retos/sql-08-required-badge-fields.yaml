@@ -1,0 +1,220 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-08-required-badge-fields
+titulo:
+  es: Identificadores de credenciales
+  en: Badge identifiers
+tema:
+  es: Clave primaria de texto y NOT NULL
+  en: Text primary key and NOT NULL
+dificultad: facil
+enunciado:
+  es: |
+    Crea `badges` con las columnas `code TEXT` y `color TEXT`. Usa `code` como clave primaria y declara ambos campos obligatorios. Pueden existir varias credenciales del mismo color.
+
+    **Entrada**
+
+    Lee un número de intentos y luego una fila `code,color` por intento. La coma separa los dos campos. Un campo vacío se inserta como `NULL`.
+
+    **Salida**
+
+    El programa intenta las inserciones en orden e imprime una línea por intento: `OK` si se guarda o `REJECTED` si el esquema lo impide. Las filas aceptadas siguen presentes para los intentos siguientes.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    5
+    A,red
+    A,blue
+    B,red
+    ,blue
+    C,
+    ```
+
+    Salida
+
+    ```text
+    OK
+    REJECTED
+    OK
+    REJECTED
+    REJECTED
+    ```
+  en: |
+    Create `badges` with `code TEXT` and `color TEXT`. Make `code` the primary key and declare both fields required. Several badges may share a color.
+
+    **Input**
+
+    Read the number of attempts, then one `code,color` row per attempt. A comma separates the two fields. An empty field is inserted as `NULL`.
+
+    **Output**
+
+    The program attempts the inserts in order and prints one line per attempt: `OK` if saved or `REJECTED` if blocked by the schema. Accepted rows remain for later attempts.
+
+    **Example**
+
+    Input
+
+    ```text
+    5
+    A,red
+    A,blue
+    B,red
+    ,blue
+    C,
+    ```
+
+    Output
+
+    ```text
+    OK
+    REJECTED
+    OK
+    REJECTED
+    REJECTED
+    ```
+lineas_bloqueadas: [1, 3, 4, 7, 9, 11, 13, 14, 15, 16, 17, 18, 19]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("PRAGMA foreign_keys = ON")
+
+    # Escribe solo el SQL entre las comillas triples.
+    query = """
+
+    """
+
+    db.executescript(query)
+
+    for _ in range(int(input())):
+        values = [value or None for value in input().split(",")]
+        try:
+            db.execute("INSERT INTO badges (code, color) VALUES (?, ?)", values)
+            print("OK")
+        except sqlite3.IntegrityError:
+            print("REJECTED")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("PRAGMA foreign_keys = ON")
+
+    # Write only the SQL inside the triple quotes.
+    query = """
+
+    """
+
+    db.executescript(query)
+
+    for _ in range(int(input())):
+        values = [value or None for value in input().split(",")]
+        try:
+            db.execute("INSERT INTO badges (code, color) VALUES (?, ?)", values)
+            print("OK")
+        except sqlite3.IntegrityError:
+            print("REJECTED")
+pistas:
+  es:
+  - El código identifica a la credencial.
+  - La unicidad del código no se aplica al color.
+  - La clave de texto necesita una declaración explícita si no puede quedar vacía.
+  en:
+  - The code identifies the badge.
+  - The code's uniqueness rule does not apply to colors.
+  - A text key needs an explicit declaration if it cannot be missing.
+casos:
+- entrada:
+  - '5'
+  - A,red
+  - A,blue
+  - B,red
+  - ',blue'
+  - C,
+  salida_esperada: |
+    OK
+    REJECTED
+    OK
+    REJECTED
+    REJECTED
+- entrada:
+  - '2'
+  - D,
+  - D,green
+  salida_esperada: |
+    REJECTED
+    OK
+- entrada:
+  - '0'
+  salida_esperada: ''
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("PRAGMA foreign_keys = ON")
+
+  query = """
+  CREATE TABLE badges (
+      code TEXT NOT NULL PRIMARY KEY,
+      color TEXT NOT NULL
+  );
+  """
+
+  db.executescript(query)
+
+  for _ in range(int(input())):
+      values = [value or None for value in input().split(",")]
+      try:
+          db.execute("INSERT INTO badges (code, color) VALUES (?, ?)", values)
+          print("OK")
+      except sqlite3.IntegrityError:
+          print("REJECTED")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("PRAGMA foreign_keys = ON")
+
+  query = """
+  CREATE TABLE badges (
+      code TEXT PRIMARY KEY,
+      color TEXT NOT NULL
+  );
+  """
+
+  db.executescript(query)
+
+  for _ in range(int(input())):
+      values = [value or None for value in input().split(",")]
+      try:
+          db.execute("INSERT INTO badges (code, color) VALUES (?, ?)", values)
+          print("OK")
+      except sqlite3.IntegrityError:
+          print("REJECTED")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("PRAGMA foreign_keys = ON")
+
+  query = """
+  CREATE TABLE badges (
+      code TEXT NOT NULL PRIMARY KEY,
+      color TEXT NOT NULL UNIQUE
+  );
+  """
+
+  db.executescript(query)
+
+  for _ in range(int(input())):
+      values = [value or None for value in input().split(",")]
+      try:
+          db.execute("INSERT INTO badges (code, color) VALUES (?, ?)", values)
+          print("OK")
+      except sqlite3.IntegrityError:
+          print("REJECTED")

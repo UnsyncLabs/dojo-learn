@@ -1,0 +1,418 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-08-workshop-tool-allocations
+titulo:
+  es: Herramientas asignadas a talleres
+  en: Tools allocated to workshops
+tema:
+  es: Muchos a muchos con clave compuesta
+  en: Many-to-many with a composite key
+dificultad: dificil
+enunciado:
+  es: |
+    Diseña el registro de herramientas por taller.
+
+    1. Crea `workshops` con `id INTEGER` como clave primaria y `name TEXT` obligatorio y único.
+    2. Crea `tools` con `id INTEGER` como clave primaria y `code TEXT` obligatorio y único.
+    3. Crea `allocations` con `workshop_id INTEGER` obligatorio que referencia `workshops.id`, `tool_id INTEGER` obligatorio que referencia `tools.id` y `units INTEGER` obligatorio entre 1 y 4 inclusive. La clave primaria es la pareja `workshop_id,tool_id`. Un taller puede registrar varias herramientas y una herramienta puede aparecer en varios talleres. Cambiar la cantidad no permite repetir la pareja.
+
+    **Entrada**
+
+    Lee los intentos de `workshops` (`id,name`), luego de `tools` (`id,code`) y por último de `allocations` (`workshop_id,tool_id,units`). Cada bloque empieza por el número de intentos y cada fila separa los campos con comas. Los `id` de las dos primeras tablas siempre tienen un valor entero. Las tres columnas de una asignación llegan como enteros o vacías. Cualquier campo vacío se pasa como `NULL`.
+
+    **Salida**
+
+    El programa intenta las inserciones en orden e imprime una línea por intento: `OK` si se guarda o `REJECTED` si el esquema lo impide. Las filas aceptadas siguen presentes para los intentos siguientes.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    3
+    1,wood
+    2,metal
+    3,wood
+    2
+    5,drill
+    6,saw
+    8
+    1,5,1
+    1,6,4
+    2,5,2
+    1,5,3
+    3,6,1
+    2,6,0
+    2,6,4
+    2,8,1
+    ```
+
+    Salida
+
+    ```text
+    OK
+    OK
+    REJECTED
+    OK
+    OK
+    OK
+    OK
+    OK
+    REJECTED
+    REJECTED
+    REJECTED
+    OK
+    REJECTED
+    ```
+  en: |
+    Design a workshop tool allocation register.
+
+    1. Create `workshops` with `id INTEGER` as the primary key and a required, unique `name TEXT`.
+    2. Create `tools` with `id INTEGER` as the primary key and a required, unique `code TEXT`.
+    3. Create `allocations` with a required `workshop_id INTEGER` referencing `workshops.id`, a required `tool_id INTEGER` referencing `tools.id`, and a required `units INTEGER` from 1 through 4 inclusive. The primary key is the pair `workshop_id,tool_id`. A workshop can record several tools, and a tool can be listed for several workshops. Changing the quantity does not allow a second row with the same pair.
+
+    **Input**
+
+    Read the attempts for `workshops` (`id,name`), then `tools` (`id,code`), and finally `allocations` (`workshop_id,tool_id,units`). Each block starts with its number of attempts and commas separate each row's fields. The IDs in the first two tables always have integer values. The three allocation columns contain integers or are left empty. Empty fields are passed as `NULL`.
+
+    **Output**
+
+    The program attempts the inserts in order and prints one line per attempt: `OK` if saved or `REJECTED` if blocked by the schema. Accepted rows remain for later attempts.
+
+    **Example**
+
+    Input
+
+    ```text
+    3
+    1,wood
+    2,metal
+    3,wood
+    2
+    5,drill
+    6,saw
+    8
+    1,5,1
+    1,6,4
+    2,5,2
+    1,5,3
+    3,6,1
+    2,6,0
+    2,6,4
+    2,8,1
+    ```
+
+    Output
+
+    ```text
+    OK
+    OK
+    REJECTED
+    OK
+    OK
+    OK
+    OK
+    OK
+    REJECTED
+    REJECTED
+    REJECTED
+    OK
+    REJECTED
+    ```
+lineas_bloqueadas: [1, 3, 4, 7, 9, 11, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("PRAGMA foreign_keys = ON")
+
+    # Escribe solo el SQL entre las comillas triples.
+    query = """
+
+    """
+
+    db.executescript(query)
+
+    for _ in range(int(input())):
+        values = [value or None for value in input().split(",")]
+        try:
+            db.execute("INSERT INTO workshops (id, name) VALUES (?, ?)", values)
+            print("OK")
+        except sqlite3.IntegrityError:
+            print("REJECTED")
+
+    for _ in range(int(input())):
+        values = [value or None for value in input().split(",")]
+        try:
+            db.execute("INSERT INTO tools (id, code) VALUES (?, ?)", values)
+            print("OK")
+        except sqlite3.IntegrityError:
+            print("REJECTED")
+
+    for _ in range(int(input())):
+        values = [value or None for value in input().split(",")]
+        try:
+            db.execute("INSERT INTO allocations (workshop_id, tool_id, units) VALUES (?, ?, ?)", values)
+            print("OK")
+        except sqlite3.IntegrityError:
+            print("REJECTED")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("PRAGMA foreign_keys = ON")
+
+    # Write only the SQL inside the triple quotes.
+    query = """
+
+    """
+
+    db.executescript(query)
+
+    for _ in range(int(input())):
+        values = [value or None for value in input().split(",")]
+        try:
+            db.execute("INSERT INTO workshops (id, name) VALUES (?, ?)", values)
+            print("OK")
+        except sqlite3.IntegrityError:
+            print("REJECTED")
+
+    for _ in range(int(input())):
+        values = [value or None for value in input().split(",")]
+        try:
+            db.execute("INSERT INTO tools (id, code) VALUES (?, ?)", values)
+            print("OK")
+        except sqlite3.IntegrityError:
+            print("REJECTED")
+
+    for _ in range(int(input())):
+        values = [value or None for value in input().split(",")]
+        try:
+            db.execute("INSERT INTO allocations (workshop_id, tool_id, units) VALUES (?, ?, ?)", values)
+            print("OK")
+        except sqlite3.IntegrityError:
+            print("REJECTED")
+pistas:
+  es:
+  - Piensa qué datos pertenecen al taller, cuáles a la herramienta y cuáles al vínculo.
+  - Una asignación depende de dos registros padre. Cada referencia se comprueba por separado.
+  - La cantidad pertenece a la pareja, pero no distingue parejas. Haz explícita la presencia de cada extremo.
+  en:
+  - Decide what belongs to a workshop, what belongs to a tool, and what belongs to the link.
+  - An allocation depends on two parent records. Each reference is checked separately.
+  - Quantity belongs to the pair but does not identify it. Explicitly require both ends.
+casos:
+- entrada:
+  - '3'
+  - 1,wood
+  - 2,metal
+  - 3,wood
+  - '2'
+  - 5,drill
+  - 6,saw
+  - '8'
+  - 1,5,1
+  - 1,6,4
+  - 2,5,2
+  - 1,5,3
+  - 3,6,1
+  - 2,6,0
+  - 2,6,4
+  - 2,8,1
+  salida_esperada: |
+    OK
+    OK
+    REJECTED
+    OK
+    OK
+    OK
+    OK
+    OK
+    REJECTED
+    REJECTED
+    REJECTED
+    OK
+    REJECTED
+- entrada:
+  - '2'
+  - 1,wood
+  - 2,
+  - '3'
+  - 5,drill
+  - 6,drill
+  - 7,
+  - '6'
+  - ',5,1'
+  - 1,,1
+  - 1,5,
+  - 1,5,5
+  - 1,5,4
+  - 2,5,1
+  salida_esperada: |
+    OK
+    REJECTED
+    OK
+    REJECTED
+    REJECTED
+    REJECTED
+    REJECTED
+    REJECTED
+    REJECTED
+    OK
+    REJECTED
+- entrada:
+  - '0'
+  - '1'
+  - 5,drill
+  - '1'
+  - 1,5,1
+  salida_esperada: |
+    OK
+    REJECTED
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("PRAGMA foreign_keys = ON")
+
+  query = """
+  CREATE TABLE workshops (
+      id INTEGER PRIMARY KEY,
+      name TEXT NOT NULL UNIQUE
+  );
+  CREATE TABLE tools (
+      id INTEGER PRIMARY KEY,
+      code TEXT NOT NULL UNIQUE
+  );
+  CREATE TABLE allocations (
+      workshop_id INTEGER NOT NULL REFERENCES workshops(id),
+      tool_id INTEGER NOT NULL REFERENCES tools(id),
+      units INTEGER NOT NULL CHECK (units BETWEEN 1 AND 4),
+      PRIMARY KEY (workshop_id, tool_id)
+  );
+  """
+
+  db.executescript(query)
+
+  for _ in range(int(input())):
+      values = [value or None for value in input().split(",")]
+      try:
+          db.execute("INSERT INTO workshops (id, name) VALUES (?, ?)", values)
+          print("OK")
+      except sqlite3.IntegrityError:
+          print("REJECTED")
+
+  for _ in range(int(input())):
+      values = [value or None for value in input().split(",")]
+      try:
+          db.execute("INSERT INTO tools (id, code) VALUES (?, ?)", values)
+          print("OK")
+      except sqlite3.IntegrityError:
+          print("REJECTED")
+
+  for _ in range(int(input())):
+      values = [value or None for value in input().split(",")]
+      try:
+          db.execute("INSERT INTO allocations (workshop_id, tool_id, units) VALUES (?, ?, ?)", values)
+          print("OK")
+      except sqlite3.IntegrityError:
+          print("REJECTED")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("PRAGMA foreign_keys = ON")
+
+  query = """
+  CREATE TABLE workshops (
+      id INTEGER PRIMARY KEY,
+      name TEXT NOT NULL UNIQUE
+  );
+  CREATE TABLE tools (
+      id INTEGER PRIMARY KEY,
+      code TEXT NOT NULL UNIQUE
+  );
+  CREATE TABLE allocations (
+      workshop_id INTEGER NOT NULL REFERENCES workshops(id),
+      tool_id INTEGER NOT NULL REFERENCES tools(id),
+      units INTEGER NOT NULL CHECK (units BETWEEN 1 AND 4),
+      PRIMARY KEY (workshop_id, tool_id, units)
+  );
+  """
+
+  db.executescript(query)
+
+  for _ in range(int(input())):
+      values = [value or None for value in input().split(",")]
+      try:
+          db.execute("INSERT INTO workshops (id, name) VALUES (?, ?)", values)
+          print("OK")
+      except sqlite3.IntegrityError:
+          print("REJECTED")
+
+  for _ in range(int(input())):
+      values = [value or None for value in input().split(",")]
+      try:
+          db.execute("INSERT INTO tools (id, code) VALUES (?, ?)", values)
+          print("OK")
+      except sqlite3.IntegrityError:
+          print("REJECTED")
+
+  for _ in range(int(input())):
+      values = [value or None for value in input().split(",")]
+      try:
+          db.execute("INSERT INTO allocations (workshop_id, tool_id, units) VALUES (?, ?, ?)", values)
+          print("OK")
+      except sqlite3.IntegrityError:
+          print("REJECTED")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("PRAGMA foreign_keys = ON")
+
+  query = """
+  CREATE TABLE workshops (
+      id INTEGER PRIMARY KEY,
+      name TEXT NOT NULL UNIQUE
+  );
+  CREATE TABLE tools (
+      id INTEGER PRIMARY KEY,
+      code TEXT NOT NULL UNIQUE
+  );
+  CREATE TABLE allocations (
+      workshop_id INTEGER NOT NULL REFERENCES workshops(id),
+      tool_id INTEGER REFERENCES tools(id),
+      units INTEGER NOT NULL CHECK (units BETWEEN 1 AND 4),
+      PRIMARY KEY (workshop_id, tool_id)
+  );
+  """
+
+  db.executescript(query)
+
+  for _ in range(int(input())):
+      values = [value or None for value in input().split(",")]
+      try:
+          db.execute("INSERT INTO workshops (id, name) VALUES (?, ?)", values)
+          print("OK")
+      except sqlite3.IntegrityError:
+          print("REJECTED")
+
+  for _ in range(int(input())):
+      values = [value or None for value in input().split(",")]
+      try:
+          db.execute("INSERT INTO tools (id, code) VALUES (?, ?)", values)
+          print("OK")
+      except sqlite3.IntegrityError:
+          print("REJECTED")
+
+  for _ in range(int(input())):
+      values = [value or None for value in input().split(",")]
+      try:
+          db.execute("INSERT INTO allocations (workshop_id, tool_id, units) VALUES (?, ?, ?)", values)
+          print("OK")
+      except sqlite3.IntegrityError:
+          print("REJECTED")

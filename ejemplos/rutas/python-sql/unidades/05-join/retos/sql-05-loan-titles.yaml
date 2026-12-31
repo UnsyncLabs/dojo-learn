@@ -1,0 +1,212 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-05-loan-titles
+titulo:
+  es: Títulos de los préstamos
+  en: Titles for loans
+tema:
+  es: INNER JOIN y alias
+  en: INNER JOIN and aliases
+dificultad: facil
+enunciado:
+  es: |
+    Usa `INNER JOIN` para recuperar el título de cada préstamo que tenga un libro registrado.
+
+    **Entrada**
+
+    Lee primero el número de filas de `books` y sus filas `id,title`: clave primaria entera y título de texto (`Atlas`, `Poems` o `Maps`). Después, lee el número de filas de `loans` y sus filas `id,book_id`: clave primaria entera e identificador entero de libro. Cada fila separa sus campos con comas y no tiene campos vacíos. Un préstamo puede mencionar un libro que falta.
+
+    **Salida**
+
+    Muestra el identificador del préstamo y el título del libro, separados por ` | `. Ordena por identificador de préstamo ascendente. Si no hay parejas, la salida queda vacía.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    2
+    2,Atlas
+    1,Poems
+    4
+    21,2
+    10,2
+    7,9
+    15,1
+    ```
+
+    Salida
+
+    ```text
+    10 | Atlas
+    15 | Poems
+    21 | Atlas
+    ```
+  en: |
+    Use `INNER JOIN` to retrieve the title for each loan with a recorded book.
+
+    **Input**
+
+    First comes the row count for `books`, then its `id,title` rows: an integer primary key and a text title (`Atlas`, `Poems`, or `Maps`). Next comes the row count for `loans`, then its `id,book_id` rows: an integer primary key and an integer book ID. Fields are comma-separated and none are empty. A loan can reference a missing book.
+
+    **Output**
+
+    Show the loan ID and book title separated by ` | `. Sort by loan ID ascending. An empty set of matches prints nothing.
+
+    **Example**
+
+    Input
+
+    ```text
+    2
+    2,Atlas
+    1,Poems
+    4
+    21,2
+    10,2
+    7,9
+    15,1
+    ```
+
+    Output
+
+    ```text
+    10 | Atlas
+    15 | Poems
+    21 | Atlas
+    ```
+lineas_bloqueadas: [1, 3, 4, 5, 6, 7, 8, 9, 12, 14, 16, 17]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO books VALUES (?, ?)", input().split(","))
+    db.execute("CREATE TABLE loans (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO loans VALUES (?, ?)", input().split(","))
+
+    # Escribe solo el SQL entre las comillas triples.
+    query = """
+
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO books VALUES (?, ?)", input().split(","))
+    db.execute("CREATE TABLE loans (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO loans VALUES (?, ?)", input().split(","))
+
+    # Write only the SQL inside the triple quotes.
+    query = """
+
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+pistas:
+  es:
+  - ¿Qué columna del préstamo contiene el identificador del libro?
+  - Un libro puede dar título a varios préstamos.
+  - Califica cada identificador con un alias de su tabla.
+  en:
+  - Which loan column holds the book ID?
+  - One book can supply the title for several loans.
+  - Qualify each ID with its table alias.
+casos:
+- entrada:
+  - '2'
+  - 2,Atlas
+  - 1,Poems
+  - '4'
+  - 21,2
+  - 10,2
+  - 7,9
+  - 15,1
+  salida_esperada: |
+    10 | Atlas
+    15 | Poems
+    21 | Atlas
+- entrada:
+  - '0'
+  - '1'
+  - 4,2
+  salida_esperada: ''
+- entrada:
+  - '2'
+  - 1,Maps
+  - 4,Atlas
+  - '2'
+  - 2,4
+  - 4,1
+  salida_esperada: |
+    2 | Atlas
+    4 | Maps
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO books VALUES (?, ?)", input().split(","))
+  db.execute("CREATE TABLE loans (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO loans VALUES (?, ?)", input().split(","))
+
+  query = """
+  SELECT l.id, b.title FROM loans AS l
+  INNER JOIN books AS b ON l.book_id = b.id
+  ORDER BY l.id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO books VALUES (?, ?)", input().split(","))
+  db.execute("CREATE TABLE loans (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO loans VALUES (?, ?)", input().split(","))
+
+  query = """
+  SELECT l.id, b.title FROM loans AS l
+  LEFT JOIN books AS b ON l.book_id = b.id
+  ORDER BY l.id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO books VALUES (?, ?)", input().split(","))
+  db.execute("CREATE TABLE loans (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO loans VALUES (?, ?)", input().split(","))
+
+  query = """
+  SELECT l.id, b.title FROM loans AS l
+  INNER JOIN books AS b ON l.id = b.id
+  ORDER BY l.id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
