@@ -1,0 +1,211 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-10-confirm-shelf-transfer
+titulo:
+  es: Confirma el traslado
+  en: Confirm the transfer
+tema:
+  es: BEGIN y COMMIT
+  en: BEGIN and COMMIT
+dificultad: facil
+enunciado:
+  es: |
+    Mueve dos unidades de la ficha 1 a la ficha 2 y guarda el resultado. Usa `BEGIN`, dos cambios y `COMMIT` en un solo lote. El programa descarta cualquier transacción que quede abierta antes de mostrar la tabla.
+
+    **Entrada**
+
+    Lee el número de filas de `stock` y luego las filas `id,units`, separadas por comas. `id` es la clave primaria entera y `units` un entero obligatorio entre 0 y 10, ambos incluidos. No hay campos vacíos. Existen las fichas 1 y 2. La primera tiene al menos dos unidades y la segunda tiene como máximo ocho.
+
+    **Salida**
+
+    El programa muestra la tabla final. Cada línea contiene identificador y unidades separados por ` | `, en orden ascendente de identificador.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    3
+    3,4
+    2,3
+    1,7
+    ```
+
+    Salida
+
+    ```text
+    1 | 5
+    2 | 5
+    3 | 4
+    ```
+  en: |
+    Move two units from entry 1 to entry 2 and save the result. Use `BEGIN`, two updates, and `COMMIT` in one batch. The program discards any transaction still open before displaying the table.
+
+    **Input**
+
+    Read the row count for `stock`, then the comma-separated `id,units` rows. `id` is the integer primary key and `units` is a required integer from 0 through 10. No fields are empty. Entries 1 and 2 exist. The first has at least two units and the second has at most eight.
+
+    **Output**
+
+    The program displays the final table. Each line contains ID and units separated by ` | `, in ascending ID order.
+
+    **Example**
+
+    Input
+
+    ```text
+    3
+    3,4
+    2,3
+    1,7
+    ```
+
+    Output
+
+    ```text
+    1 | 5
+    2 | 5
+    3 | 4
+    ```
+lineas_bloqueadas: [1, 3, 4, 5, 6, 7, 10, 12, 14, 15, 16, 18, 19]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.isolation_level = None
+    db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, units INTEGER NOT NULL CHECK (units BETWEEN 0 AND 10))")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO stock VALUES (?, ?)", input().split(","))
+
+    # Escribe solo el SQL entre las comillas triples.
+    query = """
+
+    """
+
+    db.executescript(query)
+    if db.in_transaction:
+        db.execute("ROLLBACK")
+
+    for row in db.execute("SELECT id, units FROM stock ORDER BY id"):
+        print(*row, sep=" | ")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.isolation_level = None
+    db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, units INTEGER NOT NULL CHECK (units BETWEEN 0 AND 10))")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO stock VALUES (?, ?)", input().split(","))
+
+    # Write only the SQL inside the triple quotes.
+    query = """
+
+    """
+
+    db.executescript(query)
+    if db.in_transaction:
+        db.execute("ROLLBACK")
+
+    for row in db.execute("SELECT id, units FROM stock ORDER BY id"):
+        print(*row, sep=" | ")
+pistas:
+  es:
+  - Agrupa los dos cambios.
+  - Resta en el origen y suma en el destino.
+  - Confirma solo después de modificar las dos fichas.
+  en:
+  - Group both changes.
+  - Subtract from the source and add to the destination.
+  - Commit after updating both entries.
+casos:
+- entrada:
+  - '3'
+  - 3,4
+  - 2,3
+  - 1,7
+  salida_esperada: |
+    1 | 5
+    2 | 5
+    3 | 4
+- entrada:
+  - '2'
+  - 2,8
+  - 1,2
+  salida_esperada: |
+    1 | 0
+    2 | 10
+- entrada:
+  - '2'
+  - 1,10
+  - 2,0
+  salida_esperada: |
+    1 | 8
+    2 | 2
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.isolation_level = None
+  db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, units INTEGER NOT NULL CHECK (units BETWEEN 0 AND 10))")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO stock VALUES (?, ?)", input().split(","))
+
+  query = """
+  BEGIN;
+  UPDATE stock SET units = units - 2 WHERE id = 1;
+  UPDATE stock SET units = units + 2 WHERE id = 2;
+  COMMIT;
+  """
+
+  db.executescript(query)
+  if db.in_transaction:
+      db.execute("ROLLBACK")
+
+  for row in db.execute("SELECT id, units FROM stock ORDER BY id"):
+      print(*row, sep=" | ")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.isolation_level = None
+  db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, units INTEGER NOT NULL CHECK (units BETWEEN 0 AND 10))")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO stock VALUES (?, ?)", input().split(","))
+
+  query = """
+  BEGIN;
+  UPDATE stock SET units = units - 2 WHERE id = 1;
+  UPDATE stock SET units = units + 2 WHERE id = 2;
+  """
+
+  db.executescript(query)
+  if db.in_transaction:
+      db.execute("ROLLBACK")
+
+  for row in db.execute("SELECT id, units FROM stock ORDER BY id"):
+      print(*row, sep=" | ")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.isolation_level = None
+  db.execute("CREATE TABLE stock (id INTEGER PRIMARY KEY, units INTEGER NOT NULL CHECK (units BETWEEN 0 AND 10))")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO stock VALUES (?, ?)", input().split(","))
+
+  query = """
+  BEGIN;
+  UPDATE stock SET units = units - 2 WHERE id = 1;
+  UPDATE stock SET units = units + 1 WHERE id = 2;
+  COMMIT;
+  """
+
+  db.executescript(query)
+  if db.in_transaction:
+      db.execute("ROLLBACK")
+
+  for row in db.execute("SELECT id, units FROM stock ORDER BY id"):
+      print(*row, sep=" | ")

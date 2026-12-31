@@ -1,0 +1,278 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-12-load-store
+titulo:
+  es: Carga el catálogo y las ventas
+  en: Load the catalog and sales
+tema:
+  es: Esquema, carga y conteos
+  en: Schema, loading, and counts
+dificultad: facil
+enunciado:
+  es: |
+    Construye la base y carga las filas con `executemany` y parámetros. Usa tres consultas con `COUNT(*)` para comprobar la carga.
+
+    Crea en memoria estas tres tablas, con claves foráneas activas.
+
+    - `customers(id,name)`: `id INTEGER` como clave primaria y `name TEXT` obligatorio.
+    - `products(id,name,price_cents,stock)`: `id INTEGER` como clave primaria, `name TEXT` obligatorio, `price_cents INTEGER` y `stock INTEGER` obligatorios y no negativos.
+    - `sales(id,customer_id,product_id,day,qty,unit_cents)`: `id INTEGER` como clave primaria; `customer_id INTEGER` y `product_id INTEGER` obligatorios que referencian `customers.id` y `products.id`; `day TEXT` obligatorio en formato `AAAA-MM-DD`; `qty INTEGER` obligatorio y mayor que cero, y `unit_cents INTEGER` obligatorio y no negativo.
+
+    **Entrada**
+
+    Lee las tablas en el orden anterior. Cada bloque empieza por su número de filas y cada fila contiene los campos separados por comas, en el orden del esquema. Todos los datos de entrada cumplen las restricciones; los nombres no contienen comas. Los nombres posibles son `Luz`, `Sol` y `Mar` para clientes y `clip`, `tape` y `bag` para productos. Los precios están en centavos enteros. `stock` es el saldo actual: cargar `sales` no lo modifica.
+
+    **Salida**
+
+    Imprime tres líneas: el número de clientes, el número de productos y el número de ventas, en ese orden. Un bloque vacío aporta `0`.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    3
+    8,Mar
+    3,Luz
+    1,Sol
+    3
+    3,bag,200,0
+    2,tape,300,4
+    1,clip,100,4
+    4
+    12,3,2,2026-03-31,2,75
+    11,1,1,2026-04-01,2,50
+    9,8,2,2026-04-30,1,100
+    10,3,1,2026-05-01,1,90
+    ```
+
+    Salida
+
+    ```text
+    3
+    3
+    4
+    ```
+  en: |
+    Build the database and load the rows with `executemany` and parameters. Use three queries with `COUNT(*)` to check the load.
+
+    Create these three tables in memory with foreign keys enabled.
+
+    - `customers(id,name)`: `id INTEGER` as the primary key and a required `name TEXT`.
+    - `products(id,name,price_cents,stock)`: `id INTEGER` as the primary key, a required `name TEXT`, and required, nonnegative `price_cents INTEGER` and `stock INTEGER`.
+    - `sales(id,customer_id,product_id,day,qty,unit_cents)`: `id INTEGER` as the primary key; required `customer_id INTEGER` and `product_id INTEGER` referencing `customers.id` and `products.id`; a required `day TEXT` in `YYYY-MM-DD` format; a required `qty INTEGER` greater than zero; and a required, nonnegative `unit_cents INTEGER`.
+
+    **Input**
+
+    Read the tables in the order above. Each block starts with its row count, and each row contains comma-separated fields in schema order. All input satisfies the constraints, and names contain no commas. Possible customer names are `Luz`, `Sol`, and `Mar`, and possible product names are `clip`, `tape`, and `bag`. Prices are integer cents. `stock` is the current balance. Loading `sales` doesn't change it.
+
+    **Output**
+
+    Print three lines: the customer count, the product count, and the sale count, in that order. An empty block gives `0`.
+
+    **Example**
+
+    Input
+
+    ```text
+    3
+    8,Mar
+    3,Luz
+    1,Sol
+    3
+    3,bag,200,0
+    2,tape,300,4
+    1,clip,100,4
+    4
+    12,3,2,2026-03-31,2,75
+    11,1,1,2026-04-01,2,50
+    9,8,2,2026-04-30,1,100
+    10,3,1,2026-05-01,1,90
+    ```
+
+    Output
+
+    ```text
+    3
+    3
+    4
+    ```
+codigo_inicial:
+  es: |
+    # Escribe tu programa aquí.
+  en: |
+    # Write your program here.
+pistas:
+  es:
+  - Las tablas padre se cargan primero.
+  - Repite la lectura del contador y de las filas para cada tabla.
+  - Cuenta filas de venta, aunque una fila venda varias unidades.
+  en:
+  - Load parent tables first.
+  - Repeat the count and row-reading step for each table.
+  - Count sale rows even when one row sells several units.
+casos:
+- entrada:
+  - '3'
+  - 8,Mar
+  - 3,Luz
+  - 1,Sol
+  - '3'
+  - 3,bag,200,0
+  - 2,tape,300,4
+  - 1,clip,100,4
+  - '4'
+  - 12,3,2,2026-03-31,2,75
+  - 11,1,1,2026-04-01,2,50
+  - 9,8,2,2026-04-30,1,100
+  - 10,3,1,2026-05-01,1,90
+  salida_esperada: |
+    3
+    3
+    4
+- entrada:
+  - '0'
+  - '0'
+  - '0'
+  salida_esperada: |
+    0
+    0
+    0
+- entrada:
+  - '0'
+  - '2'
+  - 9,clip,500,2
+  - 4,bag,400,3
+  - '0'
+  salida_esperada: |
+    0
+    2
+    0
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("PRAGMA foreign_keys = ON")
+  db.executescript("""
+      CREATE TABLE customers (
+          id INTEGER PRIMARY KEY,
+          name TEXT NOT NULL
+      );
+      CREATE TABLE products (
+          id INTEGER PRIMARY KEY,
+          name TEXT NOT NULL,
+          price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
+          stock INTEGER NOT NULL CHECK (stock >= 0)
+      );
+      CREATE TABLE sales (
+          id INTEGER PRIMARY KEY,
+          customer_id INTEGER NOT NULL REFERENCES customers(id),
+          product_id INTEGER NOT NULL REFERENCES products(id),
+          day TEXT NOT NULL,
+          qty INTEGER NOT NULL CHECK (qty > 0),
+          unit_cents INTEGER NOT NULL CHECK (unit_cents >= 0)
+      );
+  """)
+
+  def read_rows():
+      return [input().split(",") for _ in range(int(input()))]
+
+  with db:
+      db.executemany("INSERT INTO customers VALUES (?, ?)", read_rows())
+      db.executemany("INSERT INTO products VALUES (?, ?, ?, ?)", read_rows())
+      db.executemany("INSERT INTO sales VALUES (?, ?, ?, ?, ?, ?)", read_rows())
+
+  for query in (
+      "SELECT COUNT(*) FROM customers",
+      "SELECT COUNT(*) FROM products",
+      "SELECT COUNT(*) FROM sales",
+  ):
+      print(*db.execute(query).fetchone())
+
+  db.close()
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("PRAGMA foreign_keys = ON")
+  db.executescript("""
+      CREATE TABLE customers (
+          id INTEGER PRIMARY KEY,
+          name TEXT NOT NULL
+      );
+      CREATE TABLE products (
+          id INTEGER PRIMARY KEY,
+          name TEXT NOT NULL,
+          price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
+          stock INTEGER NOT NULL CHECK (stock >= 0)
+      );
+      CREATE TABLE sales (
+          id INTEGER PRIMARY KEY,
+          customer_id INTEGER NOT NULL REFERENCES customers(id),
+          product_id INTEGER NOT NULL REFERENCES products(id),
+          day TEXT NOT NULL,
+          qty INTEGER NOT NULL CHECK (qty > 0),
+          unit_cents INTEGER NOT NULL CHECK (unit_cents >= 0)
+      );
+  """)
+
+  def read_rows():
+      return [input().split(",") for _ in range(int(input()))]
+
+  with db:
+      db.executemany("INSERT INTO customers VALUES (?, ?)", read_rows())
+      db.executemany("INSERT INTO products VALUES (?, ?, ?, ?)", read_rows())
+      db.executemany("INSERT INTO sales VALUES (?, ?, ?, ?, ?, ?)", read_rows())
+
+  for query in (
+      "SELECT COUNT(*) FROM customers",
+      "SELECT COUNT(*) FROM products",
+      "SELECT COALESCE(SUM(qty), 0) FROM sales",
+  ):
+      print(*db.execute(query).fetchone())
+
+  db.close()
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("PRAGMA foreign_keys = ON")
+  db.executescript("""
+      CREATE TABLE customers (
+          id INTEGER PRIMARY KEY,
+          name TEXT NOT NULL
+      );
+      CREATE TABLE products (
+          id INTEGER PRIMARY KEY,
+          name TEXT NOT NULL,
+          price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
+          stock INTEGER NOT NULL CHECK (stock >= 0)
+      );
+      CREATE TABLE sales (
+          id INTEGER PRIMARY KEY,
+          customer_id INTEGER NOT NULL REFERENCES customers(id),
+          product_id INTEGER NOT NULL REFERENCES products(id),
+          day TEXT NOT NULL,
+          qty INTEGER NOT NULL CHECK (qty > 0),
+          unit_cents INTEGER NOT NULL CHECK (unit_cents >= 0)
+      );
+  """)
+
+  def read_rows():
+      return [input().split(",") for _ in range(int(input()))]
+
+  with db:
+      db.executemany("INSERT INTO customers VALUES (?, ?)", read_rows())
+      db.executemany("INSERT INTO products VALUES (?, ?, ?, ?)", read_rows())
+      db.executemany("INSERT INTO sales VALUES (?, ?, ?, ?, ?, ?)", read_rows())
+
+  for query in (
+      "SELECT COUNT(*) FROM customers",
+      "SELECT COUNT(*) FROM sales",
+      "SELECT COUNT(*) FROM products",
+  ):
+      print(*db.execute(query).fetchone())
+
+  db.close()
