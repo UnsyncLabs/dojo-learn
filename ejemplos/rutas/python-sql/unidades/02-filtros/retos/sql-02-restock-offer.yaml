@@ -1,0 +1,181 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-02-restock-offer
+titulo:
+  es: Una oferta para reponer material
+  en: A restocking offer
+tema:
+  es: AND, OR y paréntesis
+  en: AND, OR, and parentheses
+dificultad: dificil
+enunciado:
+  es: |
+    Elige las filas de `clip` o `tape` cuyo precio sea como máximo 200 centavos. El tope se aplica a los dos nombres. Calcula cuánto cuestan tres unidades de cada fila elegida.
+
+    **Entrada**
+
+    El programa lee un entero `N` de 0 a 40 y luego `N` filas sin encabezado. La tabla `products` recibe `id,name,price` en ese orden. `id` es una clave primaria entera, `name` es texto y `price` es un entero en centavos. No hay campos vacíos. Cada fila separa sus campos con comas. Valores posibles de nombre: `clip`, `tape`, `folder`.
+
+    **Salida**
+
+    Muestra el nombre, el precio unitario y el precio de tres unidades, ambos en centavos. El código inicial ordena por `id` ascendente. Separa las columnas con ` | `. Si no hay filas en el resultado, no se imprime nada.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    4
+    8,clip,201
+    10,folder,20
+    5,tape,150
+    2,clip,200
+    ```
+
+    Salida
+
+    ```text
+    clip | 200 | 600
+    tape | 150 | 450
+    ```
+  en: |
+    Pick rows named `clip` or `tape` that cost at most 200 cents. The cap applies to both names. Calculate the cost of three units for each selected row.
+
+    **Input**
+
+    The program reads an integer `N` from 0 to 40, followed by `N` rows without a header. The `products` table takes `id,name,price` in that order. `id` is an integer primary key, `name` is text, and `price` is an integer in cents. No fields are empty. Commas separate the fields in each row. Possible name values: `clip`, `tape`, `folder`.
+
+    **Output**
+
+    Show the name, unit price, and price for three units, both in cents. The starter code sorts by ascending `id`. Separate columns with ` | `. An empty result prints nothing.
+
+    **Example**
+
+    Input
+
+    ```text
+    4
+    8,clip,201
+    10,folder,20
+    5,tape,150
+    2,clip,200
+    ```
+
+    Output
+
+    ```text
+    clip | 200 | 600
+    tape | 150 | 450
+    ```
+lineas_bloqueadas: [1, 3, 4, 5, 6, 9, 11, 12, 14, 15]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO products VALUES (?, ?, ?)", input().split(","))
+
+    # Escribe solo el SQL entre las comillas triples.
+    query = """
+
+    ORDER BY id
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO products VALUES (?, ?, ?)", input().split(","))
+
+    # Write only the SQL inside the triple quotes.
+    query = """
+
+    ORDER BY id
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+pistas:
+  es:
+  - Una fila debe pasar una prueba de nombre y otra de precio.
+  - Piensa primero en cómo representar los dos nombres como una sola condición.
+  - Una fila de clip por encima del tope sirve para comprobar la agrupación de las condiciones.
+  en:
+  - A row must pass a name test and a price test.
+  - First think about how to treat both names as one condition.
+  - A clip row above the cap is a good check for how you grouped the conditions.
+casos:
+- entrada:
+  - '4'
+  - 8,clip,201
+  - 10,folder,20
+  - 5,tape,150
+  - 2,clip,200
+  salida_esperada: |
+    clip | 200 | 600
+    tape | 150 | 450
+- entrada:
+  - '0'
+  salida_esperada: ''
+- entrada:
+  - '2'
+  - 1,tape,205
+  - 2,clip,0
+  salida_esperada: |
+    clip | 0 | 0
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO products VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  SELECT name, price, price * 3 AS total FROM products
+  WHERE (name = 'clip' OR name = 'tape') AND price <= 200
+  ORDER BY id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO products VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  SELECT name, price, price * 3 AS total FROM products
+  WHERE name = 'clip' OR name = 'tape' AND price <= 200
+  ORDER BY id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO products VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  SELECT name, price, price * 3 AS total FROM products
+  WHERE (name = 'clip' OR name = 'tape') AND price < 200
+  ORDER BY id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")

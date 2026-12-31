@@ -1,0 +1,177 @@
+# Copyright Joshua Garcia Nieves (Y0shm4st3r)
+# Escrito con Codex (gpt-6.2-sol)
+# SPDX-License-Identifier: MIT
+id: sql-01-price-labels
+titulo:
+  es: Etiquetas de precio
+  en: Price labels
+tema:
+  es: Columnas concretas
+  en: Choosing columns
+dificultad: medio
+enunciado:
+  es: |
+    Prepara una etiqueta por fila del catálogo.
+
+    **Entrada**
+
+    El programa lee un entero `N` de 0 a 40 y luego `N` filas sin encabezado. La tabla `products` recibe `id,name,price` en ese orden. `id` es una clave primaria entera, `name` es texto y `price` es un entero en centavos. No hay campos vacíos. Cada fila separa sus campos con comas. Valores posibles de nombre: `clip`, `tape`, `folder`.
+
+    **Salida**
+
+    Muestra primero `price` y luego `name`. Si dos filas tienen los mismos valores, muestra las dos. El código inicial ordena por `id` ascendente. Separa las columnas con ` | `. Si no hay filas en el resultado, no se imprime nada.
+
+    **Ejemplo**
+
+    Entrada
+
+    ```text
+    3
+    12,folder,100
+    7,clip,15
+    9,clip,15
+    ```
+
+    Salida
+
+    ```text
+    15 | clip
+    15 | clip
+    100 | folder
+    ```
+  en: |
+    Prepare one label for each catalog row.
+
+    **Input**
+
+    The program reads an integer `N` from 0 to 40, followed by `N` rows without a header. The `products` table takes `id,name,price` in that order. `id` is an integer primary key, `name` is text, and `price` is an integer in cents. No fields are empty. Commas separate the fields in each row. Possible name values: `clip`, `tape`, `folder`.
+
+    **Output**
+
+    Show `price` first and then `name`. If two rows have the same values, show both. The starter code sorts by ascending `id`. Separate columns with ` | `. An empty result prints nothing.
+
+    **Example**
+
+    Input
+
+    ```text
+    3
+    12,folder,100
+    7,clip,15
+    9,clip,15
+    ```
+
+    Output
+
+    ```text
+    15 | clip
+    15 | clip
+    100 | folder
+    ```
+lineas_bloqueadas: [1, 3, 4, 5, 6, 9, 11, 12, 14, 15]
+codigo_inicial:
+  es: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO products VALUES (?, ?, ?)", input().split(","))
+
+    # Escribe solo el SQL entre las comillas triples.
+    query = """
+
+    ORDER BY id
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+  en: |
+    import sqlite3
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL)")
+    for _ in range(int(input())):
+        db.execute("INSERT INTO products VALUES (?, ?, ?)", input().split(","))
+
+    # Write only the SQL inside the triple quotes.
+    query = """
+
+    ORDER BY id
+    """
+
+    for row in db.execute(query):
+        print(*row, sep=" | ")
+pistas:
+  es:
+  - Una etiqueta usa parte de la fila.
+  - Piensa en cuáles datos verá quien lea la etiqueta.
+  - La posición de cada columna en la salida depende del orden en que la pidas.
+  en:
+  - A label uses only part of a row.
+  - Think about which values someone reading the label will need.
+  - Each column's output position depends on where you request it.
+casos:
+- entrada:
+  - '3'
+  - 12,folder,100
+  - 7,clip,15
+  - 9,clip,15
+  salida_esperada: |
+    15 | clip
+    15 | clip
+    100 | folder
+- entrada:
+  - '0'
+  salida_esperada: ''
+- entrada:
+  - '1'
+  - 3,tape,0
+  salida_esperada: |
+    0 | tape
+solucion: |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO products VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  SELECT price, name FROM products
+  ORDER BY id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+trampas:
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO products VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  SELECT name, price FROM products
+  ORDER BY id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
+- |
+  import sqlite3
+
+  db = sqlite3.connect(":memory:")
+  db.execute("CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL)")
+  for _ in range(int(input())):
+      db.execute("INSERT INTO products VALUES (?, ?, ?)", input().split(","))
+
+  query = """
+  SELECT * FROM products
+  ORDER BY id
+  """
+
+  for row in db.execute(query):
+      print(*row, sep=" | ")
