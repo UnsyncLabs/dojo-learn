@@ -1,11 +1,23 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Joshua Garcia Nieves (Y0shm4st3r)
-// Escrito con Codex (gpt-6.2-sol)
+// Escrito con Codex (gpt-6.2-sol), Claude (Opus 5.6)
 
 import type { RouteMap, RouteSummary, Unit } from "./types/api.js";
 
 export function nextUnit<T extends Pick<Unit, "estado">>(units: T[]) {
   return units.find((unit) => unit.estado !== "hecha");
+}
+
+// The Python courses follow one another; the other bundled routes keep the server's order.
+const PYTHON_COURSE = ["python-start", "python-intermediate", "python-data-structures"];
+
+export function bundledRoutes<T extends Pick<RouteSummary, "id" | "fuente">>(routes: T[]) {
+  const position = (route: T) => {
+    const index = PYTHON_COURSE.indexOf(route.id);
+    return index < 0 ? PYTHON_COURSE.length : index;
+  };
+  return routes.filter((route) => route.fuente === "ejemplo")
+    .sort((a, b) => position(a) - position(b));
 }
 
 export function showWelcome({ map, routes, visited }: {

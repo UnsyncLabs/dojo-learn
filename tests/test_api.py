@@ -450,6 +450,15 @@ def test_rutas_y_activa(cliente):
     assert any(r["id"] == "cuaderno-python" and r["unidades"] == 4 for r in datos["rutas"])
 
 
+def test_new_install_starts_with_python_from_zero(cliente, monkeypatch):
+    bundled = {key: route for key, route in modulo_app.RUTAS.items() if route["fuente"].get("tipo") == "ejemplo"}
+    assert next(iter(bundled)) != "python-start"
+    monkeypatch.setattr(modulo_app, "RUTAS", bundled)
+    assert cliente.get("/api/rutas").json()["activa"] == "python-start"
+    assert cliente.post("/api/rutas/activa", json={"ruta_id": "rust-start"}, headers=ORIGEN).status_code == 200
+    assert cliente.get("/api/rutas").json()["activa"] == "rust-start"
+
+
 def test_mapa_de_la_ruta(cliente):
     m = cliente.get("/api/rutas/cuaderno-python").json()
     seis = next(u for u in m["unidades"] if u["numero"] == 6)

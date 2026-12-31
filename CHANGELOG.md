@@ -10,8 +10,14 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- The welcome screen lists every route that comes with Dojo. Intermediate Python was missing and could only be opened from the route menu.
+- A new install starts on Python from Zero instead of C++ from Zero.
+
 ### Changed
 
+- Welcome screen: larger text in wide windows, and the route list lines up with the panel on the left.
 - Windows: the local server is now installed as a folder instead of a single file that unpacked itself into the temporary folder on every start, and its PyInstaller bootloader is built from source. Both made antivirus tools, including Windows Security, flag Dojo as a threat by mistake. The `dojo` terminal command follows the new location after the update.
 
 ## [0.5.1]

@@ -355,7 +355,7 @@ body.arrastrando-x iframe, body.arrastrando-y iframe { pointer-events: none; }
 .bienvenida-contenido {
   position: relative; z-index: 2; width: 100%; max-width: 1150px; margin: auto;
   display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 56px; padding: 70px 48px;
+  gap: 56px; padding: 70px 48px; align-items: end;
 }
 .bienvenida-kicker { margin: 0 0 14px; color: var(--color-pink); letter-spacing: .25em; font-size: 13px; }
 .bienvenida-kicker span { font: 600 1em var(--title); }
@@ -370,7 +370,6 @@ body.arrastrando-x iframe, body.arrastrando-y iframe { pointer-events: none; }
   gap: 10px; padding: 12px 20px; border-radius: 10px; font-size: 15px; font-weight: 600;
 }
 .bienvenida-acciones small { font-size: 12px; font-weight: 400; }
-.bienvenida-rutas { padding-top: 190px; }
 .bienvenida-rutas h2 { font: 600 20px var(--title); margin: 0 0 14px; }
 .bienvenida-rutas .btn, .entorno {
   background: color-mix(in srgb, var(--color-card) 80%, transparent);
@@ -381,6 +380,7 @@ body.arrastrando-x iframe, body.arrastrando-y iframe { pointer-events: none; }
   margin-bottom: 10px; border: 1px solid var(--color-edge); border-radius: 12px; text-align: start;
   font-weight: 600; transition: border-color .2s, transform .2s;
 }
+.bienvenida-rutas .btn:last-child { margin-bottom: 0; }
 .bienvenida-rutas .btn:hover { border-color: var(--color-pink-hover); transform: translateX(-3px); }
 .bienvenida-rutas small { flex: none; font-weight: 400; }
 .entorno {
@@ -608,7 +608,6 @@ li.CodeMirror-hint-active .pista-firma, li.CodeMirror-hint-active .pista-icono {
 @media (width < 700px) {
   .bienvenida-contenido, .mapa-columnas { grid-template-columns: minmax(0, 1fr); }
   .bienvenida-contenido { padding: 40px 24px; gap: 30px; }
-  .bienvenida-rutas { padding-top: 0; }
   .mapa-cabecera h1 { font-size: 36px; }
   .mapa { padding: 16px 18px 32px; }
   .principal, .lector { display: block; overflow-y: auto; }
@@ -855,6 +854,23 @@ li.CodeMirror-hint-active .pista-firma, li.CodeMirror-hint-active .pista-icono {
 @media (prefers-reduced-motion: reduce) {
   *, *::after { animation: none !important; transition: none !important; }
   .bienvenida-rutas .btn:hover { transform: none; }
+}
+
+/* Large windows: the welcome text and the side labels grow with the space. */
+@media (width >= 1800px) {
+  .navegacion .btn { font-size: 14px; }
+  .bienvenida-contenido { max-width: 1400px; gap: 72px; }
+  .bienvenida-kicker { font-size: 15px; }
+  .vacia h1 { font-size: 80px; }
+  .bienvenida-lead { max-width: 540px; font-size: 18px; }
+  .vacia .btn-run { font-size: 17px; }
+  .bienvenida-acciones small { font-size: 14px; }
+  .bienvenida-rutas h2 { font-size: 24px; }
+  .bienvenida-rutas .btn { padding: 17px 20px; font-size: 17px; }
+  .bienvenida-rutas small { font-size: 15px; }
+  .entorno { max-width: 520px; padding: 22px 26px; }
+  .entorno h2 { font-size: 20px; }
+  .entorno dl div { font-size: 16px; }
 }
 
 @media (height < 760px) and (width >= 700px) {

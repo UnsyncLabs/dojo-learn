@@ -1,6 +1,6 @@
 # Copyright Joshua Garcia Nieves (Y0shm4st3r)
 # Copyright (C) 2026 Yadiel Abner Rodríguez Jorge
-# Escrito con Claude (Opus 5.5), Codex (gpt-6.2-sol)
+# Escrito con Claude (Opus 5.5, Opus 5.6), Codex (gpt-6.2-sol)
 """Servidor del Dojo (FastAPI): plataforma local de aprendizaje con rutas y retos.
 
 Rutas de la API:
@@ -896,7 +896,12 @@ def ruta_activa() -> str | None:
     activa = PROGRESO.ajuste("ruta_activa")
     if activa in RUTAS:
         return activa
-    return next(iter(RUTAS), None)
+    # Nothing chosen yet: a route the learner created, then the beginner Python course.
+    own = next((route_id for route_id, route in RUTAS.items()
+                if route["fuente"].get("tipo") != "ejemplo"), None)
+    if own:
+        return own
+    return "python-start" if "python-start" in RUTAS else next(iter(RUTAS), None)
 
 
 @app.get("/api/rutas")
